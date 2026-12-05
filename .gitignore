@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.rbxl.lock
+*.rbxlx.lock
+node_modules/
+sourcemap.json
+kit/captures/tmp/
+*.log
+__pycache__/
+*.pyc

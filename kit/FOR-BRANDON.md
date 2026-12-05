@@ -1,0 +1,86 @@
+# For Brandon
+
+Things only a person can do. The Builder adds to this file as it goes and finishes it in Phase 18. Nothing here ever blocks the build.
+
+Builder: keep every item as an exact click path with the value to enter. Put new items under "Found during the build" with the date. Fill the sections marked "Builder fills this".
+
+## 1. Found during the build
+
+Builder fills this. One item per line: date, what is needed, the click path, why.
+
+## 2. Studio and Game Settings
+
+Builder: confirm each and replace the note with what you found.
+
+| Setting | Value | Where | Status |
+|---|---|---|---|
+| Max players | `Config/Game.MaxPlayers` (12) | Game Settings > Places > the start place > Max Player Count, or Creator Hub > the place > Access | to do after publish |
+| Avatar type | R15 only | Game Settings > Avatar | to do |
+| Studio access to API services | On | Game Settings > Security | only needed to test real saving in Studio |
+| Model streaming and signals | `ModelStreamingBehavior = Improved`, `SignalBehavior = Deferred` | Explorer > Workspace, then the Properties panel | asked for in `16-KICKOFF.md` before the build; a script cannot read or set these two, so the Builder cannot confirm them |
+| Script Sync file extension | `.luau` | File > Studio Settings, search "sync" | asked for in `16-KICKOFF.md`; the Builder notes it here if Studio writes `.lua` files |
+| Admin user ids | Your Roblox user id | `src/replicated/Shared/Config/Game.luau` `AdminUserIds` | to do |
+| Group | Your group id, if the group owns the game | `Config/Game.GroupId` | optional |
+
+## 3. Launch checklist
+
+In order. Roblox rules and numbers change; the ones below were read from the official docs on 2026-12-05 (`kit/research/B-monetization-policy.md`). Check the current page before you pay anything.
+
+1. **Play the game** and give your notes to the Partner (`/partner`).
+2. **Test on a real phone.** A Studio playtest is not a phone. Look for frame rate in Downtown, touch controls while driving, and text size.
+3. **Publish**: File > Publish to Roblox. If your group will own it, publish to the group.
+4. **Content questionnaire**: Creator Hub > the game > Content Maturity (or Questionnaire). Section 5 below lists what the game contains so the answers are honest. The target is Mild or lower. Without the full questionnaire a game is "Content May Vary" and reaches only age checked players of 16 and over.
+5. **Reaching players under 16.** The docs list these for a new game:
+   - The owner account is ID verified with 2 step verification on. For a group game this applies to the group owner.
+   - A one time refundable 1,000 Robux publishing fee for the game, or Roblox Plus or Premium held for 2 months in a row.
+   - The full questionnaire with a Minimal, Mild or Moderate result.
+   - An evaluation: 100 unique plays by highly engaged, age checked players within 60 days. Until then the game is shown to age checked players of 16 and over.
+   - An expedited review exists for 50,000 Robux, refundable, with a 48 hour review. It is optional.
+   - The docs disagree with themselves on when the publishing fee is refunded. Read the current wording before paying.
+6. **Icon and thumbnails**: export the listing shots (section 8), pick the best, upload them. A custom thumbnail is required for Home recommendations. No Robux or giveaway words in the title or the images.
+7. **Listing text**: the title is `Game.Name`, an egg emoji, then `Game.ListingTagline`. Call it a role play and collection game. Never use the words hangout, vibe or chill in the title or description.
+8. **Monetization**, when you are ready (`09-MONETIZATION.md` section 8):
+   - Creator Hub > the game > Monetization: create every pass, developer product and the subscription from the catalog sheet in section 4.
+   - Paste each id into `src/replicated/Shared/Config/Monetization.luau` (`GamePassId`, `ProductId`, `SubscriptionId`).
+   - Create the badges in `Config/Badges` and paste their ids. Check the price Roblox shows for creating badges first.
+   - Set `Monetization.Enabled = true`. In Studio, run the catalog sync check and buy one item of each kind as a test purchase.
+   - Because the game sells random items (paid eggs and luck), answer the questionnaire's paid random items question with yes and say the game uses PolicyService. The game does.
+9. **Private servers**: set a price if you want them paid (`PrivateServerReferencePrice` is the planning number).
+10. **After launch**: watch the funnels and economy charts in Creator Hub > Analytics. `10-LIVE-OPS.md` section 9 lists what the game logs.
+
+## 4. Catalog sheet
+
+Builder fills this in Phase 15 with the `printCatalog` command: every pass, product and the membership with its filled in name, description, reference price and the Config field its id goes in. Then every badge with its name and description.
+
+## 5. What the game contains (for the questionnaire)
+
+Builder: confirm each line against the finished game and correct it.
+
+- Violence: none against people. A foam mallet "bonk" makes a player or creature flop for a moment with stars. No health, no damage, no blood, no weapons.
+- Fear: none. Guardians are large comic animals.
+- Crude humor, language: none. No player typed text is shown to others.
+- Romance, alcohol, gambling: none. No bars, clubs, casinos, slot machines or card tables. No wagering of any kind.
+- Social: Roblox's own chat only, emotes and icon reactions, pet trading between players, no private spaces, no bedrooms or bathrooms.
+- Paid random items: yes. Royal Eggs and Festival Eggs bought with Robux, and luck that can be bought with Robux, cash or gems. Odds are shown before purchase behind a Details button, they update live, and the game checks PolicyService for each player: a restricted player cannot buy or use any of it.
+- Real money trading and off platform links: none.
+- Free form creation by players: none.
+
+## 6. Balance notes
+
+Builder: copy the "Balance notes for Brandon" from PROGRESS here at the end, each with the measurement and the Config value it concerns.
+
+## 7. What to look at first
+
+Builder fills this at BUILD COMPLETE: the five things most worth your eyes, best and worst.
+
+## 8. Listing shots
+
+The Builder stages the icon and thumbnail views and lists them in `marketing/SHOTS.md`. The game cannot save pictures, so you export them:
+
+1. In Studio press **Play**.
+2. Press **F8** to open the admin panel and choose **Listing shots**.
+3. Pick a shot. The HUD hides and the camera moves into place.
+4. Take the picture: **View > Screen Shot** in Studio, or **Win + Shift + S** on Windows.
+5. Choose **Clear** in the same group, then pick the next shot.
+
+Builder: if any shot needs something else (a time of day to wait for, a second step), write it here beside the shot's name.
