@@ -7,10 +7,23 @@ local Theme = require(UI.Theme)
 local Banner = require(UI.Components.Banner)
 local Toast = require(UI.Components.Toast)
 local ClientTestBus = require(script.Parent.ClientTestBus)
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Source"):WaitForChild("Shared")
+local Copy = require(Shared.Copy)
+local Format = require(Shared.Format)
+local Net = require(Shared.Net)
+local Text = require(Shared.Config.Text) :: any
 
 local NotificationController = {}
 
 local COMPONENT = Theme.Component
+local NOTICE_TONES: { [string]: Toast.Tone } = {
+	["Eggs.Delivered"] = "good",
+	["Eggs.DeliveredMany"] = "good",
+	["Eggs.OverflowSold"] = "cash",
+	["Eggs.Sold"] = "cash",
+	["Eggs.Returned"] = "bad",
+	["Guardian.Bonked"] = "bad",
+}
 
 local stack: Frame? = nil
 local bannerHolder: Frame? = nil
@@ -113,6 +126,37 @@ function NotificationController.init()
 	end)
 end
 
-function NotificationController.start() end
+local function noticeText(key: string, values: { [string]: any }?): string?
+	local node: any = Text
+	for _, part in string.split(key, ".") do
+		if type(node) ~= "table" then
+			return nil
+		end
+		node = node[part]
+	end
+	if type(node) ~= "string" then
+		return nil
+	end
+	local filled: { [string]: string } = {}
+	for name, value in values or {} do
+		if name == "price" and type(value) == "number" then
+			filled[name] = Format.cash(value)
+		elseif type(value) == "number" then
+			filled[name] = Format.number(value)
+		else
+			filled[name] = tostring(value)
+		end
+	end
+	return Copy.named(node, filled)
+end
+
+function NotificationController.start()
+	Net.listen("Notice", function(key: string, values: { [string]: any }?)
+		local text = noticeText(key, values)
+		if text then
+			NotificationController.toast(text, NOTICE_TONES[key] or "info")
+		end
+	end)
+end
 
 return NotificationController

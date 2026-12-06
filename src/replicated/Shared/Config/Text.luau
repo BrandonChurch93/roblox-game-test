@@ -48,6 +48,9 @@ return {
 		Sold = "{count} sold for {price}.",
 		Returned = "Your eggs went back to the nests.",
 	},
+	Guardian = {
+		Bonked = "{guardian} bonked you. Your eggs went back to the nests.",
+	},
 	Gallery = {
 		Title = "Gallery",
 		Tabs = { Components = "Components", Glyphs = "Glyphs" },

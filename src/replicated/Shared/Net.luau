@@ -191,6 +191,8 @@ Net.Remotes = {
 		Rate = SENSITIVE_RATE,
 	},
 	Notice = { Kind = "Event", To = "Client" },
+	GuardianSync = { Kind = "Unreliable", To = "Client" },
+	Bonked = { Kind = "Event", To = "Client" },
 	NestHold = { Kind = "Event", To = "Server", Args = { t.id() } },
 	NestGrab = { Kind = "Function", To = "Server", Args = { t.id() } },
 	SellEggs = {

@@ -46,6 +46,7 @@ local NEST_TAG = "Nest"
 local WORLD_NESTS = "Nests"
 local CARRY_PATH = { "Session", "Carry" }
 local HOT_PATH = { "Session", "HotUntil" }
+local STUN_PATH = { "Session", "StunnedUntil" }
 local CHECK_SECONDS: number = 1 / Balance.ZoneCheckHz
 local GRAB_REACH: number = Balance.NestGrabRangeStuds + Balance.NestGrabRangeSlackStuds
 local HOLD_NEEDED: number = Balance.NestGrabHoldSeconds - Balance.NestGrabHoldSlackSeconds
@@ -331,6 +332,10 @@ function EggService.grab(actor: Actor, key: string, skipHold: boolean?): (boolea
 	local eggId = nest.EggId
 	if not eggId then
 		return false, Net.Reason.Empty
+	end
+	local stunned = StateService.get(actor, STUN_PATH)
+	if type(stunned) == "number" and stunned > ClockService.now() then
+		return false, Net.Reason.Busy
 	end
 	local carry = EggService.carried(actor)
 	if #carry >= EggService.capacity(actor) then

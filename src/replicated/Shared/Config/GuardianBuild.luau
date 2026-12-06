@@ -9,9 +9,13 @@ return {
 	Folder = "Guardians",
 	ByDistrict = { green = "mama_goose" },
 
-	Mark = { Glyph = "alert", SizeStuds = 3.2, LiftStuds = 3, ChaseColor = "Coral", AlertColor = "Sun" },
-	FlashColor = "#FF7A59",
-	FlashTransparency = { 0.35, 0.85 },
+	Mark = { Glyph = "alert", SizePx = 44, PadPx = 10, LiftStuds = 3, MaxDistanceStuds = 220, ChaseColor = "Coral", AlertColor = "SunDeep", Backing = "Paper" },
+	Flash = { ColorHex = "#FF7A59", DiameterStuds = 7, AheadStuds = 6, Transparency = { 0.3, 0.8 }, PulseHz = 6 },
+	InterpSeconds = 0.15,
+	PoseSharpness = 10,
+	SpeedSharpness = 6,
+	CallMaxDistanceStuds = 140,
+	Flop = { AwaySpeed = 28, UpSpeed = 26, SpinSpeed = 6 },
 
 	Guardians = {
 		mama_goose = {
