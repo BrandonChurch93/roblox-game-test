@@ -45,7 +45,7 @@ local function stageModel(world: WorldModel, camera: Camera, model: Model): (CFr
 	model.Parent = world
 	local pivot, extents = model:GetBoundingBox()
 	local radius = extents.Magnitude / 2
-	local distance = radius * COMPONENT.ViewportFit / math.sin(math.rad(COMPONENT.ViewportFieldOfView / 2))
+	local distance = radius * COMPONENT.RevealModelFit / math.sin(math.rad(COMPONENT.ViewportFieldOfView / 2))
 	local center = pivot.Position
 	local facing = model:GetPivot().Rotation
 	camera.CFrame = CFrame.new(center) * facing * CFrame.Angles(0, START_ANGLE, 0) * CFrame.Angles(TILT, 0, 0) * CFrame.new(0, 0, distance)

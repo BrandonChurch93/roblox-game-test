@@ -58,6 +58,8 @@ return {
 		AllBusy = "Every incubator is busy.",
 		GoHome = "Go home to hatch your egg.",
 		Ready = "Ready",
+		Hatching = "Hatching",
+		ReadyHint = "Ready to hatch",
 		Announce = "{player} hatched a {rarity} {pet}.",
 	},
 	Pets = {

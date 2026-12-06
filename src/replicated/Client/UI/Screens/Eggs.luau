@@ -30,7 +30,7 @@ local WELL = "Sand"
 local TICK_SECONDS: number = COMPONENT.CountdownTickSeconds
 
 type Owned = { Destroy: (any) -> () }
-type Tile = { Ring: Ring.Ring, Index: number, Hatch: Button.Button? }
+type Tile = { Ring: Ring.Ring, Index: number, Hatch: Button.Button?, Status: TextLabel }
 
 local function percent(value: number): string
 	return Format.percent(value) .. "%"
@@ -120,18 +120,14 @@ local function build(context: { close: () -> (), args: any })
 		instanceOwned(label)
 	end
 
-	local function row(order: number, grid: boolean, width: number, height: number): Frame
+	local function grid(order: number, width: number, height: number): Frame
 		local frame = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, body)
 		instanceOwned(frame)
-		if grid then
-			Make.new("UIGridLayout", {
-				CellSize = UDim2.fromOffset(width, height),
-				CellPadding = UDim2.fromOffset(Theme.Space.M, Theme.Space.M),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}, frame)
-		else
-			Make.list(frame, "H", Theme.Space.M)
-		end
+		Make.new("UIGridLayout", {
+			CellSize = UDim2.fromOffset(width, height),
+			CellPadding = UDim2.fromOffset(Theme.Space.M, Theme.Space.M),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}, frame)
 		return frame
 	end
 
@@ -242,12 +238,23 @@ local function build(context: { close: () -> (), args: any })
 		local side: number = COMPONENT.IncubatorPreviewHeight
 		eggPreview(tile, entry.EggId, side, true, side)
 		local ring = keep(Ring.new({ Size = COMPONENT.RingSize.Medium, Color = "Teal", Track = WELL, Fill = FILL, Text = "", Parent = tile, LayoutOrder = 2 }))
-		local record: Tile = { Ring = ring, Index = index, Hatch = nil }
+		local column = Make.frame({ Size = UDim2.fromScale(0, 1), LayoutOrder = 3 }, tile)
+		Make.flex(column)
+		Make.list(column, "V", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		Make.label(Eggs.ById[entry.EggId].Name, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.fromScale(1, 0),
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			LayoutOrder = 1,
+		}, column)
+		local status = Make.label("", { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, { Name = "Status", LayoutOrder = 2 }, column)
+		local record: Tile = { Ring = ring, Index = index, Hatch = nil, Status = status }
 		if StateController.get({ "Settings", "AutoHatch" }) == false then
+			status.Visible = false
 			record.Hatch = keep(Button.new({
 				Text = T.Hatch,
 				Size = "Small",
-				Parent = tile,
+				Parent = column,
 				LayoutOrder = 3,
 				Name = "Hatch",
 				OnActivated = function()
@@ -319,6 +326,7 @@ local function build(context: { close: () -> (), args: any })
 				tile.Ring:set(if entry.Duration > 0 then 1 - left / entry.Duration else 1)
 				tile.Ring:setColor(if ready then "Mint" else "Teal")
 				tile.Ring:setText(if ready then Text.Hatch.Ready else Format.clock(left))
+				tile.Status.Text = if ready then Text.Hatch.ReadyHint else Text.Hatch.Hatching
 				if tile.Hatch then
 					tile.Hatch:setDisabled(not ready)
 				end
@@ -334,7 +342,7 @@ local function build(context: { close: () -> (), args: any })
 		table.clear(tiles)
 		local incubators = StateController.get("Incubators") or {}
 		heading(T.Incubators, 1)
-		local incubatorRow = row(2, false, 0, 0)
+		local incubatorRow = grid(2, COMPONENT.IncubatorTileWidth, COMPONENT.IncubatorTileHeight)
 		local freeIncubator = false
 		for index = 1, #incubators do
 			local entry = incubators[index]
@@ -357,9 +365,9 @@ local function build(context: { close: () -> (), args: any })
 			instanceOwned(line)
 		else
 			local restricted = StateController.get({ "Session", "Policy", "PaidRandomRestricted" }) == true
-			local grid = row(4, true, COMPONENT.EggTileWidth, COMPONENT.EggTileHeight)
+			local eggGrid = grid(4, COMPONENT.EggTileWidth, COMPONENT.EggTileHeight)
 			for order, eggId in ids do
-				eggTile(grid, order, eggId, eggs[eggId], freeIncubator, restricted)
+				eggTile(eggGrid, order, eggId, eggs[eggId], freeIncubator, restricted)
 			end
 		end
 		refreshRings()
