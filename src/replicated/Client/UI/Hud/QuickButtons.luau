@@ -45,6 +45,8 @@ local RING = "Teal"
 local TRACK = "Sand"
 
 local function refreshHint(entry: Entry)
+	local height: number = if entry.Cooling then HUD.CooldownChipSize else HUD.KeyHintSize
+	entry.Hint.Size = UDim2.fromOffset(height, height)
 	entry.HintLabel.Visible = entry.Hinted
 	entry.HintGlyph.Visible = entry.Cooling
 	entry.Hint.Visible = entry.Hinted or entry.Cooling
@@ -104,7 +106,7 @@ function QuickButtons.new(props: Props)
 		Make.padding(hint, Theme.Space.XS, 0)
 		Make.list(hint, "H", Theme.Space.XS, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 		-- A cooling button names itself here: its face holds the seconds.
-		local hintGlyph = Glyph.new(item.Glyph, Theme.Component.GlyphSize.Small, Theme.textOn(HINT_FILL))
+		local hintGlyph = Glyph.new(item.Glyph, Theme.Component.GlyphSize.Medium, Theme.textOn(HINT_FILL))
 		hintGlyph.Visible = false
 		hintGlyph.LayoutOrder = 1
 		hintGlyph.Parent = hint

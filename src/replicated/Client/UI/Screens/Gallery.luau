@@ -60,6 +60,7 @@ local SAMPLE_BADGES = { 3, 12 }
 local SAMPLE_BARS = { 0.2, 0.62, 1 }
 local SAMPLE_LEVELS = { 4, 12, 20 }
 local SAMPLE_RINGS = { 0.25, 0.5, 0.75 }
+local SAMPLE_HOLD = 0.6
 local SAMPLE_RING_SECONDS = { 0, 42, 95 }
 
 type Owned = { Destroy: (any) -> () }
@@ -209,9 +210,12 @@ local function build(context: { close: () -> (), args: any })
 	end
 	local extra = row(buttons, #VARIANTS + 2)
 	keep(Button.new({ Text = T.Hold, Variant = "danger", HoldSeconds = COMPONENT.HoldSeconds, Parent = extra, LayoutOrder = 1, Name = "Hold" }))
-	keep(Button.new({ Text = T.SampleSoon, Disabled = true, Parent = extra, LayoutOrder = 2, Name = "Soon" }))
-	keep(Button.new({ Text = T.SizeNames.Small, Size = "Small", Parent = extra, LayoutOrder = 3, Name = "Small" }))
-	keep(Button.new({ Text = T.SizeNames.Large, Size = "Large", Parent = extra, LayoutOrder = 4, Name = "Large" }))
+	local held = keep(Button.new({ Text = T.Hold, Variant = "danger", HoldSeconds = COMPONENT.HoldSeconds, Parent = extra, LayoutOrder = 2, Name = "Held" }))
+	held:pin("pressed")
+	held:showHold(SAMPLE_HOLD)
+	keep(Button.new({ Text = T.SampleSoon, Disabled = true, Parent = extra, LayoutOrder = 3, Name = "Soon" }))
+	keep(Button.new({ Text = T.SizeNames.Small, Size = "Small", Parent = extra, LayoutOrder = 4, Name = "Small" }))
+	keep(Button.new({ Text = T.SizeNames.Large, Size = "Large", Parent = extra, LayoutOrder = 5, Name = "Large" }))
 
 	local prices = row(heading(T.PriceTags, 2, components), 1)
 	keep(PriceTag.new({ Amount = SAMPLE_PRICE, Parent = prices, LayoutOrder = 1 }))
@@ -286,15 +290,18 @@ local function build(context: { close: () -> (), args: any })
 	for index, size in { "Small", "Medium", "Large" } do
 		local cell = Make.frame({ AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = index + 1 }, bars)
 		Make.list(cell, "V", Theme.Space.XS, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
-		keep(Ring.new({
-			Size = COMPONENT.RingSize[size],
+		local ringSize: number = COMPONENT.RingSize[size]
+		local slot = Make.frame({ Size = UDim2.fromOffset(ringSize, COMPONENT.RingSize.Large), LayoutOrder = 1 }, cell)
+		local ring = keep(Ring.new({
+			Size = ringSize,
 			Value = SAMPLE_RINGS[index],
 			Fill = FILL,
 			Text = if size == "Small" then nil else Format.clock(SAMPLE_RING_SECONDS[index]),
 			TextSize = if size == "Large" then "Label" else "Caption",
-			Parent = cell,
-			LayoutOrder = 1,
+			Parent = slot,
 		}))
+		ring.Instance.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Instance.Position = UDim2.fromScale(0.5, 0.5)
 		Make.label(T.SizeNames[size], { Size = "Caption", Font = "Heading", Text = "TextMuted", On = FILL }, { LayoutOrder = 2 }, cell)
 	end
 	local countdownLabel = Make.label("", { Size = "Body", Font = "Heading", Text = "InkSoft", On = FILL }, { LayoutOrder = 5 }, bars)
@@ -307,14 +314,18 @@ local function build(context: { close: () -> (), args: any })
 	}))
 
 	local notices = heading(T.Notices, 6, components)
-	local noticeRow = row(notices, 1)
-	keep(Toast.new({ Text = T.ToastGood, Tone = "good", Parent = noticeRow, LayoutOrder = 1 }))
-	keep(Toast.new({ Text = T.ToastBad, Tone = "bad", Parent = noticeRow, LayoutOrder = 2 }))
-	local noticeRow2 = row(notices, 2)
-	keep(Toast.new({ Text = T.ToastInfo, Tone = "info", Parent = noticeRow2, LayoutOrder = 1 }))
-	local bannerRow = row(notices, 3)
-	keep(Banner.new({ Text = T.BannerAlert, Tone = "alert", Parent = bannerRow, LayoutOrder = 1 }))
-	keep(Banner.new({ Text = T.BannerEvent, Tone = "event", Parent = bannerRow, LayoutOrder = 2 }))
+	local noticeRow = row(notices, 1, Theme.Space.XL)
+	local noticeList = noticeRow:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+	noticeList.VerticalAlignment = Enum.VerticalAlignment.Top
+	local toastColumn = Make.frame({ Name = "Toasts", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 1 }, noticeRow)
+	Make.list(toastColumn, "V", Theme.Space.S)
+	keep(Toast.new({ Text = T.ToastGood, Tone = "good", Parent = toastColumn, LayoutOrder = 1 }))
+	keep(Toast.new({ Text = T.ToastInfo, Tone = "info", Parent = toastColumn, LayoutOrder = 2 }))
+	keep(Toast.new({ Text = T.ToastBad, Tone = "bad", Parent = toastColumn, LayoutOrder = 3 }))
+	local bannerColumn = Make.frame({ Name = "Banners", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, noticeRow)
+	Make.list(bannerColumn, "V", Theme.Space.S)
+	keep(Banner.new({ Text = T.BannerAlert, Tone = "alert", Parent = bannerColumn, LayoutOrder = 1 }))
+	keep(Banner.new({ Text = T.BannerEvent, Tone = "event", Parent = bannerColumn, LayoutOrder = 2 }))
 
 	local small = heading(T.Small, 7, components)
 	local smallRow = row(small, 1, Theme.Space.L)
@@ -377,21 +388,11 @@ local function build(context: { close: () -> (), args: any })
 	stageBlock.Size = UDim2.fromOffset(2 * unit, 0)
 	local stage = Make.fill("Sand", {
 		Name = "Stage",
-		Size = UDim2.new(1, 0, 0, COMPONENT.ChipHeight.Medium + Theme.Space.M + #T.SampleOdds * COMPONENT.OddsRowHeight),
+		Size = UDim2.new(1, 0, 0, 2 * unit * COMPONENT.ViewportStageAspect),
 		LayoutOrder = 1,
 	}, stageBlock)
 	Make.corner(stage, "Medium")
 	Make.stroke(stage, "Regular", "Ink")
-	local function fitStage()
-		local width = oddsBlock.AbsoluteSize.X
-		if width > 0 then
-			stage.Size = UDim2.new(1, 0, 0, oddsHolder.AbsoluteSize.Y * 3 * unit / width)
-		end
-	end
-	local fit = oddsHolder:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStage)
-	table.insert(detach, function()
-		fit:Disconnect()
-	end)
 	keep(Viewport3D.new({ Model = (SAMPLE_MODELS[1] :: () -> Model)(), Parent = stage }))
 
 	components.Parent = body
@@ -430,7 +431,7 @@ local function build(context: { close: () -> (), args: any })
 		LayoutOrder = 0,
 	}, footer)
 	Make.flex(hint)
-	local tryRow = row(notices, 4)
+	local tryRow = row(notices, 2)
 	local tip = keep(Button.new({ Text = T.Tooltip, Variant = "ghost", Size = "Small", Parent = tryRow, LayoutOrder = 1, Name = "Tip" }))
 	table.insert(detach, Tooltip.attach(tip.Hit, T.TooltipText))
 	keep(Button.new({

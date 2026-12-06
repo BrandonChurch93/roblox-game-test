@@ -45,6 +45,7 @@ local strip: EventStrip.EventStrip
 local rail: Rail.Rail
 local minimap: Minimap.Minimap?
 local minimapSize = 0
+local mapDots: { Minimap.Dot }? = nil
 local boosts: BoostChips.BoostChips
 local prompt: Prompt.Prompt
 local carry: CarryStrip.CarryStrip
@@ -124,6 +125,7 @@ local function layout()
 		local created = Minimap.new({ Size = wanted, Parent = root })
 		created.Instance.AnchorPoint = Vector2.new(1, 0)
 		created.Instance.Position = UDim2.new(1, 0, 0, mapTop)
+		created:setDots(mapDots)
 		minimap = created
 	end
 	if sheet then
@@ -192,6 +194,13 @@ end
 
 function HudController.setCarry(data: CarryStrip.Data?)
 	carry:set(data)
+end
+
+function HudController.setMapDots(dots: { Minimap.Dot }?)
+	mapDots = dots
+	if minimap then
+		minimap:setDots(dots)
+	end
 end
 
 function HudController.setTracker(data: Tracker.Data?)
@@ -279,6 +288,8 @@ local function registerCommands()
 			strip:setObjective(data)
 		elseif region == "Notice" then
 			strip:pushNotice(data)
+		elseif region == "Dots" then
+			HudController.setMapDots(data)
 		else
 			error("hudSet: no region named " .. tostring(region))
 		end

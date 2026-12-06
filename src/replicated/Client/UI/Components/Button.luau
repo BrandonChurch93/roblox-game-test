@@ -50,8 +50,8 @@ local GLYPH_SIZE = { Small = "Small", Medium = "Medium", Large = "Medium" }
 local PAD = { Small = Theme.Space.L, Medium = Theme.Space.XL, Large = Theme.Space.XXL }
 local DOTS: number = COMPONENT.BusyDots
 local HOLD_RING_WEIGHT: number = COMPONENT.HoldRingWeight
--- A ring in the button's own colors cannot be read on its gradient, so it sits on a dark disc, as the prompt's hold ring does.
-local HOLD_RING_FILL = "Ink"
+-- A ring cannot be read on the button's gradient, so it sits on a disc and looks like every timer ring.
+local HOLD_RING_FILL = "Paper"
 local HOLD_RING_TRACK = "Sand"
 local HOLD_RING_MARK = "Teal"
 
@@ -246,7 +246,7 @@ function Button._paint(self: Button)
 	self._stroke.Color = Theme.color(if live then "Ink" else DISABLED_TEXT)
 	self._stroke.Thickness = if live then Theme.Stroke.Regular else Theme.Stroke.Thin
 	self._shadow.Enabled = live and look ~= "pressed"
-	self._shine.Visible = live and self._variant ~= "ghost" and look ~= "pressed"
+	self._shine.Visible = live and self._variant ~= "ghost"
 	local hovered = live and look == "hover"
 	local lift: number = if hovered then COMPONENT.ButtonHoverLift else 0
 	self._shine.BackgroundTransparency = if hovered then COMPONENT.ButtonHoverShineTransparency else COMPONENT.ButtonShineTransparency
@@ -297,6 +297,13 @@ function Button._fire(self: Button)
 	UiSound.play(self._sound)
 	if self._onActivated then
 		task.spawn(self._onActivated)
+	end
+end
+
+-- For a staged sample: the ring as it looks part way through a hold.
+function Button.showHold(self: Button, share: number)
+	if self._ring then
+		self._ring:set(share)
 	end
 end
 
