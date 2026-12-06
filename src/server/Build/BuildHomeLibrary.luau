@@ -14,7 +14,8 @@ type Home = {
 	Colors: { [string]: string },
 	Model: Model,
 	FloorY: number,
-	Random: Random,
+	Props: any,
+	PropModules: any,
 }
 
 local BUILDER = "BuildHomeLibrary"
@@ -34,6 +35,7 @@ local function modules(ctx: Ctx)
 		Budgets = ctx.load(Shared.Config.Budgets),
 		Theme = ctx.load(Shared.Config.Theme),
 		Kit = ctx.load(Build.Kit),
+		Props = ctx.load(Build.Props),
 	}
 end
 
@@ -843,37 +845,12 @@ local function interior(h: Home)
 end
 
 local function garden(h: Home)
-	local config = h.Build.Garden
 	local spec = h.Spec
-	local library = game.ServerStorage:FindFirstChild(config.Library)
-	assert(library, "BuildHomeLibrary: run BuildLibrary first, gardens use its plants")
-	local function plant(name: string, paths: { string }, index: number, at: { number })
-		local path = paths[(index - 1) % #paths + 1]
-		local node: Instance = library
-		for _, piece in string.split(path, "/") do
-			local found = node:FindFirstChild(piece)
-			assert(found, `BuildHomeLibrary: the Library has no {path}`)
-			node = found
-		end
-		local clone = node:Clone() :: PVInstance
-		clone.Name = name
-		clone:SetAttribute("Builder", nil)
-		clone:PivotTo(CFrame.new(P(at[1], 0, at[2])) * CFrame.Angles(0, h.Random:NextNumber(0, math.pi * 2), 0))
-		for _, part in { clone, table.unpack(clone:GetDescendants()) } do
-			if part:IsA("BasePart") then
-				part.Anchored = true
-				part.CanCollide = false
-				part.CanQuery = false
-				part.CanTouch = false
-			end
-		end
-		clone.Parent = h.Model
-	end
 	for index, at in spec.Bushes do
-		plant("Bush", config.Bushes, index, at)
+		h.Props.bush(h.PropModules, h.Model, P(at[1], 0, at[2]), h.Row.Tier * 100 + index)
 	end
 	for index, at in spec.Trees do
-		plant("Tree", config.Trees, index, at)
+		h.Props.tree(h.PropModules, h.Model, P(at[1], 0, at[2]), h.Row.Tier * 200 + index)
 	end
 	local patio = spec.Patio
 	box(h, patio[1], patio[2], patio[3], patio[4], -h.Build.Floor.FoundationSinkStuds, h.Build.Floor.ThicknessStuds, {
@@ -944,7 +921,8 @@ local function tier(m: any, index: number)
 		Colors = colorsFor(m, index),
 		Model = model,
 		FloorY = spec.FloorY,
-		Random = Random.new(index),
+		Props = m.Props,
+		PropModules = { Kit = m.Kit, World = m.World, Palette = m.Palette },
 	}
 	local root = m.Kit.part({
 		Name = "Root",

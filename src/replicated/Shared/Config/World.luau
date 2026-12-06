@@ -135,6 +135,17 @@ return {
 		HeadSizeStuds = { 2, 0.6, 3.4 },
 		BulbSizeStuds = { 1.4, 0.3, 2.6 },
 	},
+	Tree = {
+		TrunkStuds = 1.5,
+		TrunkHeightStuds = { 7, 10 },
+		CrownStuds = { 10, 13 },
+		CrownLift = 0.3,
+		Puffs = { { 1, 0, 0, 0, 2 }, { 0.72, 0.3, 0.26, 0.1, 1 }, { 0.58, -0.32, 0.12, -0.2, 3 }, { 0.5, 0.05, -0.1, 0.36, 1 } },
+	},
+	Bush = {
+		SizeStuds = { 3.2, 4.4 },
+		Puffs = { { 1, 0, 0.3, 0, 2 }, { 0.65, 0.35, 0.45, -0.2, 1 }, { 0.5, -0.3, 0.3, 0.25, 3 } },
+	},
 	PlotBuild = {
 		StreetRoad = "sunset_loop",
 		AnchorSizeStuds = 1,

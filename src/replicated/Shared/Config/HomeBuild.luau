@@ -72,11 +72,6 @@ return {
 		Shelf = { WidthStuds = 7, HeightStuds = 8, DepthStuds = 1.6, Boards = 3 },
 		Trophy = { WidthStuds = 22, HeightStuds = 9, BottomStuds = 3, FrameStuds = 0.6, Shelves = 3, ShelfDepthStuds = 1 },
 	},
-	Garden = {
-		Library = "Library",
-		Bushes = { "SyntyNature/Plants/Plant_Hedge_Bush_01", "SyntyNature/Plants/Plant_Hedge_Bush_02" },
-		Trees = { "SyntyNature/Trees/Tree_Round_03", "SyntyNature/Trees/Tree_Round_04" },
-	},
 	Garage = { LipStuds = 1.4, ShelfStuds = { 12, 0.4, 2 }, ShelfHeightsStuds = { 3.5, 6.5 } },
 	Tiers = {
 		{

@@ -148,4 +148,40 @@ function Props.palm(m: Modules, kit: any, name: string, base: Vector3, seed: num
 	return model
 end
 
+local function puffs(m: Modules, parent: Instance, name: string, center: Vector3, size: number, heading: number, list: { { number } })
+	local side = Vector3.new(math.cos(heading), 0, math.sin(heading))
+	local across = Vector3.new(-side.Z, 0, side.X)
+	for index, puff in list do
+		m.Kit.ball(center + (side * puff[2] + UP * puff[3] + across * puff[4]) * size, size * puff[1], {
+			Name = name,
+			Color = m.Palette.Foliage[puff[5]],
+			Decor = true,
+			CastShadow = index == 1,
+			Parent = parent,
+		})
+	end
+end
+
+-- A round tree in the palette's greens, built into parent. The seed fixes its size and turn.
+function Props.tree(m: Modules, parent: Instance, base: Vector3, seed: number)
+	local config = m.World.Tree
+	local random = Random.new(seed)
+	local height = random:NextNumber(config.TrunkHeightStuds[1], config.TrunkHeightStuds[2])
+	local crown = random:NextNumber(config.CrownStuds[1], config.CrownStuds[2])
+	local heading = random:NextNumber(0, math.pi * 2)
+	m.Kit.column(base, height + crown * config.CrownLift, config.TrunkStuds, {
+		Name = "Trunk",
+		Color = m.Palette.PalmTrunk,
+		Parent = parent,
+	})
+	puffs(m, parent, "Crown", base + UP * (height + crown * config.CrownLift), crown, heading, config.Puffs)
+end
+
+function Props.bush(m: Modules, parent: Instance, base: Vector3, seed: number)
+	local config = m.World.Bush
+	local random = Random.new(seed)
+	local size = random:NextNumber(config.SizeStuds[1], config.SizeStuds[2])
+	puffs(m, parent, "Bush", base, size, random:NextNumber(0, math.pi * 2), config.Puffs)
+end
+
 return Props
