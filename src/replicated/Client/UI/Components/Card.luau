@@ -16,12 +16,14 @@ local Card = {}
 Card.__index = Card
 
 export type State = "Owned" | "Equipped" | "Locked" | "New" | "Safe" | "Favorite"
+export type Tag = { Text: string, Fill: string }
 export type Props = {
 	Name: string,
 	Empty: boolean?,
 	Stat: string?,
 	Rarity: string?,
 	Caption: string?,
+	Tags: { Tag }?,
 	State: State?,
 	Selected: boolean?,
 	Width: number?,
@@ -93,6 +95,19 @@ local function fullCard(props: Props, root: Frame)
 		LayoutOrder = 1,
 	}, face)
 	Make.corner(well, "Small")
+	local chips: { Chip.Chip } = {}
+	if props.Tags and #props.Tags > 0 then
+		local row = Make.frame({
+			Name = "Tags",
+			Position = UDim2.fromOffset(Theme.Space.XS, Theme.Space.XS),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			ZIndex = 2,
+		}, well)
+		Make.list(row, "V", Theme.Space.XS)
+		for index, tag in props.Tags do
+			table.insert(chips, Chip.new({ Text = tag.Text, Fill = tag.Fill, Outline = true, Parent = row, LayoutOrder = index, Name = tag.Text }))
+		end
+	end
 
 	local bar = Make.new("Frame", {
 		Name = "Rarity",
@@ -126,7 +141,7 @@ local function fullCard(props: Props, root: Frame)
 		LayoutOrder = 2,
 		Visible = props.Caption ~= nil,
 	}, lines)
-	return face, stroke, scale, name, well, stat, caption
+	return face, stroke, scale, name, well, stat, caption, chips
 end
 
 function Card.new(props: Props)
@@ -140,11 +155,12 @@ function Card.new(props: Props)
 	})
 	local face: Frame, stroke: UIStroke, scale: UIScale, name: TextLabel
 	local well: Frame, stat: TextLabel, caption: TextLabel
+	local tags: { Chip.Chip } = {}
 	if empty then
 		face, stroke, scale, name = emptyCard(props, root, width)
 		well, stat, caption = face, name, name
 	else
-		face, stroke, scale, name, well, stat, caption = fullCard(props, root)
+		face, stroke, scale, name, well, stat, caption, tags = fullCard(props, root)
 	end
 
 	local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 2 }, root)
@@ -161,6 +177,7 @@ function Card.new(props: Props)
 		_stat = stat,
 		_caption = caption,
 		_badge = nil :: Chip.Chip?,
+		_tags = tags,
 		_onActivated = props.OnActivated,
 		_connections = {} :: { RBXScriptConnection },
 	}, Card)
@@ -224,6 +241,13 @@ function Card.Destroy(self: Card)
 		connection:Disconnect()
 	end
 	Motion.stop(self._scale)
+	for _, chip in self._tags do
+		chip:Destroy()
+	end
+	if self._badge then
+		self._badge:Destroy()
+		self._badge = nil
+	end
 	local ring = self.Hit.SelectionImageObject
 	if ring then
 		ring:Destroy()

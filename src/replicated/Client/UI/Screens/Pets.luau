@@ -26,6 +26,8 @@ local T = Text.PetsScreen
 local COMPONENT = Theme.Component
 local FILL = "Paper"
 local SUMMARY_FILL = "Sand"
+local FINISH_FILL = "Sun"
+local SIZE_FILL = "Sky"
 local SORTS = { "Income", "Rarity", "Newest" }
 
 type Slot = { Kind: string, Index: number }
@@ -171,7 +173,15 @@ local function build(context: { close: () -> (), args: any })
 		local _, reach, multiplier = state()
 		local rarity = Preview.rarity(record.Id)
 		local rate = Format.cashRate(Preview.income(record, reach, multiplier))
+		local tags: { Card.Tag } = {}
+		if record.Finish and record.Finish ~= "Normal" then
+			table.insert(tags, { Text = record.Finish, Fill = FINISH_FILL })
+		end
+		if record.Size and record.Size ~= "Regular" then
+			table.insert(tags, { Text = record.Size, Fill = SIZE_FILL })
+		end
 		local card = keepPage(Card.new({
+			Tags = tags,
 			Name = Preview.petName(record.Id),
 			Stat = if props.Compact then nil else rate,
 			Rarity = rarity,
