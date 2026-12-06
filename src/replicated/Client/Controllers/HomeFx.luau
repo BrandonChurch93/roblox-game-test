@@ -15,7 +15,8 @@ local HomeFx = {}
 type Look = { Material: Enum.Material, Color: Color3, Transparency: number }
 
 local WINDOW_TAG = "LitWindow"
-local LIT_COLOR = Color3.fromHex(Palette.WindowLit)
+-- Neon draws brighter than its color, so this deeper tone renders as the kit's warm lit glass under night bloom.
+local LIT_COLOR = Color3.fromHex(Palette.WindowLitNeon)
 
 local dayLook: { [BasePart]: Look } = {}
 local litNow: { [BasePart]: boolean } = {}

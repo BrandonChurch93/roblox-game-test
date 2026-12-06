@@ -11,6 +11,7 @@ return {
 	BuildingShadow = "#8D93A3",
 	WindowDay = "#9FD8F2",
 	WindowLit = "#FFE2A0",
+	WindowLitNeon = "#E6A877",
 	Wood = "#B98557",
 	MetalDark = "#4A5160",
 	Foliage = { "#5DBB63", "#3F9E5A", "#8FD46B" },
