@@ -73,7 +73,7 @@ local function withTeeth(list: { Prim }, cx: number, cy: number, radius: number,
 		local degrees = index * FULL_TURN / count
 		local angle = math.rad(degrees)
 		local x, y = cx + radius * math.cos(angle), cy + radius * math.sin(angle)
-		table.insert(list, F(x - width / 2, y - height / 2, width, height, 1.3, degrees + FULL_TURN / 4))
+		table.insert(list, F(x - width / 2, y - height / 2, width, height, 1, degrees + FULL_TURN / 4))
 	end
 	return list
 end
@@ -138,7 +138,7 @@ local GLYPHS: { [string]: { Prim } } = {
 		C(7, 7.5, 3, { 0, 0, 7, 24 }),
 		C(17, 7.5, 3, { 17, 0, 7, 24 }),
 	},
-	gear = withTeeth({ C(12, 12, 5) }, 12, 12, 7.4, 6, 3.6, 3.6),
+	gear = withTeeth({ C(12, 12, 5.4) }, 12, 12, 7.7, 6, 4.8, 3.4),
 	gift = { R(3.5, 7, 17, 4, 1.5), R(5, 11, 14, 9.5, 2), L(12, 7, 12, 20.5), L(12, 7, 8.5, 3.5), L(12, 7, 15.5, 3.5) },
 	clock = { C(12, 12, 9), P({ 12, 7, 12, 12, 15.5, 14 }) },
 	lock = { R(5.5, 10.5, 13, 10, 2.5), R(8, 4, 8, 12, 4, 0, { 0, 0, 24, 10.5 }), D(12, 15.5, 1.7) },
@@ -276,8 +276,8 @@ local GLYPHS: { [string]: { Prim } } = {
 	},
 	sun = withRays({ C(12, 12, 4) }, 12, 12, 7.6, 9.6, 8),
 	rain = {
-		C(7.2, 8.6, 3.7, { 0, 0, 7.2, 24 }),
-		C(16.8, 8.6, 3.7, { 16.8, 0, 7.2, 24 }),
+		C(7.2, 8.6, 3.7, { 0, 0, 7.7, 24 }),
+		C(16.8, 8.6, 3.7, { 16.3, 0, 7.7, 24 }),
 		L(7.2, 12.3, 16.8, 12.3),
 		C(12, 6.6, 4.6, { 0, 0, 24, 5 }),
 		L(8, 16.6, 6.9, 20.2),
@@ -298,9 +298,12 @@ local GLYPHS: { [string]: { Prim } } = {
 	},
 	exit = { P({ 11, 4.5, 5.5, 4.5, 5.5, 19.5, 11, 19.5 }), L(10.5, 12, 20, 12), P({ 16, 8, 20, 12, 16, 16 }) },
 	wave = {
-		R(5.5, 4.5, 9.5, 16, 4.75),
-		L(5.5, 14.5, 2.8, 11.8),
-		C(12.5, 8, 8, { 16.5, 0, 7.5, 8 }),
+		R(6.6, 10.5, 10.8, 10, 3.4),
+		L(8, 5.6, 8, 11.6),
+		L(12, 4, 12, 10.5),
+		L(16, 5.6, 16, 11.6),
+		L(6.6, 16, 3.6, 13),
+		C(12.5, 8, 9.6, { 19.4, 0, 4.6, 8 }),
 	},
 	laugh = {
 		C(12, 12, 9),

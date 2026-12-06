@@ -386,9 +386,10 @@ local function build(context: { close: () -> (), args: any })
 	keep(OddsTable.new({ Rows = rows, Finish = finishes, Size = sizes, Luck = Copy.fillNumber(SAMPLE_LUCK), Parent = oddsHolder }))
 	local stageBlock = heading(T.Viewport, 2, odds)
 	stageBlock.Size = UDim2.fromOffset(2 * unit, 0)
+	local stageHeight = math.min(2 * unit * COMPONENT.ViewportStageAspect, COMPONENT.ViewportStageMaxHeight)
 	local stage = Make.fill("Sand", {
 		Name = "Stage",
-		Size = UDim2.new(1, 0, 0, 2 * unit * COMPONENT.ViewportStageAspect),
+		Size = UDim2.fromOffset(stageHeight / COMPONENT.ViewportStageAspect, stageHeight),
 		LayoutOrder = 1,
 	}, stageBlock)
 	Make.corner(stage, "Medium")

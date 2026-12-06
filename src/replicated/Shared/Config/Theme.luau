@@ -196,6 +196,7 @@ return {
 		ViewportFieldOfView = 30,
 		ViewportFit = 1.25,
 		ViewportStageAspect = 0.75,
+		ViewportStageMaxHeight = 220,
 		ViewportStartAngle = 210,
 		ViewportTiltDegrees = -14,
 		ViewportLight = { -1, -2, -1 },
