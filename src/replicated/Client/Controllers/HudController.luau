@@ -111,10 +111,11 @@ end
 local function layout()
 	local sheet = Layers.isSheet()
 	local design = Layers.designSize()
-	left.Position = UDim2.fromScale(0, if sheet then HUD.WalletTopShare.Sheet else HUD.WalletTopShare.Card)
 	local wanted: number = if sheet then HUD.MinimapSize.Sheet else HUD.MinimapSize.Card
 	local railHeight: number = COMPONENT.IconButtonSize
 	local mapTop = railHeight + Theme.Space.M
+	left.Position = if sheet then UDim2.fromOffset(0, mapTop) else UDim2.fromScale(0, HUD.WalletTopShare)
+	tracker:setSheet(sheet)
 	if wanted ~= minimapSize then
 		if minimap then
 			minimap:Destroy()

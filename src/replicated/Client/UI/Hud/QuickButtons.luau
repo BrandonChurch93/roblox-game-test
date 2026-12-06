@@ -87,7 +87,7 @@ function QuickButtons.new(props: Props)
 		}, holder)
 		Make.corner(timer, "Pill")
 		Make.padding(timer, Theme.Space.S, 0)
-		local seconds = Make.label("", { Size = "Body", Font = "Numbers", Text = Theme.textOnRole(TIMER_FILL), On = TIMER_FILL }, {
+		local seconds = Make.label("", { Size = "Caption", Font = "Numbers", Text = Theme.textOnRole(TIMER_FILL), On = TIMER_FILL }, {
 			Name = "Seconds",
 			Size = UDim2.fromScale(0, 1),
 			AutomaticSize = Enum.AutomaticSize.X,
@@ -105,7 +105,7 @@ function QuickButtons.new(props: Props)
 		}, holder)
 		Make.corner(hint, "Small")
 		Make.padding(hint, Theme.Space.XS, 0)
-		local hintLabel = Make.label("", { Size = "Body", Font = "Display", Text = Theme.textOnRole(HINT_FILL), On = HINT_FILL }, {
+		local hintLabel = Make.label("", { Size = "Caption", Font = "Display", Text = Theme.textOnRole(HINT_FILL), On = HINT_FILL }, {
 			Size = UDim2.fromScale(0, 1),
 			AutomaticSize = Enum.AutomaticSize.X,
 			TextXAlignment = Enum.TextXAlignment.Center,

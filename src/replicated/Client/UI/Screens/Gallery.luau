@@ -33,7 +33,10 @@ local Controllers = UI.Parent.Controllers
 
 local T = Text.Gallery
 local FILL = "Paper"
+local RULE = "Sand"
 local COMPONENT = Theme.Component
+local SAFE_RARITY = "Uncommon"
+local SAFE_RATE = 2
 local VARIANTS: { Button.Variant } = { "primary", "cash", "gems", "premium", "danger", "ghost" }
 local STATES = { "Idle", "Hover", "Pressed", "Disabled", "Busy" }
 local CARD_STATES: { Card.State } = { "Owned", "New", "Locked", "Equipped" }
@@ -64,7 +67,8 @@ type Owned = { Destroy: (any) -> () }
 local function heading(text: string, order: number, parent: Instance): Frame
 	local block = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, parent)
 	Make.list(block, "V", Theme.Space.M)
-	Make.label(text, { Size = "Label", Font = "Heading", Text = "InkSoft", On = FILL }, { LayoutOrder = 0 }, block)
+	Make.label(text, { Size = "Label", Font = "Display", Text = "Ink", On = FILL }, { LayoutOrder = -1 }, block)
+	Make.fill(RULE, { Name = "Rule", Size = UDim2.new(1, 0, 0, Theme.Stroke.Thin), LayoutOrder = 0 }, block)
 	return block
 end
 
@@ -213,7 +217,8 @@ local function build(context: { close: () -> (), args: any })
 	keep(PriceTag.new({ Currency = "Gems", Amount = SAMPLE_GEMS, Parent = prices, LayoutOrder = 3 }))
 	keep(PriceTag.new({ Currency = "BossTokens", Amount = SAMPLE_TOKENS, Parent = prices, LayoutOrder = 4 }))
 
-	local cards = row(heading(T.Cards, 3, components), 1, Theme.Space.L)
+	local cardBlock = heading(T.Cards, 3, components)
+	local cards = row(cardBlock, 1, Theme.Space.L)
 	local cardWidth = (inner - (#T.SamplePets - 1) * Theme.Space.L) / #T.SamplePets
 	for index, name in T.SamplePets do
 		local card = keep(Card.new({
@@ -237,6 +242,19 @@ local function build(context: { close: () -> (), args: any })
 			glyph.Parent = card.Preview
 		end
 	end
+	local cards2 = row(cardBlock, 2, Theme.Space.L)
+	local safe = keep(Card.new({
+		Name = T.SampleSafePet,
+		Width = cardWidth,
+		Stat = Format.cashRate(SAFE_RATE),
+		Rarity = SAFE_RARITY,
+		Caption = SAFE_RARITY,
+		State = "Safe",
+		Parent = cards2,
+		LayoutOrder = 1,
+	}))
+	keep(Viewport3D.new({ Model = sampleBird("TealDeep", "Sun", 0.6, 1.3), Turning = false, Parent = safe.Preview }))
+	keep(Card.new({ Name = T.SampleEmpty, Empty = true, Width = cardWidth, Parent = cards2, LayoutOrder = 2 }))
 
 	local switches = row(heading(T.TabsHeading, 4, components), 1, Theme.Space.XXL)
 	local tabItems = {}
@@ -325,8 +343,8 @@ local function build(context: { close: () -> (), args: any })
 		keep(Chip.new({ Text = id, Rarity = id, Size = "Medium", Outline = true, Parent = chipRow, LayoutOrder = index }))
 	end
 	local chipRow2 = row(small, 3, Theme.Space.S)
-	keep(Chip.new({ Text = Text.Common.Safe, Fill = "Teal", Parent = chipRow2, LayoutOrder = 1 }))
-	keep(Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Parent = chipRow2, LayoutOrder = 2 }))
+	keep(Chip.new({ Text = Text.Common.Safe, Glyph = "shield", Fill = "Sky", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 1 }))
+	keep(Chip.new({ Text = Text.Common.New, Fill = "Coral", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 2 }))
 	keep(Chip.new({ Text = Format.clock(SAMPLE_SECONDS), Glyph = "bolt", Fill = "Sun", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 3 }))
 	keep(Chip.new({ Text = Format.clock(SAMPLE_SECONDS / 3), Glyph = "star", Fill = "Violet", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 4 }))
 
@@ -354,7 +372,7 @@ local function build(context: { close: () -> (), args: any })
 	stageBlock.Size = UDim2.fromOffset(2 * unit, 0)
 	local stage = Make.fill("Sand", {
 		Name = "Stage",
-		Size = UDim2.new(1, 0, 0, #T.SampleOdds * COMPONENT.OddsRowHeight),
+		Size = UDim2.new(1, 0, 0, COMPONENT.ChipHeight.Medium + Theme.Space.M + #T.SampleOdds * COMPONENT.OddsRowHeight),
 		LayoutOrder = 1,
 	}, stageBlock)
 	Make.corner(stage, "Medium")
@@ -370,8 +388,10 @@ local function build(context: { close: () -> (), args: any })
 		local block = heading(Copy.named(T.Sizes, { size = tostring(size) }), index, glyphs)
 		local sheet = Make.frame({ Name = "Sheet" .. size, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, block)
 		local cell = size + Theme.Space.M
+		local perRow = math.floor((inner + Theme.Space.S) / (cell + Theme.Space.S))
+		local cellWidth = math.floor((inner - (perRow - 1) * Theme.Space.S) / perRow)
 		Make.new("UIGridLayout", {
-			CellSize = UDim2.fromOffset(cell, cell),
+			CellSize = UDim2.fromOffset(cellWidth, cell),
 			CellPadding = UDim2.fromOffset(Theme.Space.S, Theme.Space.S),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}, sheet)
@@ -421,7 +441,7 @@ local function build(context: { close: () -> (), args: any })
 	}))
 	keep(Button.new({
 		Text = T.ModalHold,
-		Variant = "danger",
+		Variant = "ghost",
 		Parent = footer,
 		LayoutOrder = 4,
 		Name = "OpenHold",

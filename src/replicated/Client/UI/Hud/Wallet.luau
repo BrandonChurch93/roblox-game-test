@@ -56,7 +56,7 @@ function Wallet.new(props: Props)
 	local lines = Make.frame({ Name = "Lines", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, cash)
 	Make.list(lines, "V", 0)
 	local amount = Make.label("", { Size = "Headline", Font = "Display", Text = "Ink", On = FILL }, { Name = "Amount", LayoutOrder = 1 }, lines)
-	local rate = Make.label("", { Size = "Body", Font = "Numbers", Text = "TextGood", On = FILL }, { Name = "Rate", LayoutOrder = 2, Visible = false }, lines)
+	local rate = Make.label("", { Size = "Caption", Font = "Numbers", Text = "TextGood", On = FILL }, { Name = "Rate", LayoutOrder = 2, Visible = false }, lines)
 	local add = IconButton.new({
 		Glyph = "plus",
 		Fill = "Mint",

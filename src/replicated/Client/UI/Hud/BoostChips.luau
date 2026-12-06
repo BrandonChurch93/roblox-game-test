@@ -36,6 +36,7 @@ export type BoostChips = typeof(BoostChips.new({}))
 function BoostChips.setDirection(self: BoostChips, direction: "H" | "V")
 	self._list.FillDirection = if direction == "H" then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
 	self._list.VerticalAlignment = Enum.VerticalAlignment.Top
+	self._list.ItemLineAlignment = if direction == "V" then Enum.ItemLineAlignment.Stretch else Enum.ItemLineAlignment.Automatic
 end
 
 function BoostChips._remove(self: BoostChips, id: string)
@@ -74,7 +75,7 @@ function BoostChips.set(self: BoostChips, boosts: { Boost })
 		Make.corner(frame, "Pill")
 		Make.stroke(frame, "Thin", "Ink")
 		Make.padding(frame, Theme.Space.M, 0)
-		Make.list(frame, "H", Theme.Space.XS)
+		Make.list(frame, "H", Theme.Space.XS, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 		local glyph = Glyph.new(boost.Glyph, COMPONENT.GlyphSize.Small, textColor)
 		glyph.LayoutOrder = 1
 		glyph.Parent = frame

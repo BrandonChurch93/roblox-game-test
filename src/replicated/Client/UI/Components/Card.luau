@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
 local Focus = require(UI.Focus)
+local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
@@ -14,9 +15,10 @@ local Chip = require(script.Parent.Chip)
 local Card = {}
 Card.__index = Card
 
-export type State = "Owned" | "Equipped" | "Locked" | "New"
+export type State = "Owned" | "Equipped" | "Locked" | "New" | "Safe"
 export type Props = {
 	Name: string,
+	Empty: boolean?,
 	Stat: string?,
 	Rarity: string?,
 	Caption: string?,
@@ -33,18 +35,45 @@ export type Props = {
 local COMPONENT = Theme.Component
 local FILL = "Paper"
 local WELL = "Sand"
-local STATE_FILL: { [string]: string } = { Owned = "Mint", Equipped = "Teal", Locked = "Ink", New = "Coral" }
+local STATE_FILL: { [string]: string } = { Owned = "Mint", Equipped = "Teal", Locked = "Ink", New = "Coral", Safe = "Sky" }
+local STATE_GLYPH: { [string]: string } = { Safe = "shield" }
 local SELECTED = "Teal"
+local EMPTY_FILL = "Mist"
+local EMPTY_TEXT = "TextMuted"
+local EMPTY_GLYPH = "plus"
 
-function Card.new(props: Props)
-	local width: number = props.Width or COMPONENT.CardWidth
-	local height: number = props.Height or COMPONENT.CardHeight
+local function emptyCard(props: Props, root: Frame, width: number)
+	local face = Make.fill(EMPTY_FILL, {
+		Name = "Face",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+	}, root)
+	Make.corner(face, "Medium")
+	local stroke = Make.stroke(face, "Thin", EMPTY_TEXT)
+	local scale = Make.scale(face)
+	local column = Make.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(width - 2 * Theme.Space.M, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+	}, face)
+	Make.list(column, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+	local glyph = Glyph.new(EMPTY_GLYPH, COMPONENT.GlyphSize.Huge, Theme.text(EMPTY_TEXT, EMPTY_FILL))
+	glyph.LayoutOrder = 1
+	glyph.Parent = column
+	local name = Make.label(props.Name, { Size = "Body", Font = "Heading", Text = EMPTY_TEXT, On = EMPTY_FILL }, {
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		LayoutOrder = 2,
+	}, column)
+	return face, stroke, scale, name
+end
+
+local function fullCard(props: Props, root: Frame)
 	local pad = Theme.Space.M
-	local root = Make.frame({
-		Name = "Card",
-		Size = UDim2.fromOffset(width, height),
-		LayoutOrder = props.LayoutOrder or 0,
-	})
 	local face = Make.fill(FILL, {
 		Name = "Face",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -95,6 +124,26 @@ function Card.new(props: Props)
 		LayoutOrder = 2,
 		Visible = props.Caption ~= nil,
 	}, lines)
+	return face, stroke, scale, name, well, stat, caption
+end
+
+function Card.new(props: Props)
+	local width: number = props.Width or COMPONENT.CardWidth
+	local height: number = props.Height or COMPONENT.CardHeight
+	local empty = props.Empty == true
+	local root = Make.frame({
+		Name = "Card",
+		Size = UDim2.fromOffset(width, height),
+		LayoutOrder = props.LayoutOrder or 0,
+	})
+	local face: Frame, stroke: UIStroke, scale: UIScale, name: TextLabel
+	local well: Frame, stat: TextLabel, caption: TextLabel
+	if empty then
+		face, stroke, scale, name = emptyCard(props, root, width)
+		well, stat, caption = face, name, name
+	else
+		face, stroke, scale, name, well, stat, caption = fullCard(props, root)
+	end
 
 	local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 2 }, root)
 	Focus.attach(hit, "Medium")
@@ -103,6 +152,7 @@ function Card.new(props: Props)
 		Instance = root,
 		Hit = hit,
 		Preview = well,
+		_empty = empty,
 		_stroke = stroke,
 		_scale = scale,
 		_name = name,
@@ -135,8 +185,15 @@ function Card.setState(self: Card, state: State?)
 		self._badge:Destroy()
 		self._badge = nil
 	end
-	if state then
-		local badge = Chip.new({ Text = Text.Common[state], Fill = STATE_FILL[state], Outline = true, Parent = self.Preview, Name = "State" })
+	if state and not self._empty then
+		local badge = Chip.new({
+			Text = Text.Common[state],
+			Glyph = STATE_GLYPH[state],
+			Fill = STATE_FILL[state],
+			Outline = true,
+			Parent = self.Preview,
+			Name = "State",
+		})
 		badge.Instance.AnchorPoint = Vector2.new(1, 0)
 		badge.Instance.Position = UDim2.new(1, -Theme.Space.XS, 0, Theme.Space.XS)
 		self._badge = badge
@@ -144,6 +201,9 @@ function Card.setState(self: Card, state: State?)
 end
 
 function Card.setSelected(self: Card, selected: boolean)
+	if self._empty then
+		return
+	end
 	self._stroke.Color = Theme.color(if selected then SELECTED else "Ink")
 	self._stroke.Thickness = if selected then Theme.Stroke.Heavy else Theme.Stroke.Regular
 end

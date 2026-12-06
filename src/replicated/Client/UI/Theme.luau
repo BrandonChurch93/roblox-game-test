@@ -9,7 +9,13 @@ local Theme = {}
 
 export type FontRole = "Display" | "Heading" | "Body" | "Numbers"
 
-Theme.Size = Config.TextSize :: { [string]: number }
+-- A size token is the em size the boards are drawn at. TextSize is the whole line box,
+-- so the same number renders smaller; LineScale closes that gap.
+local sizes: { [string]: number } = {}
+for name, size in Config.TextSize do
+	sizes[name] = math.floor(size * Config.Font.LineScale + 0.5)
+end
+Theme.Size = sizes
 Theme.Space = Config.Space :: { [string]: number }
 Theme.Stroke = Config.Stroke :: { [string]: number }
 Theme.Motion = Config.Motion :: { [string]: number }

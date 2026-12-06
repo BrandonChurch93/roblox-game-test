@@ -19,6 +19,7 @@ export type Props = {
 
 export type Countdown = typeof(setmetatable({} :: {
 	_label: TextLabel,
+	_sizer: TextLabel,
 	_endsAt: number,
 	_now: () -> number,
 	_write: ((clock: string, seconds: number) -> string)?,
@@ -29,6 +30,8 @@ export type Countdown = typeof(setmetatable({} :: {
 }, Countdown))
 
 local UNSET = -1
+local SIZER = "Sizer"
+local WIDEST_DIGIT = "0"
 
 local live: { [Countdown]: boolean } = {}
 local liveCount = 0
@@ -60,7 +63,9 @@ local function refresh(self: Countdown)
 	if whole ~= self._shown then
 		self._shown = whole
 		local clock = Format.clock(whole)
-		self._label.Text = if self._write then self._write(clock, whole) else clock
+		local text = if self._write then self._write(clock, whole) else clock
+		self._label.Text = text
+		self._sizer.Text = (string.gsub(text, "%d", WIDEST_DIGIT))
 	end
 	if self._onTick then
 		self._onTick(left)
@@ -80,10 +85,31 @@ local function step()
 	end
 end
 
+-- Digits differ in width, so a counting label would change size every second. An automatic
+-- label is at least as wide as its children: this hidden copy holds the widest digit in every place.
+local function sizerFor(label: TextLabel): TextLabel
+	local existing = label:FindFirstChild(SIZER)
+	if existing and existing:IsA("TextLabel") then
+		return existing
+	end
+	local sizer = Instance.new("TextLabel")
+	sizer.Name = SIZER
+	sizer.BackgroundTransparency = 1
+	sizer.BorderSizePixel = 0
+	sizer.TextTransparency = 1
+	sizer.AutomaticSize = Enum.AutomaticSize.XY
+	sizer.FontFace = label.FontFace
+	sizer.TextSize = label.TextSize
+	sizer.Text = ""
+	sizer.Parent = label
+	return sizer
+end
+
 -- The end time is a server time, so a countdown reads the same after a rejoin and never restarts.
 function Countdown.new(props: Props): Countdown
 	local self = setmetatable({
 		_label = props.Label,
+		_sizer = sizerFor(props.Label),
 		_endsAt = props.EndsAt,
 		_now = props.Now or serverNow,
 		_write = props.Write,

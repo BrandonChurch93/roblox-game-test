@@ -59,7 +59,7 @@ function Minimap.new(props: Props)
 	}, map)
 	Make.corner(reach, "Full")
 	Make.stroke(reach, "Thin", GRID, HUD.MinimapGridTransparency)
-	Make.label(Text.Hud.North, { Size = "Body", Font = "Display", Text = "Ink", On = LAND }, {
+	Make.label(Text.Hud.North, { Size = "Caption", Font = "Display", Text = "Ink", On = LAND }, {
 		Name = "North",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, Theme.Space.S),

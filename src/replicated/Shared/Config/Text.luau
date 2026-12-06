@@ -72,6 +72,8 @@ return {
 		SampleTabs = { "Home", "Storage", "Followers" },
 		SampleSegments = { "Income", "Rarity", "Newest" },
 		SamplePets = { "Duckling", "Painted Turtle", "Golden Goose", "Night Heron" },
+		SampleSafePet = "Mallard",
+		SampleEmpty = "Add a stand",
 		SampleStat = "Income",
 		SampleStatDown = "Top speed",
 		SampleBar = "Sprint {level}",
