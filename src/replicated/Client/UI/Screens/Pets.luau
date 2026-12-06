@@ -169,10 +169,7 @@ local function build(context: { close: () -> (), args: any })
 		}))
 	end
 
-	local function petCard(uid: string, record: any, props: { [string]: any }): Card.Card
-		local _, reach, multiplier = state()
-		local rarity = Preview.rarity(record.Id)
-		local rate = Format.cashRate(Preview.income(record, reach, multiplier))
+	local function tagsFor(record: any): { Card.Tag }
 		local tags: { Card.Tag } = {}
 		if record.Finish and record.Finish ~= "Normal" then
 			table.insert(tags, { Text = record.Finish, Fill = FINISH_FILL })
@@ -180,8 +177,15 @@ local function build(context: { close: () -> (), args: any })
 		if record.Size and record.Size ~= "Regular" then
 			table.insert(tags, { Text = record.Size, Fill = SIZE_FILL })
 		end
+		return tags
+	end
+
+	local function petCard(uid: string, record: any, props: { [string]: any }): Card.Card
+		local _, reach, multiplier = state()
+		local rarity = Preview.rarity(record.Id)
+		local rate = Format.cashRate(Preview.income(record, reach, multiplier))
 		local card = keepPage(Card.new({
-			Tags = tags,
+			Tags = tagsFor(record),
 			Name = Preview.petName(record.Id),
 			Stat = if props.Compact then nil else rate,
 			Rarity = rarity,
@@ -284,7 +288,8 @@ local function build(context: { close: () -> (), args: any })
 				local card = keepPage(Card.new({
 					Name = Preview.petName(record.Id),
 					Rarity = rarity,
-					Caption = Format.cashRate(Preview.income(record, reach, multiplier)),
+					Caption = Copy.named(T.CardCaption, { rarity = rarity, rate = Format.cashRate(Preview.income(record, reach, multiplier)) }),
+					Tags = tagsFor(record),
 					State = if record.Favorite then "Favorite" else nil,
 					Selected = selectedSlot ~= nil and selectedSlot.Uid == uid,
 					Width = COMPONENT.SlotCardWidth,

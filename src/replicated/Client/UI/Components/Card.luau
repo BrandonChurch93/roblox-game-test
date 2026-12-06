@@ -103,7 +103,7 @@ local function fullCard(props: Props, root: Frame)
 			AutomaticSize = Enum.AutomaticSize.XY,
 			ZIndex = 2,
 		}, well)
-		Make.list(row, "V", Theme.Space.XS)
+		Make.list(row, "H", Theme.Space.XS)
 		for index, tag in props.Tags do
 			table.insert(chips, Chip.new({ Text = tag.Text, Fill = tag.Fill, Outline = true, Parent = row, LayoutOrder = index, Name = tag.Text }))
 		end
