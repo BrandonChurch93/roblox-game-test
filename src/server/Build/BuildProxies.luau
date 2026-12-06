@@ -147,7 +147,8 @@ local function volcano(m: any, model: Model, color: string)
 		Kit.disc(c[1], c[2], r, top, top - bottom, look(m, color, nil, model))
 		bottom = top
 		top = math.min(top + config.VolcanoStepStuds, ceiling)
-	endend
+	end
+end
 
 local function build(m: any, kit: any): { [string]: number }
 	local World, Kit = m.World, m.Kit
