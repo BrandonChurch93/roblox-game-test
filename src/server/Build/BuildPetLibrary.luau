@@ -292,7 +292,7 @@ local function effects(p: Pet, root: BasePart, top: Vector3)
 	if not marks then
 		return
 	end
-	local rarityHex = p.m.Rarities.ById[p.Row.Rarity].Color
+	local rarityHex = p.Build.RingColors[p.Row.Rarity] or p.m.Rarities.ById[p.Row.Rarity].Color
 	local rimHex = if marks.Rainbow then p.m.Theme.Color[p.Build.ThemeRoles[p.Build.SecretRimRole]] else rarityHex
 	local rimColor = p.m.Kit.color(rimHex)
 	local ground = Instance.new("Attachment")
@@ -341,7 +341,6 @@ local function effects(p: Pet, root: BasePart, top: Vector3)
 			Size = Vector3.new(ring.FillStuds, outer * 2, outer * 2),
 			CFrame = CFrame.new(0, ring.LiftStuds / 2, 0) * CYLINDER_UP,
 			Color = rarityHex,
-			Material = Enum.Material.SmoothPlastic,
 			Transparency = marks.FillTransparency or ring.FillTransparency,
 		}, "Ring")
 	end
