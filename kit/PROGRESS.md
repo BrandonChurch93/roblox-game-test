@@ -1,6 +1,6 @@
 # PROGRESS
 
-STATUS: BUILDING Phase 3
+STATUS: BUILDING Phase 4
 
 This file is the Builder's memory. Read it first, every session. Update it after every step that changes the place, the repo or a decision. Write like a lab notebook: what you did, what you measured, what you decided, with dates. Newest entries go at the bottom of each section.
 
@@ -55,8 +55,8 @@ On resume, in this order: `list_roblox_studios` (the id changes after a restart)
 | 0 | Ground | done | 2026-12-06 | Push mode. `save_place` unavailable since Phase 0 |
 | 1 | Skeleton | done | 2026-12-06 | 01:13 to 01:58 MST. 399 tests, 40 suites |
 | 2 | Design system | done | 2026-12-06 | 01:58 to 06:06 MST. Gallery 8, HUD 8. carried: glyph sheet (6 after round 8). 410 tests, 41 suites |
-| 3 | The Loop | doing | | Started 2026-12-06 06:06 MST |
-| 4 | Grab and hatch | todo | | |
+| 3 | The Loop | done | 2026-12-06 | 06:06 to 10:56 MST. BuildAll 39 steps, 15266 static instances. carried: W01 (6), W02 (6), W03 (5), W04 (6), W33 (4). 441 tests, 47 suites |
+| 4 | Grab and hatch | doing | | Started 2026-12-06 10:56 MST |
 | 5 | Driving | todo | | |
 | 6 | The golden slice | todo | | |
 | 7 | The main island | todo | | |
@@ -76,6 +76,10 @@ State is `todo`, `doing` or `done`.
 
 ## Current step
 
+Phase: 4
+Step: start. Read the Read first files of Phase 4 (`03-GAME-DESIGN.md` sections 1 to 9, `07-ECONOMY.md` sections 1 to 4, `05-ART-DIRECTION.md` sections 7 to 9, `08-UI-UX.md` sections 5, 6 and 8, `13-QUALITY-BAR.md` section 5), then step 1, `BuildPetLibrary` for `green`. Phase 3 closed at 10:56 MST on deb421e (gate evidence under "Gate evidence", Phase 3). Studio holds deb421e (`files=150`), Edit mode, the world rebuilt by G3.2 run 2, Lighting at the Golden edit look. World capture staging recipe: the decision "World shots in Play are staged" under "Decisions".
+
+Phase 3 step notes, kept for the record:
 Phase: 3
 Step: the gate, G3.1 to G3.7 (steps 1 to 12 are done; the step notes below, newest last, say where each stands). The line as written at the start of the phase: step 1, the asset library (2026-12-06 06:06 MST). Phase 2 is closed: Gallery 8, HUD 8, the glyph sheet carried at 6 (entry under "Carried to the quality loop"). Studio holds commit 10c3c1b (`files=116 same=116`), Edit mode, device simulation stopped. Read so far for Phase 3: `04-WORLD.md`, `05-ART-DIRECTION.md` sections 1 to 6, `12-STUDIO-WORKFLOW.md` sections 5, 6, 8 and 9, `13-QUALITY-BAR.md` sections 3 and 4, `11-ARCHITECTURE.md` sections 9, 12 and 14, the world map, `Config/World` (all top level keys; the landmark list only as far as the loop and boardwalk rows), `kit/tools/check_world.py` (the ground height rule in code). Next, in the order of `14-BUILD-ORDER.md` Phase 3: insert the Synty City Pack `6933556508` into `ServerStorage.Quarantine` (the Nature Pack `6933438443` is already there from probe P5: one Model `SyntyNaturePack`, 200 MeshParts, 11 Models, 28 SurfaceAppearances, no scripts, its children named `Meshes/PolygonNature_…`), sanitize both, sort into `ServerStorage.Library/<pack>/<category>`, start `kit/ASSETS.md`, add the Synty line to `Game.Credits`, record the Library counts, capture a contact sheet. Then steps 2 to 12.
 Phase 3 step notes (newest last):
@@ -328,6 +332,14 @@ One line each: the decision, why, the date. Include every fallback taken and eve
 - The default spawn is replaced by one hidden `SpawnLocation` per plot (all neutral) plus each owner's `RespawnLocation`, and the server pivot stays. Why: with no spawn at all Roblox spawns over the world origin, which is the Lily Pond. 2026-12-06.
 - `Shared/NightPick`, `Shared/HomePaint` and `Client/Controllers/CameraController` (only the arrival view so far) are new modules; lit windows are picked by hash of building, window position and night number, not by `math.random`, so every client lights the same windows. 2026-12-06.
 - G3.3 round 1 look changes, against the round 1 critics (golden hour flat, night too dark, sea too loud). `Lighting`: `EnvironmentDiffuseScale` 1 to 0.5 (the sky fill washed out the shade side); Morning Brightness 2.6, OutdoorAmbient #8494B4, Density 0.24, Haze 0.7; Golden Brightness 3.2, OutdoorAmbient #76789C (lower fill, so the long shadows show), Density 0.26, Haze 0.8, Tint #FFE8CF; Night Brightness 2, OutdoorAmbient #7F92D6, Haze 2.2, Atmosphere #3A4E8C and Decay #1C2758 (a deep blue night as the checklist's "bright blue ambience"). Dusk unchanged. `Lamp` Brightness 1.4 to 2.4, Range 28 to 30 (pools now show on the sidewalk). Sea `Water.Color` #2FC4D6 to #2A9FB2: the kit's tone read electric from above; the pond keeps `WorldPalette.Water`. `WindowLitNeon` #E6A877 for lit panes (Neon draws brighter than its color: the kit's #FFE2A0 rendered white). `WorldPalette` new: `TowerGlass` #6E9FC4, `BinBody` #5E8C6A; `SignBoard` #1D2233 to #3E4A66 (near black against the no pure black rule's spirit). 2026-12-06.
+- World shots in Play are staged with `settings().Rendering.QualityLevel = Level21` on the client, all CoreGui and every ScreenGui off, and `worldClock`. Why: at the Automatic quality level Studio drew no shadows, so golden hour read flat whatever the look said. W33 is taken in Edit (section 3 allows it), because in Play the far terrain is not streamed. 2026-12-06.
+- `BuildNature` runs after `BuildStations` in `BuildAll`, and has a second step, `loop`: seeded groves of `Props.tree` and `Props.bush` on the four Loop blocks (`World.LoopGroves`: a 26 stud jittered grid, noise keeps about half the cells, nothing within `InnerRadiusStuds` 236 of the center, each spot probed clear of every built part by 11 studs). Why: the land between the plots and the boulevards read as an empty test plate. 1671 parts in 4 static models. 2026-12-06.
+- New `BuildTerrain` step `sea`: a `SeaPlane` of 78 flat tiles in `WorldPalette.SeaFar` just under the water line out to `World.SeaPlane.WidthStuds` 6000, and `Sea.MarginStuds` 400 to 1200. Why: from high up the terrain sea ended in a straight edge. `BuildAll` now has 39 steps. 2026-12-06.
+- Shores: `ShoreSkirtDepthStuds` 3 to 1, and a new `ShoreShelfStuds` 36: a shore skirt holds flat 1 stud under the water for 36 studs before it drops (`Ground.surfaceAt`, `BuildTerrain` reach). Why: the critics read the main island as a slab with a ruler edge; the shelf shows as a sand rim. The beach still slopes under the water at its south side, as `04-WORLD.md` says. Ember's crater floor is `CrackedLava` (new `CraterMaterial` on `ember_cone`). 2026-12-06.
+- G3.3 rounds 2 to 5 look changes (the values now in Config): `ShadowSoftness` 0.15, `EnvironmentDiffuseScale` 0.35, `Ambient` #4A5288. Morning Brightness 3.1, OutdoorAmbient #6C7898, ColorShiftTop #FFE6C8, Saturation 0.1, Tint #FFF2E2. Golden Brightness 3.4, OutdoorAmbient #5C5E86, ColorShiftTop #FFC890, Atmosphere #F2DCC2 and Decay #E8A27A, Density 0.22, Haze 0.6 (1.1 and above washed the aerial view to orange and violet), Glare 0.4, Saturation 0.18, Tint #FFE2C4. Night Brightness 0.9 (at 2 the moon lit the foliage as if by day), OutdoorAmbient #7886BA, Atmosphere #4A5C9A and Decay #25306A, Density 0.26, Haze 2.1, Saturation -0.22, Tint #DCE2F8. `Lamp` Range 34, Brightness 1.1, Color #FFBE78 (warm soft pools; at 2.4 the pools clipped to white). `LitWindowShare` 0.6 to 0.8. `Water.Color` #2A9FB2. 2026-12-06.
+- `WorldFx` sets each lamp light's Range, Brightness and Color from `Config.Lighting.Lamp` when it turns the light on. Why: the lights take their values when a generator builds them, so a Config change never reached the place until every lamp generator ran again; found when round 3 and round 5 lamp changes did not show. 2026-12-06.
+- Plots: lawn pads get `Material.Grass`, hedge tops `Foliage[1]` (Foliage[3] read lime), the gate name plate 9 by 2.6 (was 7 by 1.8). Bay Tower stand-in `MaxParts` 16. `WorldPalette.SeaFar` #2C9DB0. 2026-12-06.
+- W33 is carried after round 4 and round 5 is not run. Why: every failure the round 4 critic named (bridges, the pier, district road grids, Skyport and Neon Arcade ground, plateau walls, the other eight habitats) is content of Phases 7 to 12; no change inside Phase 3's scope was left to try. 2026-12-06.
 
 ## Kit conflicts found
 
@@ -469,6 +481,17 @@ Measured lines on commit 5b223b2 (the world build) and 8e9ebb0 (only the lit win
 - G3.4 Playtest on 5b223b2: the player spawns on plot 1 at (103.1, 3.2, -245.6) facing the park (look against the direction to the park center: dot 1.00), `RespawnLocation` is `Plots.Plot01.Spawn`, the camera stands behind. `character_navigation` to the pond edge (0, 0.2, -48): arrived at (0.5, 3.0, -48.6), Running, health 100, floor Grass. To the Loop sidewalk (20, 0.2, -154): arrived, Running. At night back to the pond, then home: the first leg toward the house stopped at the front hedge (64.8, 3.0, -216.3) because the target point lay behind it; through the gate in two legs (outside (74.4, -207.1), inside (79.8, -222.1)) and on to the spawn point (102.6, 3.2, -245.1), Running, floor SmoothPlastic (the garden path). Never stuck in a wall, never fell, health 100 throughout. Captures by day (clock 13): `G34_Day1_Spawn`, `G34_Day2_Pond`, `G34_Day3_Loop`; at night (clock 0): `G34_Night1_Loop`, `G34_Night2_Pond`, `G34_Night3_Home`. Each read: park, pond, nests, lamps and the home are readable at night in blue light, lamps glow with pools of light, lit windows warm. Found and fixed on the way: lit windows drew nearly white under the night bloom (now `WindowLitNeon`, decision below). Console: the ProfileStore notice, 11 services and 9 controllers booting, the Assistant plugin notice (Studio's own); no error and no warning from our code. `TESTS passed=441 failed=0`, 47 suites.
 - `save_place` after the measured lines, 10:26 MST: `NeedsUserAction`, as since Phase 0.
 
+Measured again on the final code, commit deb421e (rounds 2 to 5 changed the world), 2026-12-06 10:50 to 10:56 MST:
+
+- G3.2 again, 39 steps (Library, 2 home tiers, terrain prepare, 10 blocks, walls, sea, 9 roads, corners, plots, habitat, 2 props, 4 landmarks, station, 2 nature, proxies, lighting). Run 1 over the old world, every child of `Workspace.World` deleted (15266 instances), run 2: every step's report identical (0 differences). Counts: home tiers 226 and 294 parts; terrain chunks 19, 23, 20, 20, 20, 17, 22, 16, 5, 0; walls 1225 parts, 3 models; sea 78 tiles; roads 1328, 83, 83, 83, 83, 2051, 2076, 1497, 1502, corners 448; plots 408 parts, 24 models (`Plot` 12, `NeonSign` 12); habitat green 461 parts, 11 models; props green 280, loop 60 (`SewerGrate` 6); corner_market 186, playground 113, splash_park 229, ball_court 154; station 23; nature green 408, loop 1671 (4 models); proxies 100, 9 models (`NeonSign` 5). Both runs: `Workspace.World` 15266 instances, 14222 parts; plots 408 parts; tags `Lamp` 322, `NeonSign` 19, `LitWindow` 18, `Plot` 12, `Nest` 8, `SewerGrate` 6, `Station` 1, `VehicleBlocker` 24.
+- G3.1 again after run 2: plot anchors 12 of 12, worst 0.000 from `FrontCenter`; nests `green` 8 (Index 1 to 8); `GuardianPost` 1; `Habitat` 1; grates 6 of 6, worst 0.000; `Station` 1, `DoorPoint` 1, `VehicleBlocker` 24.
+- G3.7 again: 30 rows, 0 failed, worst 1.59 (the `hill_rd` point on a road deck, as before).
+- G3.5 again: static instances 15266 plus 420 under `Plots`, of `StaticInstancesMax` 160000. Frame time standing at (19.4, 3.2, -153.9): `Stats.RenderCPUFrameTime` 4.57 ms and `HeartbeatTime` 0.28 ms, inside `ClientFrameMsMax` 8. The wall clock frame read 66.7 ms (60 frames in 4 seconds): Studio throttles its window to 15 per second when it is not in front (the same rate the Phase 0 stop note recorded), so the CPU time is the measure.
+- G3.4 again: spawn (103.1, 3.2, -245.6) facing the park (dot 1.00); `character_navigation` to the pond edge arrived (0.5, 3.0, -48.6), Running, health 100, floor Grass; back through the gate in three legs to (102.1, 3.2, -244.4), Running, health 100. Console: the boot lines, the ProfileStore notice and Studio's Assistant notice only. `TESTS passed=441 failed=0`, 47 suites.
+- G3.3 score part: carried: W01 (6), W02 (6), W03 (5), W04 (6 on the round 5 recheck, 7 in round 3), W33 (4). Entries under "Carried to the quality loop". The map match part passes (W33 entry). W01 to W04 and the round 5 captures were taken in Play at Level21; W33 in Edit.
+- G3.6 unchanged (no property touched since).
+- `save_place` 10:56 MST: `NeedsUserAction`.
+
 ## Quality scores
 
 | Surface | Phase scored | Shot names | Your score | Critic score | Final | Weakest two things |
@@ -512,6 +535,13 @@ Measured lines on commit 5b223b2 (the world build) and 8e9ebb0 (only the lit win
 | W03 plot_front, round 3 | 3 | `W03` golden, night | 6 | 6 | 6 | Golden still front lit and flat; the gate name plate small and dark at night |
 | W04 lily_pond, round 3 | 3 | `W04` golden | 7 | 7 | 7, passes | The pond reads close to a fountain; the Cloud Garden stand-in a stray cluster of spheres in the sky |
 | W33 top_down, round 3 | 3 | `W33` from 3000 and 2000 studs, morning (Edit) | 6 | 6 | 6 | Land edges: slab main island, ruler straight beach line, plateau cliffs into the sea, roads ending at the shore. Stand-in islands flat discs in three unrelated greys, Ember without its crater |
+| W01 loop_overview, round 4 | 3 | `W01` morning, golden, night (commit 513f913: grass lawns, calmer hedge tops, larger name plate, shore shelf) | 6 | 6 | 6 | Empty land past the Loop; golden hour washed to orange and violet by the haze; lamp pools blown white at night |
+| W02 loop_street, round 4 | 3 | `W02` golden, night | 6 | 6 | 6 | Empty road fills the lower frame; the tower bland; foliage lime at night as if lit by day |
+| W03 plot_front, round 4 | 3 | `W03` golden, night | 6 | 6 | 6 | Empty asphalt foreground and a bare horizon; the Cloud Garden stand-in a stray cluster of spheres; palms self lit at night, white lamp pools |
+| W01 loop_overview, round 5 | 3 | `W01` morning, golden, night (commits 12455ae to deb421e: clearer golden air, dimmer moon, amber lamp pools, more lit windows, a cooler night grade) | 6 | 6 | 6 | Empty land beyond the ring and identical one storey homes; at night the fields go dark and half the homes show no lit window toward the camera |
+| W02 loop_street, round 5 | 3 | `W02` golden, night | 6 | 6 | 6 | The night road dark under faint pools and the station board unlit; empty asphalt fills 40 percent of the frame, the tower too small and plain to carry it |
+| W03 plot_front, round 5 | 3 | `W03` golden, night | 6 | 5 | 5 | Composition (a third of the frame empty road, a bare plain left of the tower); golden reads mid afternoon, signs do not glow, the sphere cloud |
+| W04 lily_pond, round 5 recheck | 3 | `W04` golden (after the golden look change) | 7 | 6 | 6 | The habitat does not look special (plain island and tree, tiny nests); empty foreground path and a box stack tower |
 | W33 top_down, round 4 | 3 | `W33` 3000 and 2000 (Edit, morning) and an oblique of Ember Isle (commit 513f913) | 5 | 4 | 4 | The critic scored the whole map, the stand-in islands as placeholders: no bridges, no pier, no district road grids, Skyport and Neon Arcade plain slabs, the plateau walls straight into the sea. Habitats other than Lily Pond do not read (they are built in later phases). The crater floor reads dull brown through the haze |
 
 Final is the lower of the two scores, or `Accepted by Brandon` with the date after a quality hold.
@@ -527,6 +557,41 @@ A surface that was still under its gate's minimum after the rounds `13-QUALITY-B
 - What keeps failing, across critics: the wave hand (named weakest in rounds 5, 7 and 8, under opposite advice: round 7 asked for a 15 degree tilt and three fingers, round 8 for no tilt and four fingers); backpack against lock at 24; shoe; gear against sun; trunk, mask, gauge, potion and parcel by meaning; coin against token at 24; fill against outline without a written rule (paw, mallet head, token star, music heads, eye pupil, calendar dots).
 - The round 8 critic's three changes. (1) Redraw four silhouettes: the wave as an upright open palm with four fingers and two motion arcs, no tilt; the backpack with two visible shoulder straps, a top handle and a front pocket flap; the shoe as a sneaker profile with a thick flat sole, a toe cap and two lace dots, no zigzag; the gear with six longer square teeth and a clear center hole. (2) Simplify for 24 pixels: the coin's "$" and the token's star larger and bolder in a lighter ring, or a different outer shape for the token such as a hexagon; a base line and ticks on the gauge; a domed lid on the trunk; the egg crack at mid height; check each on the phone capture, not the desktop one. (3) One fill rule and even optical mass: the mallet head as an outline, or small accent fills only with the paw as the one written exception; the full circle glyphs about 8 to 10 percent smaller; car and taxi on one body at standard weight; the glyph name under each cell at 48 so the sheet can be checked.
 - Where to start in the loop: the primitives cannot draw a filled polygon or a curve through points, which is why the hand, the shoe and the flame are built from straight bars. A `Path2D` primitive (it exists in this engine, "Verified at build time") would let the wave, shoe, backpack and flame be drawn as real curves; that is a larger change than a round allowed. Board 01 is the reference for the 24 glyphs it shows (solid paw, solid mallet head, the egg crack, the chest shaped trunk): where a critic asks to change one of those, the board decides.
+
+### W01 loop_overview · gate G3.3 (Phase 3) · score 6 after round 5 · carried 2026-12-06
+
+- Scores by round (mine, critic, final): 1: 5, 5, 5. 2: 6, 5, 5. 3: 6, 5, 5. 4: 6, 6, 6. 5: 6, 6, 6. The gate needs 7.
+- What each round tried. 1: the look values (decision "G3.3 round 1"), lamp pools, sea tone, sign board tone, bin body, Bay Tower in setbacks, rim flower bed. 2: shadows drawn (capture staging at Level21), softer shadows, lower sky fill, golden haze down. 3: Loop groves on the four blocks, the sea plane, a blue night atmosphere. 4: grass lawns, hedge tops Foliage[1], larger name plate, the shore shelf. 5: golden Haze 0.6 and Density 0.22, moon Brightness 0.9, lamps 1.1 and amber, `LitWindowShare` 0.6 to 0.8, night saturation -0.22, and `WorldFx` applying lamp values from Config.
+- What keeps failing: the empty land past the ring (Downtown, Westside and Harbor are Phase 7) and twelve one storey homes of one shape (tiers 3 to 10 are Phase 8); the pond reads as a fountain from 260 up; the night fields dark.
+- The round 5 critic's three changes. (1) Fill the land: buildings in the outer blocks, a plaza at the tower's base, garden props on every plot, varied grass tones, homes that vary in height and roof. (2) Night: a brighter blue ambience, lit windows on every home and porch lights, the pond its own glow, light along the outer roads, a sea lighter than the sky. (3) The habitat and edges: a larger pond with a stone rim, reeds and richer water; a beach or low bank where the grass meets the sea, softer rock on the hills.
+
+### W02 loop_street · gate G3.3 (Phase 3) · score 6 after round 5 · carried 2026-12-06
+
+- Scores by round: 1: 7, 6, 6. 2: 7, 6, 6. 3: 7, 6, 6. 4: 6, 6, 6. 5: 6, 6, 6.
+- What each round tried: as W01 (the same world and looks), plus the station board tone in round 1.
+- What keeps failing: empty asphalt fills the lower 40 percent of a fixed camera; the Bay Tower stand-in is too small and plain to carry the shot (the real tower is Phase 7); night foliage and pools (better in round 5, still faint on the road); the station board does not read at night; a palm frond at the top right corner.
+- The round 5 critic's three changes. (1) Night pools: a downward light per street lamp strong enough to pool on the asphalt, a lighter asphalt so the night road reads blue grey, a lit station board. (2) Reframe or strengthen the landmark: a crown, sign or lit top on the tower and supporting downtown silhouettes. (3) Golden: warmer sun and sky near the horizon, stronger shadows; move the palm whose frond clips the camera.
+
+### W03 plot_front · gate G3.3 (Phase 3) · score 5 after round 5 · carried 2026-12-06
+
+- Scores by round: 1: 6, 5, 5. 2: 6, 6, 6. 3: 6, 6, 6. 4: 6, 6, 6. 5: 6, 5, 5.
+- What each round tried: as W01, plus the name plate tagged `NeonSign` and enlarged to 9 by 2.6.
+- What keeps failing: the fixed camera puts a third of the frame on empty road and the far left is a bare plain (Phase 7); golden reads mid afternoon (the sun is behind the camera at clock 17); the name plate and the lawn sign are small and do not glow; the Cloud Garden stand-in reads as a stray clump of spheres; pale curb corner slabs.
+- The round 5 critic's three changes. (1) A far silhouette band to the left (downtown cluster, hills or a tree line) and a near foreground prop. (2) Re-grade: a low warm side sun with long shadows; at night stronger lamp pools, lit faces on the name plate and lawn sign, window grids on the tower. (3) Signs and strays: larger, higher contrast name plate text; restyle or remove the sphere cloud; check the curb corner slabs for overlap.
+
+### W04 lily_pond · gate G3.3 (Phase 3) · 7 in round 3, 6 on the round 5 recheck · carried 2026-12-06
+
+- Scores by round: 1: 7, 6, 6. 2: 7, 6, 6. 3: 7, 7, 7 (passed). 5 recheck after the golden look change: 7, 6, 6. Carried on the lower, newer score.
+- What each round tried: the look rounds as W01, the rim flower bed (round 1), bins and sign tones.
+- What keeps failing: the habitat does not read as special (a plain island and tree with tiny nests), the empty path in the foreground, the box stack tower.
+- The round 5 critic's three changes. (1) A signature for the habitat: large glowing nests around the tree, an arch on the stepping stone path, soft light under the tree, a flower or tinted ring on the island. (2) Camera: lower field of view, closer and lower over the pond. (3) Warmer golden horizon and a tower with a lit crown and varied tiers.
+
+### W33 top_down · gate G3.3 (Phase 3) · score 4 after round 4 · carried 2026-12-06
+
+- Scores by round: 1: 6, 5, 5. 2: 6, 6, 6. 3: 6, 6, 6. 4: 5, 4, 4. Round 5 not run (decision of 2026-12-06: nothing inside Phase 3 was left to try). The round 4 critic judged the whole map; rounds 1 to 3 judged what was built.
+- Placement passes in every round: every built road, plot, corner lot, the pond, every land outline and stand-in sits within about 50 studs of `reference/world-map.jpg`. The match part of G3.3 is passed by that evidence.
+- What each round tried. 1: the sea tone. 2: the sea plane and a wider sea margin. 3: Bay Tower stand-in, groves. 4: the shore shelf (`ShoreShelfStuds` 36 at 1 stud deep) and the CrackedLava crater floor.
+- The round 4 critic's three changes. (1) Connect and close the world: the gate bridges, the pier to the Bay Eye, district road grids. (2) Finish edges and island grounds: sloped rock instead of the hill walls, sloped shores on Skyport and Neon Arcade, a runway and a ring road, a glowing crater. (3) Make every habitat read from the air and cut the haze for the map shot.
 
 ## Capture verdicts
 
@@ -554,6 +619,7 @@ Measurements that suggest a price or a rate is off. Never retune; write it here.
 | all 42 files of commit 8f79fd2 (29 Config modules, 9 shared modules, `Tests/Runner`, `Tests/Vectors`, `Packages/ProfileStore`, `SyncProbe`) | each equal to `cksum` on disk | 2026-12-06 |
 | Phase 1 gate: all 71 files of commit 0c04087 | `tree` reports `files=71 same=71`; `git status` clean; every file changed since 8f79fd2 also compared line by line with `cksum` on disk (22, then 2, then 7 files) | 2026-12-06 01:55 MST |
 | Phase 2 gate: all 116 files of commit 10c3c1b | `tree` reports `files=116 same=116`; `git status` shows `src/` equal to the commit; `Glyph.luau`, the last file changed, `828499152 18831` in Studio and from `cksum` on disk | 2026-12-06 06:04 MST |
+| Phase 3 gate: all 150 files of commit deb421e | `tree` reports `files=150 same=149` with the one changed file (`Lighting.luau` 910560489 2862) equal to `cksum` on disk; every pull of the G3.3 rounds compared the same way | 2026-12-06 10:56 MST |
 
 ## QA results
 
@@ -562,6 +628,8 @@ One line per gauntlet item: id, pass or fail, evidence.
 ## Session log
 
 One line per session or per gate: date, what was finished, the commit hash, the push result.
+
+- 2026-12-06 10:56 MST. Phase 3 gate closed: the Loop built from 39 BuildAll steps, G3.1 to G3.7 measured on deb421e; carried W01, W02, W03, W04, W33. Commit and push in the next lines of git history.
 
 - 2026-12-06 · Session 1. The repo was cloned to this Mac (the folder was empty). Phase 0 steps 1 to 10: environment, tool schemas, git proof, probes P1 to P17, P19 and P20, both skills, the place skeleton, the settings, the calibration set, the sync check. Ended at the Studio Setup Stop: no save yet, no Script Sync, and Studio's 3D view blank. Commits 7830afe (pushed) and d7a3f58, then the stop commit; its hash and push result are in `git log`.
 - 2026-12-06 01:11 MST · Phase 0 gate. Resumed without the stop's clicks, on Brandon's word. The blank 3D view is fixed (Studio's window was minimized). P7, P9 and P12 run again and work. Push mode from here on; `save_place` unavailable since Phase 0. The commit is "Phase 0 gate"; its hash and push result are in `git log`.
