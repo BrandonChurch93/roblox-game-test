@@ -17,10 +17,11 @@ local InputController = require(script.Parent.InputController)
 local NotificationController = require(script.Parent.NotificationController)
 local StateController = require(script.Parent.StateController)
 local UIController = require(script.Parent.UIController)
+local VehicleController = require(script.Parent.VehicleController)
 
 local InteractionController = {}
 
-type Target = { Kind: "nest", Key: string } | { Kind: "hatch", Index: number } | { Kind: "eggs" }
+type Target = { Kind: "nest", Key: string } | { Kind: "hatch", Index: number } | { Kind: "eggs" } | { Kind: "car" }
 
 local SCAN_SECONDS: number = Theme.Hud.PromptScanSeconds
 local GRAB_RANGE: number = Balance.NestGrabRangeStuds
@@ -109,12 +110,15 @@ end
 
 local function choose(): Target?
 	local position = rootPosition()
-	if not position or UIController.isBlocking() then
+	if not position or UIController.isBlocking() or VehicleController.isDriving() then
 		return nil
 	end
 	local key = if handsFull() then nil else nearestNest(position)
 	if key then
 		return { Kind = "nest", Key = key }
+	end
+	if VehicleController.nearCar(position) then
+		return { Kind = "car" }
 	end
 	local index, near = nearIncubator(position)
 	if index and StateController.get({ "Settings", "AutoHatch" }) == false then
@@ -133,7 +137,7 @@ local function targetKey(value: Target?): string?
 	elseif value.Kind == "hatch" then
 		return "hatch:" .. tostring((value :: any).Index)
 	end
-	return "eggs"
+	return value.Kind
 end
 
 local function stopHold(showEmpty: boolean)
@@ -165,6 +169,8 @@ local function refresh(force: boolean?)
 		HudController.setPrompt({ Text = Text.Prompt.GrabEgg, Action = "Interact", Hold = true })
 	elseif wanted.Kind == "hatch" then
 		HudController.setPrompt({ Text = Text.Prompt.Hatch, Action = "Interact" })
+	elseif wanted.Kind == "car" then
+		HudController.setPrompt({ Text = Text.Prompt.Drive, Action = "EnterCar" })
 	else
 		HudController.setPrompt({ Text = Text.Prompt.Eggs, Action = "Interact" })
 	end
@@ -228,6 +234,8 @@ local function pressed()
 		beginHold((current :: any).Key)
 	elseif current.Kind == "hatch" then
 		task.spawn(hatch, (current :: any).Index)
+	elseif current.Kind == "car" then
+		InputController.trigger("EnterCar")
 	else
 		UIController.open("Eggs")
 	end

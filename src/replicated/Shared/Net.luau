@@ -222,6 +222,10 @@ Net.Remotes = {
 	StorePet = { Kind = "Function", To = "Server", Args = { t.id() } },
 	SellPets = { Kind = "Function", To = "Server", Args = { t.array(t.id(), Balance.PetSellBatchMax) }, Rate = SENSITIVE_RATE },
 	FavoritePet = { Kind = "Function", To = "Server", Args = { t.id(), t.boolean() } },
+	EnterCar = { Kind = "Function", To = "Server", Args = {} },
+	ExitCar = { Kind = "Function", To = "Server", Args = {} },
+	Valet = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	ResetCar = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
 } :: { [string]: RemoteSpec }
 
 local instances: { [string]: Instance } = {}

@@ -25,6 +25,7 @@ local ORDER = {
 	"InputController",
 	"NotificationController",
 	"HudController",
+	"VehicleController",
 	"InteractionController",
 	"RevealController",
 }

@@ -65,6 +65,7 @@ EggService.Delivered = Signal.new() :: Signal.Signal<Actor, { string }>
 EggService.CarryChanged = Signal.new() :: Signal.Signal<Actor, number>
 EggService.Getaway = Signal.new() :: Signal.Signal<Actor, string>
 EggService.InventoryChanged = Signal.new() :: Signal.Signal<Actor>
+EggService.Stashed = Signal.new() :: Signal.Signal<Actor, number>
 
 local function nestKey(district: string, index: number): string
 	return district .. "_" .. index
@@ -418,6 +419,41 @@ function EggService.dropCarried(actor: Actor)
 		setCarry(actor, {})
 		setHot(actor, nil)
 	end
+end
+
+function EggService.trunkCount(actor: Actor): number
+	local total = 0
+	for _, count in (actor.Data :: Types.PlayerData).Trunk do
+		total += count
+	end
+	return total
+end
+
+-- Moves carried eggs into the trunk until it is full. A hot contested egg stays in hand, so the trunk is no escape.
+function EggService.stash(actor: Actor, capacity: number): number
+	local carry = EggService.carried(actor)
+	local room = capacity - EggService.trunkCount(actor)
+	if #carry == 0 or room <= 0 then
+		return 0
+	end
+	local hot = EggService.isHot(actor)
+	local kept: { string } = {}
+	local moved = 0
+	local trunk = table.clone((actor.Data :: Types.PlayerData).Trunk)
+	for _, eggId in carry do
+		if moved < room and not (hot and EggService.isContested(eggId)) then
+			trunk[eggId] = (trunk[eggId] or 0) + 1
+			moved += 1
+		else
+			table.insert(kept, eggId)
+		end
+	end
+	if moved > 0 then
+		StateService.set(actor, { "Trunk" }, trunk)
+		setCarry(actor, kept)
+		EggService.Stashed:Fire(actor, moved)
+	end
+	return moved
 end
 
 function EggService.deliver(actor: Actor): Result

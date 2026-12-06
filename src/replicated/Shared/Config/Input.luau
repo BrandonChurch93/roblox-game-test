@@ -32,6 +32,7 @@ return {
 		{ Name = "Nitro", Kind = "Bool", Contexts = { "Driving" }, Keys = { "LeftShift" }, Pad = { "ButtonA" } },
 		{ Name = "Handbrake", Kind = "Bool", Contexts = { "Driving" }, Keys = { "Space" }, Pad = { "ButtonB" } },
 		{ Name = "Horn", Kind = "Bool", Contexts = { "Driving" }, Keys = { "T" }, Pad = { "ButtonL3" } },
+		{ Name = "LookBack", Kind = "Bool", Contexts = { "Driving" }, Keys = { "C" }, Pad = { "ButtonL1" } },
 		{ Name = "Menu", Kind = "Bool", Contexts = { "OnFoot", "Driving", "Menus" }, Keys = { "Tab" }, Pad = { "ButtonStart" } },
 		{ Name = "Map", Kind = "Bool", Contexts = { "OnFoot", "Driving", "Menus" }, Keys = { "M" }, Pad = { "ButtonSelect" } },
 		{ Name = "Pets", Kind = "Bool", Contexts = { "OnFoot", "Driving", "Menus" }, Keys = { "B" }, PadTap = "DPadUp" },

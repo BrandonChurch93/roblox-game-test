@@ -110,10 +110,13 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	end
 
 	local physics = m.Physics.Chassis
+	-- The collision box starts at axle height so a curb meets the wheels' rays before it meets the box.
+	local chassisHeight = R * physics.HeightShare
+	local chassisY = R + chassisHeight / 2
 	local chassis = add({
 		Name = names.Chassis,
-		Size = Vector3.new(W * physics.WidthShare, R * physics.HeightShare, L * physics.LengthShare),
-		CFrame = CFrame.new(0, R, 0),
+		Size = Vector3.new(W * physics.WidthShare, chassisHeight, L * physics.LengthShare),
+		CFrame = CFrame.new(0, chassisY, 0),
 		Transparency = 1,
 		CastShadow = false,
 		CustomPhysicalProperties = PhysicalProperties.new(physics.Density, physics.Friction, physics.Elasticity, 1, 1),
@@ -122,7 +125,7 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	chassis.CanCollide = true
 	chassis.CanQuery = true
 	model.PrimaryPart = chassis
-	local bodyRoot = add({ Name = names.Body, Size = Vector3.one * 0.2, CFrame = chassis.CFrame, Transparency = 1, CastShadow = false })
+	local bodyRoot = add({ Name = names.Body, Size = Vector3.one * 0.2, CFrame = CFrame.new(0, R, 0), Transparency = 1, CastShadow = false })
 
 	local wheelbase = L * body.Wheelbase
 	local wheelWidth = D * common.WheelWidthShare
@@ -421,8 +424,16 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		local z = if key == "FL" or key == "FR" then zFront else zRear
 		local point = Instance.new("Attachment")
 		point.Name = string.format(names.WheelAttachment, key)
-		point.Position = Vector3.new(x, 0, z)
+		point.Position = Vector3.new(x, R - chassisY, z)
 		point.Parent = chassis
+		local spring = Instance.new("VectorForce")
+		spring.Name = string.format(names.Spring, key)
+		spring.Attachment0 = point
+		spring.RelativeTo = Enum.ActuatorRelativeTo.World
+		spring.ApplyAtCenterOfMass = false
+		spring.Force = Vector3.zero
+		spring.Visible = false
+		spring.Parent = chassis
 		local wheel = Kit.group(string.format(names.Wheel, key), model)
 		local axis = CFrame.new(x, R, z)
 		local tire = add({ Name = names.Tire, Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth, D, D), CFrame = axis, Color = colors.Tire, Parent = wheel })
@@ -438,7 +449,7 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	bodyWeld.Name = "BodyWeld"
 	bodyWeld.Part0 = chassis
 	bodyWeld.Part1 = bodyRoot
-	bodyWeld.C0 = CFrame.identity
+	bodyWeld.C0 = chassis.CFrame:ToObjectSpace(bodyRoot.CFrame)
 	bodyWeld.Parent = bodyRoot
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") and descendant ~= chassis and descendant ~= bodyRoot then

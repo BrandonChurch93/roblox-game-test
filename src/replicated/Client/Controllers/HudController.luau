@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
+local Vehicles = require(Shared.Config.Vehicles) :: any
 local World = require(Shared.Config.World) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Layers = require(UI.Layers)
@@ -14,6 +15,7 @@ local Theme = require(UI.Theme)
 local Hud = UI:WaitForChild("Hud")
 local BoostChips = require(Hud.BoostChips)
 local CarryStrip = require(Hud.CarryStrip)
+local DriveHud = require(Hud.DriveHud)
 local EventStrip = require(Hud.EventStrip)
 local Minimap = require(Hud.Minimap)
 local NextGoal = require(Hud.NextGoal)
@@ -52,6 +54,8 @@ local prompt: Prompt.Prompt
 local carry: CarryStrip.CarryStrip
 local tracker: Tracker.Tracker
 local quick: QuickButtons.QuickButtons
+local drive: DriveHud.DriveHud
+local driving = false
 local running = false
 local bottomLift = 0
 local promptAction: string? = nil
@@ -198,10 +202,27 @@ local function layout()
 	end
 	local side = Rail.width() + Theme.Layout.HudMargin + Theme.Space.XL
 	strip:setMaxWidth(design.X - 2 * side)
-	bottomLift = if InputController.device() == "Touch" then HUD.TouchBottomLift else 0
+	local touch = InputController.device() == "Touch"
+	bottomLift = if driving then drive:dialHeight() + Theme.Space.M elseif touch then HUD.TouchBottomLift else 0
 	bottom.Position = UDim2.new(0.5, 0, 1, -bottomLift)
+	quick.Instance.Visible = not driving
+	drive:layout(touch, root.AbsoluteSize / Layers.scale() - Vector2.new(2, 2) * Theme.Layout.HudMargin)
+	drive:setExitHint(InputController.hint("ExitCar"))
 	layoutQuick()
 	refreshToasts()
+end
+
+local function refreshCarry()
+	local list = StateController.get({ "Session", "Carry" })
+	local inHand = if type(list) == "table" then #list else 0
+	local capacity = Formulas.carryCapacity(StateController.get({ "Upgrades", "backpack" }) or 0)
+	local trunk = 0
+	for _, count in StateController.get("Trunk") or {} do
+		trunk += count
+	end
+	local row = Vehicles.ById[StateController.get({ "Vehicles", "Active" }) or Vehicles.StarterVehicle]
+	local trunkCapacity = if row and (driving or trunk > 0 or inHand > 0) then row.Trunk else nil
+	carry:set({ InHand = inHand, HandCapacity = capacity, Trunk = trunk, TrunkCapacity = trunkCapacity })
 end
 
 local function refreshClock()
@@ -280,6 +301,20 @@ end
 function HudController.setQuickShown(name: string, shown: boolean)
 	quick:setShown(name, shown)
 	layoutQuick()
+end
+
+function HudController.setDriving(car: DriveHud.Car?)
+	driving = car ~= nil
+	if car then
+		drive:setCar(car)
+	end
+	drive:setShown(driving)
+	layout()
+	refreshCarry()
+end
+
+function HudController.drive(): DriveHud.DriveHud
+	return drive
 end
 
 function HudController.strip(): EventStrip.EventStrip
@@ -443,6 +478,15 @@ function HudController.init()
 		end,
 	})
 	quick = QuickButtons.new({ Parent = root, OnActivated = InputController.trigger, Now = now })
+	drive = DriveHud.new({
+		Parent = root,
+		OnExit = function()
+			InputController.trigger("ExitCar")
+		end,
+		OnHorn = function()
+			InputController.trigger("Horn")
+		end,
+	})
 	registerCommands()
 end
 
@@ -474,14 +518,11 @@ function HudController.start()
 	end
 	refreshRate()
 	StateController.observe({ "Session", "Income" }, refreshRate)
-	local function refreshCarry()
-		local list = StateController.get({ "Session", "Carry" })
-		local capacity = Formulas.carryCapacity(StateController.get({ "Upgrades", "backpack" }) or 0)
-		carry:set({ InHand = if type(list) == "table" then #list else 0, HandCapacity = capacity })
-	end
 	refreshCarry()
 	StateController.observe({ "Session", "Carry" }, refreshCarry)
 	StateController.observe({ "Upgrades", "backpack" }, refreshCarry)
+	StateController.observe("Trunk", refreshCarry)
+	StateController.observe({ "Vehicles", "Active" }, refreshCarry)
 	local function showZone(value: any)
 		local name = zoneNames[value]
 		if name then

@@ -20,6 +20,7 @@ return {
 		Underglow = "Underglow",
 		Exhaust = "Exhaust",
 		WheelAttachment = "WheelAttach_%s",
+		Spring = "Spring_%s",
 	},
 	WheelKeys = { "FL", "FR", "RL", "RR" },
 	Colors = {
@@ -98,7 +99,7 @@ return {
 		bean = { Grille = "round", Lights = "round", Stripe = "none", Paint = "Mint", Accent = "#FFFFF0" },
 		sandpiper = { Grille = "wide", Lights = "square", Stripe = "side", Paint = "Tangerine", Accent = "#FFF1D6" },
 		gull_gt = { Grille = "slot", Lights = "twin", Stripe = "racing", Paint = "Sky", Accent = "#F4F6F9" },
-		vortex = { Grille = "mesh", Lights = "slit", Stripe = "hood", Paint = "Lime", Accent = "#1B2238" },
+		vortex = { Grille = "mesh", Lights = "slit", Stripe = "racing", Paint = "Lime", Accent = "#1B2238" },
 		bay_legend = { Grille = "split", Lights = "slit", Stripe = "racing", Paint = "Plum", Accent = "#FFD23F" },
 	},
 	Finishes = {

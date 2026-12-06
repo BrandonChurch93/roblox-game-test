@@ -9,6 +9,7 @@ local ORDER = {
 	"BuildPetLibrary",
 	"BuildEggLibrary",
 	"BuildGuardianLibrary",
+	"BuildVehicleLibrary",
 	"BuildTerrain",
 	"BuildRoads",
 	"BuildPlots",
