@@ -1,0 +1,330 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Format = require(Shared.Format)
+local Net = require(Shared.Net)
+local Balance = require(Shared.Config.Balance) :: any
+local Rarities = require(Shared.Config.Rarities) :: any
+local Text = require(Shared.Config.Text) :: any
+local UI = script.Parent.Parent:WaitForChild("UI")
+local Glyph = require(UI.Glyph)
+local Layers = require(UI.Layers)
+local Make = require(UI.Make)
+local Motion = require(UI.Motion)
+local Preview = require(UI.Preview)
+local Theme = require(UI.Theme)
+local UiSound = require(UI.UiSound)
+local Chip = require(UI.Components.Chip)
+local ClientTestBus = require(script.Parent.ClientTestBus)
+
+local RevealController = {}
+
+export type Hatch = { Uid: string?, Pet: string, Finish: string, Size: string, New: boolean, Egg: string, Income: number }
+
+local COMPONENT = Theme.Component
+local FILL = "Paper"
+local LONG_ORDER: number = Rarities.ById[Balance.HatchRevealLongFromRarity].Order
+local TAU = 2 * math.pi
+
+local queue: { Hatch } = {}
+local showing: { Hatch: Hatch, Root: Frame, Close: () -> (), StartedAt: number, Seconds: number }? = nil
+local shown = 0
+local connections: { any } = {}
+
+local function seconds(petId: string): number
+	return if Preview.rarityOrder(petId) >= LONG_ORDER then Balance.HatchRevealLongSeconds else Balance.HatchRevealSeconds
+end
+
+local function stageModel(world: WorldModel, camera: Camera, model: Model): (CFrame, number)
+	model.Parent = world
+	local pivot, extents = model:GetBoundingBox()
+	local radius = extents.Magnitude / 2
+	local distance = radius * COMPONENT.ViewportFit / math.sin(math.rad(COMPONENT.ViewportFieldOfView / 2))
+	local center = pivot.Position
+	camera.CFrame = CFrame.lookAt(center + Vector3.new(0, radius * 0.15, distance), center)
+	return model:GetPivot(), center.Y
+end
+
+local function showNext()
+	if showing or #queue == 0 then
+		return
+	end
+	local hatch = table.remove(queue, 1) :: Hatch
+	local rarity = Preview.rarity(hatch.Pet)
+	local rarityColor = Theme.rarityFill(rarity)
+	local total = seconds(hatch.Pet)
+	local reduced = Motion.isReduced()
+	shown += 1
+
+	local root = Make.frame({ Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 5 }, Layers.root("Overlays"))
+	local tap = Make.hit({ Name = "Tap", Size = UDim2.fromScale(1, 1), Selectable = false }, root)
+	local tappable = false
+
+	local stageSize: number = COMPONENT.RevealModelSize
+	local stage = Make.frame({
+		Name = "Stage",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -(COMPONENT.RevealCardWidth * 0.33)),
+		Size = UDim2.fromOffset(COMPONENT.RevealGlowSize, COMPONENT.RevealGlowSize),
+	}, root)
+	local stageScale = Make.scale(stage)
+	local glow = Make.new("Frame", {
+		Name = "Glow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0, 0),
+		BackgroundColor3 = rarityColor,
+		BackgroundTransparency = COMPONENT.RevealGlowTransparency,
+		BorderSizePixel = 0,
+	}, stage)
+	Make.corner(glow, "Full")
+	local rays = Make.frame({ Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Visible = false }, stage)
+	local rayCount: number = COMPONENT.RevealRays
+	for index = 1, rayCount do
+		local holder = Make.frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(COMPONENT.RevealRayWidth, COMPONENT.RevealRayLength * 2),
+			Rotation = (index - 1) * 180 / rayCount,
+		}, rays)
+		for _, top in { true, false } do
+			local ray = Make.new("Frame", {
+				AnchorPoint = Vector2.new(0.5, if top then 0 else 1),
+				Position = UDim2.fromScale(0.5, if top then 0 else 1),
+				Size = UDim2.new(1, 0, 0.34, 0),
+				BackgroundColor3 = rarityColor,
+				BackgroundTransparency = COMPONENT.RevealRayTransparency,
+				BorderSizePixel = 0,
+			}, holder)
+			Make.corner(ray, "Full")
+		end
+	end
+	local viewport: ViewportFrame = Make.new("ViewportFrame", {
+		Name = "Model",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(stageSize, stageSize),
+		BackgroundTransparency = 1,
+		Ambient = Theme.color("Mist"),
+		LightColor = Theme.color("Paper"),
+		LightDirection = Vector3.new(table.unpack(COMPONENT.ViewportLight)),
+		ZIndex = 2,
+	}, stage)
+	local camera: Camera = Make.new("Camera", { FieldOfView = COMPONENT.ViewportFieldOfView }, viewport)
+	viewport.CurrentCamera = camera
+	local world: WorldModel = Make.new("WorldModel", nil, viewport)
+
+	local cardGroup: CanvasGroup = Make.new("CanvasGroup", {
+		Name = "Card",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -Theme.Space.XL),
+		Size = UDim2.fromOffset(COMPONENT.RevealCardWidth + 2 * Theme.Space.S, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		GroupTransparency = 1,
+		ZIndex = 3,
+	}, root)
+	Make.padding(cardGroup, Theme.Space.S, COMPONENT.RevealBannerHeight / 2 + Theme.Space.S, Theme.Space.S, Theme.Space.S + Theme.Shadow.OffsetY)
+	local card = Make.fill(FILL, { Name = "Face", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y }, cardGroup)
+	Make.corner(card, "Large")
+	Make.stroke(card, "Regular", "Ink")
+	Make.shadow(card)
+	Make.padding(card, Theme.Space.XL, COMPONENT.RevealBannerHeight / 2 + Theme.Space.L, Theme.Space.XL, Theme.Space.L)
+	Make.list(card, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+
+	local banner = Make.new("Frame", {
+		Name = "Banner",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, COMPONENT.RevealBannerHeight / 2 + Theme.Space.S),
+		Size = UDim2.fromOffset(COMPONENT.RevealBannerWidth, COMPONENT.RevealBannerHeight),
+		BackgroundColor3 = rarityColor,
+		BorderSizePixel = 0,
+		ZIndex = 4,
+	}, cardGroup)
+	Make.corner(banner, "Pill")
+	Make.stroke(banner, "Regular", "Ink")
+	Make.label(string.upper(rarity), { Size = "Title", Font = "Display", Color = Theme.rarityTextOn(rarity) }, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		ZIndex = 5,
+	}, banner)
+
+	local chips: { any } = {}
+	if hatch.New then
+		local newChip = Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = cardGroup, Name = "New" })
+		newChip.Instance.Position = UDim2.fromOffset(Theme.Space.XL, COMPONENT.RevealBannerHeight / 2 + Theme.Space.L)
+		newChip.Instance.ZIndex = 4
+		table.insert(chips, newChip)
+	end
+	Make.label(Preview.petName(hatch.Pet), { Size = "Display", Font = "Display", Text = "Ink", On = FILL }, { Name = "PetName", LayoutOrder = 1 }, card)
+	local tags = Make.frame({ Name = "Tags", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, card)
+	Make.list(tags, "H", Theme.Space.S)
+	if hatch.Finish ~= "Normal" then
+		table.insert(chips, Chip.new({ Text = hatch.Finish, Fill = "Sun", Outline = true, Size = "Medium", Parent = tags, LayoutOrder = 1, Name = "Finish" }))
+	end
+	if hatch.Size ~= "Regular" then
+		table.insert(chips, Chip.new({ Text = hatch.Size, Fill = "Sky", Outline = true, Size = "Medium", Parent = tags, LayoutOrder = 2, Name = "Size" }))
+	end
+	tags.Visible = hatch.Finish ~= "Normal" or hatch.Size ~= "Regular"
+	local income = Make.frame({ Name = "Income", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 3 }, card)
+	Make.list(income, "H", Theme.Space.S)
+	local coin = Glyph.new("coin", COMPONENT.GlyphSize.Medium, Theme.text("TextGood", FILL))
+	coin.LayoutOrder = 1
+	coin.Parent = income
+	Make.label(Format.cashRate(hatch.Income), { Size = "Headline", Font = "Numbers", Text = "TextGood", On = FILL }, { LayoutOrder = 2 }, income)
+	local continueLine = Make.label(Text.Reveal.Continue, { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
+		Name = "Continue",
+		LayoutOrder = 4,
+		TextTransparency = 1,
+	}, card)
+
+	local eggModel = Preview.egg(hatch.Egg)
+	local eggBase: CFrame? = nil
+	if eggModel then
+		eggBase = stageModel(world, camera, eggModel)
+	end
+	local petModel: Model? = nil
+	local petBase: CFrame? = nil
+	local startedAt = os.clock()
+	local eggEnd = total * COMPONENT.RevealEggShare
+	local burstEnd = eggEnd + total * COMPONENT.RevealBurstShare
+	local phase = "egg"
+	local closing = false
+	local stepConnection: RBXScriptConnection? = nil
+
+	local function close()
+		if closing then
+			return
+		end
+		closing = true
+		if stepConnection then
+			stepConnection:Disconnect()
+			stepConnection = nil
+		end
+		local fade = Motion.tween(cardGroup, Theme.Motion.Fast, { GroupTransparency = 1 })
+		Motion.tween(glow, Theme.Motion.Fast, { BackgroundTransparency = 1 })
+		rays.Visible = false
+		viewport.Visible = false
+		fade.Completed:Once(function()
+			for _, chip in chips do
+				chip:Destroy()
+			end
+			root:Destroy()
+			showing = nil
+			showNext()
+		end)
+	end
+
+	local function burst()
+		phase = "pet"
+		if eggModel then
+			eggModel:Destroy()
+			eggModel = nil
+		end
+		local model = Preview.pet(hatch.Pet, hatch.Finish, hatch.Size)
+		if model then
+			petModel = model
+			petBase = stageModel(world, camera, model)
+		end
+		rays.Visible = true
+		glow.Size = UDim2.fromScale(0.5, 0.5)
+		Motion.tween(glow, Theme.Motion.Slow, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
+		Motion.pop(stageScale)
+		cardGroup.Position = UDim2.new(0.5, 0, 1, -Theme.Space.XL + COMPONENT.RevealLiftPixels)
+		Motion.tween(cardGroup, Theme.Motion.Slow, { GroupTransparency = 0, Position = UDim2.new(0.5, 0, 1, -Theme.Space.XL) }, Enum.EasingStyle.Back)
+		UiSound.play("success")
+	end
+
+	stepConnection = RunService.RenderStepped:Connect(function()
+		local elapsed = os.clock() - startedAt
+		if phase == "egg" then
+			local share = math.clamp(elapsed / math.max(eggEnd, 1e-3), 0, 1)
+			if eggModel and eggBase and not reduced then
+				local swing = math.sin(elapsed * COMPONENT.RevealWobbleHz * TAU) * math.rad(COMPONENT.RevealWobbleDegrees) * share
+				eggModel:PivotTo(eggBase * CFrame.Angles(0, 0, swing))
+			end
+			glow.Size = UDim2.fromScale(share * 0.6, share * 0.6)
+			if elapsed >= eggEnd then
+				burst()
+			end
+		else
+			if petModel and petBase and not reduced then
+				petModel:PivotTo(petBase * CFrame.Angles(0, math.rad(Theme.Motion.TurnDegreesPerSecond) * (elapsed - burstEnd), 0))
+			end
+			if not reduced then
+				rays.Rotation = (elapsed - burstEnd) * COMPONENT.RevealRayTurnDegrees
+			end
+		end
+		if elapsed >= COMPONENT.RevealContinueSeconds and not tappable then
+			tappable = true
+			Motion.tween(continueLine, Theme.Motion.Base, { TextTransparency = 0 })
+		end
+		if elapsed >= total then
+			close()
+		end
+	end)
+	tap.Activated:Connect(function()
+		if tappable then
+			close()
+		end
+	end)
+	showing = { Hatch = hatch, Root = root, Close = close, StartedAt = startedAt, Seconds = total }
+end
+
+function RevealController.show(hatch: Hatch)
+	table.insert(queue, hatch)
+	showNext()
+end
+
+function RevealController.init()
+	ClientTestBus.register("reveal", function(arguments: ClientTestBus.Arguments)
+		RevealController.show({
+			Pet = arguments.Pet,
+			Finish = arguments.Finish or "Normal",
+			Size = arguments.Size or "Regular",
+			New = arguments.New ~= false,
+			Egg = arguments.Egg or "green_egg",
+			Income = arguments.Income or 1,
+		})
+		return true
+	end)
+	ClientTestBus.register("revealState", function()
+		local current = showing
+		return {
+			Showing = if current then current.Hatch.Pet else nil,
+			Elapsed = if current then os.clock() - current.StartedAt else nil,
+			Seconds = if current then current.Seconds else nil,
+			Queued = #queue,
+			Shown = shown,
+		}
+	end)
+	ClientTestBus.register("revealHold", function()
+		local current = showing
+		if current then
+			current.Seconds = math.huge
+		end
+		return current ~= nil
+	end)
+end
+
+function RevealController.start()
+	table.insert(connections, Net.listen("Hatched", function(hatch: any)
+		if type(hatch) == "table" and type(hatch.Pet) == "string" then
+			RevealController.show(hatch)
+		end
+	end))
+end
+
+function RevealController.stop()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	if showing then
+		showing.Close()
+	end
+end
+
+return RevealController

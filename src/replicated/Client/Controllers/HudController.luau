@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Format = require(Shared.Format)
+local Balance = require(Shared.Config.Balance) :: any
+local Upgrades = require(Shared.Config.Upgrades) :: any
 local World = require(Shared.Config.World) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Layers = require(UI.Layers)
@@ -406,6 +408,21 @@ function HudController.start()
 	StateController.observe("Gems", function(value: any)
 		wallet:setGems(value or 0)
 	end)
+	local function refreshRate()
+		local rate = StateController.get({ "Session", "Income" })
+		wallet:setRate(if type(rate) == "number" then rate else 0)
+	end
+	refreshRate()
+	StateController.observe({ "Session", "Income" }, refreshRate)
+	local function refreshCarry()
+		local list = StateController.get({ "Session", "Carry" })
+		local level = StateController.get({ "Upgrades", "backpack" }) or 0
+		local capacity: number = if level > 0 then Upgrades.ById.backpack.Values[level] else Balance.CarryCapacityBase
+		carry:set({ InHand = if type(list) == "table" then #list else 0, HandCapacity = capacity })
+	end
+	refreshCarry()
+	StateController.observe({ "Session", "Carry" }, refreshCarry)
+	StateController.observe({ "Upgrades", "backpack" }, refreshCarry)
 	local function showZone(value: any)
 		local name = zoneNames[value]
 		if name then

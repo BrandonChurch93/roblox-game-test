@@ -15,7 +15,7 @@ local Chip = require(script.Parent.Chip)
 local Card = {}
 Card.__index = Card
 
-export type State = "Owned" | "Equipped" | "Locked" | "New" | "Safe"
+export type State = "Owned" | "Equipped" | "Locked" | "New" | "Safe" | "Favorite"
 export type Props = {
 	Name: string,
 	Empty: boolean?,
@@ -35,8 +35,8 @@ export type Props = {
 local COMPONENT = Theme.Component
 local FILL = "Paper"
 local WELL = "Sand"
-local STATE_FILL: { [string]: string } = { Owned = "Mint", Equipped = "Teal", Locked = "Ink", New = "Coral", Safe = "Teal" }
-local STATE_GLYPH: { [string]: string } = { Safe = "shield" }
+local STATE_FILL: { [string]: string } = { Owned = "Mint", Equipped = "Teal", Locked = "Ink", New = "Coral", Safe = "Teal", Favorite = "Coral" }
+local STATE_GLYPH: { [string]: string } = { Safe = "shield", Favorite = "heart" }
 local SELECTED = "Teal"
 local EMPTY_FILL = "Sand"
 local EMPTY_TEXT = "TextMuted"

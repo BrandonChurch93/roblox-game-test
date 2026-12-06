@@ -25,6 +25,8 @@ local ORDER = {
 	"InputController",
 	"NotificationController",
 	"HudController",
+	"InteractionController",
+	"RevealController",
 }
 
 local Controllers = script.Parent:WaitForChild("Controllers")

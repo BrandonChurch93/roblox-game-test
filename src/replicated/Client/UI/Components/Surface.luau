@@ -56,6 +56,15 @@ function Surface.setRest(self: Surface, position: UDim2)
 	self.Instance.Position = position
 end
 
+function Surface.moveTo(self: Surface, position: UDim2)
+	self._rest = position
+	if self._open then
+		Motion.tween(self.Instance, Theme.Motion.Base, { Position = position })
+	else
+		self.Instance.Position = position
+	end
+end
+
 function Surface.enter(self: Surface)
 	self._open = true
 	Motion.enter(self.Instance, self.Instance, self._rest)

@@ -35,9 +35,12 @@ local TAG = "UIController"
 
 UIController.Changed = Signal.new()
 
+local CENTER = UDim2.fromScale(0.5, 0.5)
+
 local screens: { [string]: Screen } = {}
 local current: Open? = nil
 local modal: Modal.Modal? = nil
+local sheet: { Panel: Panel.Panel, OnClosed: (() -> ())?, Dimmed: boolean }? = nil
 local opened = 0
 local closed = 0
 
@@ -105,7 +108,7 @@ function UIController.current(): string?
 end
 
 function UIController.isBlocking(): boolean
-	return current ~= nil or modal ~= nil
+	return current ~= nil or modal ~= nil or sheet ~= nil
 end
 
 function UIController.open(name: string, args: any?): boolean
@@ -118,6 +121,9 @@ function UIController.open(name: string, args: any?): boolean
 		return true
 	end
 	Tooltip.hide()
+	if sheet then
+		UIController.closeSheet()
+	end
 	local previous = current
 	local view = screen.build({ close = UIController.close, args = args })
 	current = { Name = name, View = view }
@@ -139,6 +145,9 @@ function UIController.close()
 	local open = current
 	if not open then
 		return
+	end
+	if sheet then
+		UIController.closeSheet()
 	end
 	current = nil
 	Tooltip.hide()
@@ -199,9 +208,70 @@ function UIController.modal(): Modal.Modal?
 	return modal
 end
 
+function UIController.closeSheet()
+	local open = sheet
+	if not open then
+		return
+	end
+	sheet = nil
+	Tooltip.hide()
+	dropFocus(open.Panel.Instance)
+	if open.Dimmed then
+		hideScrim("OverlayScrim", function()
+			return modal ~= nil or (sheet ~= nil and sheet.Dimmed)
+		end)
+	end
+	if current then
+		current.View.Panel.Surface:moveTo(CENTER)
+		focus(current.View.FirstFocus or current.View.Panel.Close.Hit)
+	end
+	open.Panel.Surface:leave(function()
+		open.Panel:Destroy()
+	end)
+	if open.OnClosed then
+		task.spawn(open.OnClosed)
+	end
+	UiSound.play("close")
+	UIController.Changed:Fire(UIController.current())
+end
+
+-- A sheet sits beside the open screen when both fit side by side, and over it with a dimmer when they do not.
+function UIController.openSheet(panel: Panel.Panel, onClosed: (() -> ())?)
+	if sheet then
+		UIController.closeSheet()
+	end
+	Tooltip.hide()
+	local gap: number = Theme.Component.SheetGap
+	local sheetWidth = panel.Instance.Size.X.Offset
+	local beside = false
+	if current and not Layers.isSheet() then
+		local screenWidth = current.View.Panel.Instance.Size.X.Offset
+		if screenWidth + sheetWidth + gap <= Layers.designSize().X then
+			beside = true
+			current.View.Panel.Surface:moveTo(UDim2.new(0.5, -(sheetWidth + gap) / 2, 0.5, 0))
+			panel.Surface:setRest(UDim2.new(0.5, (screenWidth + gap) / 2, 0.5, 0))
+		end
+	end
+	sheet = { Panel = panel, OnClosed = onClosed, Dimmed = not beside }
+	if not beside then
+		showScrim("OverlayScrim")
+	end
+	panel.Instance.Parent = Layers.root("Overlays")
+	panel.Surface:enter()
+	UiSound.play("open")
+	focus(panel.Close.Hit)
+	UIController.Changed:Fire(UIController.current())
+end
+
+function UIController.hasSheet(): boolean
+	return sheet ~= nil
+end
+
 function UIController.back()
 	if modal then
 		modal:cancel()
+	elseif sheet then
+		UIController.closeSheet()
 	elseif current then
 		UIController.close()
 	end
@@ -250,6 +320,7 @@ local function registerCommands()
 		return {
 			Current = UIController.current(),
 			Modal = modal ~= nil,
+			Sheet = sheet ~= nil,
 			Counts = UIController.counts(),
 			Instances = #playerGui:GetDescendants(),
 			ScreenChildren = #Layers.root("Screens"):GetChildren(),
@@ -281,7 +352,10 @@ local function registerCommands()
 		return { Range = range, Position = body.CanvasPosition.Y, Window = body.AbsoluteWindowSize.Y }
 	end)
 	ClientTestBus.register("uiWalk", function()
-		local root: Instance? = if modal then modal.Instance elseif current then current.View.Panel.Instance else nil
+		local root: Instance? = if modal then modal.Instance
+			elseif sheet then sheet.Panel.Instance
+			elseif current then current.View.Panel.Instance
+			else nil
 		if not root then
 			error("uiWalk: nothing is open")
 		end
@@ -306,7 +380,10 @@ local function registerCommands()
 		return { Hits = #hits, Selected = selectedOk, MissingRing = missing, UnderTouchMin = small }
 	end)
 	ClientTestBus.register("uiSelect", function(arguments: ClientTestBus.Arguments)
-		local root: Instance? = if modal then modal.Instance elseif current then current.View.Panel.Instance else nil
+		local root: Instance? = if modal then modal.Instance
+			elseif sheet then sheet.Panel.Instance
+			elseif current then current.View.Panel.Instance
+			else nil
 		if not root then
 			error("uiSelect: nothing is open")
 		end

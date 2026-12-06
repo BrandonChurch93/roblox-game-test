@@ -216,6 +216,7 @@ Net.Remotes = {
 	},
 	IncubateEgg = { Kind = "Function", To = "Server", Args = { t.id(), t.optional(t.integer(1, INCUBATOR_SLOT_MAX)) } },
 	HatchEgg = { Kind = "Function", To = "Server", Args = { t.integer(1, INCUBATOR_SLOT_MAX) } },
+	EggDetails = { Kind = "Function", To = "Server", Args = { t.id() } },
 	Hatched = { Kind = "Event", To = "Client" },
 	PlacePet = { Kind = "Function", To = "Server", Args = { t.id(), t.enum(PET_SLOT_KINDS), t.integer(1, PET_SLOT_MAX) } },
 	StorePet = { Kind = "Function", To = "Server", Args = { t.id() } },

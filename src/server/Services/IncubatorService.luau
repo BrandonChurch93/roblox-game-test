@@ -12,6 +12,7 @@ local Balance = require(Shared.Config.Balance) :: any
 local Districts = require(Shared.Config.Districts) :: any
 local Eggs = require(Shared.Config.Eggs) :: any
 local Events = require(Shared.Config.Events) :: any
+local Finishes = require(Shared.Config.Finishes) :: any
 local Homes = require(Shared.Config.Homes) :: any
 local Monetization = require(Shared.Config.Monetization) :: any
 local Pets = require(Shared.Config.Pets) :: any
@@ -264,6 +265,47 @@ function IncubatorService.roll(actor: Actor, eggId: string, paidEgg: boolean): R
 	}
 end
 
+export type Details = {
+	Egg: string,
+	Luck: number,
+	Rows: { { Pet: string, Percent: number } },
+	Finish: { { Id: string, Percent: number } },
+	Size: { { Id: string, Percent: number } },
+	PetOddsFixed: boolean,
+	Locked: boolean,
+}
+
+local function variantList(rows: { any }, chances: { [string]: number }): { { Id: string, Percent: number } }
+	local list = {}
+	for index = 2, #rows do
+		table.insert(list, { Id = rows[index].Id, Percent = chances[rows[index].Id] })
+	end
+	return list
+end
+
+-- The odds a player sees are worked out here with that player's own luck, so the table never promises more than the roll gives.
+function IncubatorService.details(actor: Actor, eggId: string): Details?
+	local egg = Eggs.ById[eggId]
+	if not egg then
+		return nil
+	end
+	local total = IncubatorService.luck(actor)
+	local effective, percents = Formulas.adjustedOdds(eggId, total)
+	local rows = {}
+	for _, entry in percents do
+		table.insert(rows, { Pet = entry.pet, Percent = entry.percent })
+	end
+	return {
+		Egg = eggId,
+		Luck = total,
+		Rows = rows,
+		Finish = variantList(Finishes.Finishes, Formulas.finishChances(effective)),
+		Size = variantList(Finishes.Sizes, Formulas.sizeChances(effective)),
+		PetOddsFixed = not Formulas.luckChangesPetOdds(eggId),
+		Locked = egg.Paid == true and PolicyFlags.isRestricted(actor),
+	}
+end
+
 local function revealSeconds(petId: string): number
 	local order = Rarities.ById[Pets.ById[petId].Rarity].Order
 	return if order >= LONG_REVEAL_ORDER then Balance.HatchRevealLongSeconds else Balance.HatchRevealSeconds
@@ -458,6 +500,9 @@ local function registerCommands()
 		local ok, result = IncubatorService.reveal(actor, index, forced)
 		return { Ok = ok, Result = result }
 	end, true)
+	AdminService.register("eggDetails", function(arguments, caller)
+		return IncubatorService.details(AdminService.target(arguments, caller), arguments.Id)
+	end)
 	AdminService.register("rollEgg", function(arguments, caller)
 		local actor = AdminService.target(arguments, caller)
 		return IncubatorService.roll(actor, arguments.Id, false)
@@ -503,6 +548,17 @@ function IncubatorService.start()
 			return false, Net.Reason.NotReady
 		end
 		return IncubatorService.hatch(actor, index)
+	end)
+	Net.on("EggDetails", function(player: Player, eggId: string)
+		local actor = ActorService.get(player)
+		if not actor or not actor.Data then
+			return false, Net.Reason.NotReady
+		end
+		local details = IncubatorService.details(actor, eggId)
+		if not details then
+			return false, Net.Reason.NotFound
+		end
+		return true, details
 	end)
 
 	table.insert(connections, RunService.Heartbeat:Connect(step))

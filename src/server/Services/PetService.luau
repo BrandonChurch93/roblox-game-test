@@ -26,6 +26,7 @@ export type SlotKind = "interior" | "showcase"
 
 local UID_LENGTH = 12
 local INCOME_PATH = { "Session", "Income" }
+local MULTIPLIER_PATH = { "Session", "Multiplier" }
 local SLOTS_PUBLIC = { "Slots" }
 
 local connections: { any } = {}
@@ -151,6 +152,7 @@ local function publish(actor: Actor)
 		StateService.setPublic(actor, SLOTS_PUBLIC, slots)
 	end
 	StateService.set(actor, INCOME_PATH, PetService.incomePerSecond(actor))
+	StateService.set(actor, MULTIPLIER_PATH, EconomyService.multiplier(actor))
 	PetService.Changed:Fire(actor)
 end
 
@@ -308,6 +310,10 @@ local function tick(dt: number)
 			end
 			if StateService.get(actor, INCOME_PATH) ~= rate then
 				StateService.set(actor, INCOME_PATH, rate)
+			end
+			local multiplier = EconomyService.multiplier(actor)
+			if StateService.get(actor, MULTIPLIER_PATH) ~= multiplier then
+				StateService.set(actor, MULTIPLIER_PATH, multiplier)
 			end
 		end
 	end

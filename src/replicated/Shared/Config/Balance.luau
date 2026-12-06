@@ -40,6 +40,7 @@ return {
 	NestGrabRangeStuds = 10,
 	NestGrabRangeSlackStuds = 3,
 	NestGrabHoldSlackSeconds = 0.1,
+	IncubatorPromptStuds = 9,
 	ContestedEggKinds = { "golden", "meteor" },
 	ContestedEggHotSeconds = 15,
 	GuardianChaseSeconds = 12,
