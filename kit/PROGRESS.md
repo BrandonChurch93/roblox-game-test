@@ -1,6 +1,6 @@
 # PROGRESS
 
-STATUS: BUILDING Phase 0
+STATUS: BUILDING Phase 1
 
 This file is the Builder's memory. Read it first, every session. Update it after every step that changes the place, the repo or a decision. Write like a lab notebook: what you did, what you measured, what you decided, with dates. Newest entries go at the bottom of each section.
 
@@ -53,7 +53,7 @@ On resume, in this order: `list_roblox_studios` (the id changes after a restart)
 | Phase | Name | State | Gate passed on | Notes |
 |---|---|---|---|---|
 | 0 | Ground | done | 2026-12-06 | Push mode. `save_place` unavailable since Phase 0 |
-| 1 | Skeleton | todo | | |
+| 1 | Skeleton | doing | | Started 2026-12-06 01:13 MST |
 | 2 | Design system | todo | | |
 | 3 | The Loop | todo | | |
 | 4 | Grab and hatch | todo | | |
@@ -76,8 +76,8 @@ State is `todo`, `doing` or `done`.
 
 ## Current step
 
-Phase: 0
-Step: closing Phase 0 after the resume (gate evidence, commit, push), then Phase 1 step 1.
+Phase: 1
+Step: 1 (shared modules). Reading the Read first files. Phase 0 closed with commit 0cea4dd, pushed.
 What is half done right now, and how to pick it up: nothing is half written. The build runs in push mode and without `save_place` (newest entry under "Stop notes"). `src/server/SyncProbe.luau` holds the string of the last sync check. The Synty Nature Pack from probe P5 sits unsanitized in `ServerStorage.Quarantine` for Phase 3 step 1; if the place was reopened without it, Phase 3 inserts it again. If a capture comes back flat and dark, Studio's window is minimized: run the `reopen` command in the newest stop note.
 
 ## Environment
