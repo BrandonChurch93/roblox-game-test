@@ -17,7 +17,7 @@ local Card = {}
 Card.__index = Card
 
 export type State = "Owned" | "Equipped" | "Locked" | "New" | "Safe" | "Favorite"
-export type Tag = { Text: string, Fill: string }
+export type Tag = { Text: string, Fill: string, Gradient: { string }? }
 export type Props = {
 	Name: string,
 	Empty: boolean?,
@@ -77,6 +77,21 @@ local function emptyCard(props: Props, root: Frame, width: number)
 	return face, stroke, scale, name
 end
 
+-- A gradient multiplies the frame's own color, so the frame is set to Paper and the tokens are blended toward Paper in the keys.
+local function blend(frame: GuiObject, roles: { string }, mix: number)
+	local paper = Theme.color("Paper")
+	local keys: { ColorSequenceKeypoint } = {}
+	for index, role in roles do
+		local at = if #roles == 1 then 0 else (index - 1) / (#roles - 1)
+		table.insert(keys, ColorSequenceKeypoint.new(at, paper:Lerp(Theme.color(role), mix)))
+	end
+	if #keys == 1 then
+		table.insert(keys, ColorSequenceKeypoint.new(1, keys[1].Value))
+	end
+	frame.BackgroundColor3 = paper
+	Make.new("UIGradient", { Color = ColorSequence.new(keys), Rotation = COMPONENT.FinishWellRotation }, frame)
+end
+
 local function fullCard(props: Props, root: Frame)
 	local pad = Theme.Space.M
 	local face = Make.fill(FILL, {
@@ -100,17 +115,7 @@ local function fullCard(props: Props, root: Frame)
 	Make.corner(well, "Small")
 	local finishWell = if props.Finish then COMPONENT.FinishWell[props.Finish] else nil
 	if finishWell then
-		local paper = Theme.color("Paper")
-		local keys: { ColorSequenceKeypoint } = {}
-		for index, role in finishWell do
-			local at = if #finishWell == 1 then 0 else (index - 1) / (#finishWell - 1)
-			table.insert(keys, ColorSequenceKeypoint.new(at, paper:Lerp(Theme.color(role), COMPONENT.FinishWellMix)))
-		end
-		if #keys == 1 then
-			table.insert(keys, ColorSequenceKeypoint.new(1, keys[1].Value))
-		end
-		well.BackgroundColor3 = paper
-		Make.new("UIGradient", { Color = ColorSequence.new(keys), Rotation = COMPONENT.FinishWellRotation }, well)
+		blend(well, finishWell, COMPONENT.FinishWellMix)
 		Make.new("UIStroke", { Color = Theme.color(finishWell[1]), Thickness = Theme.Stroke.Regular, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, well)
 	elseif props.Rarity then
 		well.BackgroundColor3 = Theme.color(WELL):Lerp(Theme.rarityFill(props.Rarity), COMPONENT.WellRarityMix)
@@ -132,7 +137,11 @@ local function fullCard(props: Props, root: Frame)
 		}, well)
 		Make.list(row, "H", Theme.Space.XS)
 		for index, tag in props.Tags do
-			table.insert(chips, Chip.new({ Text = tag.Text, Fill = tag.Fill, Outline = true, Parent = row, LayoutOrder = index, Name = tag.Text }))
+			local chip = Chip.new({ Text = tag.Text, Fill = tag.Fill, Outline = true, Parent = row, LayoutOrder = index, Name = tag.Text })
+			if tag.Gradient then
+				blend(chip.Instance, tag.Gradient, COMPONENT.TagGradientMix)
+			end
+			table.insert(chips, chip)
 		end
 	end
 

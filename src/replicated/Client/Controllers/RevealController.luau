@@ -89,12 +89,34 @@ local function showNext()
 		LayoutOrder = 1,
 	}, column)
 	local stageScale = Make.scale(stage)
+	local halo = Make.frame({
+		Name = "Halo",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0, 0),
+		ZIndex = 0,
+	}, stage)
+	if tier.Rim then
+		local step: number = COMPONENT.RevealHaloStepPx
+		for index, transparency in COMPONENT.RevealHaloTransparency do
+			local ring = Make.new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.new(1, 2 * step * index, 1, 2 * step * index),
+				BackgroundColor3 = rarityColor,
+				BackgroundTransparency = transparency,
+				BorderSizePixel = 0,
+				ZIndex = 0,
+			}, halo)
+			Make.corner(ring, "Full")
+		end
+	end
 	local glow = Make.new("Frame", {
 		Name = "Glow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0, 0),
-		BackgroundColor3 = Theme.color(COMPONENT.RevealFieldFill),
+		BackgroundColor3 = Theme.color(COMPONENT.RevealFieldFill):Lerp(rarityColor, COMPONENT.RevealFieldTint),
 		BackgroundTransparency = COMPONENT.RevealFieldTransparency,
 		BorderSizePixel = 0,
 	}, stage)
@@ -103,23 +125,31 @@ local function showNext()
 	local glowRim = Make.new("UIStroke", { Color = rarityColor, Thickness = COMPONENT.RevealFieldRim }, glow)
 	local rays = Make.frame({ Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Visible = false }, stage)
 	local rayCount: number = tier.Rays
+	local longReach: number = COMPONENT.RevealRayLength
+	local inner = longReach * (1 - 2 * RAY_SHARE)
 	for index = 1, rayCount do
+		local reach = if index % 2 == 0 then inner + (longReach - inner) * COMPONENT.RevealShortRay else longReach
 		local holder = Make.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(COMPONENT.RevealRayWidth, COMPONENT.RevealRayLength * 2),
+			Size = UDim2.fromOffset(COMPONENT.RevealRayWidth, reach * 2),
 			Rotation = (index - 1) * 180 / rayCount,
 		}, rays)
 		for _, top in { true, false } do
 			local ray = Make.new("Frame", {
 				AnchorPoint = Vector2.new(0.5, if top then 0 else 1),
 				Position = UDim2.fromScale(0.5, if top then 0 else 1),
-				Size = UDim2.new(1, 0, RAY_SHARE, 0),
+				Size = UDim2.new(1, 0, 0, reach - inner),
 				BackgroundColor3 = rarityColor,
-				BackgroundTransparency = COMPONENT.RevealRayTransparency,
 				BorderSizePixel = 0,
 			}, holder)
 			Make.corner(ray, "Full")
+			-- Each ray is brightest at the field and fades toward its tip, so it reads as light rather than a stick.
+			local faded = NumberSequence.new(1, COMPONENT.RevealRayTransparency)
+			Make.new("UIGradient", {
+				Rotation = 90,
+				Transparency = if top then faded else NumberSequence.new(COMPONENT.RevealRayTransparency, 1),
+			}, ray)
 		end
 	end
 	local viewport: ViewportFrame = Make.new("ViewportFrame", {
@@ -160,7 +190,7 @@ local function showNext()
 	Make.list(card, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
 	local heading = Make.frame({ Name = "Heading", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 0 }, card)
-	Make.list(heading, "H", Theme.Space.S)
+	Make.list(heading, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
 	local banner = Make.new("Frame", {
 		Name = "Banner",
 		Size = UDim2.fromOffset(COMPONENT.RevealBannerWidth, COMPONENT.RevealBannerHeight),
@@ -177,11 +207,7 @@ local function showNext()
 
 	local chips: { any } = {}
 	if hatch.New then
-		local new = Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = cardGroup, Name = "New" })
-		new.Instance.AnchorPoint = Vector2.new(0, 0.5)
-		new.Instance.Position = UDim2.fromOffset(Theme.Space.XL, Theme.Space.L + COMPONENT.RevealBannerHeight / 2)
-		new.Instance.ZIndex = 4
-		table.insert(chips, new)
+		table.insert(chips, Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = heading, LayoutOrder = 0, Name = "New" }))
 	end
 	Make.label(Preview.petName(hatch.Pet), { Size = "Display", Font = "Display", Text = "Ink", On = FILL }, { Name = "PetName", LayoutOrder = 1 }, card)
 	local tags = Make.frame({ Name = "Tags", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, card)
@@ -234,6 +260,7 @@ local function showNext()
 		Motion.tween(glowRim, Theme.Motion.Fast, { Transparency = 1 })
 		Motion.tween(scrim, Theme.Motion.Fast, { BackgroundTransparency = 1 })
 		rays.Visible = false
+		halo.Visible = false
 		viewport.Visible = false
 		fade.Completed:Once(function()
 			for _, chip in chips do
@@ -261,6 +288,7 @@ local function showNext()
 		end
 		rays.Visible = true
 		Motion.tween(glow, Theme.Motion.Slow, { Size = UDim2.fromScale(tier.Glow, tier.Glow) }, Enum.EasingStyle.Back)
+		Motion.tween(halo, Theme.Motion.Slow, { Size = UDim2.fromScale(tier.Glow, tier.Glow) }, Enum.EasingStyle.Back)
 		if not reduced then
 			for index = 1, tier.Rings do
 				task.delay((index - 1) * COMPONENT.RevealRingGapSeconds, function()
@@ -320,6 +348,7 @@ local function showNext()
 				eggModel:PivotTo(eggBase * CFrame.Angles(0, 0, swing))
 			end
 			glow.Size = UDim2.fromScale(share * GLOW_EGG_SHARE, share * GLOW_EGG_SHARE)
+			halo.Size = glow.Size
 			if elapsed >= eggEnd then
 				burst()
 			end

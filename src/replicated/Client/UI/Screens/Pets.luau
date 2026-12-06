@@ -28,6 +28,7 @@ local FILL = "Paper"
 local SUMMARY_FILL = "Mint"
 local FINISH_FILL: { [string]: string } = Theme.Component.FinishChipFill
 local SIZE_FILL: string = Theme.Component.SizeChipFill
+local RAINBOW = "Rainbow"
 local SORTS = { "Income", "Rarity", "Newest" }
 
 type Slot = { Kind: string, Index: number }
@@ -172,7 +173,11 @@ local function build(context: { close: () -> (), args: any })
 	local function tagsFor(record: any): { Card.Tag }
 		local tags: { Card.Tag } = {}
 		if record.Finish and record.Finish ~= "Normal" then
-			table.insert(tags, { Text = record.Finish, Fill = FINISH_FILL[record.Finish] or SIZE_FILL })
+			table.insert(tags, {
+				Text = record.Finish,
+				Fill = FINISH_FILL[record.Finish] or SIZE_FILL,
+				Gradient = if record.Finish == RAINBOW then Theme.Component.FinishWell[RAINBOW] else nil,
+			})
 		end
 		if record.Size and record.Size ~= "Regular" then
 			table.insert(tags, { Text = record.Size, Fill = SIZE_FILL })
@@ -208,7 +213,10 @@ local function build(context: { close: () -> (), args: any })
 
 	local function sectionHead(text: string, chip: { Text: string, Fill: string, Glyph: string? }, order: number)
 		local row = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, body)
-		Make.list(row, "H", Theme.Space.M)
+		Make.list(row, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		if order > 1 then
+			Make.padding(row, 0, COMPONENT.SectionGap, 0, 0)
+		end
 		keepPage({ Destroy = function()
 			row:Destroy()
 		end })
@@ -253,13 +261,20 @@ local function build(context: { close: () -> (), args: any })
 	local function homePage()
 		local pets, reach, multiplier = state()
 		local taken = occupants()
-		sectionHead(T.Showcase, { Text = T.ShowcaseTag, Fill = "Sun", Glyph = "arrow_up" }, 1)
+		sectionHead(T.Showcase, { Text = Copy.named(T.ShowcaseTag, { bonus = Copy.fillNumber(Balance.ShowcaseBonus) }), Fill = "Sun", Glyph = "arrow_up" }, 1)
 		local showcase = slotRow(2, false, 0, 0)
-		for index = 1, slotCount("showcase") do
+		local showcaseCount = slotCount("showcase")
+		local gap = Theme.Space.M
+		local showcaseWidth = math.clamp(
+			math.floor((panel:contentWidth() - (showcaseCount - 1) * gap) / math.max(showcaseCount, 1)),
+			COMPONENT.CardWidth,
+			COMPONENT.ShowcaseCardMaxWidth
+		)
+		for index = 1, showcaseCount do
 			local uid = taken[`showcase_{index}`]
 			if uid then
 				petCard(uid, pets[uid], {
-					Width = COMPONENT.CardWidth,
+					Width = showcaseWidth,
 					Height = COMPONENT.ShowcaseCardHeight,
 					PreviewHeight = COMPONENT.ShowcasePreviewHeight,
 					Selected = selectedSlot ~= nil and selectedSlot.Uid == uid,
@@ -273,7 +288,7 @@ local function build(context: { close: () -> (), args: any })
 				keepPage(Card.new({
 					Name = T.EmptySlot,
 					Empty = true,
-					Width = COMPONENT.CardWidth,
+					Width = showcaseWidth,
 					Height = COMPONENT.ShowcaseCardHeight,
 					Parent = showcase,
 					LayoutOrder = index,

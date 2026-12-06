@@ -97,7 +97,7 @@ return {
 		Title = "Pets",
 		Tabs = { Home = "Home", Storage = "Storage {count}/{capacity}" },
 		Showcase = "Showcase",
-		ShowcaseTag = "Earns more",
+		ShowcaseTag = "Earns {bonus}x",
 		Inside = "Inside",
 		Summary = "{rate} · {used} of {total} slots",
 		Hint = "Tap a slot to place, swap or store.",
