@@ -94,7 +94,7 @@ return {
 	Sky = { SunAngularSize = 14, MoonAngularSize = 9, StarCount = 2200, DayStarCount = 0 },
 	Clouds = { Cover = 0.55, Density = 0.6, Color = "#FFF9EF" },
 	Water = { Color = "#2A9FB2", Transparency = 0.55, Reflectance = 0.25, WaveSize = 0.12, WaveSpeed = 8 },
-	Lamp = { Range = 30, Brightness = 2.4, Color = "#FFE2A0" },
+	Lamp = { Range = 34, Brightness = 1.8, Color = "#FFD493" },
 	LitWindowShare = { Min = 0.35, Max = 0.5 },
 	NightSwitchStaggerSeconds = 1.5,
 	LampRefreshSeconds = 0.5,

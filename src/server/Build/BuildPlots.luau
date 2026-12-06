@@ -75,6 +75,7 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 	box(-half, 0, half, plot.Depth, ground, build.LawnThicknessStuds, {
 		Name = "Lawn",
 		Color = Palette.Foliage[1],
+		Material = Enum.Material.Grass,
 		CastShadow = false,
 	})
 
@@ -122,7 +123,7 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 		box(x0, z0, x1, z1, ground + bodyHeight, bodyHeight, { Name = "Hedge", Color = Palette.Foliage[2] })
 		box(x0 + inset, z0 + inset, x1 - inset, z1 - inset, ground + build.HedgeHeightStuds, capHeight, {
 			Name = "HedgeTop",
-			Color = Palette.Foliage[3],
+			Color = Palette.Foliage[1],
 			Decor = true,
 			CastShadow = false,
 		})

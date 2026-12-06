@@ -469,7 +469,7 @@ return {
 		GateCapStuds = { 2.4, 0.5 },
 		GateBeamStuds = { 1.2, 1.4 },
 		GateBeamOverhangStuds = 1.2,
-		NamePlateStuds = { 7, 1.8, 0.4 },
+		NamePlateStuds = { 9, 2.6, 0.4 },
 		LockPostStuds = { 0.8, 3.2 },
 		LockButtonStuds = { 1.4, 0.5 },
 		LockClearStuds = 1.5,
