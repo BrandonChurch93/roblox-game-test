@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local DayCycle = require(Shared.DayCycle)
 local Signal = require(Shared.Signal)
 local Balance = require(Shared.Config.Balance) :: any
 local Events = require(Shared.Config.Events) :: any
@@ -10,7 +11,6 @@ local StateService = require(script.Parent.StateService)
 local ClockService = {}
 
 local SECONDS_PER_MINUTE = 60
-local HOURS_PER_DAY = 24
 local DAY_SECONDS: number = Events.DayLengthMinutes * SECONDS_PER_MINUTE
 local NIGHT_SECONDS: number = Events.NightLengthMinutes * SECONDS_PER_MINUTE
 local CYCLE_SECONDS = DAY_SECONDS + NIGHT_SECONDS
@@ -54,12 +54,13 @@ function ClockService.isNight(): boolean
 end
 
 function ClockService.clockTime(): number
-	local position = ClockService.cycleSeconds() % CYCLE_SECONDS
-	if position < DAY_SECONDS then
-		return Events.DayStartClock + position / DAY_SECONDS * (Events.NightStartClock - Events.DayStartClock)
-	end
-	local nightHours = HOURS_PER_DAY - Events.NightStartClock + Events.DayStartClock
-	return (Events.NightStartClock + (position - DAY_SECONDS) / NIGHT_SECONDS * nightHours) % HOURS_PER_DAY
+	return DayCycle.clockTime(
+		ClockService.cycleSeconds(),
+		DAY_SECONDS,
+		NIGHT_SECONDS,
+		Events.DayStartClock,
+		Events.NightStartClock
+	)
 end
 
 function ClockService.secondsUntilChange(): number

@@ -290,6 +290,30 @@ Written at the end of Phase 6. How a pet, a home tier, a guardian and a screen a
 
 What the asset library holds after sanitizing, by category with counts.
 
+Built by `Build/BuildLibrary` (commit 8d25e09) on 2026-12-06 06:15 MST, run twice with the same counts. 506 items, 532 parts. Deleted: 0 scripts, 0 sounds, 0 banned classes, 2 `Assistant:` tags. `ServerStorage.Quarantine` is empty and stays as the folder for inserts.
+
+| Pack folder | Category | Items | What is in it |
+|---|---|---|---|
+| `Library.SyntyCity` | Buildings | 75 | Apartment modules, corners, doors, roofs, three floor stacks, stairs; shop fronts 01 to 06 and two corners with glass; shop covers (awnings); office towers (old large and small, round, square, octagon) whole and as base, floor and roof; city hall; three stations; fire escapes; a spire; roof access |
+| `Library.SyntyCity` | Ground | 40 | Road, sidewalk, path and grass path tiles of 12 and 17 studs, dividers. Flat decor, no collision |
+| `Library.SyntyCity` | Structures | 16 | Bridge parts, water edge walls, two subway entrances, fence |
+| `Library.SyntyCity` | Nature | 7 | Three small trees, a flower, three large clouds |
+| `Library.SyntyCity` | Vehicles | 8 | `Car_Ambo_01`, `Car_Medium_01`, `Car_Muscle_01`, `Car_Police_01`, `Car_Sedan_01`, `Car_Small_01`, `Car_Taxi_01`, `Car_Van_01` |
+| `Library.SyntyCity` | Signs | 52 | Shop signs, fifteen large food and fun signs, billboards with seven faces, posters, traffic signs |
+| `Library.SyntyCity` | Rooftop | 32 | Air conditioners, vents, dishes, a water tower, a skylight, pipes, cables, cameras |
+| `Library.SyntyCity` | Interior | 17 | Shop shelves, desks, displays, a couch, tables, doors, a window, a steering wheel |
+| `Library.SyntyCity` | Street | 72 | Bench, picnic table, bus stop, hot dog stand, hydrant, mailbox, bins, planters, pot plants, cones, barrier, light pole parts, traffic lights, parking meters, phones, umbrella, deck chair, skips, boxes, litter |
+| `Library.SyntyNature` | Trees | 42 | Round, tall round, birch, willow (three sizes), pine, low poly pine, swamp, generic and dead trees |
+| `Library.SyntyNature` | Plants | 41 | Bushes, hedges, ferns, flowers, grass tufts, reeds, lily pads, mushrooms, a palm bush |
+| `Library.SyntyNature` | Rocks | 30 | Small rocks to large clusters, piles, tiles, walls, two cave mouths |
+| `Library.SyntyNature` | Wood | 23 | Logs, stumps, branches, twigs, vines, roots |
+| `Library.SyntyNature` | Terrain | 23 | Grass edges, mounds, three mountains, pebbles, swamp growth |
+| `Library.SyntyNature` | Props | 28 | Fences, stone walls, pillars and arches, a curved bridge, a road sign, a camp fire, a chest, clouds |
+
+Rules the Library applies to every item (numbers in `Config/Budgets.Library`): anchored, `CanTouch` off, Plastic turned to SmoothPlastic (Glass kept), the pivot at the bottom center of the item's bounds with no rotation, attributes `Source` (the pack's own name), `Extent` (bounds size) and `Solid`. Solid items (231 parts) collide with a Hull, or a Box for whole apartment, shop and office blocks. Not solid (301 parts): anything flat (1.5 studs or lower), anything 6 studs or smaller, every tree and plant, glass panes. A generator that places a tree adds its own trunk collider. Shadows are off on flat and small items. Checked after the run: 0 unanchored, 0 `CanTouch`, 0 Plastic, 0 tags, 0 scripts.
+
+`script_grep` over the whole place after the sort, 06:15 MST: `require%(%s*%d` none, `getfenv` none, `loadstring` none, `MarketplaceService` none, `TeleportService` none, `HttpService` six lines, all inside `ServerScriptService.Source` (ProfileStore, `DataService`, `DataTests`).
+
 ## Gate evidence
 
 One subsection per phase. Under each, one line per gate id with its evidence.

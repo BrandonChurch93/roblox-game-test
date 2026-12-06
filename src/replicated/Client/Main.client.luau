@@ -14,6 +14,7 @@ local TAG = "Client"
 local ORDER = {
 	"StateController",
 	"ClientTestBus",
+	"WorldFx",
 	"UIController",
 	"InputController",
 	"NotificationController",
