@@ -176,7 +176,7 @@ local function showNext()
 	if hatch.New then
 		local new = Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = cardGroup, Name = "New" })
 		new.Instance.AnchorPoint = Vector2.new(0, 0.5)
-		new.Instance.Position = UDim2.fromOffset(Theme.Space.S + Theme.Space.XL, Theme.Space.S + Theme.Space.L + COMPONENT.RevealBannerHeight / 2)
+		new.Instance.Position = UDim2.fromOffset(Theme.Space.XL, Theme.Space.L + COMPONENT.RevealBannerHeight / 2)
 		new.Instance.ZIndex = 4
 		table.insert(chips, new)
 	end

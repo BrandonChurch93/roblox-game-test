@@ -181,6 +181,21 @@ function Viewport3D.setModel(self: Viewport3D, model: Model?)
 	model.Parent = self._world
 	self._model = model
 	local pivot, extents = model:GetBoundingBox()
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			local half = part.Size / 2
+			for _, corner in { Vector3.new(-1, -1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, -1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(1, 1, 1) } do
+				local point = pivot:PointToObjectSpace(part.CFrame * (half * corner))
+				low = low:Min(point)
+				high = high:Max(point)
+			end
+		end
+	end
+	if high.X >= low.X then
+		pivot = pivot * CFrame.new((low + high) / 2)
+		extents = high - low
+	end
 	self._center = pivot.Position
 	self._extents = extents
 	self._box = pivot
