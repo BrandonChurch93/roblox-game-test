@@ -183,8 +183,8 @@ HABITATS = [
     {"District": "harbor", "Name": "Dock 9", "Center": [940, 180], "Y": 0, "Radius": 100, "Nests": 8, "Look": "container maze two high, pallets, nets, buoys, a forklift"},
     {"District": "downtown", "Name": "Skyline Garden", "Center": [-360, -810], "Y": 96, "Radius": 64, "Nests": 8, "Look": "rooftop garden, planter boxes, pergola, water tank, pigeon lofts"},
     {"District": "hills", "Name": "Redwood Grove", "Center": [-1620, -1300], "Y": 140, "Radius": 110, "Nests": 10, "Look": "giant redwoods, ferns, fallen log bridge, a creek"},
-    {"District": "neon", "Name": "Glow Alley", "Center": [-1585, 1300], "Y": 0, "Radius": 68, "Nests": 10, "Look": "narrow neon alleys, vending machines, arcade cabinets, hanging lanterns"},
-    {"District": "skyport", "Name": "Hangar Nest", "Center": [1785, -1030], "Y": 0, "Radius": 78, "Nests": 10, "Look": "two open hangars and the yard between them, parked biplane, crates, a wind sock, catwalks"},
+    {"District": "neon", "Name": "Glow Alley", "Center": [-1585, 1300], "Y": 0, "Radius": 66, "Nests": 10, "Look": "narrow neon alleys, vending machines, arcade cabinets, hanging lanterns"},
+    {"District": "skyport", "Name": "Hangar Nest", "Center": [1785, -1030], "Y": 0, "Radius": 76, "Nests": 10, "Look": "two open hangars and the yard between them, parked biplane, crates, a wind sock, catwalks"},
     {"District": "ember", "Name": "The Caldera", "Center": [1700, 1150], "Y": 130, "Radius": 110, "Nests": 10, "Look": "crater floor inside the rim cliff, lava pools, basalt columns, ember vents"},
     {"District": "cloud", "Name": "Star Nursery", "Center": [2400, -1320], "Y": 650, "Radius": 120, "Nests": 12, "Look": "cloud meadow, star trees, crystal arches, floating islets"},
 ]

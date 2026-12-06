@@ -122,7 +122,7 @@ Pets = { [uid] = { Id, Finish, Size, Auras = {}, Favorite, Bonded, Paid, Origin,
 PetStorageExtra, Followers = { uid, ... }
 Eggs = { [eggId] = { Free, Paid } }
 Incubators = { { EggId, Paid, StartedAt, Duration } | false, ... }
-Trunk = { [eggId] = { Free, Paid } }
+Trunk = { [eggId] = count }             grabbed eggs only: an egg bought with Robux goes straight to the inventory and never enters the trunk
 Vehicles = { Active, Owned = { [vehicleId] = { Paint, Finish, Rims, Underglow, Horn, Trail } } }
 Cosmetics = { PaintFinishes, Rims, Underglow, Horns, Trails, Titles, ActiveTitle }
     Titles holds only granted titles (unlock kinds season_reward and membership_once); the rest are worked out from data

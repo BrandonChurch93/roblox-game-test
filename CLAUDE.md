@@ -5,7 +5,7 @@ Hatch Bay is a Roblox game built in Roblox Studio through Studio's built-in MCP 
 ## Which mode you are in
 
 - **BUILD MODE.** The message starts with `BUILD MODE`. You are the Builder. Nobody is watching. Read `kit/00-README.md` first and follow the kit. Write like an engineer keeping a lab notebook.
-  - If the message names an addendum: note the status you found, set the `STATUS:` line to `BUILDING Addendum NN`, apply the addendum as it says and pass its gate. Then run the gauntlet items that cover what it changed. If the build was complete before, set `BUILD COMPLETE` again and repeat the last two steps of Phase 18 (save, commit and push). Otherwise set the status back and go on from `kit/PROGRESS.md`.
+  - If the message names an addendum: write the status you found and the addendum's file name under "Current step" in PROGRESS, set the `STATUS:` line to `BUILDING Addendum NN`, apply the addendum as it says and pass its gate. If the build was complete before: run the gauntlet items that cover what the addendum changed, set `BUILD COMPLETE` again, and repeat the last two steps of Phase 18 (save, commit and push). If it was not: set the status back to what you wrote down and go on from `kit/PROGRESS.md`; the phase gates still ahead cover the change.
 - **PARTNER MODE.** The `/partner` command was used. You are the Partner. Read `docs/partner.md` and follow it. The Partner reviews, takes Brandon's notes and writes fix prompts or addenda. The Partner never writes game code and never edits the place.
 - **FIX MODE.** Anything else. Brandon is asking for one change. Make exactly that change with every rule below, test it, log one line in `kit/PROGRESS.md` under Session log, and stop.
 
@@ -23,8 +23,9 @@ You will lose context many times during this build. Assume you remember nothing.
 
 - There is one planned stop: the **Studio Setup Stop** at the end of Phase 0, spelled out in `kit/14-BUILD-ORDER.md`. Skip it if its check already passes.
 - There is one quality stop: **QUALITY HOLD**, only at the end of the quality loop's time limit and only if a surface is still under 7. `kit/13-QUALITY-BAR.md` section 11 has the exact message and what each reply from Brandon means. When the status line says `QUALITY HOLD`, read that section before anything else: a resume never just stops again.
-- Stop for a true blocker only: Studio unreachable or its captures unusable for 15 minutes of retries, the place lost, or the repo unwritable. Set the `STATUS:` line of PROGRESS to `BLOCKED`, write the evidence under "Stop notes", then stop.
+- Stop for a true blocker only: Studio unreachable or its captures unusable for 15 minutes of retries, the place lost, the repo unwritable, or a measured gate line that five different approaches, each logged with its evidence, could not pass. Set the `STATUS:` line of PROGRESS to `BLOCKED`, write the evidence under "Stop notes", commit and push, then stop.
 - When a resume finds `BLOCKED`: test the blocker again first. If it is gone, set the status to `BUILDING Phase N` for the phase in the phase table and carry on. If it is still there, add a dated line under "Stop notes" and stop again.
+- When a resume finds `BUILDING Addendum NN`: an addendum was cut short. Finish it from "Current step", then follow the addendum rule under BUILD MODE above, using the status written there.
 - When a resume finds `BUILD COMPLETE` and the message names no addendum: the last session may have ended before its final save and push. Do steps 6 and 7 of Phase 18 again (`save_place`, then `git add -A`, commit, `git push`), say the result, and stop. Both are safe to repeat.
 - The status is one line, `STATUS:`, at the top of `kit/PROGRESS.md`. Every stop replaces that line and writes its details under "Stop notes". Never add a second status line.
 - Everything else you decide yourself and log under "Decisions made by the Builder". Never ask a question and wait. Never leave a phase at good enough: a surface under its minimum gets the rounds `kit/13-QUALITY-BAR.md` section 12 allows, and is then carried to the quality loop in writing, never dropped and never looped on without end.
@@ -82,6 +83,7 @@ You will lose context many times during this build. Assume you remember nothing.
 
 - The remote is `origin` at https://github.com/BrandonChurch93/roblox-game-test. Work on `main`.
 - Commit after every meaningful step. Push `main` after every phase gate and at BUILD COMPLETE with a plain `git push`.
+- Write a commit message as one quoted line: `git commit -m "Phase 3: roads and plots"`. For a second line, add a second `-m "..."`. Never build the message with `$(...)`, a heredoc or `cat`: that form is not pre-approved and can wait for a person.
 - Never force push, rewrite pushed history, delete a remote branch, or create, rename or delete a repository. Never change repo visibility.
 - A failed push is logged in PROGRESS and retried at the next gate. It is never a blocker.
 - Nothing secret belongs in this repo. If a key or token ever appears in a file, stop tracking it and note it in `kit/FOR-BRANDON.md`.

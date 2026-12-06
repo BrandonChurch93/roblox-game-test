@@ -101,7 +101,7 @@ Before you paste it, look at the mode selector at the bottom of the panel. It sh
 - **It ends in one of three ways**, written on the `STATUS:` line of `kit/PROGRESS.md`:
   - `BUILD COMPLETE`: everything passed.
   - `QUALITY HOLD`: the quality loop used its time limit and something is still under 7. Its message lists what, and gives you two prompts to choose from: keep going for more hours, or accept the scores and finish.
-  - `BLOCKED`: Studio could not be reached or its captures were unusable for 15 minutes, the place was lost, or the repo could not be written. Fix that, then paste the resume prompt.
+  - `BLOCKED`: Studio could not be reached or its captures were unusable for 15 minutes, the place was lost, the repo could not be written, or one measured gate could not be passed after five different approaches. The reason is under "Stop notes" in `kit/PROGRESS.md`. Fix what it names, then paste the resume prompt. For a gate that cannot be passed, open the Partner (section 5): it reads the notes and writes the change.
 
 ## 5. Reviewing with the Partner
 

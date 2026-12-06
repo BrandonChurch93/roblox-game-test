@@ -220,7 +220,7 @@ Each zone lists its mood, what must exist, and its habitat. Sizes and positions 
 `World.Proxies`: for each listed landmark or land mass, a second model with at most `MaxParts` parts, simple shapes in the landmark's main colors, placed at the same spot, with `ModelStreamingMode = Persistent` so every client always has it. Proxies have no collisions.
 
 - **A proxy for a landmark or for Cloud Garden**, which are models: when the real model streams in, the client hides the proxy, and shows it again when the model streams out.
-- **A proxy for ground built from Terrain** (`hills_plateau`, `ember_cone`): Terrain has no instance to watch, so this proxy is never hidden. Build it at least `World.ProxyInsetStuds` inside the finished ground in every direction, so the real ground always covers it once it has streamed in. Finished ground means after everything is cut into it: the shelf of Caldera Road, the notch, the stair path, the crater, the ledge of Redwood Road. The inset is larger than the deepest of those cuts.
+- **A proxy for ground built from Terrain** (`hills_plateau`, `ember_cone`): Terrain has no instance to watch, so this proxy is never hidden. Build it at least `World.ProxyInsetStuds` inside the finished ground in every direction, so the real ground always covers it once it has streamed in. Finished ground means after everything is cut into it: the shelf of Caldera Road, the notch, the stair path, the crater, the ledge of Redwood Road. So the volcano proxy is hollow like the volcano: inside `CraterRadius` its top stays at least that far below the crater floor, and it has a gap where the notch is.
 
 ## 10. Life
 

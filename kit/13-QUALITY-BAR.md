@@ -168,7 +168,7 @@ Add shots when a checklist item cannot be judged from these. Player eye level vi
 6. How a critic sees the capture. Probe P7 says which case you are in.
    - **The capture tool gives you a file.** Save it under `kit/captures/` and give the critic the path. It reads the file and touches nothing else.
    - **The capture tool only returns the image to the caller.** You stage everything, the critic only looks. Before you start the critic: put Studio in the state to be judged (the screen open, the device size set, the time of day set, the player or camera in place, in Edit or in Play as the shot needs). Then give the critic the `studio_id` and tell it to call `screen_capture` and nothing else from the Studio tools: with the shot's camera position and target for a world shot in Edit, with no arguments for anything you staged. It never sends input, never runs code, never changes the device size. Wait for its answer before you touch Studio again.
-   - **Neither works** (the critic's tool list has no Studio tools, or its capture fails twice): the critic is replaced by a second look of your own. Take a fresh capture after at least one other task, open only the checklist and the scale, and score it again from nothing. Use the lower of your two scores and write "no critic" beside it.
+   - **Neither works** (the critic's tool list has no Studio tools, or its capture fails twice, or starting a critic is refused even once): the critic is replaced by a second look of your own for the rest of the session. Do not try to start another critic in that session: a refused start counts toward the limit that stops an unattended run (`CLAUDE.md`, Shell and permissions). Take a fresh capture after at least one other task, open only the checklist and the scale, and score it again from nothing. Use the lower of your two scores and write "no critic" beside it.
 7. A critic that reads saved files can work while you build the next thing. A critic that captures needs Studio to itself. Keep findings in `kit/quality/findings-<n>.md` and clear them at the end of each phase.
 8. Calibrate against `kit/reference/calibration/` when it exists.
 
@@ -177,7 +177,7 @@ Add shots when a checklist item cannot be judged from these. Player eye level vi
 After every feature is built and working, quality gets its own time.
 
 - **Time limit: 36 hours of active work**, plus any hours Brandon adds after a hold. Log the limit and the start in PROGRESS under "Quality loop limit".
-- **Keeping time.** A session can end without warning, so never rely on logging its end. Write a time stamp (run `date`) in the Quality loop log when a session of the loop starts, after every change you make, and at the end of every pass. The time a session used is its last stamp minus its first. The time used is the sum over sessions.
+- **Keeping time.** A session can end without warning, so never rely on logging its end. Write a time stamp (run `date`; with no Bash tool, take the time of your last commit from `git log -1`) in the Quality loop log when a session of the loop starts, after every change you make, and at the end of every pass. The time a session used is its last stamp minus its first. The time used is the sum over sessions.
 - Each pass:
   1. Recapture every surface in section 2 and rescore, with critics.
   2. Sort surfaces by score, lowest first. Surfaces listed under "Carried to the quality loop" in PROGRESS (section 12) go to the front of the first pass.
@@ -221,6 +221,6 @@ BUILD MODE. Quality hold: accept the scores and finish.
 **Rounds, and carrying a surface.** A gate must never loop without end on one stubborn surface, and a surface must never be waved through either.
 
 - One round is: fix the two weakest things, capture again, score again with a critic. Log every round in PROGRESS with what changed and both scores.
-- A surface that reaches its minimum passes. A surface still under its minimum after the rounds in the table is **carried**: write it under "Carried to the quality loop" in PROGRESS with its score, what each round tried, and the critic's three changes. The gate line then counts as passed, with the words "carried: <surface>" in its evidence.
+- A surface that reaches its minimum passes. A surface still under its minimum after the rounds in the table is **carried**: write it under "Carried to the quality loop" in PROGRESS with its score, what each round tried, and the critic's three changes. The score part of the gate line then counts as passed, with the words "carried: <surface>" in its evidence. Carrying covers the score only: every other thing the same line asks for (a count, a match with the map, a layout that works) still needs its own evidence.
 - Carrying is not finishing. The quality loop works carried surfaces first, and a surface still under 7 when the loop's time is used stops the build with a QUALITY HOLD (section 11).
 - A surface is carried only for its score. A gate line about something measured (a test, a count, a budget, a behavior) is never carried: it is fixed.

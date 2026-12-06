@@ -4,10 +4,10 @@ Nineteen phases, 0 to 18. Work them in order. Each has **Read first** files, **S
 
 ## Rules for every phase
 
-- Start: read PROGRESS, then this phase's Read first files, from disk. Set the `STATUS:` line of PROGRESS to `BUILDING Phase N` and keep "Current step" in PROGRESS up to date as you go.
+- Start: read PROGRESS, then this phase's Read first files, from disk. Set the `STATUS:` line of PROGRESS to `BUILDING Phase N`, set the phase to `doing` in the phase table, and keep "Current step" in PROGRESS up to date as you go.
 - After each step: test it, look at it, log it in PROGRESS under the phase. Commit.
 - Gate: run every line. Paste or summarize the evidence under "Gate evidence" for the phase: test counts, measured numbers, shot names with verdicts and scores. A line with no evidence is not passed.
-- A failing gate line is fixed and rerun. It is never skipped, reworded or weakened.
+- A failing gate line is fixed and rerun. It is never skipped, reworded or weakened. If a measured line still fails after five different approaches, each logged with its evidence and with the docs read, that is a blocker: stop as `BLOCKED` (`CLAUDE.md`, Stops) with the line and the five approaches. Only Brandon may change a gate, through an addendum.
 - After the gate: `save_place` with the note "Phase N gate", commit, `git push`, set the phase to done in the phase table, add one line to the session log.
 - Quality minimum at a gate: 7 on every new surface (`13-QUALITY-BAR.md`), except Phase 2 and Phase 6, which need 8. Scores are the lower of yours and a critic's. A surface that is still under its minimum after the rounds `13-QUALITY-BAR.md` section 12 allows is carried to the quality loop in writing; the gate line passes with that note. This is the only way a quality line passes below its number, and it never applies to a line about something measured.
 - Later phases reuse earlier work. If a later phase shows an earlier system is wrong, fix the system and rerun that earlier gate line. Log it.
@@ -67,7 +67,7 @@ Nothing else may be cut or swapped.
 
 Skip this stop when G0.5 passes. Items 6, 7 and 8 never cause a stop by themselves: they ride along only when the stop is already happening, and otherwise go to `kit/FOR-BRANDON.md` while the build uses its fallback.
 
-When it does not, finish everything else in Phase 0, commit and push, set the `STATUS:` line of PROGRESS to `STUDIO SETUP STOP`, write the list under "Stop notes", and end your turn with exactly this message, keeping only the numbered items that apply:
+When it does not, finish everything else in Phase 0, set the `STATUS:` line of PROGRESS to `STUDIO SETUP STOP`, write the list under "Stop notes", commit and push so the stop shows on GitHub, and end your turn with exactly this message, keeping only the numbered items that apply:
 
 ```
 STUDIO SETUP STOP
@@ -93,10 +93,11 @@ BUILD MODE. Continue without Script Sync.
 On resume:
 
 - Run the sync check and `save_place` again.
-- If the sync check passes: set the `STATUS:` line to `BUILDING Phase 1` and go to Phase 1.
-- If the message was "Continue without Script Sync", or the sync check still fails: use push mode for the whole build, log it, set the `STATUS:` line to `BUILDING Phase 1`, and go to Phase 1. Do not stop a second time.
+- If the sync check passes: go on to "Then, in every case" below.
+- If the message was "Continue without Script Sync", or the sync check still fails: use push mode for the whole build and log it. Do not stop a second time.
 - If `save_place` still fails: log it, add the save to `kit/FOR-BRANDON.md` as the first item, and keep building. Retry `save_place` at every gate. While it fails, every "after the gate" save is recorded as "`save_place` unavailable" and does not hold a phase: the place can always be rebuilt from the repo.
 - If Script Sync breaks later in the build, switch to push mode by yourself and log it.
+- Then, in every case: write the evidence for G0.5 as it now stands, close Phase 0 the way every phase closes (save, commit, push, set it to done), and start Phase 1, which sets the `STATUS:` line to `BUILDING Phase 1`.
 
 ---
 
@@ -466,7 +467,7 @@ Run each as a scripted scenario with a simulated player and residents. Record pa
 
 - G14.1 Rank up: a data diff before and after matches `Rank.Keeps` and `Rank.Resets` line by line; favorites are kept up to the limit; gems equal the sum of `ReleaseGemsByRarity`; the new title is held. With one egg bought through `simulateReceipt` in the inventory and one incubating: both are still there after the Rank up, and the free eggs are gone.
 - G14.2 Quests: draws have no repeats, the tier follows `Quests.TierByReach`, `Requires` is respected, progress comes only from the named stat, daily and weekly resets happen at their times (advance the clock), a claim pays once.
-- G14.3 Bay Pass: playtime XP stops at the daily cap, tiers follow `XpPerTier`, both tracks pay each reward kind in `03-GAME-DESIGN.md` section 20, turning premium on pays the premium rewards already reached. The `seasonTier` vectors pass. With tiers added through the bus as the tier skip adds them: every reward on the added tiers is paid except `tokens`; each waiting `tokens` and `potion_luck` reward is paid when XP alone reaches its tier; the skip is not offered when fewer tiers than its `Payload` remain. VIP's second daily gift on a `potion_luck` day pays gems.
+- G14.3 Bay Pass: playtime XP stops at the daily cap, tiers follow `XpPerTier`, both tracks pay each reward kind in `03-GAME-DESIGN.md` section 20, turning premium on pays the premium rewards already reached. The `seasonTier` vectors pass. With tiers added through the bus as the tier skip adds them: every reward on the added tiers is paid except the kinds in `Season.EarnedOnlyKinds`; each waiting `tokens` and `potion_luck` reward is paid when XP alone reaches its tier; the skip is not offered when fewer tiers than its `Payload` remain. VIP's second daily gift on a `potion_luck` day pays gems.
 - G14.4 Daily ladder with the clock advanced: seven days, the grace rule, the loop, the day seven pet once and gems after.
 - G14.5 Trading with a simulated player: the Ready reset on any change, the countdown, cancel, the atomic swap, both profiles saved, the log entry; Bonded, favorite and slotted pets refused; a pet with `Paid` other than `"none"` refused when either side's policy flag is false.
 - G14.6 One test per title unlock kind and per badge trigger kind. Each stat in `Config/Stats` has a test that it counts when its row says and not otherwise.
@@ -556,7 +557,7 @@ Run the loop in `13-QUALITY-BAR.md` section 11 exactly as written, with its time
 2. Finish `kit/FOR-BRANDON.md`: every human step with its click path, the catalog sheet, the settings he must set, how to export the listing shots, the questionnaire answers the content supports, the balance notes, the launch checklist, and section 7, the five things most worth his eyes. Nothing in that file is left for later.
 3. Run every item in `15-QA-GAUNTLET.md` and record the evidence. Steps 1 and 2 come first because the gauntlet checks their results.
 4. A last rebuild test: every step of `BuildAll`, counts match.
-5. In PROGRESS: write the evidence for G18.1 to G18.3 under "Gate evidence", set Phase 18 to done in the phase table, set the `STATUS:` line to `BUILD COMPLETE`, and under "Stop notes" write the date, the final score table, the test totals and the list of anything Brandon should look at first. Remove nothing else. G18.4 is the one gate line whose evidence is not written in PROGRESS: it is your final message.
+5. In PROGRESS, in this order: write the evidence for G18.1 to G18.3 under "Gate evidence"; under "Stop notes" write the date, the final score table, the test totals and the list of anything Brandon should look at first; set Phase 18 to done in the phase table; and last of all set the `STATUS:` line to `BUILD COMPLETE`. Remove nothing else. G18.4 is the one gate line whose evidence is not written in PROGRESS: it is your final message.
 6. `save_place` with the note "BUILD COMPLETE".
 7. `git add -A`, commit, `git push`. This is the last thing you do, and it replaces the usual "after the gate" save, commit and push. Do not write the push result into a file: say it in your final message.
 

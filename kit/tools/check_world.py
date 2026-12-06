@@ -277,7 +277,8 @@ def problems():
             pts = road_polyline(r)
             for a, b in zip(pts, pts[1:]):
                 reach = r["Width"] / 2 + (W.WORLD["SidewalkWidth"] if r["Kind"] in SIDEWALK_KINDS else 0)
-                if seg_dist((x, z), a, b) < h["Radius"] + reach - 0.01:
+                # 1.5 studs of room: a ring built from straight segments cuts a little inside its circle
+                if seg_dist((x, z), a, b) < h["Radius"] + reach + 1.5:
                     problems.append(f"habitat {zid} is {h['Radius'] + reach - seg_dist((x, z), a, b):.1f} studs into road {r['Id']} or its sidewalk")
                     break
         for l in W.LANDMARKS:
