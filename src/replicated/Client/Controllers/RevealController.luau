@@ -123,12 +123,25 @@ local function showNext()
 	Make.corner(glow, "Full")
 	-- The pet sits on a calm dark field ringed in the rarity color, so a gold pet never melts into a gold disc.
 	local glowRim = Make.new("UIStroke", { Color = rarityColor, Thickness = COMPONENT.RevealFieldRim }, glow)
+	local cores: { Frame } = {}
+	for _, core in COMPONENT.RevealCore do
+		local disc = Make.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(core.Scale, core.Scale),
+			BackgroundColor3 = rarityColor,
+			BackgroundTransparency = core.Transparency,
+			BorderSizePixel = 0,
+		}, glow)
+		Make.corner(disc, "Full")
+		table.insert(cores, disc)
+	end
 	local rays = Make.frame({ Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Visible = false }, stage)
 	local rayCount: number = tier.Rays
 	local longReach: number = COMPONENT.RevealRayLength
 	local inner = longReach * (1 - 2 * RAY_SHARE)
 	for index = 1, rayCount do
-		local reach = if index % 2 == 0 then inner + (longReach - inner) * COMPONENT.RevealShortRay else longReach
+		local reach = if tier.Rim and index % 2 == 0 then inner + (longReach - inner) * COMPONENT.RevealShortRay else longReach
 		local holder = Make.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -180,13 +193,10 @@ local function showNext()
 	Make.padding(cardGroup, Theme.Space.S, Theme.Space.S, Theme.Space.S, Theme.Space.S + Theme.Shadow.OffsetY)
 	local card = Make.fill(FILL, { Name = "Face", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y }, cardGroup)
 	Make.corner(card, "Large")
-	local rim = Make.stroke(card, "Regular", "Ink")
-	if tier.Rim then
-		rim.Color = rarityColor
-		rim.Thickness = Theme.Stroke.Heavy
-	end
+	local rim = Make.stroke(card, "Heavy", "Ink")
+	rim.Color = rarityColor
 	Make.shadow(card)
-	Make.padding(card, Theme.Space.XL, Theme.Space.L, Theme.Space.XL, Theme.Space.L)
+	Make.padding(card, Theme.Space.XL)
 	Make.list(card, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
 	local heading = Make.frame({ Name = "Heading", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 0 }, card)
@@ -207,7 +217,10 @@ local function showNext()
 
 	local chips: { any } = {}
 	if hatch.New then
-		table.insert(chips, Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = heading, LayoutOrder = 0, Name = "New" }))
+		local new = Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = cardGroup, Name = "New" })
+		new.Instance.Rotation = COMPONENT.RevealNewTilt
+		new.Instance.ZIndex = 4
+		table.insert(chips, new)
 	end
 	Make.label(Preview.petName(hatch.Pet), { Size = "Display", Font = "Display", Text = "Ink", On = FILL }, { Name = "PetName", LayoutOrder = 1 }, card)
 	local tags = Make.frame({ Name = "Tags", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, card)
@@ -258,6 +271,9 @@ local function showNext()
 		local fade = Motion.tween(cardGroup, Theme.Motion.Fast, { GroupTransparency = 1 })
 		Motion.tween(glow, Theme.Motion.Fast, { BackgroundTransparency = 1 })
 		Motion.tween(glowRim, Theme.Motion.Fast, { Transparency = 1 })
+		for _, disc in cores do
+			Motion.tween(disc, Theme.Motion.Fast, { BackgroundTransparency = 1 })
+		end
 		Motion.tween(scrim, Theme.Motion.Fast, { BackgroundTransparency = 1 })
 		rays.Visible = false
 		halo.Visible = false
