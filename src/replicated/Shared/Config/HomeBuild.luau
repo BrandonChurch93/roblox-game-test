@@ -61,8 +61,10 @@ return {
 		PixelsPerStud = 40,
 		TextShare = 0.56,
 	},
-	Light = { FixtureStuds = { 3, 0.4 }, Range = 34, Brightness = 0.9 },
+	Light = { FixtureStuds = { 2.8, 1 }, DropStuds = 3, CordStuds = 0.2, Range = 36, Brightness = 1 },
 	Furniture = {
+		Rug = { ReachStuds = 11, MarginStuds = 1.5 },
+		Art = { SizeStuds = 3, FrameStuds = 0.3, BottomStuds = 6.2, GapStuds = 5, ThicknessStuds = 0.2 },
 		Sofa = { LengthStuds = 9, DepthStuds = 3.6, SeatStuds = 1.6, BackStuds = 3.4, ArmStuds = 0.9 },
 		Table = { TopStuds = { 4.5, 0.4, 3 }, HeightStuds = 1.6 },
 		FloorLamp = { PoleStuds = { 0.3, 6.5 }, ShadeStuds = { 2, 1.6 } },

@@ -717,6 +717,31 @@ local function interior(h: Home)
 			CastShadow = false,
 		})
 	end
+	local rug = furniture.Rug
+	box(h, sx + halfDepth - rug.MarginStuds, sz - halfLength - rug.MarginStuds, sx + halfDepth + rug.ReachStuds, sz + halfLength + rug.MarginStuds, floor, floor + build.Pad.RugThicknessStuds, {
+		Name = "Rug",
+		Color = h.Shared.PetPad,
+		Decor = true,
+		CastShadow = false,
+	})
+	local art = furniture.Art
+	local wallFace = body[1] + thickness
+	for index, side in { -1, 1 } do
+		local z = sz + side * art.GapStuds / 2
+		local low = floor + art.BottomStuds
+		box(h, wallFace, z - art.SizeStuds / 2, wallFace + art.ThicknessStuds, z + art.SizeStuds / 2, low, low + art.SizeStuds, {
+			Name = "ArtFrame",
+			Color = h.Palette.Wood,
+			Decor = true,
+			CastShadow = false,
+		})
+		box(h, wallFace + art.ThicknessStuds, z - art.SizeStuds / 2 + art.FrameStuds, wallFace + art.ThicknessStuds * 1.5, z + art.SizeStuds / 2 - art.FrameStuds, low + art.FrameStuds, low + art.SizeStuds - art.FrameStuds, {
+			Name = "Art",
+			Color = h.Palette.Awning[index + 1],
+			Decor = true,
+			CastShadow = false,
+		})
+	end
 	local tableTop = furniture.Table.TopStuds
 	local tx, tz = living.Table[1], living.Table[2]
 	box(h, tx - tableTop[3] / 2, tz - tableTop[1] / 2, tx + tableTop[3] / 2, tz + tableTop[1] / 2, floor + furniture.Table.HeightStuds - tableTop[2], floor + furniture.Table.HeightStuds, {
@@ -794,7 +819,13 @@ local function interior(h: Home)
 	local light = build.Light
 	local ceiling = h.FloorY + spec.WallHeight - build.Ceiling.ThicknessStuds
 	for _, at in spec.Lights do
-		local fixture = column(h, at[1], at[2], ceiling - light.FixtureStuds[2], light.FixtureStuds[2], light.FixtureStuds[1], {
+		column(h, at[1], at[2], ceiling - light.DropStuds, light.DropStuds, light.CordStuds, {
+			Name = "LightCord",
+			Color = h.Palette.MetalDark,
+			Decor = true,
+			CastShadow = false,
+		})
+		local fixture = column(h, at[1], at[2], ceiling - light.DropStuds - light.FixtureStuds[2], light.FixtureStuds[2], light.FixtureStuds[1], {
 			Name = "CeilingLight",
 			Material = Enum.Material.Neon,
 			Color = h.Shared.IncubatorLamp,
