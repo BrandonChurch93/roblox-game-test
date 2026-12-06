@@ -502,6 +502,17 @@ Measured lines on commit 5b223b2 (the world build) and 8e9ebb0 (only the lit win
 | W03 plot_front, round 1 | 3 | `W03` golden, night | 6 | 5 | 5 | Flat light and a plain tower on the skyline; the gate plate board near black. Lamp pools missing at night |
 | W04 lily_pond, round 1 | 3 | `W04` golden | 7 | 6 | 6 | The habitat edge reads as ordinary park (a low white wall among white paths); cyan bins. Flat light |
 | W33 top_down, round 1 | 3 | `W33` from 3000 and 2000 studs, morning | 6 | 5 | 5 | The sea an electric cyan louder than the land. Shores and far stand-ins: slab edges, Skyport and Neon Arcade drawn as outlines from 3000 up, Ember's stand-in only the cone. Layout: every built feature within about 40 studs of the map |
+| W01 loop_overview, round 2 | 3 | `W01` morning, golden, night (commit 20fb6d1, Play, Level21) | 6 | 5 | 5 | Empty land past the Loop (Phase 7 districts) and one storey homes that all read alike from 260 up. The night sky near black at street level |
+| W02 loop_street, round 2 | 3 | `W02` golden, night | 7 | 6 | 6 | Golden light still flat on the street; lamp pools blown white. A palm frond in the corner |
+| W03 plot_front, round 2 | 3 | `W03` golden, night | 6 | 6 | 6 | Front lit golden (the sun is behind the camera); the gate plate small and dark at night |
+| W04 lily_pond, round 2 | 3 | `W04` golden | 7 | 6 | 6 | The pond reads as an ordinary fountain; the habitat edge still close to the park paths |
+| W33 top_down, round 2 | 3 | `W33` from 3000 and 2000 studs, morning (Edit) | 6 | 6 | 6 | The sea ends in a straight edge from high up; the far terrain is not streamed in Play (W33 taken in Edit from here on, as section 3 allows). Stand-in islands plain |
+| W01 loop_overview, round 3 | 3 | `W01` morning, golden, night (Loop groves, sea plane, night atmosphere) | 6 | 5 | 5 | Empty land beyond the Loop (Phase 7) and uniform one storey homes (tiers 1 and 2 only until Phase 8). The tower reads as a generic grey lavender stack |
+| W02 loop_street, round 3 | 3 | `W02` golden, night | 7 | 6 | 6 | Lime hedge tops; lamp pools blown white; the palm frond in the corner |
+| W03 plot_front, round 3 | 3 | `W03` golden, night | 6 | 6 | 6 | Golden still front lit and flat; the gate name plate small and dark at night |
+| W04 lily_pond, round 3 | 3 | `W04` golden | 7 | 7 | 7, passes | The pond reads close to a fountain; the Cloud Garden stand-in a stray cluster of spheres in the sky |
+| W33 top_down, round 3 | 3 | `W33` from 3000 and 2000 studs, morning (Edit) | 6 | 6 | 6 | Land edges: slab main island, ruler straight beach line, plateau cliffs into the sea, roads ending at the shore. Stand-in islands flat discs in three unrelated greys, Ember without its crater |
+| W33 top_down, round 4 | 3 | `W33` 3000 and 2000 (Edit, morning) and an oblique of Ember Isle (commit 513f913) | 5 | 4 | 4 | The critic scored the whole map, the stand-in islands as placeholders: no bridges, no pier, no district road grids, Skyport and Neon Arcade plain slabs, the plateau walls straight into the sea. Habitats other than Lily Pond do not read (they are built in later phases). The crater floor reads dull brown through the haze |
 
 Final is the lower of the two scores, or `Accepted by Brandon` with the date after a quality hold.
 
