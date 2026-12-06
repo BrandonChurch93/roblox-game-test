@@ -165,8 +165,22 @@ local function freeIndex(actor: Actor): number?
 	return nil
 end
 
+local function publish(actor: Actor)
+	if not ActorService.isActive(actor) then
+		return
+	end
+	local list = {}
+	for index, entry in data(actor).Incubators do
+		list[index] = if type(entry) == "table"
+			then { EggId = entry.EggId, StartedAt = entry.StartedAt, Duration = entry.Duration }
+			else false
+	end
+	StateService.setPublic(actor, { "Incubators" }, list)
+end
+
 local function setEntry(actor: Actor, index: number, entry: Entry | boolean)
 	StateService.set(actor, { "Incubators", index }, entry)
+	publish(actor)
 end
 
 function IncubatorService.incubate(actor: Actor, eggId: string, index: number?): (boolean, string)
@@ -458,6 +472,7 @@ function IncubatorService.start()
 	local function join(actor: Actor)
 		if actor.Data then
 			IncubatorService.ensureSlots(actor)
+			publish(actor)
 			IncubatorService.autoFill(actor)
 		end
 	end

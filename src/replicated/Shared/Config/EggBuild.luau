@@ -13,6 +13,16 @@ return {
 	Kinds = { "Day", "Night", "Golden", "Meteor" },
 
 	Shell = { Width = 2.0, Height = 3.0, SinkStuds = 0.25 },
+	Carry = { Scale = 0.5, Joint = "UpperTorso", ForwardStuds = 1.25, UpStuds = -0.55, StackStuds = 1.35, LeanDeg = 8 },
+	Incubator = {
+		Scale = 0.5,
+		DropStuds = 0.4,
+		WobbleDeg = { 2, 16 },
+		WobbleHz = { 0.8, 3 },
+		ReadyHopStuds = 0.3,
+		ReadyHopHz = 1.4,
+		Ring = { SizePx = 54, PadPx = 6, LiftStuds = 2.6, MaxDistanceStuds = 70, Color = "Teal", ReadyColor = "Mint", Fill = "Paper", Track = "Sand" },
+	},
 	Shine = { Yaw = 200, Pitch = 38, Size = { 0.42, 0.66, 0.08 }, Transparency = 0.3, Role = "Paper" },
 	Speckles = { Count = 11, YawStep = 137.5, PitchMin = -4, PitchMax = 64, Size = { 0.46, 0.4, 0.1 }, Shrink = 0.45, SinkStuds = 0.02 },
 

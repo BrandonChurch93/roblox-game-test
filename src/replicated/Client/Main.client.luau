@@ -18,6 +18,8 @@ local ORDER = {
 	"WorldFx",
 	"HomeFx",
 	"GuardianRenderer",
+	"PetRenderer",
+	"EggRenderer",
 	"CameraController",
 	"UIController",
 	"InputController",

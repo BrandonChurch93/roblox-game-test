@@ -56,6 +56,7 @@ return {
 		Locked = "This egg cannot be hatched here.",
 		AllBusy = "Every incubator is busy.",
 		GoHome = "Go home to hatch your egg.",
+		Ready = "Ready",
 		Announce = "{player} hatched a {rarity} {pet}.",
 	},
 	Pets = {
