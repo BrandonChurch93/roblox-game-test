@@ -33,12 +33,13 @@ local function colorOf(palette: any, path: string): string
 	return value
 end
 
--- Far stand-ins: no collision, no query, no shadow.
-local function look(m: any, color: string, neon: boolean?, model: Model): Props
+-- Far stand-ins: no collision, no query, no shadow. Style "Neon" glows always, "Glow" only at night (the client switches NeonSign parts).
+local function look(m: any, color: string, style: string?, model: Model): Props
 	return {
 		Name = "Proxy",
 		Color = colorOf(m.Palette, color),
-		Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		Material = if style == "Neon" then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		Tag = if style == "Glow" then "NeonSign" else nil,
 		CanCollide = false,
 		CanQuery = false,
 		CastShadow = false,
@@ -55,29 +56,29 @@ local function shapes(m: any, model: Model, frame: CFrame, list: { any })
 		local kind = shape[1]
 		if kind == "box" then
 			local p, s = shape[2], shape[3]
-			local props = look(m, shape[4], shape[5] == "Neon", model)
+			local props = look(m, shape[4], shape[5], model)
 			props.Size = Vector3.new(s[1], s[2], s[3])
 			props.CFrame = frame * CFrame.new(p[1], p[2] + s[2] / 2, p[3])
 			Kit.part(props)
 		elseif kind == "cyl" then
-			Kit.column(at(shape[2]), shape[3], shape[4], look(m, shape[5], shape[6] == "Neon", model))
+			Kit.column(at(shape[2]), shape[3], shape[4], look(m, shape[5], shape[6], model))
 		elseif kind == "ball" then
-			Kit.ball(at(shape[2]), shape[3], look(m, shape[4], shape[5] == "Neon", model))
+			Kit.ball(at(shape[2]), shape[3], look(m, shape[4], shape[5], model))
 		elseif kind == "rod" then
-			Kit.rod(at(shape[2]), at(shape[3]), shape[4], look(m, shape[5], shape[6] == "Neon", model))
+			Kit.rod(at(shape[2]), at(shape[3]), shape[4], look(m, shape[5], shape[6], model))
 		elseif kind == "ring" then
 			local c, radius, pieces = shape[2], shape[3], shape[4]
 			for step = 1, pieces do
 				local a0, a1 = (step - 1) * 2 * math.pi / pieces, step * 2 * math.pi / pieces
 				local pa = { c[1] + radius * math.sin(a0), c[2] + radius * math.cos(a0), c[3] }
 				local pb = { c[1] + radius * math.sin(a1), c[2] + radius * math.cos(a1), c[3] }
-				Kit.rod(at(pa), at(pb), shape[5], look(m, shape[6], false, model))
+				Kit.rod(at(pa), at(pb), shape[5], look(m, shape[6], nil, model))
 			end
 		elseif kind == "ballring" then
 			local c, radius, count = shape[2], shape[3], shape[4]
 			for step = 1, count do
 				local angle = step * 2 * math.pi / count
-				Kit.ball(at({ c[1] + radius * math.sin(angle), c[2], c[3] + radius * math.cos(angle) }), shape[5], look(m, shape[6], false, model))
+				Kit.ball(at({ c[1] + radius * math.sin(angle), c[2], c[3] + radius * math.cos(angle) }), shape[5], look(m, shape[6], nil, model))
 			end
 		else
 			error(`BuildProxies: unknown shape {kind}`, 0)
@@ -96,7 +97,7 @@ local function hills(m: any, model: Model, color: string)
 	local corner = (plateau.CornerRadius or 0) - inset
 	local top = plateau.Y - inset
 	local function box(ax0: number, az0: number, ax1: number, az1: number, y0: number, y1: number)
-		local props = look(m, color, false, model)
+		local props = look(m, color, nil, model)
 		props.Size = Vector3.new(ax1 - ax0, y1 - y0, az1 - az0)
 		props.CFrame = CFrame.new((ax0 + ax1) / 2, (y0 + y1) / 2, (az0 + az1) / 2)
 		Kit.part(props)
@@ -105,13 +106,13 @@ local function hills(m: any, model: Model, color: string)
 	box(x0, z0 + corner, x1, z1 - corner, bottom, top)
 	for _, cx in { x0 + corner, x1 - corner } do
 		for _, cz in { z0 + corner, z1 - corner } do
-			Kit.disc(cx, cz, corner, top, top - bottom, look(m, color, false, model))
+			Kit.disc(cx, cz, corner, top, top - bottom, look(m, color, nil, model))
 		end
 	end
 
 	local knoll = find(World.Land, "Id", "observatory_knoll")
 	local kc = knoll.Circle
-	Kit.disc(kc[1], kc[2], knoll.TopRadius - inset, knoll.TopY - inset, knoll.TopY - top, look(m, color, false, model))
+	Kit.disc(kc[1], kc[2], knoll.TopRadius - inset, knoll.TopY - inset, knoll.TopY - top, look(m, color, nil, model))
 
 	local slope = find(World.Land, "Id", "hills_slope")
 	local s = slope.Rect
@@ -122,7 +123,7 @@ local function hills(m: any, model: Model, color: string)
 	local eastX = westX + run - inset
 	local sz0, sz1 = s[2] + inset, s[4] - inset
 	local center = Vector3.new((westX + eastX) / 2, bottom + (high - bottom) / 2, (sz0 + sz1) / 2)
-	local props = look(m, color, false, model)
+	local props = look(m, color, nil, model)
 	props.Size = Vector3.new(sz1 - sz0, high - bottom, eastX - westX)
 	props.CFrame = CFrame.lookAt(center, center + Vector3.xAxis)
 	Kit.wedge(props)
@@ -143,7 +144,7 @@ local function volcano(m: any, model: Model, color: string)
 	while bottom < ceiling do
 		local flank = radius * (1 - (top - cone.Y) / (cone.PeakY - cone.Y))
 		local r = math.min(flank, radius) - flankInset
-		Kit.disc(c[1], c[2], r, top, top - bottom, look(m, color, false, model))
+		Kit.disc(c[1], c[2], r, top, top - bottom, look(m, color, nil, model))
 		bottom = top
 		top = math.min(top + config.VolcanoStepStuds, ceiling)
 	end

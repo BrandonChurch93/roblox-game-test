@@ -239,6 +239,9 @@ local function green(m: any, kit: any, habitat: any, folder: Instance)
 	local rim = build.Rim
 	local wall: Model = kit:model("Rim", nil)
 	local radius = habitat.Radius
+	local bed = rim.Bed
+	local bedRadius = radius - bed.InsetStuds
+	local flowerRandom = Random.new(bed.Seed)
 	local gapHalf = math.deg(rim.GapStuds / 2 / radius)
 	local gaps = table.clone(rim.GapBearingsDeg)
 	table.sort(gaps)
@@ -257,6 +260,27 @@ local function green(m: any, kit: any, habitat: any, folder: Instance)
 			arcBox(Kit, center, radius, middle, chord(radius + rim.ThicknessStuds / 2 + rim.CapStuds[2], each), rim.ThicknessStuds + rim.CapStuds[2] * 2, lawn + rim.HeightStuds, rim.CapStuds[1], {
 				Name = "RimCap",
 				Color = Palette.Sidewalk,
+				Decor = true,
+				CastShadow = false,
+				Parent = wall,
+			})
+			arcBox(Kit, center, bedRadius, middle, chord(bedRadius + bed.WidthStuds / 2, each), bed.WidthStuds, lawn - 0.3, bed.LiftStuds + 0.3, {
+				Name = "RimBed",
+				Color = Palette.Foliage[2],
+				Decor = true,
+				CastShadow = false,
+				Parent = wall,
+			})
+		end
+		local flowers = math.max(1, math.floor((to - from) / bed.FlowerEveryDeg))
+		for step = 1, flowers do
+			local bearing = from + (step - 0.5) * (to - from) / flowers
+			local size = flowerRandom:NextNumber(bed.FlowerStuds[1], bed.FlowerStuds[2])
+			local across = flowerRandom:NextNumber(-0.5, 0.5) * (bed.WidthStuds - size)
+			local spot = center + Kit.direction(bearing) * (bedRadius + across)
+			Kit.ball(Vector3.new(spot.X, lawn + bed.LiftStuds + size * 0.25, spot.Z), size, {
+				Name = "RimFlower",
+				Color = Palette.Blossom[1 + step % 3],
 				Decor = true,
 				CastShadow = false,
 				Parent = wall,

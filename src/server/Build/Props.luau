@@ -219,7 +219,7 @@ end
 function Props.bin(m: Modules, parent: Instance, base: Vector3, color: string?): Model
 	local c, palette, Kit = m.World.ParkProps.Bin, m.Palette, m.Kit
 	local model = begin(m, "Bin", parent)
-	local body = Kit.column(base, c.HeightStuds, c.DiameterStuds, { Name = "Body", Color = color or palette.Awning[2], Parent = model })
+	local body = Kit.column(base, c.HeightStuds, c.DiameterStuds, { Name = "Body", Color = color or palette.BinBody, Parent = model })
 	Kit.column(base + UP * c.HeightStuds, c.LidStuds, c.DiameterStuds + c.LidLipStuds, { Name = "Lid", Color = palette.MetalDark, Decor = true, CastShadow = false, Parent = model })
 	model.PrimaryPart = body
 	return model
