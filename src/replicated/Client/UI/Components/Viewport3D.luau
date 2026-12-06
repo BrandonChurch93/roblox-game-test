@@ -27,6 +27,7 @@ export type Viewport3D = typeof(setmetatable({} :: {
 	_world: WorldModel,
 	_model: Model?,
 	_center: Vector3,
+	_extents: Vector3,
 	_distance: number,
 	_angle: number,
 	_turning: boolean,
@@ -40,6 +41,8 @@ local LIGHT_DIRECTION = Vector3.new(table.unpack(COMPONENT.ViewportLight))
 local START_ANGLE: number = COMPONENT.ViewportStartAngle
 local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
 local TURN_RATE: number = Theme.Motion.TurnDegreesPerSecond
+local TAN_HALF = math.tan(math.rad(COMPONENT.ViewportFieldOfView / 2))
+local FILL: number = COMPONENT.ViewportFill
 
 local live: { [Viewport3D]: boolean } = {}
 local liveCount = 0
@@ -48,6 +51,19 @@ local driver: RBXScriptConnection? = nil
 local function aim(self: Viewport3D)
 	local turn = CFrame.Angles(0, math.rad(self._angle), 0) * CFrame.Angles(TILT, 0, 0)
 	self._camera.CFrame = CFrame.new(self._center) * turn * CFrame.new(0, 0, self._distance)
+end
+
+-- Height and the turning footprint are fitted on their own axes, so a long low pet fills a wide well instead of sitting inside its bounding sphere.
+local function fit(self: Viewport3D)
+	local size = self.Instance.AbsoluteSize
+	local aspect = if size.Y > 0 then size.X / size.Y else 1
+	local extents = self._extents
+	local halfFoot = Vector2.new(extents.X, extents.Z).Magnitude / 2
+	local halfHeight = extents.Y / 2 * math.cos(TILT) + halfFoot * math.abs(math.sin(TILT))
+	local vertical = halfHeight / (TAN_HALF * FILL)
+	local horizontal = halfFoot / (TAN_HALF * aspect * FILL)
+	self._distance = math.max(vertical, horizontal) + halfFoot
+	aim(self)
 end
 
 local function step(dt: number)
@@ -108,10 +124,16 @@ function Viewport3D.new(props: Props): Viewport3D
 		_world = world,
 		_model = nil :: Model?,
 		_center = Vector3.zero,
+		_extents = Vector3.one,
 		_distance = 1,
 		_angle = props.Angle or START_ANGLE,
 		_turning = props.Turning ~= false,
 	}, Viewport3D)
+	frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if self._model then
+			fit(self)
+		end
+	end)
 	if props.Model then
 		self:setModel(props.Model)
 	elseif props.Fallback then
@@ -138,11 +160,9 @@ function Viewport3D.setModel(self: Viewport3D, model: Model?)
 	model.Parent = self._world
 	self._model = model
 	local pivot, extents = model:GetBoundingBox()
-	local radius = extents.Magnitude / 2
-	local halfAngle = math.rad(COMPONENT.ViewportFieldOfView / 2)
 	self._center = pivot.Position
-	self._distance = radius * COMPONENT.ViewportFit / math.sin(halfAngle)
-	aim(self)
+	self._extents = extents
+	fit(self)
 	setLive(self, self._turning)
 end
 

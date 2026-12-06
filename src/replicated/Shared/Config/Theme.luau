@@ -194,7 +194,7 @@ return {
 		OddsBarWidth = 8,
 		StatMinWidth = 96,
 		ViewportFieldOfView = 30,
-		ViewportFit = 0.95,
+		ViewportFill = 0.82,
 		ViewportStageAspect = 0.75,
 		ViewportStageMaxHeight = 220,
 		ViewportStartAngle = 210,

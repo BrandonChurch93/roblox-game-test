@@ -111,8 +111,10 @@ local function fullCard(props: Props, root: Frame)
 		AutomaticSize = Enum.AutomaticSize.None,
 		Size = UDim2.fromScale(0, 1),
 		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextScaled = true,
 		LayoutOrder = 1,
 	}, top)
+	Make.new("UITextSizeConstraint", { MinTextSize = Theme.Size.Caption, MaxTextSize = Theme.Size.Label }, name)
 	Make.flex(name)
 	local stat = Make.label(props.Stat or "", { Size = "Label", Font = "Numbers", Text = "TextGood", On = FILL }, {
 		Size = UDim2.fromScale(0, 1),
