@@ -79,7 +79,7 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	local L, W, H, D = body.Size[1], body.Size[2], body.Size[3], body.Size[4]
 	local R = D / 2
 	local c = R * common.ClearanceShare
-	local yb = H * body.Belt
+	local yb = math.max(H * body.Belt, D * common.BeltOverWheelShare)
 	local low = yb - c
 	local paint = paintHex(m, look.Paint)
 	local count = 0
