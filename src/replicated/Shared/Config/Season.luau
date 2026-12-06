@@ -2,6 +2,7 @@
 -- Constants for Season. Each value lives here once; read it from this module, never retype it.
 -- Nonstrict on purpose: rows differ in shape, so strict inference would flag valid data.
 return {
+	EarnedOnlyKinds = { "tokens", "potion_luck" },
 	Id = "s1_grand_opening",
 	Name = "Grand Opening",
 	Tiers = 30,

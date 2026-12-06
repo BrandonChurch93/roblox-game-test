@@ -38,7 +38,7 @@ Everything sold, where it appears, the platform rules it must obey, and how it i
   - Wallet: the plus on cash opens the Cash tab.
   - Welcome Back: "Watch to double" when ads are enabled and available.
   - Player list: Gift.
-- **Server boosts announce the buyer**: "{name} started a Lucky Hour." or "{name} started Party Cash." in the event strip, with a thank you reaction button for others. A restricted player gets nothing from a Lucky Hour, so that player is not shown its strip, its announcement or its button.
+- **Server boosts announce the buyer**: "{name} started a Lucky Hour." or "{name} started Party Cash." in the event strip, with a thank you reaction button for others. A restricted player gets nothing from a Lucky Hour, so that player is not shown its strip, its announcement, its button or its boost chip on the HUD.
 - **Never**: on join, on being bonked, on losing a pet, as a full screen pop up, on a timer that restarts, or with a pulsing or shaking button.
 - The Starter Pack: a card in Featured and a one time "New" tag on the Shop button after the tutorial ends. It stays available until bought. It has no countdown.
 
@@ -67,6 +67,7 @@ Eggs grabbed from nests, won in events or bought with tokens are free random rew
   - Their rolls use free luck only (`07-ECONOMY.md` section 4). Bought luck is zero for them whoever paid: their Rank, Lucky Charm levels they own, a potion, a pass that was gifted or bought before, a Lucky Hour another player started.
   - They can still Rank up for everything else a Rank gives. The Rank screen leaves the luck line out for them.
   - A `potion_luck` reward pays `Rewards.PotionLuck.GemPrice` gems for each potion instead.
+  - An egg bought with Robux that they still hold waits and is not revealed (`03-GAME-DESIGN.md` section 8). The reveal is the random roll, so it must not run for them.
   - Everything else stays on sale to them: cash packs, cash boosts, every other pass, the Bay Pass and its tier skip, the membership, gifts. None of it can reach their odds: for them cash and gems buy nothing that changes odds, and no purchase gives tokens.
 - Restricted players keep a free path to every pet in the Index. Festival Eggs are earnable with Festival Tokens, Guardian Eggs with Boss Tokens. The Royal Egg pets are extra variety with scaling income, not required for anything.
 - Rewarded ads never grant an egg or anything random. Nothing flagged above can be gifted.
@@ -120,12 +121,12 @@ Eggs grabbed from nests, won in events or bought with tokens are free random rew
 - **Bay Pass**: sets premium for the current season id and grants all premium rewards already reached.
 - **The tier skip** (`season_tiers`) adds its `Payload` to `BoughtTiers` in the season record. The rules (`07-ECONOMY.md` section 4, vectors `seasonTier`):
   - `earnedTier` comes from XP alone. `tier` is `earnedTier + BoughtTiers`, capped at `Season.Tiers`. The track shows `tier`.
-  - Every reward on both tracks is paid at `tier`, except `tokens`. A `tokens` reward is paid only when `earnedTier` reaches its tier. This is what keeps tokens earned and never bought: without it Robux would turn into tokens and then into a Festival Egg, a random item, for players who may not buy one.
-  - XP keeps counting until `earnedTier` reaches `Season.Tiers`, even when `tier` is already there, so every token reward can still be earned.
-  - On the track, a `tokens` reward that is waiting shows "Earn {xp} more XP to collect", with `{xp}` filled by the code from the XP still missing.
+  - Every reward on both tracks is paid at `tier`, except the kinds in `Season.EarnedOnlyKinds`: `tokens` and `potion_luck`. A reward of those kinds is paid only when `earnedTier` reaches its tier. This keeps tokens earned and never bought: without it Robux would turn into tokens and then into a Festival Egg, a random item, for players who may not buy one. It also keeps the skip from selling luck that its description does not name.
+  - XP keeps counting until `earnedTier` reaches `Season.Tiers`, even when `tier` is already there, so every waiting reward can still be earned.
+  - On the track, a reward that is waiting shows "Earn {xp} more XP to collect", with `{xp}` filled by the code from the XP still missing.
   - The skip is offered only while `Season.Tiers - tier` is at least its `Payload`, and is refused before the prompt otherwise, so a skip always moves the player up by its full count when it is bought.
 - **Key to the City**: the ongoing values in `Subscription` while subscribed, and the items in `Subscription.GrantsOnce` the first time, kept for good. The daily Key Chest (`Subscription.DailyChest`) is claimed at the mailbox or in the Rewards screen, once per UTC day.
-- **VIP's second daily gift**: once per UTC day, after the normal daily reward is claimed, the same day's reward can be claimed a second time.
+- **VIP's second daily gift**: once per UTC day, after the normal daily reward is claimed, the same day's reward can be claimed a second time. When that reward is `potion_luck`, the second claim pays `Rewards.PotionLuck.GemPrice` gems for each potion instead, so the pass never hands out luck it does not name.
 
 ## 6. Wiring
 

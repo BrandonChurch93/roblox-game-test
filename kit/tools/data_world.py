@@ -41,7 +41,9 @@ WORLD = {
     "DealershipTurntables": 6,
     "HeightCheckToleranceStuds": 3,
     "HeightCheckMathToleranceStuds": 0.01,
-    "ProxyInsetStuds": 6,
+    "ProxyInsetStuds": 20,
+    # Where the Cloud Slide sets a returning player down: on the runway, west of the cloud gate, clear of the cradle.
+    "SkyReturn": {"Position": [1830, -1320], "FacingDeg": 270},
 }
 
 # Plot local frame: origin at the plot's FrontCenter on the ground, +X to the right when you face the home from the street,
@@ -164,13 +166,13 @@ ROADS = [
      "Points": [[540, -1140, 0], [700, -1140, 18], [960, -1140, 18], [1080, -1140, 0]]},
     {"Id": "terminal_rd", "Name": "Terminal Road", "Kind": "street", "Points": [[1080, -1140], [1780, -1140]], "Width": 44},
     {"Id": "runway", "Name": "Runway 9", "Kind": "runway", "Points": [[1120, -1320], [1900, -1320]], "Width": 90},
-    {"Id": "runway_link", "Name": "Taxiway", "Kind": "street", "Points": [[1780, -1140], [1780, -1320]], "Width": 44},
+    {"Id": "runway_link", "Name": "Taxiway", "Kind": "runway", "Points": [[1780, -1140], [1780, -1320]], "Width": 44},
     {"Id": "ember_bridge", "Name": "Ember Bridge", "Kind": "bridge", "Width": 40,
      "Points": [[1100, 504, 0], [1157, 569, 14], [1360, 802, 14], [1417, 867, 0]]},
     {"Id": "ember_landing", "Name": "Landing Road", "Kind": "link", "Points": [[1417, 867], [1445, 895]], "Width": 40},
     {"Id": "ember_spiral", "Name": "Caldera Road", "Kind": "spiral", "Center": [1700, 1150], "StartRadius": 360, "EndRadius": 140, "Turns": 1.75,
      "StartBearingDeg": 315, "Clockwise": True, "StartY": 0, "EndY": 150, "Width": 36},
-    {"Id": "pier", "Name": "Bay Pier", "Kind": "pier", "Points": [[0, 504, 0], [0, 566, 0], [0, 650, 10], [0, 1060, 10]], "Width": 44},
+    {"Id": "pier", "Name": "Bay Pier", "Kind": "pier", "Points": [[0, 504, 0], [0, 566, 0], [0, 650, 10], [0, 935, 10]], "Width": 44},
     {"Id": "cloud_rail", "Name": "Sky Launch", "Kind": "rail", "Points": [[1900, -1320, 0], [2030, -1320, 160], [2130, -1320, 560], [2180, -1320, 680], [2215, -1320, 650]], "Width": 30},
 ]
 
@@ -181,7 +183,7 @@ HABITATS = [
     {"District": "harbor", "Name": "Dock 9", "Center": [940, 180], "Y": 0, "Radius": 100, "Nests": 8, "Look": "container maze two high, pallets, nets, buoys, a forklift"},
     {"District": "downtown", "Name": "Skyline Garden", "Center": [-360, -810], "Y": 96, "Radius": 64, "Nests": 8, "Look": "rooftop garden, planter boxes, pergola, water tank, pigeon lofts"},
     {"District": "hills", "Name": "Redwood Grove", "Center": [-1620, -1300], "Y": 140, "Radius": 110, "Nests": 10, "Look": "giant redwoods, ferns, fallen log bridge, a creek"},
-    {"District": "neon", "Name": "Glow Alley", "Center": [-1585, 1300], "Y": 0, "Radius": 75, "Nests": 10, "Look": "narrow neon alleys, vending machines, arcade cabinets, hanging lanterns"},
+    {"District": "neon", "Name": "Glow Alley", "Center": [-1585, 1300], "Y": 0, "Radius": 68, "Nests": 10, "Look": "narrow neon alleys, vending machines, arcade cabinets, hanging lanterns"},
     {"District": "skyport", "Name": "Hangar Nest", "Center": [1785, -1030], "Y": 0, "Radius": 78, "Nests": 10, "Look": "two open hangars and the yard between them, parked biplane, crates, a wind sock, catwalks"},
     {"District": "ember", "Name": "The Caldera", "Center": [1700, 1150], "Y": 130, "Radius": 110, "Nests": 10, "Look": "crater floor inside the rim cliff, lava pools, basalt columns, ember vents"},
     {"District": "cloud", "Name": "Star Nursery", "Center": [2400, -1320], "Y": 650, "Radius": 120, "Nests": 12, "Look": "cloud meadow, star trees, crystal arches, floating islets"},
@@ -226,7 +228,7 @@ LANDMARKS = [
     # Boardwalk
     L("scoops", "Scoops", "boardwalk", -170, 532, 70, 40, "kiosk", 1, notes="ice cream stand with a giant cone"),
     L("surf_shack", "Surf Shack", "boardwalk", 170, 532, 70, 40, "kiosk", 1, notes="surfboards on a rack"),
-    L("bay_eye", "Bay Eye", "boardwalk", 0, 1000, 130, 130, "wheel", 0, y=10, notes="ferris wheel on the pier head, standing on the pier deck, slow rotation, rideable gondolas"),
+    L("bay_eye", "Bay Eye", "boardwalk", 0, 1000, 130, 130, "wheel", 0, y=10, notes="ferris wheel on the pier head: a square deck on piles the size of this lot, at the pier's height, where the pier ends; slow rotation, rideable gondolas"),
     L("raccoon_hideout", "Raccoon Hideout", "boardwalk", 0, 700, 40, 60, "hideout", 0, y=-4, notes="on the sand under the raised pier deck, between its piles, crates and stolen trinkets; reached on foot from the beach"),
     L("lifeguard_w", "Lifeguard Tower", "boardwalk", -300, 680, 20, 20, "prop", 1, follows=True, notes="on stilts in the sloping sand"),
     L("lifeguard_e", "Lifeguard Tower", "boardwalk", 300, 680, 20, 20, "prop", 1, follows=True, notes="on stilts in the sloping sand"),

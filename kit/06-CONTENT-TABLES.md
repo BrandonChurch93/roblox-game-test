@@ -609,7 +609,7 @@ Names and descriptions are shown here with their placeholders filled in from Con
 | Pet Storage +5 | 99 | pet_storage | Room for 5 more pets in storage. Yours for good. | no | no |
 | Starter Pack | 149 | starter_pack | The Lucky Hatchling pet, 9 Sprint levels, 2 times the cash for 60 minutes and Metallic paint. | no | no |
 | Bay Pass | 449 | season_premium | Unlocks the premium track of this season's Bay Pass. | no | no |
-| Bay Pass +10 Tiers | 199 | season_tiers | Adds 10 Bay Pass tiers. Festival Tokens on those tiers still need their XP. | no | no |
+| Bay Pass +10 Tiers | 199 | season_tiers | Adds 10 Bay Pass tiers. Festival Tokens and Luck Potions on those tiers still need their XP. | no | no |
 | Gift: VIP | 599 | gift_pass | Gives VIP to a player in your server. | no | yes |
 | Gift: Double Cash | 399 | gift_pass | Gives Double Cash to a player in your server. | no | yes |
 | Gift: Fast Hatch | 349 | gift_pass | Gives Fast Hatch to a player in your server. | no | yes |

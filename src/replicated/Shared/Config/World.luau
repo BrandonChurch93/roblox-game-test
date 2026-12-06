@@ -41,7 +41,8 @@ return {
 	DealershipTurntables = 6,
 	HeightCheckToleranceStuds = 3,
 	HeightCheckMathToleranceStuds = 0.01,
-	ProxyInsetStuds = 6,
+	ProxyInsetStuds = 20,
+	SkyReturn = { Position = { 1830, -1320 }, FacingDeg = 270 },
 	PlotLayout = {
 		Driveway = { -46, 0, -22, 58 },
 		GarageDoor = { -46, 58, -22, 60 },
@@ -672,7 +673,7 @@ return {
 		{
 			Id = "runway_link",
 			Name = "Taxiway",
-			Kind = "street",
+			Kind = "runway",
 			Points = {
 				{ 1780, -1140 },
 				{ 1780, -1320 },
@@ -723,7 +724,7 @@ return {
 				{ 0, 504, 0 },
 				{ 0, 566, 0 },
 				{ 0, 650, 10 },
-				{ 0, 1060, 10 },
+				{ 0, 935, 10 },
 			},
 			Width = 44,
 		},
@@ -792,7 +793,7 @@ return {
 			Name = "Glow Alley",
 			Center = { -1585, 1300 },
 			Y = 0,
-			Radius = 75,
+			Radius = 68,
 			Nests = 10,
 			Look = "narrow neon alleys, vending machines, arcade cabinets, hanging lanterns",
 		},
@@ -1103,7 +1104,7 @@ return {
 			Floors = 0,
 			Kind = "wheel",
 			FollowsTerrain = false,
-			Notes = "ferris wheel on the pier head, standing on the pier deck, slow rotation, rideable gondolas",
+			Notes = "ferris wheel on the pier head: a square deck on piles the size of this lot, at the pier's height, where the pier ends; slow rotation, rideable gondolas",
 		},
 		{
 			Id = "raccoon_hideout",

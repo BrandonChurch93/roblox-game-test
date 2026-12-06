@@ -8,15 +8,15 @@ All of this happens on the Windows PC that runs the build.
 
 **Get the repo**
 
-1. In VS Code press **Ctrl + Shift + P**, run **Git: Clone**, paste `https://github.com/BrandonChurch93/roblox-game-test`, pick a folder, and choose **Open** when it finishes.
-2. Open **Terminal > New Terminal** and paste:
+1. In VS Code open **Terminal > New Terminal** and paste:
 
 ```
 git --version
 ```
 
-3. The answer should have the word `windows` in it, like `git version 2.47.1.windows.1`. That means Git for Windows is installed, and with it Git Bash, the shell the Builder's pre-approved commands run in. If the word is missing, install Git for Windows from https://git-scm.com/download/win with the default options and reopen VS Code.
-4. In the same terminal paste:
+2. The answer should have the word `windows` in it, like `git version 2.47.1.windows.1`. That means Git for Windows is installed, and with it Git Bash, the shell the Builder's pre-approved commands run in. If the command is not found or the word is missing, install Git for Windows from https://git-scm.com/download/win with the default options and reopen VS Code.
+3. Press **Ctrl + Shift + P**, run **Git: Clone**, paste `https://github.com/BrandonChurch93/roblox-game-test`, pick a folder, and choose **Open** when it finishes.
+4. Open **Terminal > New Terminal** again in the new window and paste:
 
 ```
 git push
@@ -154,8 +154,8 @@ BUILD MODE. Apply kit/addenda/<number>-<name>.md, then continue from kit/PROGRES
 
 ## 9. If something is missing
 
-- Claude Code is waiting on a permission prompt when you come back: approve it with the "don't ask again" choice. The build carries on. Tell the Partner so the rule can be added to `.claude/settings.json`.
-- No **Script Sync** entry in the right click menu: skip Studio steps 5 to 9. The Builder stops once after Phase 0. Reply with `BUILD MODE. Continue without Script Sync.` and it pushes code into Studio itself.
+- Claude Code is waiting on a permission prompt when you come back: approve it with the "don't ask again" choice. That answer is saved on your PC for this repo, so the same thing will not ask again, and the build carries on.
+- No **Script Sync** entry in the right click menu: skip Studio steps 6 and 8 to 10. The Builder stops once after Phase 0. Reply with `BUILD MODE. Continue without Script Sync.` and it pushes code into Studio itself.
 - Claude Code shows no Roblox Studio tools: in Studio, turn **Enable Studio as MCP server** off and on, then close and reopen the Claude Code panel.
 - The Builder says it cannot save the place: do **File > Save to Roblox** once and paste the resume prompt.
 - `git push` says git is not found: install Git for Windows from git-scm.com, then reopen VS Code.

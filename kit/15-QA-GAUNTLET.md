@@ -17,7 +17,7 @@ Rules:
 | A1 | Everything is committed except the logs this run is writing (`kit/PROGRESS.md`, `kit/FOR-BRANDON.md`, `marketing/SHOTS.md`), and `git status` does not say the branch is behind `origin/main` | Command output |
 | A2 | Every script under `ServerScriptService.Source` and `ReplicatedStorage.Source` matches its file on disk | `cksum` of the files on disk against the same checksum of the sources in Studio (`12-STUDIO-WORKFLOW.md` section 4); count of files, zero mismatches |
 | A3 | No script exists in the place outside the two synced folders, except engine defaults | `script_grep` and a tree search; list is empty |
-| A4 | `BuildAll` rebuilds `Workspace.World` and the asset libraries with the same counts as the saved place | Both count tables |
+| A4 | Every step of `BuildAll` (the asset builders, then the world generators) rebuilds the asset libraries and `Workspace.World` with the same counts as the saved place | Both count tables |
 | A5 | Every asset id in the place is in `kit/ASSETS.md`, and every model there was sanitized | A script lists mesh, sound and image ids; zero unknown |
 | A6 | All unit suites pass | `TESTS passed=N failed=0` and N |
 | A7 | A ten minute playtest of mixed play ends with a clean console | Console summary |
@@ -56,7 +56,7 @@ Run C1 to C6 once per district, 1 to 9. Use the bus to set Sprint, Rank and a ca
 | C8 | The first egg ever is instant; later eggs take `Eggs.ById[id].HatchSeconds` adjusted by the upgrade, the pass flag and rain | Four measured timers |
 | C9 | A timer keeps running across leave and rejoin | Round trip |
 | C10 | Full storage blocks the next reveal with the prompt; a full egg inventory sells overflow with a toast | Captures |
-| C11 | Fusing `Finishes.FuseCount` matching pets gives the next finish and drops auras; mismatched pets are refused | Test output |
+| C11 | Fusing `Finishes.FuseCount` matching pets gives the next finish and drops auras; mismatched, Bonded and favorite pets are refused; the result carries the strongest `Paid` mark of its inputs | Test output |
 | C12 | Selling pays the formula; Bonded pets and favorites cannot be sold | Expected and paid |
 
 ## D. Economy
@@ -142,7 +142,7 @@ Run C1 to C6 once per district, 1 to 9. Use the bus to set Sprint, Rank and a ca
 | J1 | Rank up 1 through 3 by bot: costs, keeps, resets, gems, titles | Data diffs |
 | J2 | Rank gates: every district and every home tier whose `MinRank` is above zero refuses below that Rank | Reason codes |
 | J3 | Quests draw, progress, reset and pay as Config says | Test output |
-| J4 | The Bay Pass pays every tier on both tracks once, with XP alone and no tier skip. In a second run with the tier skip, the `tokens` rewards of added tiers wait for the XP (G14.3) | Claim log: two rewards per tier of `Season.Tiers`; the waiting list of the second run |
+| J4 | The Bay Pass pays every tier on both tracks once, with XP alone and no tier skip. In a second run with the tier skip, the `tokens` and `potion_luck` rewards of added tiers wait for the XP (G14.3) | Claim log: two rewards per tier of `Season.Tiers`; the waiting list of the second run |
 | J5 | Daily rewards, playtime gifts and codes pay once each; a used code is refused | Logs |
 | J6 | Every title unlock kind and badge trigger kind fires at its threshold | Test output |
 | J7 | Every stat in `Config/Stats` counted at least once during the gauntlet run and matches its row | Stat table |

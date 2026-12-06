@@ -1927,14 +1927,14 @@ return {
 			boughtTiers = 0,
 			earnedTier = 0,
 			tier = 0,
-			tokenTiers = {},
+			earnedOnlyTiers = {},
 		},
 		{
 			xp = 950,
 			boughtTiers = 0,
 			earnedTier = 3,
 			tier = 3,
-			tokenTiers = {
+			earnedOnlyTiers = {
 				3,
 			},
 		},
@@ -1943,7 +1943,7 @@ return {
 			boughtTiers = 10,
 			earnedTier = 3,
 			tier = 13,
-			tokenTiers = {
+			earnedOnlyTiers = {
 				3,
 			},
 		},
@@ -1952,8 +1952,9 @@ return {
 			boughtTiers = 10,
 			earnedTier = 11,
 			tier = 21,
-			tokenTiers = {
+			earnedOnlyTiers = {
 				3,
+				5,
 				7,
 				11,
 			},
@@ -1963,10 +1964,12 @@ return {
 			boughtTiers = 20,
 			earnedTier = 20,
 			tier = 30,
-			tokenTiers = {
+			earnedOnlyTiers = {
 				3,
+				5,
 				7,
 				11,
+				14,
 				16,
 				19,
 			},
@@ -1976,13 +1979,16 @@ return {
 			boughtTiers = 10,
 			earnedTier = 30,
 			tier = 30,
-			tokenTiers = {
+			earnedOnlyTiers = {
 				3,
+				5,
 				7,
 				11,
+				14,
 				16,
 				19,
 				23,
+				24,
 				27,
 				29,
 			},
@@ -1992,13 +1998,16 @@ return {
 			boughtTiers = 0,
 			earnedTier = 30,
 			tier = 30,
-			tokenTiers = {
+			earnedOnlyTiers = {
 				3,
+				5,
 				7,
 				11,
+				14,
 				16,
 				19,
 				23,
+				24,
 				27,
 				29,
 			},
@@ -2346,8 +2355,8 @@ return {
 			row = "bay_pass_tiers",
 			field = "Description",
 			index = 0,
-			template = "Adds {tiers} Bay Pass tiers. Festival Tokens on those tiers still need their XP.",
-			text = "Adds 10 Bay Pass tiers. Festival Tokens on those tiers still need their XP.",
+			template = "Adds {tiers} Bay Pass tiers. Festival Tokens and Luck Potions on those tiers still need their XP.",
+			text = "Adds 10 Bay Pass tiers. Festival Tokens and Luck Potions on those tiers still need their XP.",
 		},
 		{
 			module = "Monetization.Subscription",

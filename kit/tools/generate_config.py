@@ -704,12 +704,12 @@ def blend(over, under, transparency):
 
 
 def season_state(xp, bought_tiers):
-    """Bay Pass position. Tiers bought with the tier skip never pay tokens: those wait for the XP (09-MONETIZATION.md section 5)."""
+    """Bay Pass position. Tiers bought with the tier skip never pay tokens or Luck Potions: those wait for the XP (09-MONETIZATION.md section 5)."""
     tiers, per = S.SEASON["Tiers"], S.SEASON["XpPerTier"]
     earned = min(tiers, int(xp // per))
     tier = min(tiers, earned + bought_tiers)
-    token_tiers = [t for t, free, premium in S.SEASON_REWARDS if free[0] == "tokens" and t <= earned]
-    return earned, tier, token_tiers
+    earned_only = [t for t, free, premium in S.SEASON_REWARDS if free[0] in S.SEASON["EarnedOnlyKinds"] and t <= earned]
+    return earned, tier, earned_only
 
 
 def luck_parts(charm_percent=0, index_percent=0, rank=0, lucky_hatcher=False, potion=False, personal_boost=False, server_boost=False, global_bonus=None, restricted=False):
@@ -791,8 +791,8 @@ def emit_vectors():
                   [(col["Shade"], col["Paper"], strip_t), (col["Scrim"], col["Paper"], S.THEME["ScrimTransparency"]), ("#000000", "#FFFFFF", 0.5), ("#1FB5AC", "#FFD23F", 0.25)]]
     v["seasonTier"] = []
     for xp, bought in [(0, 0), (950, 0), (950, 10), (3300, 10), (6000, 20), (9000, 10), (12000, 0)]:
-        earned, tier, token_tiers = season_state(xp, bought)
-        v["seasonTier"].append({"xp": xp, "boughtTiers": bought, "earnedTier": earned, "tier": tier, "tokenTiers": token_tiers})
+        earned, tier, earned_only = season_state(xp, bought)
+        v["seasonTier"].append({"xp": xp, "boughtTiers": bought, "earnedTier": earned, "tier": tier, "earnedOnlyTiers": earned_only})
     v["copyFill"] = COPY_CASES
     v["fillNumber"] = [{"value": x, "text": fill_number(x)} for x in [3, 25.0, 2.5, 0.3 * 100, 1 / 0.5, 14400 / 3600, 0.4, 33.333, 1250]]
     if WRITE:

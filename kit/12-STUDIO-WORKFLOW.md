@@ -32,7 +32,7 @@ Tool names are `mcp__Roblox_Studio__<tool>`. Every call takes `studio_id`.
 2. `get_studio_state`. If a playtest is running, stop it.
 3. `git status` and `git log -1`. If the working tree has changes you do not recognize from PROGRESS, read the diff before doing anything.
 4. Read PROGRESS, `00-README.md`, the phase's Read first files.
-5. Confirm sync still works with the quick check in section 4.
+5. Confirm sync still works with the quick check in section 4. In push mode there is no sync to check: verify the checksums of the pushed files instead (section 4) and push again any that differ.
 
 ## 3. Phase 0 probes
 
@@ -113,6 +113,7 @@ end
 
 - **Line endings.** Every file in this repo uses LF: `.gitattributes` makes git check them out that way and the Write tool writes them that way. Studio may hand a source back with carriage returns, so the Studio side always strips them before it computes: `text = string.gsub(source, "\r", "")`, then the CRC and the size of `text`.
 - Prove the helper once on `SyncProbe.luau`: its CRC and size in Studio must equal what `cksum src/server/SyncProbe.luau` prints.
+- With no Bash tool there is no `cksum`. Compare inside Studio instead: pass the file's exact text into `execute_luau`, the way push mode passes it, and test it for equality with the script's source after stripping carriage returns from both.
 - If one file will not match: compare against the disk file with its carriage returns removed, `tr -d '\r' < <file> | cksum` (both commands are pre-approved). If that matches, the file on disk has carriage returns: write it again with the Write tool and move on. If it still does not match after two tries, stop pushing that file in a loop: log both checksums and both sizes in PROGRESS, read the two texts side by side, and fix the real difference.
 
 ## 5. Running generators

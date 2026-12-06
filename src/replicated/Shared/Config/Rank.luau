@@ -17,6 +17,7 @@ return {
 		"cosmetics",
 		"bonded pets",
 		"pets from paid eggs",
+		"eggs bought with Robux, in the inventory and in incubators",
 		"favorite pets",
 		"roles",
 		"season",
@@ -26,8 +27,8 @@ return {
 	Resets = {
 		"cash",
 		"placed and stored pets that are not favorite, bonded or from a paid egg",
-		"egg inventory",
-		"incubators",
+		"eggs in the inventory that were not bought with Robux",
+		"incubators that hold an egg not bought with Robux",
 		"trunk",
 	},
 	Costs = {

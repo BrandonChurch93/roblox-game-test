@@ -230,7 +230,7 @@ Build each once in `ReplicatedStorage.Assets.Vfx` and play through one `Vfx` mod
 The game cannot write image files, so listing art is delivered as staged shots that Brandon exports with one click each.
 
 - Build a Studio only command `stageShot(name)` on the test bus, and a "Listing shots" group in the admin panel that calls it. It sets the time of day, places the pets, cars and characters the shot needs, hides the HUD, nameplates and prompts, and puts the camera in place. `stageShot("list")` returns the names. `stageShot("clear")` puts everything back.
-- Stage each shot, capture it, and judge it against `13-QUALITY-BAR.md` section 4. A listing shot needs 8 or more.
+- Stage each shot, capture it, and judge it against `13-QUALITY-BAR.md` section 4. A listing shot aims for 8 or more. It gets the rounds `13-QUALITY-BAR.md` section 12 allows; a shot still under 8 after them keeps its score in `marketing/SHOTS.md` and is named in `kit/FOR-BRANDON.md` section 7 so Brandon can pick around it.
 - Write `marketing/SHOTS.md`: one row per shot with its name, whether it is an icon or a thumbnail, what it shows, your verdict and score. If probe P7 showed captures can be kept as files, save them in `marketing/` too.
 - Three square icon shots: a Legendary pet close up in front of the Bay Eye at golden hour; a supercar jumping the pier ramp with pets in the back; a Golden egg with Mama Goose looming behind.
 - Ten wide thumbnail shots: the Loop from above at golden hour, a showcase yard at night, the hatch moment, Downtown from Main Street, the Speed Gate opening, Neon Arcade at night, the Sky Launch, the Caldera, Cloud Garden, a Raccoon Raid.

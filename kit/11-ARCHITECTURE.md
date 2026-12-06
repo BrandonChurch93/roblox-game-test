@@ -117,6 +117,7 @@ Home = { Tier, Style, Wall, Trim, Decor, OwnedDecor = {}, ExtraStands }
 Sprint = { Level, Xp, Treadmill }
 Upgrades = { [upgradeId] = level }
 Pets = { [uid] = { Id, Finish, Size, Auras = {}, Favorite, Bonded, Paid, Origin, HatchedAt, Slot } }
+    Paid is set once, at the hatch or the fuse, and never changes (03-GAME-DESIGN.md sections 7 and 9)
     Slot is nil (storage) or { Kind = "interior" | "showcase", Index }
 PetStorageExtra, Followers = { uid, ... }
 Eggs = { [eggId] = { Free, Paid } }

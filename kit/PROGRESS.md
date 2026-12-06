@@ -4,7 +4,7 @@ STATUS: NOT STARTED
 
 This file is the Builder's memory. Read it first, every session. Update it after every step that changes the place, the repo or a decision. Write like a lab notebook: what you did, what you measured, what you decided, with dates. Newest entries go at the bottom of each section.
 
-The `STATUS:` line above is the status. It holds exactly one of: `NOT STARTED`, `BUILDING Phase N step S`, `STUDIO SETUP STOP`, `QUALITY HOLD`, `BLOCKED`, `BUILD COMPLETE`. To change the status, replace that one line. Never add a second status line anywhere. When the kit says to set, write or remove a status, this line is what it means.
+The `STATUS:` line above is the status. It holds exactly one of: `NOT STARTED`, `BUILDING Phase N`, `BUILDING Addendum NN`, `STUDIO SETUP STOP`, `QUALITY HOLD`, `BLOCKED`, `BUILD COMPLETE`. Set `BUILDING Phase N` at the start of every phase; the step you are on goes under "Current step" below. To change the status, replace that one line. Never add a second status line anywhere. When the kit says to set, write or remove a status, this line is what it means.
 
 ## Stop notes
 
@@ -45,7 +45,7 @@ What is half done right now, and how to pick it up:
 ## Environment
 
 - Operating system, and which shell tool Claude Code has here (Bash or PowerShell):
-- `git` version, and whether `node` and `python` exist (neither is needed):
+- `git` version:
 - Studio tool prefix:
 - `studio_id` (changes when the place is reopened; record the newest with its date):
 - Place name and place id:
@@ -127,7 +127,7 @@ One line per capture: shot name, phase, what is in it, verdict, score.
 
 Quality loop limit, in hours: (write the limit from `13-QUALITY-BAR.md` section 11 when the loop starts; add any hours Brandon grants after a hold, with the date)
 
-Start time, each session's start and end, total hours used, what changed in each pass.
+Time stamps: one when a session of the loop starts, one after every change, one at the end of every pass (`13-QUALITY-BAR.md` section 11). Hours used so far, worked out from the stamps. What changed in each pass.
 
 ## Balance notes for Brandon
 

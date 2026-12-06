@@ -73,7 +73,7 @@ Builder: copy the "Balance notes for Brandon" from PROGRESS here at the end, eac
 
 ## 7. What to look at first
 
-Builder fills this at BUILD COMPLETE: the five things most worth your eyes, best and worst.
+Builder fills this in Phase 18, before the gauntlet: the five things most worth your eyes, best and worst. Below them, any listing shot that stayed under 8, by name, so you can pick around it.
 
 ## 8. Listing shots
 

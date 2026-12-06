@@ -66,7 +66,7 @@ Capture in Edit mode with `screen_capture` from the camera position toward the t
 | W21 neon_approach | -1200, 30, 760 | -1500, 80, 1170 | golden, night |
 | W22 glow_alley | -1530, 14, 1250 | -1585, 8, 1300 | night |
 | W23 pixel_plaza | -1500, 18, 980 | -1500, 6, 1060 | night |
-| W24 skyport_bridge | 620, 30, -1100 | 1400, 20, -1100 | golden |
+| W24 skyport_bridge | 620, 30, -1100 | 1400, 20, -1140 | golden |
 | W25 hangar_nest | 1785, 20, -1125 | 1785, 14, -1030 | golden |
 | W26 sky_launch | 1500, 16, -1320 | 2030, 160, -1320 | golden |
 | W27 ember_approach | 1180, 30, 600 | 1700, 200, 1150 | golden, night |
@@ -176,12 +176,13 @@ Add shots when a checklist item cannot be judged from these. Player eye level vi
 
 After every feature is built and working, quality gets its own time.
 
-- **Time limit: 36 hours of active work**, plus any hours Brandon adds after a hold. Log the limit and the start in PROGRESS under "Quality loop limit". Log the start and end of every working session of the loop; the sum is the time used.
+- **Time limit: 36 hours of active work**, plus any hours Brandon adds after a hold. Log the limit and the start in PROGRESS under "Quality loop limit".
+- **Keeping time.** A session can end without warning, so never rely on logging its end. Write a time stamp (run `date`) in the Quality loop log when a session of the loop starts, after every change you make, and at the end of every pass. The time a session used is its last stamp minus its first. The time used is the sum over sessions.
 - Each pass:
   1. Recapture every surface in section 2 and rescore, with critics.
   2. Sort surfaces by score, lowest first. Surfaces listed under "Carried to the quality loop" in PROGRESS (section 12) go to the front of the first pass.
   3. Work the lowest surface until it gains at least one point or three honest attempts fail. Log what changed.
-  4. Rerun the tests and the affected gauntlet items after each change.
+  4. After each change, rerun the tests, and run the gauntlet items that cover what changed (`15-QA-GAUNTLET.md`), recording each with its id.
 - **Stop when** every surface is at 9 or better, or the time limit is used.
 - At the limit:
   - If every surface is at 7 or better: write the final scores and continue to the gauntlet.
@@ -215,6 +216,7 @@ BUILD MODE. Quality hold: accept the scores and finish.
 | The golden slice (Phase 6) and the design system (Phase 2) | 8 on every surface they contain | 8 |
 | Each later content phase | 7 on every new surface before moving on | 5 |
 | End of the quality loop | 9 target, 7 floor, as above | The loop's own time limit |
+| A listing shot (Phase 18, after the loop has ended) | 8 target | 5, then its score stands in `marketing/SHOTS.md` and the shot is named in `kit/FOR-BRANDON.md` section 7 |
 
 **Rounds, and carrying a surface.** A gate must never loop without end on one stubborn surface, and a surface must never be waved through either.
 

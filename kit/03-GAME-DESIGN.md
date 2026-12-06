@@ -82,7 +82,7 @@ Golden eggs, Meteor eggs and Egg Rush crate eggs are worth fighting over.
   1. Compute total luck `L` (section 8) times `Eggs[id].LuckMultiplier`, and note the bought luck inside it.
   2. Roll the pet from the egg's odds adjusted by `L`.
   3. Roll the finish, then the size, each adjusted by `L` (`07-ECONOMY.md`).
-  4. Create the pet record. Mark `Paid = "egg"` if this copy of the egg was bought with Robux (the inventory and the incubator remember that per egg), else `Paid = "luck"` if the bought luck in this roll was above zero, else `"none"`.
+  4. Create the pet record. Mark `Paid = "egg"` if this copy of the egg was bought with Robux (the inventory and the incubator remember that per egg), else `Paid = "luck"` if the bought luck in this roll was above zero, else `"none"`. The mark never changes afterward: a pet keeps its `Paid` when it is placed, stored, snatched or traded. `Pets[id].PaidSource` in Config is only a note for the catalog and never decides this mark.
   5. Add the pet id to the Index if new. If the egg's district is beyond the player's Reach and the egg is a district egg they grabbed or won themselves, raise Reach.
 - **Placement.** A new pet goes to the first free interior slot, otherwise to storage. If storage is full the player must sell, release or swap before the next reveal. The cap is `Balance.PetStorageBase` plus bought storage.
 
@@ -95,6 +95,7 @@ Golden eggs, Meteor eggs and Egg Rush crate eggs are worth fighting over.
 - Luck multiplies the weight of every outcome of rarity order `Balance.LuckAppliesFromRarityOrder` (Rare) and above, then all weights are scaled to sum to 100 percent. Finish and size chances are multiplied by total luck and capped (`Finishes.VariantChanceCapPercent` in total for the non default outcomes).
 - The exact algorithm and reference results are in `07-ECONOMY.md` and `data/test-vectors.json`.
 - **The odds the player sees are always the live, luck adjusted odds**, for every egg, behind a button labeled "Details". This is a platform rule and a pillar.
+- **Eggs bought with Robux and restricted players.** A restricted player cannot buy such an egg, but may hold one from before, and every player counts as restricted until `PolicyService` has answered. For a restricted player an egg bought with Robux waits: Auto incubate skips it, it cannot be put in an incubator by hand, and one that is already incubating keeps its timer but is not revealed. Its card on the Eggs screen shows a lock and says why. Nothing is lost: it hatches as soon as the player is no longer restricted.
 - **Restricted players.** A player whom `PolicyService` flags as restricted from paid random items rolls with free luck only. Bought luck is always zero for them, whoever paid for it: their own Rank and Lucky Charm levels, a potion, a pass, another player's Lucky Hour. They cannot buy or use anything flagged `IsPaidRandom` or `IsPaidRandomModifier` and do not see it. They can still Rank up: they get everything a Rank gives except its luck, and the Rank screen does not show them a luck line. A Luck Potion they would receive as a reward is paid as `Rewards.PotionLuck.GemPrice` gems instead. Everything else in the game and in the Shop is the same for them (`09-MONETIZATION.md` section 4).
 
 ## 9. Pets
@@ -106,6 +107,8 @@ Golden eggs, Meteor eggs and Egg Rush crate eggs are worth fighting over.
   - So a pet never earns above what its owner has reached. A snatched or traded far district pet earns at the owner's Reach until they get there themselves. The UI says "Earns more once you reach {district}".
 - **Player multiplier** on all income: `(1 + Rank x Balance.RankCashBonusPerRank) x (Double Cash pass) x (1 + VIP + friends + group + Index cash bonus) x boosts`, with boosts capped at `Balance.BoostMultiplierCap`.
 - **Finishes.** Normal, Gold, Diamond, Rainbow (`Config/Finishes`). A hatch can roll a finish directly. **Fusing** `Finishes.FuseCount` pets with the same id, finish and size makes one of the next finish. Auras are lost in a fuse. Fusing is done in the Pets screen and plays a short merge animation.
+  - The fused pet is a new record with `Origin = "fused"`. Its `Paid` is the strongest mark among the pets that went in: `"egg"` beats `"luck"`, which beats `"none"`. So fusing can never turn a paid pet into a free one.
+  - Bonded pets and favorites cannot be fused.
 - **Sizes.** Regular, Big, Huge. Only from hatching.
 - **Auras.** Earned only on showcase stands, during a weather or a city event whose row names an aura (`Events.Weather[i].Aura`, `Events.CityEvents[i].Aura`; section 21). At most `Finishes.MaxAurasPerPet`. A new aura replaces the weakest when full.
 - **Selling.** `Balance.PetSellSecondsOfIncome` times the pet's income times the player multiplier. Bonded pets cannot be sold.
@@ -167,7 +170,7 @@ Plots without a player are never empty.
 - **Seats.** Friends may ride as passengers. Only the owner drives.
 - **Recovery.** Upside down for `Balance.VehicleAutoFlipSeconds`: auto flip. In deep water or out of bounds: respawn on the nearest road. A Reset button does the same.
 - **Speed Gates.** Each far district has a gate (`Config/World.Gates`) and a requirement (`Districts[id].MinCarSpeed`, `MinRank`). The first time a player owns a car with `TopSpeed` at or above the requirement and has the Rank, the district unlocks for good, with a celebration. At the gate, a locked player sees the barrier up and a sign with what they need and their best car's speed. The server keeps locked players out of the district zone by returning them to the gate.
-- **Cloud Garden** is reached by the Sky Launch at the runway end: a guided launch along a rail lasting `Balance.SkyLaunchSeconds`, camera pulled back. The Cloud Slide returns the same way. The Cloud Garden zone is in the sky, so its lock is the cradle itself: the server launches only a player who has Cloud Garden unlocked. A locked player who enters the cradle, on foot or in a car, is set back in front of the cloud gate and sees its sign.
+- **Cloud Garden** is reached by the Sky Launch at the runway end: a guided launch along a rail lasting `Balance.SkyLaunchSeconds`, camera pulled back. The Cloud Slide is the way back: the same guided ride in reverse, ending on the runway at `World.SkyReturn`, west of the cloud gate, never in the cradle. The Cloud Garden zone is in the sky, so its lock is the cradle itself: the server launches only a player who has Cloud Garden unlocked. A locked player who enters the cradle, on foot or in a car, is set back in front of the cloud gate and sees its sign.
 - **Customizing.** At the Tune Shop: paint color (free), finish, rims, underglow, horn, nitro trail (gems, `Config/VehicleCosmetics`). Saved per car.
 - **Traffic and pedestrians** are ambient, client side, and cannot be driven or hurt. Traffic brakes for players. Honking makes pedestrians wave.
 
@@ -233,7 +236,7 @@ Plots without a player are never empty.
 `Config/Rank`.
 
 - Rank up at City Hall's Rank desk or the Rank screen when you have the cash for the next cost.
-- **You give up:** all cash, the egg inventory, incubating eggs, trunk eggs, and every pet that is not a favorite (up to your favorite limit), Bonded, or from a paid egg. Each released pet pays gems by rarity (`Rank.ReleaseGemsByRarity`).
+- **You give up:** all cash, trunk eggs, the eggs in the inventory and in incubators that were not bought with Robux, and every pet that is not a favorite (up to your favorite limit), Bonded, or from a paid egg. Each released pet pays gems by rarity (`Rank.ReleaseGemsByRarity`). An egg bought with Robux is never taken: it stays in the inventory, or keeps incubating.
 - **You keep:** everything in `Rank.Keeps`.
 - **You gain:** one Rank: more cash multiplier, more luck (`Balance.RankLuckBonusPerRank`, which is bought luck: section 8), one more favorite slot, the Rank title (the title in `Config/Titles` whose unlock is that Rank), and access to anything gated by that Rank (`Districts[id].MinRank`, `Homes.Tiers[i].MinRank`).
 - The screen shows exactly what will be kept and released before the player confirms, with a hold to confirm button.
@@ -261,12 +264,12 @@ Reward kinds used across these tables:
 |---|---|
 | `cash_minutes` | That many minutes of the player's current income, with the floor in `07-ECONOMY.md` |
 | `gems` | Gems |
-| `potion_luck` | Luck potions (`Rewards.PotionLuck`), used from the menu. Also sold for gems at `GemPrice`. A restricted player gets `GemPrice` gems for each potion instead (section 8) |
+| `potion_luck` | Luck potions (`Rewards.PotionLuck`), used from the menu. Also sold for gems at `GemPrice`. A restricted player gets `GemPrice` gems for each potion instead (section 8). No Robux purchase hands one out: on the Bay Pass it is paid only on a tier reached with XP, and VIP's second daily gift pays `GemPrice` gems in its place (`09-MONETIZATION.md` section 5) |
 | `pet`, `pet_or_gems` | A Bonded pet; gems instead if already owned |
 | `egg_best_district`, `gems_and_egg` | One day egg of the player's Reach district (plus gems) |
 | `cash_bonus_percent`, `luck_bonus_percent` | Permanent Index bonuses |
 | `title` | A nameplate title (`Config/Titles`) |
-| `tokens` | Season tokens. Only the free track gives them, and only on a tier the player reached with XP: a tier added by the tier skip pays its tokens once the XP alone reaches it (`09-MONETIZATION.md` section 5). No paid item gives them, so an egg bought with tokens is a free reward for everyone |
+| `tokens` | Season tokens. Only the free track gives them, and only on a tier the player reached with XP: a tier added by the tier skip pays its tokens once the XP alone reaches it (`Season.EarnedOnlyKinds`, `09-MONETIZATION.md` section 5). No paid item gives them, so an egg bought with tokens is a free reward for everyone |
 | `paint_finish`, `rims`, `underglow`, `horn`, `nitro_trail`, `decor_theme`, `vehicle` | Unlocks the named cosmetic or car |
 
 ## 21. Time, weather and city events

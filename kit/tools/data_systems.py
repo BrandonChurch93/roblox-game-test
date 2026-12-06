@@ -276,8 +276,8 @@ RANK = {
     "FavoriteSlotsPerRank": 1,
     "FavoriteSlotsMax": 12,
     "ReleaseGemsByRarity": {"Common": 1, "Uncommon": 2, "Rare": 4, "Epic": 8, "Legendary": 20, "Mythic": 50, "Secret": 150},
-    "Keeps": ["home", "vehicles", "sprint", "upgrades", "index", "gems", "cosmetics", "bonded pets", "pets from paid eggs", "favorite pets", "roles", "season", "district unlocks", "reach"],
-    "Resets": ["cash", "placed and stored pets that are not favorite, bonded or from a paid egg", "egg inventory", "incubators", "trunk"],
+    "Keeps": ["home", "vehicles", "sprint", "upgrades", "index", "gems", "cosmetics", "bonded pets", "pets from paid eggs", "eggs bought with Robux, in the inventory and in incubators", "favorite pets", "roles", "season", "district unlocks", "reach"],
+    "Resets": ["cash", "placed and stored pets that are not favorite, bonded or from a paid egg", "eggs in the inventory that were not bought with Robux", "incubators that hold an egg not bought with Robux", "trunk"],
 }
 
 # Quests. id, text with {n}, metric, targets by tier, gem reward, season xp, optional condition that must hold when the quest is drawn
@@ -316,6 +316,8 @@ QUEST_POOL_WEEKLY = [
 QUESTS = {"DailyCount": 3, "WeeklyCount": 5, "DailyResetHourUtc": 0, "WeeklyResetWeekdayUtc": 2, "TierByReach": [1, 1, 1, 2, 2, 2, 3, 3, 3]}
 
 SEASON = {
+    # Reward kinds that are paid only on a tier reached with XP, never on a tier added by the tier skip (09-MONETIZATION.md section 5).
+    "EarnedOnlyKinds": ["tokens", "potion_luck"],
     "Id": "s1_grand_opening",
     "Name": "Grand Opening",
     "Tiers": 30,
@@ -577,7 +579,7 @@ PRODUCTS = [
      "The Lucky Hatchling pet, {levels} Sprint levels, {times} times the cash for {minutes} minutes and Metallic paint.",
      {"levels": _self("Payload.SprintLevels"), "times": _self("Payload.CashBoostMultiplier"), "minutes": _self("Payload.CashBoostMinutes")}),
     ("bay_pass", "Bay Pass", 449, "season_premium", "s1_grand_opening", False, False, "Unlocks the premium track of this season's Bay Pass.", {}),
-    ("bay_pass_tiers", "Bay Pass +{tiers} Tiers", 199, "season_tiers", 10, False, False, "Adds {tiers} Bay Pass tiers. Festival Tokens on those tiers still need their XP.", {"tiers": _self("Payload")}),
+    ("bay_pass_tiers", "Bay Pass +{tiers} Tiers", 199, "season_tiers", 10, False, False, "Adds {tiers} Bay Pass tiers. Festival Tokens and Luck Potions on those tiers still need their XP.", {"tiers": _self("Payload")}),
     ("gift_vip", "Gift: VIP", 599, "gift_pass", "vip", False, True, "Gives VIP to a player in your server.", {}),
     ("gift_cash_x2", "Gift: Double Cash", 399, "gift_pass", "cash_x2", False, True, "Gives Double Cash to a player in your server.", {}),
     ("gift_fast_hatch", "Gift: Fast Hatch", 349, "gift_pass", "fast_hatch", False, True, "Gives Fast Hatch to a player in your server.", {}),

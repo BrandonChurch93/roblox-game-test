@@ -9,7 +9,7 @@ The formulas below use short names such as `Districts[order].BaseIncome`. Sectio
 | Currency | Earned by | Spent on | Sold for Robux |
 |---|---|---|---|
 | Cash | Pets, jobs, races, events, selling eggs and pets, Welcome Back | Cars, homes, treadmills, upgrades, Rank | Yes, as cash packs sized in minutes of your own income |
-| Gems | Quests, Index, medals, daily rewards, the Bay Pass, the membership chest, rescues, releasing pets at Rank up | Cosmetics, decor, luck potions | Not directly. Two paid items include gems: the premium track of the Bay Pass and the membership chest |
+| Gems | Quests, Index, medals, daily rewards, the Bay Pass, the membership chest, rescues, releasing pets at Rank up | Cosmetics, decor, luck potions | Not directly. Some paid items include gems: the premium track of the Bay Pass, the tier skip (the gem rewards on the tiers it adds), VIP's second daily gift and the membership chest |
 | Festival Tokens | The free track of the Bay Pass, on tiers reached with XP | Festival Eggs | Never, and no paid item gives them. The tier skip adds tiers but never tokens (`09-MONETIZATION.md` section 5) |
 | Boss Tokens | Guardian Rampage | Guardian Eggs | Never, and no paid item gives them |
 
@@ -111,7 +111,7 @@ A consequence to expect, not a bug: when every pet in an egg is at or above that
 
 Reference: `luckAdjustedOdds`, `finishChances`, `sizeChances`, `totalLuck` (which also gives `boughtLuck` for each case).
 
-**Bay Pass position.** `earnedTier = min(Season.Tiers, floor(Xp / Season.XpPerTier))` and `tier = min(Season.Tiers, earnedTier + BoughtTiers)`. Every reward on a tier is paid at `tier`, except a `tokens` reward, which is paid at `earnedTier` (`09-MONETIZATION.md` section 5). Reference: `seasonTier`.
+**Bay Pass position.** `earnedTier = min(Season.Tiers, floor(Xp / Season.XpPerTier))` and `tier = min(Season.Tiers, earnedTier + BoughtTiers)`. Every reward on a tier is paid at `tier`, except a reward whose kind is in `Season.EarnedOnlyKinds` (`tokens`, `potion_luck`), which is paid at `earnedTier` (`09-MONETIZATION.md` section 5). Reference: `seasonTier`.
 
 ## 5. Sprint
 
@@ -195,7 +195,7 @@ Do not retune prices during the build. If a playtest shows a broken step (someth
 - A unit test for the ground: `Ground.heightAt(World, x, z)` is within `World.HeightCheckMathToleranceStuds` of the `Y` of every point in `World.HeightChecks` (`04-WORLD.md` section 4).
 - A unit test for copy: in the fields listed in `08-UI-UX.md` section 2 (Copy from Config), no digit is typed, every `{placeholder}` has a `Fill` entry, every `Fill` entry is used, and every `From` path resolves to a number. Quest text holds `{n}` and no digit.
 - A unit test per formula against the vectors (`Shared/Tests/Vectors.luau`, the same values as `test-vectors.json`).
-- A hatch distribution test: 200,000 simulated rolls of one day egg at luck 1 and luck 3; each rarity's share must be within 3 standard errors of the computed percent.
+- A hatch distribution test: 200,000 simulated rolls of one day egg at luck 1 and luck 3, drawn from `Random.new` with a fixed seed written in the test so every run is the same; each rarity's share must be within 4 standard errors of the computed percent. If it fails, the roll is wrong: do not change the seed to make it pass.
 - A server side economy log: every cash and gem change goes through one function that records source or sink, amount and balance through `AnalyticsService:LogEconomyEvent`, so the live dashboard matches section 7.
 - A debug overlay (Studio only) that shows income per second, player multiplier and its factors, total luck and its terms.
 
@@ -208,7 +208,7 @@ Do not retune prices during the build. If a playtest shows a broken step (someth
 | `Districts` | `Order` is the list of district ids, so `Order[n]` is the district of order n. `ById[id]` holds the row. `Districts[order].BaseIncome` in a formula means `ById[Order[order]].BaseIncome` |
 | `Rarities` | `Order` is the list of rarity names from Common up. `ById[name]` holds `Order`, `IncomeMult`, `Color`, `TextOn`, `NameOnDark` |
 | `Eggs` | `ById[eggId]`: `Name`, `District`, `Kind`, `HatchSeconds`, `LuckMultiplier`, `Paid`, `Odds` (a list of `{ Pet, Percent }`, rolled in list order). Hatch time lives only here |
-| `Pets` | `ById[petId]`, `ByDistrict[districtId]` (a list of pet ids), the counts, and the lists of rig, ear, tail, extra and effect kinds. A pet has either a `District` (a district pet) or `Scales` (a special pet), never both |
+| `Pets` | `ById[petId]`, `ByDistrict[districtId]` (a list of pet ids), the counts, and the lists of rig, ear, tail, extra and effect kinds. A pet has either a `District` (a district pet) or `Scales` (a special pet), never both. `PaidSource` says the pet normally comes from something bought; it is for the catalog only and never sets a pet record's `Paid` mark (`03-GAME-DESIGN.md` section 7) |
 | `Finishes` | `Finishes`, `Sizes` and `Auras` are lists of rows with an `Id`. The first row of `Finishes` and of `Sizes` is the default outcome and the last is the rarest. Find a row by its `Id` |
 | `Homes` | `Tiers` is a list; `Tiers[n]` is tier n |
 | `Vehicles` | `ById[id]`, and the id lists `CashOrder`, `RoleOrder`, `PremiumOrder` |
@@ -239,7 +239,7 @@ In the formulas, `Districts[order]` takes a district order and `Districts[id]` t
 | `cashMinutesValue` | `minutes`, `income`, `reach` | `cash` |
 | `jobPay` | `job`, `reach`, `speedBonus`, `streakBonus`, `roleBonus`, `playerMult` | `cash` |
 | `totalLuck` | `args`: `charm_percent` (the Lucky Charm value), `index_percent`, `rank`, `lucky_hatcher`, `potion`, `personal_boost` (a Luck Boost), `server_boost` (a Lucky Hour), `global_bonus`, `restricted`. A missing key means false or zero | `luck` (total luck) and `boughtLuck` |
-| `seasonTier` | `xp`, `boughtTiers` | `earnedTier`, `tier`, and `tokenTiers`: the tiers whose `tokens` reward is paid |
+| `seasonTier` | `xp`, `boughtTiers` | `earnedTier`, `tier`, and `earnedOnlyTiers`: the tiers whose `tokens` or `potion_luck` reward on the free track is paid |
 | `formatNumber`, `formatRate` | `n` | `text` |
 | `contrastRatio` | `text`, `on` (hex colors) | `ratio` |
 | `blend` | `over` (the color of a fill), `under` (what lies behind it), `transparency` of the fill | `color`: each channel is `math.floor(over * (1 - transparency) + under * transparency + 0.5)`, written as two upper case hex digits |

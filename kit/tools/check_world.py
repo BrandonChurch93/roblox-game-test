@@ -10,6 +10,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import data_world as W  # noqa: E402
 
 BANK = W.WORLD["BankSlope"]
+# Road kinds that carry a curb and a sidewalk outside their paved width (04-WORLD.md section 5).
+SIDEWALK_KINDS = ("street", "boulevard", "ring")
 
 
 def dist_rounded_rect(x, z, rect, r=0):
@@ -274,8 +276,9 @@ def problems():
                 continue
             pts = road_polyline(r)
             for a, b in zip(pts, pts[1:]):
-                if seg_dist((x, z), a, b) < h["Radius"] + r["Width"] / 2:
-                    problems.append(f"habitat {zid} is {h['Radius'] + r['Width'] / 2 - seg_dist((x, z), a, b):.0f} studs into road {r['Id']}")
+                reach = r["Width"] / 2 + (W.WORLD["SidewalkWidth"] if r["Kind"] in SIDEWALK_KINDS else 0)
+                if seg_dist((x, z), a, b) < h["Radius"] + reach - 0.01:
+                    problems.append(f"habitat {zid} is {h['Radius'] + reach - seg_dist((x, z), a, b):.1f} studs into road {r['Id']} or its sidewalk")
                     break
         for l in W.LANDMARKS:
             if l["Id"] in own.get(zid, set()):
@@ -349,7 +352,7 @@ def problems():
     for r in W.ROADS:
         if r["Kind"] not in ("street", "boulevard", "link", "runway", "ring"):
             continue
-        reach = r["Width"] / 2 + (side if r["Kind"] in ("street", "boulevard") else 0)
+        reach = r["Width"] / 2 + (side if r["Kind"] in SIDEWALK_KINDS else 0)
         pts = road_polyline(r)
         bad = None
         for a, b in zip(pts, pts[1:]):
@@ -486,8 +489,17 @@ def problems():
         if deck is None or deck - hide["Y"] < 10:
             problems.append(f"under the pier at z {hide['Position'][1] + dz:.0f} there is less than 10 studs between the hideout floor and the deck")
     eye = [q for q in W.LANDMARKS if q["Id"] == "bay_eye"][0]
-    if pier_y(min(eye["Position"][1], pier["Points"][-1][1])) != eye["Y"]:
+    last = pier["Points"][-1]
+    if last[2] != eye["Y"]:
         problems.append("the Bay Eye does not stand at the pier deck height")
+    if abs(last[1] - (eye["Position"][1] - eye["Size"][1] / 2)) > 1 or abs(last[0] - eye["Position"][0]) > 1:
+        problems.append("the pier does not end at the near edge of the Bay Eye's pier head")
+    # 19. the Cloud Slide sets players down on the runway between the taxiway and the cloud gate
+    ret = W.WORLD["SkyReturn"]["Position"]
+    gate = [q for q in W.GATES if q["District"] == "cloud"][0]
+    link = [q for q in W.ROADS if q["Id"] == "runway_link"][0]
+    if not (link["Points"][-1][0] + link["Width"] / 2 + 10 <= ret[0] <= gate["Position"][0] - 20 and ret[1] == gate["Position"][1]):
+        problems.append("World.SkyReturn is not on the runway between the taxiway and the cloud gate")
 
     return problems
 

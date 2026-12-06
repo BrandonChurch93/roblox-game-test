@@ -417,7 +417,7 @@ return {
 			Payload = 10,
 			IsPaidRandom = false,
 			Giftable = false,
-			Description = "Adds {tiers} Bay Pass tiers. Festival Tokens on those tiers still need their XP.",
+			Description = "Adds {tiers} Bay Pass tiers. Festival Tokens and Luck Potions on those tiers still need their XP.",
 			Fill = { tiers = { From = "Self.Payload", As = "number" } },
 			ProductId = 0,
 		},

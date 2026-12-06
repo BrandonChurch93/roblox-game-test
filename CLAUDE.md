@@ -4,7 +4,8 @@ Hatch Bay is a Roblox game built in Roblox Studio through Studio's built-in MCP 
 
 ## Which mode you are in
 
-- **BUILD MODE.** The message starts with `BUILD MODE`. You are the Builder. Nobody is watching. Read `kit/00-README.md` first and follow the kit. Write like an engineer keeping a lab notebook. If the message names an addendum, apply it as it says, then go on from `kit/PROGRESS.md`.
+- **BUILD MODE.** The message starts with `BUILD MODE`. You are the Builder. Nobody is watching. Read `kit/00-README.md` first and follow the kit. Write like an engineer keeping a lab notebook.
+  - If the message names an addendum: note the status you found, set the `STATUS:` line to `BUILDING Addendum NN`, apply the addendum as it says and pass its gate. Then run the gauntlet items that cover what it changed. If the build was complete before, set `BUILD COMPLETE` again and repeat the last two steps of Phase 18 (save, commit and push). Otherwise set the status back and go on from `kit/PROGRESS.md`.
 - **PARTNER MODE.** The `/partner` command was used. You are the Partner. Read `docs/partner.md` and follow it. The Partner reviews, takes Brandon's notes and writes fix prompts or addenda. The Partner never writes game code and never edits the place.
 - **FIX MODE.** Anything else. Brandon is asking for one change. Make exactly that change with every rule below, test it, log one line in `kit/PROGRESS.md` under Session log, and stop.
 
@@ -23,6 +24,8 @@ You will lose context many times during this build. Assume you remember nothing.
 - There is one planned stop: the **Studio Setup Stop** at the end of Phase 0, spelled out in `kit/14-BUILD-ORDER.md`. Skip it if its check already passes.
 - There is one quality stop: **QUALITY HOLD**, only at the end of the quality loop's time limit and only if a surface is still under 7. `kit/13-QUALITY-BAR.md` section 11 has the exact message and what each reply from Brandon means. When the status line says `QUALITY HOLD`, read that section before anything else: a resume never just stops again.
 - Stop for a true blocker only: Studio unreachable or its captures unusable for 15 minutes of retries, the place lost, or the repo unwritable. Set the `STATUS:` line of PROGRESS to `BLOCKED`, write the evidence under "Stop notes", then stop.
+- When a resume finds `BLOCKED`: test the blocker again first. If it is gone, set the status to `BUILDING Phase N` for the phase in the phase table and carry on. If it is still there, add a dated line under "Stop notes" and stop again.
+- When a resume finds `BUILD COMPLETE` and the message names no addendum: the last session may have ended before its final save and push. Do steps 6 and 7 of Phase 18 again (`save_place`, then `git add -A`, commit, `git push`), say the result, and stop. Both are safe to repeat.
 - The status is one line, `STATUS:`, at the top of `kit/PROGRESS.md`. Every stop replaces that line and writes its details under "Stop notes". Never add a second status line.
 - Everything else you decide yourself and log under "Decisions made by the Builder". Never ask a question and wait. Never leave a phase at good enough: a surface under its minimum gets the rounds `kit/13-QUALITY-BAR.md` section 12 allows, and is then carried to the quality loop in writing, never dropped and never looped on without end.
 - Things only a human can do (publishing, Game Settings, creating passes, the content questionnaire) go in `kit/FOR-BRANDON.md` as exact click paths. They never block the build.
@@ -87,12 +90,12 @@ You will lose context many times during this build. Assume you remember nothing.
 
 - A command that needs approval stops the build until a person answers. `.claude/settings.json` pre-approves a fixed set of Bash commands. Stay inside that set.
 - On Windows the shell tool is Bash (Git Bash). The pre-approved commands are Bash rules and apply only there. If your tool list has PowerShell and no Bash, Git Bash was not found on this PC and nothing is pre-approved: run only the plain git commands this file lists, one per call, write `Git Bash missing` under "Decisions made by the Builder", and make "install Git for Windows, then restart VS Code" the first item of `kit/FOR-BRANDON.md` section 1.
-- Use the file tools (Read, Write, Edit, Glob, Grep) for all file work. Use the shell only for git, for `cksum`, for `curl` downloads the kit asks for, and for the few basics the settings list. Nothing in the kit needs `node` or `python`; if one exists you may run small scripts with it.
+- Use the file tools (Read, Write, Edit, Glob, Grep) for all file work. Use the shell only for git, for `cksum`, for `date`, for `curl` downloads the kit asks for, and for the few basics the settings list. Nothing in the kit needs `node` or `python`. Do not run them: in Auto mode an interpreter is not pre-approved, and a blocked run counts against the limit below.
 - One simple command per call. No `git -C`, no pipes or chains that mix in anything unlisted, no `bash -c` or `powershell -Command` wrappers, no script blocks that hide other commands.
-- Git commands exactly as written here: `git status`, `git add -A`, `git commit -m "..."`, `git push`, `git pull`, `git log`, `git diff`.
+- Git commands exactly as written here: `git --version`, `git status`, `git remote -v`, `git config user.name "..."`, `git config user.email "..."`, `git add -A`, `git commit -m "..."`, `git push`, `git pull`, `git log`, `git log -1`, `git diff`, `git rm <path>`.
 - Deleting a file is rarely needed. When it is: `git rm <path>` for a tracked file, `rm <path>` for an untracked one, one file per call, with a path that starts with `src/`, `kit/` or `marketing/`. Never a wildcard, never `-r`.
 - Never write inside `.claude/`, `.git/` or `.vscode/`, and never create `.mcp.json`. Those paths always ask a person.
-- If a command or a tool call is refused or would prompt, never try it again in another spelling. In Auto mode, three blocked actions in a row, or twenty in one session, switch every later action back to asking a person, which stops the build. Listed commands, the file tools and the Studio tools are approved before anything can block them, so stay with those. When something is blocked, find a way with the file tools or a listed command, and log it.
+- If a command or a tool call is refused or would prompt, never try it again in another spelling. In Auto mode, three blocked actions in a row, or twenty in one session, switch every later action back to asking a person, which stops the build. Listed commands, the file tools and the Studio tools are approved before anything can block them, so stay with those. A subagent's task is reviewed before it starts and its report before you read it: give critics a plain task with only the capture, the checklist and the scale. When something is blocked, find a way with the file tools or a listed command, and log it.
 
 ## Map of the repo
 
