@@ -53,12 +53,12 @@ return {
 
 	-- Glowing cracks walk the shell in short straight steps from a start point, turning by Zig each step (sign alternating) around a Heading (0 up the shell, 90 toward rising yaw), and thin out by CrackTaper along the way.
 	Cracks = {
-		{ Yaw = 0, Pitch = 66, Heading = 170, Steps = 6, Zig = 28 },
-		{ Yaw = 120, Pitch = 66, Heading = 190, Steps = 6, Zig = 30 },
-		{ Yaw = 240, Pitch = 66, Heading = 165, Steps = 6, Zig = 28 },
-		{ Yaw = 20, Pitch = 18, Heading = 120, Steps = 3, Zig = 30 },
-		{ Yaw = 150, Pitch = 12, Heading = 225, Steps = 3, Zig = 30 },
-		{ Yaw = 275, Pitch = 20, Heading = 140, Steps = 3, Zig = 30 },
+		{ Yaw = 180, Pitch = 66, Heading = 170, Steps = 6, Zig = 28 },
+		{ Yaw = 300, Pitch = 66, Heading = 190, Steps = 6, Zig = 30 },
+		{ Yaw = 60, Pitch = 66, Heading = 165, Steps = 6, Zig = 28 },
+		{ Yaw = 200, Pitch = 18, Heading = 120, Steps = 3, Zig = 30 },
+		{ Yaw = 330, Pitch = 12, Heading = 225, Steps = 3, Zig = 30 },
+		{ Yaw = 95, Pitch = 20, Heading = 140, Steps = 3, Zig = 30 },
 	},
 	CrackStepDeg = 13,
 	CrackTaper = 0.55,
