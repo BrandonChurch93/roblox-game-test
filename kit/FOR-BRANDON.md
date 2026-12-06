@@ -16,6 +16,7 @@ Builder fills this. One item per line: date, what is needed, the click path, why
 - 2026-12-06 · The earlier macOS dialog was "Allow RobloxStudio to find devices on local networks?". It was on screen from 00:45 and is gone as of 01:10. The Builder did not answer it. If Studio playtests ever fail to start, check System Settings > Privacy & Security > Local Network > RobloxStudio.
 - 2026-12-06 · This build runs on your MacBook, not the Windows PC that `16-KICKOFF.md` describes. The `powercfg` lines there do not apply. The Builder keeps the Mac awake with `caffeinate` while its session runs. For a long unattended run, also set System Settings > Lock Screen > "Require password after screen saver begins or display is turned off" to Never, or simply leave the lid open and the Mac unlocked.
 - 2026-12-06 · One public commit carries your Gmail address. Commit 7830afe on `main` was made under your global git identity before the Builder switched this repo to `BrandonChurch93@users.noreply.github.com`. The repo is public. Nothing to do unless you mind; rewriting pushed history is not something the Builder may do.
+- 2026-12-06 · Try a controller once, two minutes. Plug in or pair any gamepad, press Play in Studio, and check: the D pad opens Pets (up), Garage (right), Quests (down) and Shop (left); B closes a screen; a focus ring moves over buttons with the left stick. Why: this Mac has no gamepad, and a simulated pad button does not reach the Input Action System, so the Builder could build the gamepad bindings but not press them.
 
 ## 2. Studio and Game Settings
 

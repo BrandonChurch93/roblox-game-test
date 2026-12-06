@@ -35,6 +35,7 @@ local AMBIENT = "Mist"
 local LIGHT_DIRECTION = Vector3.new(table.unpack(COMPONENT.ViewportLight))
 local START_ANGLE: number = COMPONENT.ViewportStartAngle
 local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
+local TURN_RATE: number = Theme.Motion.TurnDegreesPerSecond
 
 local live: { [Viewport3D]: boolean } = {}
 local liveCount = 0
@@ -55,7 +56,7 @@ local function step(dt: number)
 			liveCount -= 1
 			continue
 		end
-		viewport._angle = (viewport._angle + COMPONENT.TurnDegreesPerSecond * dt) % 360
+		viewport._angle = (viewport._angle + TURN_RATE * dt) % 360
 		aim(viewport)
 	end
 	if liveCount <= 0 and driver then

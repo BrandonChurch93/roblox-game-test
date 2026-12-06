@@ -342,12 +342,14 @@ local function build(context: { close: () -> (), args: any })
 	local footer = panel.Footer :: Frame
 	local NotificationController = require(Controllers.NotificationController) :: any
 	local UIController = require(Controllers.UIController) :: any
-	local tip = keep(Button.new({ Text = T.Tooltip, Variant = "ghost", Parent = footer, LayoutOrder = 1, Name = "Tip" }))
+	local tryRow = row(notices, 4)
+	local tip = keep(Button.new({ Text = T.Tooltip, Variant = "ghost", Size = "Small", Parent = tryRow, LayoutOrder = 1, Name = "Tip" }))
 	table.insert(detach, Tooltip.attach(tip.Hit, T.TooltipText))
 	keep(Button.new({
 		Text = T.ShowToast,
 		Variant = "ghost",
-		Parent = footer,
+		Size = "Small",
+		Parent = tryRow,
 		LayoutOrder = 2,
 		Name = "ShowToast",
 		OnActivated = function()
@@ -357,7 +359,8 @@ local function build(context: { close: () -> (), args: any })
 	keep(Button.new({
 		Text = T.ShowBanner,
 		Variant = "ghost",
-		Parent = footer,
+		Size = "Small",
+		Parent = tryRow,
 		LayoutOrder = 3,
 		Name = "ShowBanner",
 		OnActivated = function()
