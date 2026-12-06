@@ -28,6 +28,7 @@ return {
 		Golden = {
 			BodyHex = "#FFC21A",
 			SpeckleHex = "#FFF1B0",
+			SpeckleGlow = true,
 			Material = "SmoothPlastic",
 			Reflectance = 0.08,
 			Shine = true,
