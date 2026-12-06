@@ -1,0 +1,472 @@
+--!strict
+type Ctx = { load: (ModuleScript) -> any }
+type Args = { Step: string, District: string? }
+type Props = { [string]: any }
+type Placed = { Part: BasePart, Side: number, Frame: CFrame, Radii: Vector3 }
+type Pet = {
+	m: any,
+	Build: any,
+	Row: any,
+	Rig: any,
+	Model: Model,
+	Roles: { [string]: string },
+	Glow: boolean,
+	Named: { [string]: { Placed } },
+	Count: number,
+}
+
+local BUILDER = "BuildPetLibrary"
+local CYLINDER_UP = CFrame.Angles(0, 0, math.pi / 2)
+local TONES = { Body = true, Accent = true, Belly = true }
+
+local function modules(ctx: Ctx)
+	local Shared = game.ReplicatedStorage.Source.Shared
+	local Build = game.ServerScriptService.Source.Build
+	return {
+		Pets = ctx.load(Shared.Config.Pets),
+		Build = ctx.load(Shared.Config.PetBuild),
+		Rarities = ctx.load(Shared.Config.Rarities),
+		Budgets = ctx.load(Shared.Config.Budgets),
+		Theme = ctx.load(Shared.Config.Theme),
+		Kit = ctx.load(Build.Kit),
+	}
+end
+
+local function vec(list: { number }): Vector3
+	return Vector3.new(list[1], list[2], list[3])
+end
+
+local function flip(point: Vector3, mirrored: boolean): Vector3
+	return if mirrored then Vector3.new(-point.X, point.Y, point.Z) else point
+end
+
+-- Mirroring across x keeps the x turn and negates the y and z turns, in any rotation order.
+local function turnOf(list: { number }?, mirrored: boolean): CFrame
+	if not list then
+		return CFrame.identity
+	end
+	local sign = if mirrored then -1 else 1
+	return CFrame.Angles(math.rad(list[1]), math.rad(list[2]) * sign, math.rad(list[3]) * sign)
+end
+
+local function merged(base: { [string]: any }?, over: { [string]: any }?): { [string]: any }
+	local result = table.clone(base or {})
+	for key, value in over or {} do
+		result[key] = value
+	end
+	return result
+end
+
+local function colorOf(p: Pet, role: string): (string, string?)
+	local resolved = if role == "Wing" then p.Roles.Wing or "Body" else role
+	if TONES[resolved] then
+		return p.Row[resolved], resolved
+	end
+	local themed = p.Build.ThemeRoles[resolved]
+	if themed then
+		return p.m.Theme.Color[themed], nil
+	end
+	local fixed = p.Build.Colors[resolved]
+	assert(fixed, `BuildPetLibrary: no color for role {resolved}`)
+	return fixed, nil
+end
+
+local function make(p: Pet, spec: any, name: string, cframe: CFrame, size: Vector3, shape: string): BasePart
+	local role = spec.Role
+	local hex, tone
+	if spec.Color and string.sub(spec.Color, 1, 1) == "#" then
+		hex = spec.Color
+	else
+		hex, tone = colorOf(p, spec.Color or role)
+	end
+	local props: Props = {
+		Name = name,
+		Size = size,
+		CFrame = cframe,
+		Color = hex,
+		Decor = true,
+		CastShadow = math.max(size.X, size.Y, size.Z) >= p.Build.ShadowMinStuds,
+		Parent = p.Model,
+	}
+	if shape == "ball" then
+		props.Shape = Enum.PartType.Ball
+	elseif shape == "cyl" then
+		props.Shape = Enum.PartType.Cylinder
+	end
+	local resolved = if role == "Wing" then p.Roles.Wing or "Body" else role
+	if spec.Glow and p.Glow then
+		props.Material = Enum.Material.Neon
+	elseif resolved == "Glass" then
+		props.Material = Enum.Material.Glass
+		props.Transparency = p.Build.GlassTransparency
+	end
+	local part = p.m.Kit.part(props)
+	if shape == "ell" then
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = part
+	end
+	part:SetAttribute("Role", resolved)
+	if tone then
+		part:SetAttribute("Tone", tone)
+	end
+	p.Count += 1
+	return part
+end
+
+local function remember(p: Pet, name: string, placed: Placed)
+	local list = p.Named[name]
+	if not list then
+		list = {}
+		p.Named[name] = list
+	end
+	table.insert(list, placed)
+end
+
+local function placeOne(p: Pet, spec: any, name: string, origin: Vector3, mirrored: boolean)
+	local shape = spec.Shape
+	local side = if mirrored then 1 else -1
+	if shape == "rod" then
+		local a = flip(origin + vec(spec.From), mirrored)
+		local b = flip(origin + vec(spec.To), mirrored)
+		local axis = (b - a).Unit
+		local reference = if math.abs(axis.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+		local cframe = CFrame.fromMatrix((a + b) / 2, axis, axis:Cross(reference).Unit)
+		local diameter = spec.Size[1]
+		local part = make(p, spec, name, cframe, Vector3.new((b - a).Magnitude, diameter, diameter), "cyl")
+		remember(p, name, { Part = part, Side = side, Frame = cframe, Radii = part.Size / 2 })
+		return
+	end
+	local at = flip(origin + vec(spec.At), mirrored)
+	local turn = turnOf(spec.Turn, mirrored)
+	if shape == "ring" then
+		local size = vec(spec.Size)
+		for index = 1, spec.Count do
+			local angle = (index - 1) * 2 * math.pi / spec.Count
+			local cframe = CFrame.new(at) * turn * CFrame.new(spec.Radius * math.sin(angle), 0, spec.Radius * math.cos(angle))
+			make(p, spec, name, cframe, size, "ell")
+		end
+		return
+	end
+	local cframe = CFrame.new(at) * turn
+	local size: Vector3
+	local kind = shape
+	if shape == "ell" or shape == "box" then
+		size = vec(spec.Size)
+	elseif shape == "ball" then
+		size = Vector3.one * spec.Size[1]
+	elseif shape == "disc" then
+		size = Vector3.new(spec.Size[2], spec.Size[1], spec.Size[1])
+		cframe *= CYLINDER_UP
+		kind = "cyl"
+	else
+		error(`BuildPetLibrary: unknown shape {shape}`, 0)
+	end
+	local part = make(p, spec, name, cframe, size, kind)
+	local radii = if kind == "cyl" then Vector3.new(size.Y, size.X, size.Z) / 2 else size / 2
+	remember(p, name, { Part = part, Side = side, Frame = CFrame.new(at) * turn, Radii = radii })
+end
+
+local function place(p: Pet, spec: any, name: string, origin: Vector3, mirror: boolean?)
+	placeOne(p, spec, name, origin, false)
+	if mirror then
+		placeOne(p, spec, name, origin, true)
+	end
+end
+
+-- A point on an ellipsoid piece given in its own frame, with the outward normal, both in model space.
+local function onSurface(placed: Placed, point: Vector3): (Vector3, Vector3)
+	local r = placed.Radii
+	local normal = Vector3.new(point.X / (r.X * r.X), point.Y / (r.Y * r.Y), point.Z / (r.Z * r.Z)).Unit
+	return placed.Frame * point, placed.Frame:VectorToWorldSpace(normal)
+end
+
+local function facing(point: Vector3, normal: Vector3, sink: number): CFrame
+	local up = if math.abs(normal.Y) > 0.95 then Vector3.zAxis else Vector3.yAxis
+	local center = point - normal * sink
+	return CFrame.lookAt(center, center + normal, up)
+end
+
+local function eye(p: Pet, placed: Placed, shareX: number, shareY: number, eyes: any)
+	local r = placed.Radii
+	local shareZ = -math.sqrt(math.max(0, 1 - shareX * shareX - shareY * shareY))
+	local point, normal = onSurface(placed, Vector3.new(shareX * r.X, shareY * r.Y, shareZ * r.Z))
+	local size = vec(eyes.Size)
+	local frame = facing(point, normal, p.Build.Eyes.Inset)
+	make(p, { Role = "Eye" }, "Eye", frame, size, "ell")
+	local config = p.Build.Eyes
+	local ox, oy = config.ShineOffset[1], config.ShineOffset[2]
+	local depth = size.Z / 2 * math.sqrt(math.max(0, 1 - (ox / (size.X / 2)) ^ 2 - (oy / (size.Y / 2)) ^ 2))
+	make(p, { Role = "Shine" }, "Shine", frame * CFrame.new(ox, oy, -depth), Vector3.one * config.ShineStuds, "ball")
+end
+
+local function eyes(p: Pet, config: any)
+	local settings = merged(p.Build.Eyes, config)
+	if config.Each then
+		local list = p.Named[config.Each]
+		assert(list, `BuildPetLibrary: no piece {config.Each} for the eyes`)
+		for _, placed in list do
+			eye(p, placed, placed.Side * config.Spread, config.Lift, settings)
+		end
+		return
+	end
+	local head = p.Named[p.Rig.Head]
+	assert(head, `BuildPetLibrary: no head piece {p.Rig.Head}`)
+	for _, side in { -1, 1 } do
+		eye(p, head[1], side * config.Spread, config.Lift, settings)
+	end
+end
+
+local function patch(p: Pet, spec: any, name: string)
+	local surfaceName = p.Rig.Surface or p.Build.SurfaceFallback
+	local list = p.Named[surfaceName]
+	assert(list, `BuildPetLibrary: no surface piece {surfaceName}`)
+	local placed = list[1]
+	local yaw, pitch = math.rad(spec.Yaw), math.rad(spec.Pitch)
+	local direction = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+	local r = placed.Radii
+	local reach = 1 / math.sqrt((direction.X / r.X) ^ 2 + (direction.Y / r.Y) ^ 2 + (direction.Z / r.Z) ^ 2)
+	local point, normal = onSurface(placed, direction * reach)
+	local size = vec(spec.Size)
+	make(p, spec, name, facing(point, normal, size.Z / 4), size, "ell")
+end
+
+local function emitterColor(p: Pet, value: string?): ColorSequence
+	if not value then
+		local keys = {}
+		local count = p.Build.RainbowKeys
+		for index = 0, count - 1 do
+			table.insert(keys, ColorSequenceKeypoint.new(index / (count - 1), Color3.fromHSV(index / count, 1, 1)))
+		end
+		return ColorSequence.new(keys)
+	end
+	local hex = if string.sub(value, 1, 1) == "#" then value else (colorOf(p, value))
+	return ColorSequence.new(p.m.Kit.color(hex))
+end
+
+local function emitter(p: Pet, config: any, parent: Instance, color: ColorSequence, name: string)
+	local particles = Instance.new("ParticleEmitter")
+	particles.Name = name
+	particles.Texture = config.Texture
+	particles.Color = color
+	particles.Rate = config.Rate
+	particles.Lifetime = NumberRange.new(config.Lifetime[1], config.Lifetime[2])
+	particles.Speed = NumberRange.new(config.Speed[1], config.Speed[2])
+	particles.Size = NumberSequence.new(config.Size[1], config.Size[2])
+	particles.SpreadAngle = Vector2.new(config.Spread or 0, config.Spread or 0)
+	particles.Transparency = NumberSequence.new(config.Transparency or 0, 1)
+	particles.LightEmission = p.Build.ParticleLightEmission
+	if config.Acceleration then
+		particles.Acceleration = vec(config.Acceleration)
+	end
+	particles.Parent = parent
+	return particles
+end
+
+local function light(p: Pet, parent: Instance, color: Color3, range: number, brightness: number, name: string): PointLight
+	local glow = Instance.new("PointLight")
+	glow.Name = name
+	glow.Color = color
+	glow.Range = range
+	glow.Brightness = brightness
+	glow.Shadows = false
+	glow.Parent = parent
+	return glow
+end
+
+local function effects(p: Pet, root: BasePart)
+	local config = p.Build.Vfx[p.Row.Vfx]
+	assert(config, `BuildPetLibrary: unknown effect {p.Row.Vfx}`)
+	local point = Instance.new("Attachment")
+	point.Name = "Fx"
+	point.Position = Vector3.new(0, p.Build.HeightStuds * p.Build.VfxHeightShare, 0)
+	point.Parent = root
+	if config.Texture then
+		emitter(p, config, point, emitterColor(p, if config.Rainbow then nil else config.Color), "Vfx")
+	end
+	if config.Light then
+		local hex = colorOf(p, config.Light.Color)
+		light(p, point, p.m.Kit.color(hex), config.Light.Range, config.Light.Brightness, "VfxLight")
+	end
+
+	local marks = p.Build.RarityFx[p.Row.Rarity]
+	if not marks then
+		return
+	end
+	local rarityHex = if marks.Rainbow then p.m.Theme.Color[p.Build.ThemeRoles[p.Build.SecretRimRole]] else p.m.Rarities.ById[p.Row.Rarity].Color
+	local rarityColor = p.m.Kit.color(rarityHex)
+	local ground = Instance.new("Attachment")
+	ground.Name = "RarityFx"
+	ground.Parent = root
+	if marks.Ring then
+		local ring = p.Build.Ring
+		local extent = p.Model:GetExtentsSize()
+		local diameter = math.max(extent.X, extent.Z) * ring.DiameterShare
+		local part = p.m.Kit.part({
+			Name = "Ring",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(ring.ThicknessStuds, diameter, diameter),
+			CFrame = CFrame.new(0, ring.LiftStuds + ring.ThicknessStuds / 2, 0) * CYLINDER_UP,
+			Color = rarityHex,
+			Material = Enum.Material.Neon,
+			Transparency = ring.Transparency,
+			Decor = true,
+			CastShadow = false,
+			Parent = p.Model,
+		})
+		part:SetAttribute("Fx", "Ring")
+		if marks.Rainbow then
+			part:SetAttribute("Rainbow", true)
+		end
+	end
+	if marks.Sparkles then
+		local rising = emitter(p, p.Build.Sparkles, ground, ColorSequence.new(rarityColor), "Sparkles")
+		rising.EmissionDirection = Enum.NormalId.Top
+	end
+	if marks.Pulse then
+		local pulse = light(p, ground, rarityColor, p.Build.Pulse.Range, p.Build.Pulse.Brightness, "Pulse")
+		pulse:SetAttribute("Pulse", true)
+	end
+end
+
+local function build(m: any, kit: any, id: string, folder: Instance): { [string]: any }
+	local row = m.Pets.ById[id]
+	assert(row, `BuildPetLibrary: no pet {id}`)
+	local rig = m.Build.Rigs[row.Rig]
+	assert(rig, `BuildPetLibrary: no rig {row.Rig}`)
+	local over = m.Build.Pets[id] or {}
+	local model: Model = kit:model(id, nil)
+	local p: Pet = {
+		m = m,
+		Build = m.Build,
+		Row = row,
+		Rig = rig,
+		Model = model,
+		Roles = over.Roles or {},
+		Glow = m.Build.GlowVfx[row.Vfx] == true,
+		Named = {},
+		Count = 0,
+	}
+	local root = m.Kit.part({
+		Name = "Root",
+		Size = Vector3.one,
+		CFrame = CFrame.identity,
+		Transparency = 1,
+		Decor = true,
+		CastShadow = false,
+		Parent = model,
+	})
+	model.PrimaryPart = root
+
+	local pieces = {}
+	for _, piece in rig.Pieces do
+		local change = over.Pieces and over.Pieces[piece.Name]
+		if not (change and change.Remove) then
+			table.insert(pieces, merged(piece, change))
+		end
+	end
+	for _, piece in over.Add or {} do
+		table.insert(pieces, piece)
+	end
+	for _, piece in pieces do
+		place(p, piece, piece.Name, Vector3.zero, piece.Mirror)
+	end
+
+	local anchors = merged(rig.Anchors, over.Anchors)
+	local function anchor(name: string): Vector3
+		local at = anchors[name]
+		assert(at, `BuildPetLibrary: rig {row.Rig} has no {name} anchor`)
+		return vec(at)
+	end
+
+	local ears = m.Build.EarKinds[row.Ears]
+	assert(ears, `BuildPetLibrary: unknown ears {row.Ears} on {id}`)
+	for _, piece in ears do
+		place(p, piece, "Ear", anchor("Ear"), true)
+	end
+	local tail = m.Build.TailKinds[row.Tail]
+	assert(tail, `BuildPetLibrary: unknown tail {row.Tail} on {id}`)
+	for _, piece in tail do
+		place(p, piece, "Tail", anchor("Tail"), false)
+	end
+	for _, kind in row.Extras do
+		local extra = m.Build.ExtraKinds[kind]
+		assert(extra, `BuildPetLibrary: unknown extra {kind} on {id}`)
+		for _, piece in extra do
+			if piece.Shape == "patch" then
+				patch(p, piece, kind)
+			else
+				place(p, piece, kind, anchor(piece.Anchor), piece.Mirror)
+			end
+		end
+	end
+	eyes(p, merged(rig.Eyes, over.Eyes))
+
+	local budget = m.Budgets.PetParts
+	local most = if budget.HighRarities[row.Rarity] then budget.HighMax else budget.Max
+	assert(p.Count >= budget.Min and p.Count <= most, `BuildPetLibrary: {id} has {p.Count} parts, the budget is {budget.Min} to {most}`)
+
+	local extent = model:GetExtentsSize()
+	local box = model:GetBoundingBox()
+	local top = box.Position.Y + extent.Y / 2
+	effects(p, root)
+
+	model:SetAttribute("PetId", id)
+	model:SetAttribute("Rig", row.Rig)
+	model:SetAttribute("Rarity", row.Rarity)
+	model:SetAttribute("District", row.District)
+	model:SetAttribute("Hover", rig.Hover == true)
+	model:SetAttribute("Parts", p.Count)
+	model:SetAttribute("Height", top)
+	model.Parent = folder
+	return { Parts = p.Count, Height = math.round(top * 100) / 100 }
+end
+
+local function folderOf(m: any): Instance
+	local assets = game.ReplicatedStorage:FindFirstChild("Assets")
+	if not assets then
+		assets = Instance.new("Folder")
+		assets.Name = "Assets"
+		assets.Parent = game.ReplicatedStorage
+	end
+	local pets = (assets :: Instance):FindFirstChild(m.Build.Folder)
+	if not pets then
+		pets = Instance.new("Folder")
+		pets.Name = m.Build.Folder
+		pets.Parent = assets
+	end
+	return pets :: Instance
+end
+
+local function district(m: any, id: string)
+	local list = m.Pets.ByDistrict[id]
+	assert(list, `BuildPetLibrary: no district {id}`)
+	local folder = folderOf(m)
+	local kit = m.Kit.new(`{BUILDER}:{id}`)
+	local removed = kit:clear({ folder })
+	local each: { [string]: any } = {}
+	for _, petId in list do
+		each[petId] = build(m, kit, petId, folder)
+	end
+	local report = kit:report({ folder })
+	report.Step = "district"
+	report.District = id
+	report.Removed = removed
+	report.Each = each
+	return report
+end
+
+local function steps(ctx: Ctx): { Args }
+	local list: { Args } = {}
+	for _, id in ctx.load(game.ReplicatedStorage.Source.Shared.Config.PetBuild).Districts do
+		table.insert(list, { Step = "district", District = id })
+	end
+	return list
+end
+
+local function run(ctx: Ctx, args: Args?)
+	assert(args and args.District, "BuildPetLibrary: give a district")
+	return district(modules(ctx), args.District)
+end
+
+return { run = run, steps = steps }

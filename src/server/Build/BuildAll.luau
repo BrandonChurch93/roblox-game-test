@@ -6,6 +6,7 @@ export type Step = { Generator: string, Args: { [string]: any }? }
 local ORDER = {
 	"BuildLibrary",
 	"BuildHomeLibrary",
+	"BuildPetLibrary",
 	"BuildTerrain",
 	"BuildRoads",
 	"BuildPlots",
