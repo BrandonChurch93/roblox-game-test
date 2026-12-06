@@ -1,0 +1,25 @@
+--!nonstrict
+-- Constants for Budgets. Each value lives here once; read it from this module, never retype it.
+-- Nonstrict on purpose: rows differ in shape, so strict inference would flag valid data.
+return {
+	StaticInstancesMax = 160000,
+	HomePartsMax = { Low = 450, High = 900 },
+	HomePartsHighFromTier = 6,
+	CarPartsMax = 90,
+	GuardianPartsMax = 140,
+	PetsRenderedMax = 120,
+	LightsInViewMax = 40,
+	Traffic = { High = 24, Low = 6 },
+	Pedestrians = { High = 30, Low = 8 },
+	ServerScriptMsMax = 4,
+	ClientFrameMsMax = 8,
+	MemoryInvestigateMb = 1400,
+	JoinSecondsMax = 8,
+	NetKbPerSecondMax = 20,
+	Generator = { MaxSeconds = 20, MaxInstances = 20000, YieldEvery = 400 },
+	Library = {
+		DecorMaxStuds = 6,
+		FlatMaxStuds = 1.5,
+		ShadowMinStuds = 6,
+	},
+}

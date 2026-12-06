@@ -27,7 +27,11 @@ return {
 		AdminAmountMax = 1e30,
 	},
 	Testing = { SimulatedSpawn = { 0, 10, 200 } },
-	Credits = { "Made in Roblox Studio.", "Music and sound from the Roblox Creator Store." },
+	Credits = {
+		"Made in Roblox Studio.",
+		"Music and sound from the Roblox Creator Store.",
+		"City and nature models by Synty Studios.",
+	},
 	LoadingTips = {
 		"Hold the grab button at a nest to take an egg.",
 		"A guardian gives up when you leave its habitat.",
