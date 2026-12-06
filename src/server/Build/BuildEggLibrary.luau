@@ -74,10 +74,6 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 	local bodyHex = look.BodyHex or palette[look.Body]
 	assert(bodyHex, `BuildEggLibrary: {id} has no body color`)
 	local bodyColor = Kit.color(bodyHex)
-	if look.Darken then
-		local h, s, v = bodyColor:ToHSV()
-		bodyColor = Color3.fromHSV(h, s, v * look.Darken)
-	end
 	local body = part({
 		Name = "Shell",
 		Size = radii * 2,
@@ -91,9 +87,10 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 	local speckleHex = look.SpeckleHex or (look.Speckle and palette[look.Speckle])
 	if speckleHex then
 		local speckles = config.Speckles
-		local base = vec(speckles.Size)
-		for index = 1, speckles.Count do
-			local pitch = speckles.PitchMin + (speckles.PitchMax - speckles.PitchMin) * (index - 0.5) / speckles.Count
+		local base = vec(speckles.Size) * Vector3.new(look.SpeckleScale or 1, look.SpeckleScale or 1, 1)
+		local total = look.SpeckleCount or speckles.Count
+		for index = 1, total do
+			local pitch = speckles.PitchMin + (speckles.PitchMax - speckles.PitchMin) * (index - 0.5) / total
 			local point, normal = Kit.onEllipsoid(frame, radii, index * speckles.YawStep, pitch)
 			local scale = 1 - speckles.Shrink * ((index - 1) % 3) / 2
 			local speck = part({
@@ -105,6 +102,22 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 				CastShadow = false,
 			})
 			sphere(speck)
+		end
+	end
+
+	for _, band in look.Bands or {} do
+		for index = 1, band.Count do
+			local yaw = (band.YawOffset or 0) + (index - 1) * 360 / band.Count
+			local point = Kit.onEllipsoid(frame, radii, yaw, band.Pitch)
+			part({
+				Name = "Band",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * band.Studs,
+				CFrame = CFrame.new(point),
+				Color = band.ColorHex,
+				Material = if band.Glow then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+				CastShadow = false,
+			})
 		end
 	end
 
@@ -135,9 +148,10 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 				local to, nextNormal = Kit.onEllipsoid(frame, radii, yaw, pitch)
 				local up = (normal + nextNormal).Unit
 				local middle = (from + to) / 2 - up * config.CrackSinkStuds
+				local width = size[1] * (1 - config.CrackTaper * (step - 1) / math.max(crack.Steps - 1, 1))
 				part({
 					Name = "Crack",
-					Size = Vector3.new(size[1], size[2], (to - from).Magnitude + size[1]),
+					Size = Vector3.new(width, size[2], (to - from).Magnitude + width),
 					CFrame = CFrame.lookAt(middle, middle + (to - from), up),
 					Color = crackHex,
 					Material = Enum.Material.Neon,
@@ -196,7 +210,11 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 			beam.Attachment0 = base
 			beam.Attachment1 = tip
 			beam.Color = ColorSequence.new(Kit.color(shaft.ColorHex))
-			beam.Transparency = NumberSequence.new(shaft.Transparency[1], shaft.Transparency[2])
+			local keys = {}
+			for key, value in shaft.Transparency do
+				table.insert(keys, NumberSequenceKeypoint.new((key - 1) / (#shaft.Transparency - 1), value))
+			end
+			beam.Transparency = NumberSequence.new(keys)
 			beam.Width0 = shaft.Width[1]
 			beam.Width1 = shaft.Width[2]
 			beam.LightEmission = 1

@@ -441,17 +441,16 @@ return {
 			Eyes = { Spread = 0.42, Lift = 0.12 },
 		},
 		green_gosling_supreme = {
-			Material = "Foil",
-			Reflectance = 0.2,
+			Reflectance = 0.08,
 			Pieces = {
-				Body = { At = { 0, 0.95, 0.25 }, Size = { 1.95, 1.55, 2.2 } },
-				Head = { At = { 0, 2.45, -0.45 }, Size = { 1.55, 1.45, 1.45 } },
-				Beak = { Size = { 0.82, 0.2, 0.6 }, At = { 0, 2.22, -1.22 } },
+				Body = { At = { 0, 0.95, 0.3 }, Size = { 1.85, 1.5, 2.3 }, Turn = { -8, 0, 0 } },
+				Head = { At = { 0, 2.35, -0.72 }, Size = { 1.45, 1.38, 1.38 } },
+				Beak = { Size = { 0.82, 0.2, 0.62 }, At = { 0, 2.12, -1.5 } },
 			},
 			Add = {
-				{ Name = "Neck", Shape = "ell", At = { 0, 1.62, -0.38 }, Size = { 0.72, 1.0, 0.72 }, Role = "Body" },
+				{ Name = "Neck", Shape = "ell", At = { 0, 1.6, -0.52 }, Size = { 0.7, 1.05, 0.7 }, Role = "Body", Turn = { -18, 0, 0 } },
 			},
-			Anchors = { Top = { 0, 3.15, -0.45 }, Neck = { 0, 1.62, -0.38 } },
+			Anchors = { Top = { 0, 3.02, -0.72 }, Neck = { 0, 1.6, -0.52 } },
 		},
 		green_pond_frog = {
 			Add = {
