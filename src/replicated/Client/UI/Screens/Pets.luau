@@ -26,8 +26,8 @@ local T = Text.PetsScreen
 local COMPONENT = Theme.Component
 local FILL = "Paper"
 local SUMMARY_FILL = "Mint"
-local FINISH_FILL = "Sun"
-local SIZE_FILL = "Sky"
+local FINISH_FILL: { [string]: string } = { Gold = "Sun", Diamond = "Sky", Rainbow = "Coral" }
+local SIZE_FILL = "Mist"
 local SORTS = { "Income", "Rarity", "Newest" }
 
 type Slot = { Kind: string, Index: number }
@@ -172,7 +172,7 @@ local function build(context: { close: () -> (), args: any })
 	local function tagsFor(record: any): { Card.Tag }
 		local tags: { Card.Tag } = {}
 		if record.Finish and record.Finish ~= "Normal" then
-			table.insert(tags, { Text = record.Finish, Fill = FINISH_FILL })
+			table.insert(tags, { Text = record.Finish, Fill = FINISH_FILL[record.Finish] or SIZE_FILL })
 		end
 		if record.Size and record.Size ~= "Regular" then
 			table.insert(tags, { Text = record.Size, Fill = SIZE_FILL })
