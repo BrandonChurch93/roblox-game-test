@@ -8,13 +8,16 @@ return {
 	Districts = { "green" },
 	Kinds = { "Day", "Night", "Golden", "Meteor" },
 
-	Shell = { Width = 2.2, Height = 2.9, SinkStuds = 0.25 },
+	Shell = { Width = 2.1, Height = 3.0, SinkStuds = 0.25 },
+	-- A wider, flatter ellipsoid low in the shell swells the bottom so the top reads narrower, like an egg and not a ball. Its radii and drop are shares of the shell's.
+	Base = { WidthShare = 1.08, HeightShare = 0.62, DropShare = 0.4 },
 	Shine = { Yaw = 200, Pitch = 38, Size = { 0.42, 0.66, 0.08 }, Transparency = 0.3, Role = "Paper" },
-	Speckles = { Count = 11, YawStep = 137.5, PitchMin = -30, PitchMax = 64, Size = { 0.46, 0.4, 0.1 }, Shrink = 0.45, SinkStuds = 0.02 },
+	Speckles = { Count = 11, YawStep = 137.5, PitchMin = -4, PitchMax = 64, Size = { 0.46, 0.4, 0.1 }, Shrink = 0.45, SinkStuds = 0.02 },
 
 	Looks = {
-		Day = { Body = "Primary", Speckle = "Secondary", Material = "SmoothPlastic", Reflectance = 0.05, Shine = true },
+		Day = { Body = "Primary", Speckle = "Secondary", Material = "SmoothPlastic", Reflectance = 0.05, Shine = true, Taper = true },
 		Night = {
+			Taper = true,
 			Body = "Primary",
 			Darken = 0.5,
 			Speckle = "Secondary",
@@ -26,6 +29,7 @@ return {
 			Sparkle = { Rate = 1.5, Lifetime = { 1.6, 2.4 }, Speed = { 0.2, 0.5 }, Size = { 0.35, 0 } },
 		},
 		Golden = {
+			Taper = true,
 			BodyHex = "#FFC21A",
 			SpeckleHex = "#FFF1B0",
 			Material = "Foil",

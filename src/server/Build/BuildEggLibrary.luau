@@ -87,6 +87,18 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 		Reflectance = look.Reflectance,
 	})
 	sphere(body)
+	if look.Taper then
+		local base = config.Base
+		local swell = part({
+			Name = "ShellBase",
+			Size = Vector3.new(radii.X * base.WidthShare, radii.Y * base.HeightShare, radii.Z * base.WidthShare) * 2,
+			CFrame = frame * CFrame.new(0, -radii.Y * base.DropShare, 0),
+			Color = bodyColor,
+			Material = (Enum.Material :: any)[look.Material],
+			Reflectance = look.Reflectance,
+		})
+		sphere(swell)
+	end
 
 	local speckleHex = look.SpeckleHex or (look.Speckle and palette[look.Speckle])
 	if speckleHex then
