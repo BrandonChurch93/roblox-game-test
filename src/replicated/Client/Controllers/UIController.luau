@@ -11,6 +11,7 @@ local Log = require(Shared.Log)
 local Signal = require(Shared.Signal)
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Layers = require(UI.Layers)
+local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local Glyph = require(UI.Glyph)
@@ -36,10 +37,12 @@ local TAG = "UIController"
 UIController.Changed = Signal.new()
 
 local CENTER = UDim2.fromScale(0.5, 0.5)
+local MODAL_Z = 3
 
 local screens: { [string]: Screen } = {}
 local current: Open? = nil
 local modal: Modal.Modal? = nil
+local modalShade: Frame? = nil
 local sheet: { Panel: Panel.Panel, OnClosed: (() -> ())?, Dimmed: boolean }? = nil
 local opened = 0
 local closed = 0
@@ -173,9 +176,17 @@ local function closeModal(instance: Modal.Modal)
 	end
 	modal = nil
 	dropFocus(instance.Instance)
-	hideScrim("OverlayScrim", function()
-		return modal ~= nil
-	end)
+	local shade = modalShade
+	if shade then
+		modalShade = nil
+		Motion.tween(shade, Theme.Motion.Fast, { BackgroundTransparency = 1 }).Completed:Once(function()
+			shade:Destroy()
+		end)
+	else
+		hideScrim("OverlayScrim", function()
+			return modal ~= nil or (sheet ~= nil and sheet.Dimmed)
+		end)
+	end
 	instance.Surface:leave(function()
 		instance:Destroy()
 	end)
@@ -195,7 +206,17 @@ function UIController.confirm(props: Modal.Props): Modal.Modal
 	instance.Closed = function()
 		closeModal(instance)
 	end
-	showScrim("OverlayScrim")
+	-- The overlay scrim sits under the Overlays layer, so it cannot dim an open sheet: the modal brings its own shade.
+	if sheet then
+		if not modalShade then
+			local shade = Make.fill("Scrim", { Name = "ModalShade", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = MODAL_Z - 1 }, Layers.root("Overlays"))
+			Motion.tween(shade, Theme.Motion.Base, { BackgroundTransparency = Theme.ScrimTransparency })
+			modalShade = shade
+		end
+	else
+		showScrim("OverlayScrim")
+	end
+	instance.Instance.ZIndex = MODAL_Z
 	instance.Instance.Parent = Layers.root("Overlays")
 	instance.Surface:enter()
 	UiSound.play("open")

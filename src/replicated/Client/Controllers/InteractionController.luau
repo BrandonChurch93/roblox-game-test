@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Formulas = require(Shared.Formulas)
 local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance) :: any
 local Text = require(Shared.Config.Text) :: any
@@ -66,6 +67,12 @@ local function nearestNest(position: Vector3): (string?, number)
 	return bestKey, bestDistance
 end
 
+local function handsFull(): boolean
+	local carried = StateController.get({ "Session", "Carry" })
+	local count = if type(carried) == "table" then #carried else 0
+	return count >= Formulas.carryCapacity(StateController.get({ "Upgrades", "backpack" }) or 0)
+end
+
 local function ownHome(): Model?
 	local plot = StateController.getPublic(StateController.localKey(), "Plot")
 	local runtime = workspace:FindFirstChild("Runtime")
@@ -105,7 +112,7 @@ local function choose(): Target?
 	if not position or UIController.isBlocking() then
 		return nil
 	end
-	local key = nearestNest(position)
+	local key = if handsFull() then nil else nearestNest(position)
 	if key then
 		return { Kind = "nest", Key = key }
 	end
@@ -207,7 +214,7 @@ local function hatch(index: number)
 	busy = true
 	local ok, reason = Net.request("HatchEgg", index)
 	busy = false
-	if not ok then
+	if not ok and reason ~= Net.Reason.TooFar and reason ~= Net.Reason.Full then
 		fail(reason)
 	end
 	shownKey = nil

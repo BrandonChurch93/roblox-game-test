@@ -15,6 +15,7 @@ local Monetization = require(Config.Monetization) :: any
 local Season = require(Config.Season) :: any
 local Rewards = require(Config.Rewards) :: any
 local Showcase = require(Config.Showcase) :: any
+local Upgrades = require(Config.Upgrades) :: any
 
 local Formulas = {}
 
@@ -326,6 +327,13 @@ function Formulas.offlineEarnings(incomePerSecond: number, elapsedSeconds: numbe
 	local rate = if member then Balance.MemberOfflineIncomeRate else Balance.OfflineIncomeRate
 	local seconds = math.clamp(elapsedSeconds, 0, Formulas.offlineSecondsCap(homeTier, member))
 	return incomePerSecond * rate * seconds
+end
+
+function Formulas.carryCapacity(backpackLevel: number): number
+	if backpackLevel > 0 then
+		return Upgrades.ById.backpack.Values[backpackLevel]
+	end
+	return Balance.CarryCapacityBase
 end
 
 function Formulas.eggSellPrice(districtOrder: number, playerMult: number): number

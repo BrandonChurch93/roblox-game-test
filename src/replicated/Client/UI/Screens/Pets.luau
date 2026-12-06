@@ -151,7 +151,7 @@ local function build(context: { close: () -> (), args: any })
 		busy = true
 		local ok, reason = Net.request(name, ...)
 		busy = false
-		if not ok then
+		if not ok and reason ~= Net.Reason.NotAllowed then
 			NotificationController.toast(Preview.reason(reason), "bad")
 		end
 		return ok
@@ -169,11 +169,12 @@ local function build(context: { close: () -> (), args: any })
 	local function petCard(uid: string, record: any, props: { [string]: any }): Card.Card
 		local _, reach, multiplier = state()
 		local rarity = Preview.rarity(record.Id)
+		local rate = Format.cashRate(Preview.income(record, reach, multiplier))
 		local card = keepPage(Card.new({
 			Name = Preview.petName(record.Id),
-			Stat = Format.cashRate(Preview.income(record, reach, multiplier)),
+			Stat = if props.Compact then nil else rate,
 			Rarity = rarity,
-			Caption = rarity,
+			Caption = if props.Compact then Copy.named(T.CardCaption, { rarity = rarity, rate = rate }) else rarity,
 			State = if record.Favorite then "Favorite" else nil,
 			Selected = props.Selected,
 			Width = props.Width,
@@ -377,6 +378,7 @@ local function build(context: { close: () -> (), args: any })
 				Width = COMPONENT.StorageCardWidth,
 				Height = COMPONENT.StorageCardHeight,
 				PreviewHeight = COMPONENT.StoragePreviewHeight,
+				Compact = true,
 				Selected = selected[uid] == true,
 				Parent = grid,
 				LayoutOrder = order,
@@ -477,11 +479,15 @@ local function build(context: { close: () -> (), args: any })
 			return
 		end
 		local allFavorite = true
+		local anyFavorite = false
 		for _, uid in list do
-			if not pets[uid].Favorite then
+			if pets[uid].Favorite then
+				anyFavorite = true
+			else
 				allFavorite = false
 			end
 		end
+		hint.Text = if anyFavorite then Text.Pets.Favorite else Copy.named(T.Selected, { count = tostring(#list) })
 		button({ Text = if allFavorite then T.Unfavorite else T.Favorite, Variant = "ghost", Glyph = "heart", LayoutOrder = 1, Name = "Favorite", OnActivated = function()
 			for _, uid in list do
 				if not request("FavoritePet", uid, not allFavorite) then
@@ -490,7 +496,7 @@ local function build(context: { close: () -> (), args: any })
 			end
 			render()
 		end })
-		button({ Text = Copy.named(T.Sell, { count = tostring(#list) }), Variant = "danger", LayoutOrder = 2, Name = "Sell", OnActivated = function()
+		button({ Text = Copy.named(T.Sell, { count = tostring(#list) }), Variant = "danger", Disabled = anyFavorite, LayoutOrder = 2, Name = "Sell", OnActivated = function()
 			local price = Format.cash(sellPrice(list))
 			local title = if #list == 1
 				then Copy.named(T.SellTitleOne, { pet = Preview.petName(pets[list[1]].Id) })

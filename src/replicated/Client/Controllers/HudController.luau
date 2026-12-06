@@ -5,8 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Format = require(Shared.Format)
-local Balance = require(Shared.Config.Balance) :: any
-local Upgrades = require(Shared.Config.Upgrades) :: any
+local Formulas = require(Shared.Formulas)
 local World = require(Shared.Config.World) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Layers = require(UI.Layers)
@@ -416,8 +415,7 @@ function HudController.start()
 	StateController.observe({ "Session", "Income" }, refreshRate)
 	local function refreshCarry()
 		local list = StateController.get({ "Session", "Carry" })
-		local level = StateController.get({ "Upgrades", "backpack" }) or 0
-		local capacity: number = if level > 0 then Upgrades.ById.backpack.Values[level] else Balance.CarryCapacityBase
+		local capacity = Formulas.carryCapacity(StateController.get({ "Upgrades", "backpack" }) or 0)
 		carry:set({ InHand = if type(list) == "table" then #list else 0, HandCapacity = capacity })
 	end
 	refreshCarry()

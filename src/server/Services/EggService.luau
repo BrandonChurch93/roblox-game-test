@@ -15,7 +15,6 @@ local Districts = require(Shared.Config.Districts) :: any
 local Eggs = require(Shared.Config.Eggs) :: any
 local EggBuild = require(Shared.Config.EggBuild) :: any
 local Events = require(Shared.Config.Events) :: any
-local Upgrades = require(Shared.Config.Upgrades) :: any
 local World = require(Shared.Config.World) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
@@ -263,11 +262,7 @@ function EggService.isHot(actor: Actor): boolean
 end
 
 function EggService.capacity(actor: Actor): number
-	local level = (actor.Data :: Types.PlayerData).Upgrades.backpack or 0
-	if level > 0 then
-		return Upgrades.ById.backpack.Values[level]
-	end
-	return Balance.CarryCapacityBase
+	return Formulas.carryCapacity((actor.Data :: Types.PlayerData).Upgrades.backpack or 0)
 end
 
 function EggService.inventoryCount(actor: Actor): number

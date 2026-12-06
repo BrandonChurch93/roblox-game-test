@@ -259,7 +259,7 @@ local function build(context: { close: () -> (), args: any })
 				Name = "Hatch",
 				OnActivated = function()
 					local ok, reason = request("HatchEgg", index)
-					if not ok and reason ~= Net.Reason.TooFar then
+					if not ok and reason ~= Net.Reason.TooFar and reason ~= Net.Reason.Full then
 						NotificationController.toast(Preview.reason(reason), "bad")
 					end
 				end,

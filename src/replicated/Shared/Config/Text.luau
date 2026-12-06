@@ -112,6 +112,8 @@ return {
 		SellBody = "They leave your storage for {price}.",
 		OpenStorage = "Open storage",
 		NoSlot = "Every slot is taken. Store a pet first.",
+		Selected = "{count} selected",
+		CardCaption = "{rarity} · {rate}",
 	},
 	EggsScreen = {
 		Title = "Eggs",
