@@ -240,6 +240,25 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 		})
 	end
 
+	-- Hidden pads so a character never spawns over the pond; PlotService still carries each player to their own plot.
+	local pad = build.SpawnPadStuds
+	local spot = layout.SpawnPoint
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Size = Vector3.new(pad[1], pad[2], pad[1])
+	spawn.CFrame = frame.Rotation + Frame.point(plot, ground - pad[2] / 2, spot[1], spot[2])
+	spawn.Anchored = true
+	spawn.CanCollide = false
+	spawn.CanQuery = false
+	spawn.CanTouch = false
+	spawn.CastShadow = false
+	spawn.Transparency = 1
+	spawn.Duration = 0
+	spawn.Neutral = true
+	spawn.AllowTeamChangeOnTouch = false
+	spawn:SetAttribute("Plot", plot.Index)
+	spawn.Parent = model
+
 	return model
 end
 

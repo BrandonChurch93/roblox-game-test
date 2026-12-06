@@ -230,6 +230,11 @@ function PlotService.assign(actor: Actor): number?
 	StateService.setPublic(actor, "Plot", index)
 	local player = actor.Player
 	if player then
+		local anchor = anchorOf(index)
+		local pad = anchor and anchor.Parent and anchor.Parent:FindFirstChild("Spawn")
+		if pad and pad:IsA("SpawnLocation") then
+			player.RespawnLocation = pad
+		end
 		spawnHooks[actor.UserId] = player.CharacterAdded:Connect(function()
 			sendHome(actor, index)
 		end)

@@ -454,6 +454,7 @@ return {
 		LockClearStuds = 1.5,
 		PathWidthStuds = 5,
 		PathJointStuds = 6,
+		SpawnPadStuds = { 6, 1 },
 		ApronRampRunStuds = 3,
 		ApronTuckStuds = 0.2,
 		ApronFlareStuds = 2,
