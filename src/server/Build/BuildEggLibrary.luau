@@ -112,10 +112,34 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 			Name = "Belt",
 			Shape = Enum.PartType.Cylinder,
 			Size = Vector3.new(belt.Studs, reach, reach),
-			CFrame = frame * CFrame.Angles(0, 0, math.pi / 2),
+			CFrame = frame * CFrame.Angles(math.rad(belt.TiltDeg or 0), 0, 0) * CFrame.Angles(0, 0, math.pi / 2),
 			Color = belt.ColorHex,
-			Material = Enum.Material.SmoothPlastic,
+			Material = if belt.Glow then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+			Transparency = belt.Transparency or 0,
 			CastShadow = false,
+		})
+	end
+	local top = CFrame.new(0, shell.Height - shell.SinkStuds, 0)
+	for _, piece in look.Crown or {} do
+		local turn = piece.Turn or { 0, 0, 0 }
+		local leaf = part({
+			Name = "Crown",
+			Size = vec(piece.Size),
+			CFrame = top * CFrame.new(vec(piece.At)) * CFrame.Angles(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3])),
+			Color = piece.ColorHex,
+			Material = Enum.Material.SmoothPlastic,
+		})
+		sphere(leaf)
+	end
+	for _, lump in look.Lumps or {} do
+		local point = Kit.onEllipsoid(frame, radii, lump.Yaw, lump.Pitch)
+		part({
+			Name = "Lump",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * lump.Studs,
+			CFrame = CFrame.new(point),
+			Color = bodyColor,
+			Material = (Enum.Material :: any)[look.Material],
 		})
 	end
 	for _, band in look.Bands or {} do

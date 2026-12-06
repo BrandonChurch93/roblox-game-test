@@ -3,22 +3,35 @@
 -- Nonstrict on purpose: kinds differ in shape, so strict inference would flag valid data.
 -- Egg frame: ground at y 0 (the nest's EggPoint), the shell sunk SinkStuds into the straw. A point on the shell is a yaw (0 toward +z, 90 toward +x) and a pitch (up from level).
 -- Each look's Body and Speckle name a district palette color; BodyHex and SpeckleHex are fixed colors. SpeckleCount and SpeckleScale change the shared speckle set for one look.
--- Bands are rings of balls round the shell at a pitch, Count to a ring, turned by YawOffset. A Belt is a flat ring round the middle, OverhangStuds proud of the shell.
+-- Bands are rings of balls round the shell at a pitch, Count to a ring, turned by YawOffset. A Belt is a flat ring round the middle, OverhangStuds proud of the shell, tipped by TiltDeg.
+-- Crown pieces are ellipsoids placed from the top of the shell. Lumps are balls of the shell's own color and material, half sunk at a yaw and pitch, so each kind has its own outline.
 -- A light sits inside the shell and lights what is around the egg; with LiftStuds it sits that far above the top and lights the egg itself.
 return {
 	Folder = "Eggs",
 	Districts = { "green" },
 	Kinds = { "Day", "Night", "Golden", "Meteor" },
 
-	Shell = { Width = 2.1, Height = 3.0, SinkStuds = 0.25 },
+	Shell = { Width = 2.0, Height = 3.0, SinkStuds = 0.25 },
 	Shine = { Yaw = 200, Pitch = 38, Size = { 0.42, 0.66, 0.08 }, Transparency = 0.3, Role = "Paper" },
 	Speckles = { Count = 11, YawStep = 137.5, PitchMin = -4, PitchMax = 64, Size = { 0.46, 0.4, 0.1 }, Shrink = 0.45, SinkStuds = 0.02 },
 
 	Looks = {
-		Day = { Body = "Primary", Speckle = "Secondary", Material = "SmoothPlastic", Reflectance = 0, Shine = true },
+		Day = {
+			Body = "Primary",
+			Speckle = "Secondary",
+			Material = "SmoothPlastic",
+			Reflectance = 0,
+			Shine = true,
+			Crown = {
+				{ At = { 0, 0.1, 0 }, Size = { 0.13, 0.42, 0.13 }, ColorHex = "#3E8E4F" },
+				{ At = { -0.24, 0.3, 0 }, Size = { 0.5, 0.15, 0.28 }, Turn = { 0, 0, 28 }, ColorHex = "#A6E35A" },
+				{ At = { 0.24, 0.3, 0 }, Size = { 0.5, 0.15, 0.28 }, Turn = { 0, 0, -28 }, ColorHex = "#A6E35A" },
+			},
+		},
 		Night = {
 			BodyHex = "#2D3270",
-			SpeckleHex = "#FFF1B0",
+			SpeckleHex = "#CFF3FF",
+			Belt = { Studs = 0.06, OverhangStuds = 0.55, ColorHex = "#9FD8FF", TiltDeg = 18, Glow = true, Transparency = 0.25 },
 			SpeckleGlow = true,
 			SpeckleCount = 16,
 			SpeckleScale = 0.45,
@@ -29,7 +42,7 @@ return {
 			Sparkle = { Rate = 1.5, Lifetime = { 1.6, 2.4 }, Speed = { 0.2, 0.5 }, Size = { 0.35, 0 } },
 		},
 		Golden = {
-			BodyHex = "#FFC83C",
+			BodyHex = "#FFD23F",
 			Material = "SmoothPlastic",
 			Reflectance = 0,
 			Belt = { Studs = 0.36, OverhangStuds = 0.04, ColorHex = "#E0960A" },
@@ -46,6 +59,11 @@ return {
 			Material = "Basalt",
 			Reflectance = 0,
 			Cracks = "Accent",
+			Lumps = {
+				{ Yaw = 40, Pitch = 30, Studs = 0.7 },
+				{ Yaw = 250, Pitch = 45, Studs = 0.6 },
+				{ Yaw = 140, Pitch = -2, Studs = 0.75 },
+			},
 			Light = { Range = 9, Brightness = 1.6 },
 			Sparkle = { Rate = 3, Lifetime = { 1, 1.8 }, Speed = { 0.4, 0.9 }, Size = { 0.22, 0 } },
 			Smoke = { Rate = 30, Lifetime = { 1.2, 2 }, Speed = { 1, 2 }, Size = { 1.2, 2.6 }, ColorHex = "#5A5E68", Transparency = 0.3 },
@@ -63,7 +81,7 @@ return {
 	},
 	CrackStepDeg = 13,
 	CrackTaper = 0.55,
-	CrackStuds = { 0.13, 0.05 },
+	CrackStuds = { 0.17, 0.06 },
 	CrackSinkStuds = 0.01,
 
 	Texture = "rbxasset://textures/particles/sparkles_main.dds",
