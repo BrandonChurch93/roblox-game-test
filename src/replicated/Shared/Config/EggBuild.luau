@@ -60,9 +60,9 @@ return {
 			Reflectance = 0,
 			Cracks = "Accent",
 			Lumps = {
-				{ Yaw = 40, Pitch = 30, Studs = 0.7 },
-				{ Yaw = 250, Pitch = 45, Studs = 0.6 },
-				{ Yaw = 140, Pitch = -2, Studs = 0.75 },
+				{ Yaw = 30, Pitch = 8, Studs = 0.55 },
+				{ Yaw = 230, Pitch = 22, Studs = 0.45 },
+				{ Yaw = 130, Pitch = -4, Studs = 0.6 },
 			},
 			Light = { Range = 9, Brightness = 1.6 },
 			Sparkle = { Rate = 3, Lifetime = { 1, 1.8 }, Speed = { 0.4, 0.9 }, Size = { 0.22, 0 } },
