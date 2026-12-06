@@ -264,9 +264,9 @@ local function build(context: { close: () -> (), args: any })
 			status.Visible = false
 			record.Hatch = keep(Button.new({
 				Text = T.Hatch,
-				Size = "Medium",
-				Parent = tile,
-				LayoutOrder = 4,
+				Size = "Small",
+				Parent = column,
+				LayoutOrder = 3,
 				Name = "Hatch",
 				OnActivated = function()
 					local ok, reason = request("HatchEgg", index)

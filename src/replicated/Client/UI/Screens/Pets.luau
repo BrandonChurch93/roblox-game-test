@@ -186,6 +186,7 @@ local function build(context: { close: () -> (), args: any })
 		local rate = Format.cashRate(Preview.income(record, reach, multiplier))
 		local card = keepPage(Card.new({
 			Tags = tagsFor(record),
+			TagBand = true,
 			Name = Preview.petName(record.Id),
 			Stat = if props.Compact then nil else rate,
 			Rarity = rarity,
@@ -293,6 +294,7 @@ local function build(context: { close: () -> (), args: any })
 					Rarity = rarity,
 					Caption = Copy.named(T.CardCaption, { rarity = rarity, rate = Format.cashRate(Preview.income(record, reach, multiplier)) }),
 					Tags = tagsFor(record),
+					TagBand = true,
 					State = if record.Favorite then "Favorite" else nil,
 					Selected = selectedSlot ~= nil and selectedSlot.Uid == uid,
 					Width = COMPONENT.SlotCardWidth,

@@ -24,6 +24,7 @@ export type Props = {
 	Rarity: string?,
 	Caption: string?,
 	Tags: { Tag }?,
+	TagBand: boolean?,
 	State: State?,
 	Selected: boolean?,
 	Width: number?,
@@ -97,9 +98,13 @@ local function fullCard(props: Props, root: Frame)
 	Make.corner(well, "Small")
 	local chips: { Chip.Chip } = {}
 	local stage = well
-	if props.Tags and #props.Tags > 0 then
-		local band = COMPONENT.ChipHeight.Small + 2 * Theme.Space.XS
+	local tagged = props.Tags ~= nil and #props.Tags > 0
+	-- Every card in a grid keeps the band, tagged or not, so all pets draw at one size.
+	if tagged or props.TagBand then
+		local band: number = COMPONENT.CardTagBand
 		stage = Make.frame({ Name = "Stage", Position = UDim2.fromOffset(0, band), Size = UDim2.new(1, 0, 1, -band) }, well)
+	end
+	if props.Tags and tagged then
 		local row = Make.frame({
 			Name = "Tags",
 			Position = UDim2.fromOffset(Theme.Space.XS, Theme.Space.XS),
