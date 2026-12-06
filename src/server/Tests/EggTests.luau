@@ -1,4 +1,5 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
@@ -64,6 +65,15 @@ return function(t: Runner.Context)
 			t.expect(#list).equal(World.Habitats[1].Nests)
 			for _, row in list do
 				t.expect(row.EggId ~= nil).truthy()
+			end
+		end)
+
+		t.test("every egg point sits just above its nest base", function()
+			for _, base in CollectionService:GetTagged("Nest") do
+				local point = base:FindFirstChild("EggPoint") :: Attachment
+				local offset = point.WorldPosition - (base :: BasePart).Position
+				t.expect(Vector3.new(offset.X, 0, offset.Z).Magnitude < 0.01).truthy()
+				t.expect(offset.Y > 0 and offset.Y < World.HabitatBuild.Nest.EggLiftStuds + 0.01).truthy()
 			end
 		end)
 

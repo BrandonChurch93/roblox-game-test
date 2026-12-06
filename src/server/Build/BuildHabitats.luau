@@ -77,8 +77,8 @@ local function nest(m: any, kit: any, district: string, index: number, at: Vecto
 	end
 	local point = Instance.new("Attachment")
 	point.Name = "EggPoint"
-	point.WorldPosition = at + UP * config.EggLiftStuds
 	point.Parent = base
+	point.WorldCFrame = CFrame.new(at + UP * config.EggLiftStuds)
 	model.PrimaryPart = base
 	model.Parent = parent
 end
