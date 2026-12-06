@@ -147,10 +147,10 @@ local function stopHold(showEmpty: boolean)
 	end
 end
 
-local function refresh()
+local function refresh(force: boolean?)
 	local wanted = choose()
 	local key = targetKey(wanted)
-	if key == shownKey then
+	if key == shownKey and not force then
 		target = wanted
 		return
 	end
@@ -184,8 +184,7 @@ local function finishGrab(key: string)
 	if not ok then
 		fail(reason, NEST_REASONS)
 	end
-	shownKey = nil
-	refresh()
+	refresh(true)
 end
 
 local function beginHold(key: string)
@@ -217,8 +216,7 @@ local function hatch(index: number)
 	if not ok and reason ~= Net.Reason.TooFar and reason ~= Net.Reason.Full then
 		fail(reason)
 	end
-	shownKey = nil
-	refresh()
+	refresh(true)
 end
 
 local function pressed()
@@ -251,8 +249,7 @@ function InteractionController.start()
 	table.insert(connections, InputController.on("Interact", pressed))
 	table.insert(connections, InputController.Released:Connect(released))
 	table.insert(connections, UIController.Changed:Connect(function()
-		shownKey = nil
-		refresh()
+		refresh(true)
 	end))
 	running = true
 	task.spawn(function()

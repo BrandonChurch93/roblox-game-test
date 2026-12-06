@@ -195,13 +195,11 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 	box(gate[1] - beamReach, gate[2] - beam[1] / 2, gate[1] + beamReach, gate[2] + beam[1] / 2, beamTop, beam[2], {
 		Name = "Beam",
 		Color = Palette.Wood,
-		Decor = true,
 		Parent = gateModel,
 	})
 	box(gate[1] - plate[1] / 2, gate[2] - plate[3] / 2, gate[1] + plate[1] / 2, gate[2] + plate[3] / 2, beamTop - beam[2], plate[2], {
 		Name = "NamePlate",
 		Color = Palette.SignBoard,
-		Decor = true,
 		CastShadow = false,
 		Parent = gateModel,
 	}):AddTag("NeonSign")
