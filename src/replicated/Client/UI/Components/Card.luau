@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Text = require(Shared.Config.Text) :: any
+local Rarities = require(Shared.Config.Rarities) :: any
 local UI = script.Parent.Parent
 local Focus = require(UI.Focus)
 local Glyph = require(UI.Glyph)
@@ -25,6 +26,7 @@ export type Props = {
 	Caption: string?,
 	Tags: { Tag }?,
 	TagBand: boolean?,
+	Finish: string?,
 	State: State?,
 	Selected: boolean?,
 	Width: number?,
@@ -96,6 +98,23 @@ local function fullCard(props: Props, root: Frame)
 		LayoutOrder = 1,
 	}, face)
 	Make.corner(well, "Small")
+	local finishWell = if props.Finish then COMPONENT.FinishWell[props.Finish] else nil
+	if finishWell then
+		local paper = Theme.color("Paper")
+		local keys: { ColorSequenceKeypoint } = {}
+		for index, role in finishWell do
+			local at = if #finishWell == 1 then 0 else (index - 1) / (#finishWell - 1)
+			table.insert(keys, ColorSequenceKeypoint.new(at, paper:Lerp(Theme.color(role), COMPONENT.FinishWellMix)))
+		end
+		if #keys == 1 then
+			table.insert(keys, ColorSequenceKeypoint.new(1, keys[1].Value))
+		end
+		well.BackgroundColor3 = paper
+		Make.new("UIGradient", { Color = ColorSequence.new(keys), Rotation = COMPONENT.FinishWellRotation }, well)
+		Make.new("UIStroke", { Color = Theme.color(finishWell[1]), Thickness = Theme.Stroke.Regular, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, well)
+	elseif props.Rarity then
+		well.BackgroundColor3 = Theme.color(WELL):Lerp(Theme.rarityFill(props.Rarity), COMPONENT.WellRarityMix)
+	end
 	local chips: { Chip.Chip } = {}
 	local stage = well
 	local tagged = props.Tags ~= nil and #props.Tags > 0
@@ -139,16 +158,22 @@ local function fullCard(props: Props, root: Frame)
 	}, top)
 	Make.new("UITextSizeConstraint", { MinTextSize = Theme.Size.Caption, MaxTextSize = Theme.Size.Label }, name)
 	Make.flex(name)
+	local under = Make.frame({ Name = "Under", Size = UDim2.new(1, 0, 0, Theme.Size.Label + Theme.Space.XS), LayoutOrder = 2 }, lines)
+	Make.list(under, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	local caption = Make.label(props.Caption or "", { Size = "Caption", Font = "Body", Text = "InkSoft", On = FILL }, {
+		AutomaticSize = Enum.AutomaticSize.None,
+		Size = UDim2.fromScale(0, 1),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		LayoutOrder = 1,
+		Visible = props.Caption ~= nil,
+	}, under)
+	Make.flex(caption)
 	local stat = Make.label(props.Stat or "", { Size = "Label", Font = "Numbers", Text = "TextGood", On = FILL }, {
 		Size = UDim2.fromScale(0, 1),
 		AutomaticSize = Enum.AutomaticSize.X,
 		LayoutOrder = 2,
 		Visible = props.Stat ~= nil,
-	}, top)
-	local caption = Make.label(props.Caption or "", { Size = "Caption", Font = "Body", Text = "InkSoft", On = FILL }, {
-		LayoutOrder = 2,
-		Visible = props.Caption ~= nil,
-	}, lines)
+	}, under)
 	return face, stroke, scale, name, well, stat, caption, chips, stage
 end
 
@@ -186,6 +211,9 @@ function Card.new(props: Props)
 		_name = name,
 		_stat = stat,
 		_caption = caption,
+		_outline = if props.Rarity and not empty and (Rarities.ById[props.Rarity].Order :: number) >= COMPONENT.RarityOutlineFrom
+			then Theme.rarityFill(props.Rarity)
+			else Theme.color("Ink"),
 		_badge = nil :: Chip.Chip?,
 		_tags = tags,
 		_onActivated = props.OnActivated,
@@ -233,7 +261,7 @@ function Card.setSelected(self: Card, selected: boolean)
 	if self._empty then
 		return
 	end
-	self._stroke.Color = Theme.color(if selected then SELECTED else "Ink")
+	self._stroke.Color = if selected then Theme.color(SELECTED) else self._outline
 	self._stroke.Thickness = if selected then Theme.Stroke.Heavy else Theme.Stroke.Regular
 end
 

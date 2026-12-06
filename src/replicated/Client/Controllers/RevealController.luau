@@ -1,6 +1,7 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Format = require(Shared.Format)
@@ -78,7 +79,7 @@ local function showNext()
 		Position = UDim2.fromScale(0.5, 0.5),
 		AutomaticSize = Enum.AutomaticSize.XY,
 	}, root)
-	Make.list(column, "V", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+	Make.list(column, "V", COMPONENT.RevealStageGap, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
 	local tier = TIERS[math.clamp(Preview.rarityOrder(hatch.Pet), 1, #TIERS)]
 	local stageSize: number = COMPONENT.RevealModelSize * tier.Model
@@ -93,11 +94,13 @@ local function showNext()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0, 0),
-		BackgroundColor3 = rarityColor,
-		BackgroundTransparency = COMPONENT.RevealGlowTransparency,
+		BackgroundColor3 = Theme.color(COMPONENT.RevealFieldFill),
+		BackgroundTransparency = COMPONENT.RevealFieldTransparency,
 		BorderSizePixel = 0,
 	}, stage)
 	Make.corner(glow, "Full")
+	-- The pet sits on a calm dark field ringed in the rarity color, so a gold pet never melts into a gold disc.
+	local glowRim = Make.new("UIStroke", { Color = rarityColor, Thickness = COMPONENT.RevealFieldRim }, glow)
 	local rays = Make.frame({ Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Visible = false }, stage)
 	local rayCount: number = tier.Rays
 	for index = 1, rayCount do
@@ -184,10 +187,10 @@ local function showNext()
 	local tags = Make.frame({ Name = "Tags", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, card)
 	Make.list(tags, "H", Theme.Space.S)
 	if hatch.Finish ~= "Normal" then
-		table.insert(chips, Chip.new({ Text = hatch.Finish, Fill = "Sun", Outline = true, Size = "Medium", Parent = tags, LayoutOrder = 1, Name = "Finish" }))
+		table.insert(chips, Chip.new({ Text = hatch.Finish, Fill = COMPONENT.FinishChipFill[hatch.Finish] or COMPONENT.SizeChipFill, Outline = true, Size = "Medium", Parent = tags, LayoutOrder = 1, Name = "Finish" }))
 	end
 	if hatch.Size ~= "Regular" then
-		table.insert(chips, Chip.new({ Text = hatch.Size, Fill = "Sky", Outline = true, Size = "Medium", Parent = tags, LayoutOrder = 2, Name = "Size" }))
+		table.insert(chips, Chip.new({ Text = hatch.Size, Fill = COMPONENT.SizeChipFill, Outline = true, Size = "Medium", Parent = tags, LayoutOrder = 2, Name = "Size" }))
 	end
 	tags.Visible = hatch.Finish ~= "Normal" or hatch.Size ~= "Regular"
 	local income = Make.frame({ Name = "Income", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 3 }, card)
@@ -196,7 +199,8 @@ local function showNext()
 	coin.LayoutOrder = 1
 	coin.Parent = income
 	Make.label(Format.cashRate(hatch.Income), { Size = "Headline", Font = "Numbers", Text = "TextGood", On = FILL }, { LayoutOrder = 2 }, income)
-	local continueLine = Make.label(Text.Reveal.Continue, { Size = "Label", Font = "Body", Text = "InkSoft", On = FILL }, {
+	local touch = UserInputService:GetLastInputType() == Enum.UserInputType.Touch
+	local continueLine = Make.label(if touch then Text.Reveal.Continue else Text.Reveal.ContinueClick, { Size = "Label", Font = "Body", Text = "InkSoft", On = FILL }, {
 		Name = "Continue",
 		LayoutOrder = 4,
 		TextTransparency = 1,
@@ -227,6 +231,7 @@ local function showNext()
 		end
 		local fade = Motion.tween(cardGroup, Theme.Motion.Fast, { GroupTransparency = 1 })
 		Motion.tween(glow, Theme.Motion.Fast, { BackgroundTransparency = 1 })
+		Motion.tween(glowRim, Theme.Motion.Fast, { Transparency = 1 })
 		Motion.tween(scrim, Theme.Motion.Fast, { BackgroundTransparency = 1 })
 		rays.Visible = false
 		viewport.Visible = false

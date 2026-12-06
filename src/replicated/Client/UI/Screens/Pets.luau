@@ -26,8 +26,8 @@ local T = Text.PetsScreen
 local COMPONENT = Theme.Component
 local FILL = "Paper"
 local SUMMARY_FILL = "Mint"
-local FINISH_FILL: { [string]: string } = { Gold = "Sun", Diamond = "Sky", Rainbow = "Coral" }
-local SIZE_FILL = "Mist"
+local FINISH_FILL: { [string]: string } = Theme.Component.FinishChipFill
+local SIZE_FILL: string = Theme.Component.SizeChipFill
 local SORTS = { "Income", "Rarity", "Newest" }
 
 type Slot = { Kind: string, Index: number }
@@ -187,10 +187,11 @@ local function build(context: { close: () -> (), args: any })
 		local card = keepPage(Card.new({
 			Tags = tagsFor(record),
 			TagBand = true,
+			Finish = record.Finish,
 			Name = Preview.petName(record.Id),
-			Stat = if props.Compact then nil else rate,
+			Stat = rate,
 			Rarity = rarity,
-			Caption = if props.Compact then Copy.named(T.CardCaption, { rarity = rarity, rate = rate }) else rarity,
+			Caption = rarity,
 			State = if record.Favorite then "Favorite" else nil,
 			Selected = props.Selected,
 			Width = props.Width,
@@ -252,7 +253,7 @@ local function build(context: { close: () -> (), args: any })
 	local function homePage()
 		local pets, reach, multiplier = state()
 		local taken = occupants()
-		sectionHead(T.Showcase, { Text = T.ShowcaseTag, Fill = "Coral" }, 1)
+		sectionHead(T.Showcase, { Text = T.ShowcaseTag, Fill = "Sun", Glyph = "arrow_up" }, 1)
 		local showcase = slotRow(2, false, 0, 0)
 		for index = 1, slotCount("showcase") do
 			local uid = taken[`showcase_{index}`]
@@ -292,9 +293,11 @@ local function build(context: { close: () -> (), args: any })
 				local card = keepPage(Card.new({
 					Name = Preview.petName(record.Id),
 					Rarity = rarity,
-					Caption = Copy.named(T.CardCaption, { rarity = rarity, rate = Format.cashRate(Preview.income(record, reach, multiplier)) }),
+					Caption = rarity,
+					Stat = Format.cashRate(Preview.income(record, reach, multiplier)),
 					Tags = tagsFor(record),
 					TagBand = true,
+					Finish = record.Finish,
 					State = if record.Favorite then "Favorite" else nil,
 					Selected = selectedSlot ~= nil and selectedSlot.Uid == uid,
 					Width = COMPONENT.SlotCardWidth,
@@ -399,7 +402,6 @@ local function build(context: { close: () -> (), args: any })
 				Width = COMPONENT.StorageCardWidth,
 				Height = COMPONENT.StorageCardHeight,
 				PreviewHeight = COMPONENT.StoragePreviewHeight,
-				Compact = true,
 				Selected = selected[uid] == true,
 				Parent = grid,
 				LayoutOrder = order,

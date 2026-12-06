@@ -119,7 +119,6 @@ return {
 		OpenStorage = "Open storage",
 		NoSlot = "Every slot is taken. Store a pet first.",
 		Selected = "{count} selected",
-		CardCaption = "{rarity} · {rate}",
 	},
 	EggsScreen = {
 		Title = "Eggs",
@@ -141,6 +140,7 @@ return {
 	},
 	Reveal = {
 		Continue = "Tap to continue",
+		ContinueClick = "Click to continue",
 	},
 	Menu = {
 		Title = "Menu",

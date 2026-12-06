@@ -432,8 +432,8 @@ return {
 			Eyes = { Spread = 0.44, Lift = 0.1, Size = { 0.28, 0.36, 0.13 } },
 		},
 		green_golden_goose = {
-			Material = "Foil",
-			Reflectance = 0.2,
+			Material = "SmoothPlastic",
+			Reflectance = 0.25,
 			Tail = "stub",
 			RemoveExtras = { "crown" },
 			Pieces = {
