@@ -220,7 +220,7 @@ return {
 			Body = "#B5733C",
 			Accent = "#7A4A21",
 			Belly = "#F3DDBE",
-			Ears = "round",
+			Ears = "pointy",
 			Tail = "bushy",
 			Extras = {},
 			Vfx = "none",
