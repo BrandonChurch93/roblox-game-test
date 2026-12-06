@@ -45,6 +45,8 @@ return {
 		alarm = { AssetId = 9113085764, Title = "Alarm Buzzer 5", Source = "ProSoundEffects" },
 		siren = { AssetId = 9117810961, Title = "Police Siren Slow Vehicle Away 2", Source = "ProSoundEffects" },
 		egg_crack = { AssetId = 9113959343, Title = "Crack Egg Crunchy 11", Source = "ProSoundEffects" },
+		goose_honk = { AssetId = 138096010, Title = "Goose Honk", Source = "Creator Store", Volume = 0.9 },
+		bonk = { AssetId = 3765689841, Title = "Cartoon Bonk", Source = "Creator Store" },
 	},
 	SearchNeeded = {
 		"footstep_pavement",
@@ -54,8 +56,6 @@ return {
 		"engine_loop_sport",
 		"tire_skid",
 		"nitro_whoosh",
-		"bonk",
-		"goose_honk",
 		"crab_click",
 		"walrus_bark",
 		"cat_hiss",
