@@ -59,7 +59,7 @@ local function reach(World: any, entry: any): Box
 	if entry.Edge == "bank" then
 		margin = (top - World.SeaFloorY) / World.BankSlope
 	elseif entry.Edge == "shore" then
-		margin = World.ShoreSkirtStuds + (World.WaterY - World.ShoreSkirtDepthStuds - World.SeaFloorY) / World.BankSlope
+		margin = World.ShoreSkirtStuds + World.ShoreShelfStuds + (World.WaterY - World.ShoreSkirtDepthStuds - World.SeaFloorY) / World.BankSlope
 	end
 	return { box[1] - margin, box[2] - margin, box[3] + margin, box[4] + margin }
 end

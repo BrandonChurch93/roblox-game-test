@@ -43,6 +43,7 @@ return {
 	BankSlope = 1,
 	ShoreSkirtStuds = 12,
 	ShoreSkirtDepthStuds = 3,
+	ShoreShelfStuds = 36,
 	CurbCornerRadius = 10,
 	DeckSeamMaxStuds = 0.2,
 	RoadCutMarginStuds = 6,
@@ -352,6 +353,7 @@ return {
 			VolcanoStepStuds = 10,
 			VolcanoShelfRoad = "ember_spiral",
 			Color = { hills_plateau = "Terrain.Grass", ember_cone = "Terrain.Basalt" },
+			Crater = { Color = "Terrain.CrackedLava", ThicknessStuds = 2 },
 		},
 		Shapes = {
 			bay_tower = {

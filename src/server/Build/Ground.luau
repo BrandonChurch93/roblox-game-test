@@ -130,10 +130,13 @@ function Ground.surfaceAt(world: any, x: number, z: number): (number, string, bo
 				continue
 			end
 			local skirt
+			local shelfEnd = world.ShoreSkirtStuds + world.ShoreShelfStuds
 			if distance <= world.ShoreSkirtStuds then
 				skirt = edgeTop + (math.min(skirtEnd, edgeTop) - edgeTop) * distance / world.ShoreSkirtStuds
+			elseif distance <= shelfEnd then
+				skirt = math.min(skirtEnd, edgeTop)
 			else
-				skirt = math.min(skirtEnd, edgeTop) - (distance - world.ShoreSkirtStuds) * world.BankSlope
+				skirt = math.min(skirtEnd, edgeTop) - (distance - shelfEnd) * world.BankSlope
 			end
 			if skirt > height then
 				height = skirt

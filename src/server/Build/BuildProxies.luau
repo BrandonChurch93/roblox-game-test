@@ -148,6 +148,8 @@ local function volcano(m: any, model: Model, color: string)
 		bottom = top
 		top = math.min(top + config.VolcanoStepStuds, ceiling)
 	end
+	local crater = config.Crater
+	Kit.disc(c[1], c[2], cone.CraterRadius - inset, ceiling + crater.ThicknessStuds, crater.ThicknessStuds, look(m, crater.Color, "Neon", model))
 end
 
 local function build(m: any, kit: any): { [string]: number }
