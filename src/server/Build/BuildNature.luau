@@ -47,8 +47,71 @@ local function green(m: any, kit: any)
 	end
 end
 
+-- Fills the open lawns between the Loop's plots, lots and roads with clumps, keeping clear of every part already built there.
+local function loop(m: any, kit: any)
+	local World, Kit = m.World, m.Kit
+	local config = World.LoopGroves
+	local folder = Kit.folder("loop", "Nature")
+	local ground = World.GroundY
+	local center = World.LoopCenter
+	local random = Random.new(config.Seed)
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { workspace.Terrain, folder }
+	local quarters: { Model } = {}
+	local function quarter(x: number, z: number): Model
+		local index = (if x < 0 then 1 else 2) + (if z < 0 then 0 else 2)
+		local model = quarters[index]
+		if not model then
+			model = Kit.static(kit:model(`LoopGrove{index}`, nil))
+			model.Parent = folder
+			quarters[index] = model
+		end
+		return model
+	end
+	local function clear(spot: Vector3): boolean
+		local probe = Vector3.new(spot.X, ground + config.ProbeLiftStuds, spot.Z)
+		return #workspace:GetPartBoundsInRadius(probe, config.ClearStuds, params) == 0
+	end
+	local area, cell = config.Area, config.CellStuds
+	local trees = 0
+	for x = area[1] + cell / 2, area[3], cell do
+		for z = area[2] + cell / 2, area[4], cell do
+			local jitterX = random:NextNumber(-1, 1) * config.JitterStuds
+			local jitterZ = random:NextNumber(-1, 1) * config.JitterStuds
+			local seed = random:NextInteger(1, 100000)
+			local bushRoll = random:NextNumber()
+			local bushBearing = random:NextNumber(0, 360)
+			local bushReach = random:NextNumber(config.BushOffsetStuds[1], config.BushOffsetStuds[2])
+			local px, pz = center[1] + x + jitterX, center[2] + z + jitterZ
+			if math.sqrt((px - center[1]) ^ 2 + (pz - center[2]) ^ 2) < config.InnerRadiusStuds then
+				continue
+			end
+			if math.noise(px / config.NoiseScaleStuds, pz / config.NoiseScaleStuds, config.Seed / 1000) < config.NoiseKeep then
+				continue
+			end
+			local spot = Vector3.new(px, ground, pz)
+			if not clear(spot) then
+				continue
+			end
+			local model = quarter(px - center[1], pz - center[2])
+			m.Props.tree(m, model, spot, seed)
+			trees += 1
+			if bushRoll < config.BushShare then
+				local bushSpot = spot + Kit.direction(bushBearing) * bushReach
+				if clear(bushSpot) then
+					m.Props.bush(m, model, bushSpot, seed + 1)
+				end
+			end
+		end
+		task.wait()
+	end
+	assert(trees > 0, "BuildNature: the Loop groves found no open ground")
+end
+
 local builders: { [string]: (m: any, kit: any) -> () } = {
 	green = green,
+	loop = loop,
 }
 
 local function steps(_ctx: Ctx): { Args }

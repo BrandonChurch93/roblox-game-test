@@ -110,7 +110,7 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 		Name = "Ramp",
 		Size = Vector3.new(2 * ring.Outer * math.tan(math.rad(high - low) / 2), rise, run),
 		CFrame = CFrame.fromMatrix(rampCenter, UP:Cross(out), UP, out),
-		Color = Palette.Curb,
+		Color = Palette.Concrete,
 		CastShadow = false,
 		Parent = model,
 	})
