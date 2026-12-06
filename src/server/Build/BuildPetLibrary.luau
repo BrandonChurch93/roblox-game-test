@@ -155,6 +155,16 @@ local function placeOne(p: Pet, spec: any, name: string, origin: Vector3, mirror
 		end
 		return
 	end
+	if shape == "arc" then
+		for index = 1, spec.Count do
+			local share = (index - 1) / (spec.Count - 1)
+			local angle = math.rad(spec.From + (spec.To - spec.From) * share)
+			local diameter = spec.Size[1] + (spec.Size[2] - spec.Size[1]) * math.sin(math.pi * share)
+			local cframe = CFrame.new(at) * turn * CFrame.new(spec.Radius * math.cos(angle), spec.Radius * math.sin(angle), 0)
+			make(p, spec, name, cframe, Vector3.one * diameter, "ball")
+		end
+		return
+	end
 	local cframe = CFrame.new(at) * turn
 	local size: Vector3
 	local kind = shape

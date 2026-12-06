@@ -2,7 +2,8 @@
 -- Constants for PetBuild. Each value lives here once; read it from this module, never retype it.
 -- Nonstrict on purpose: rows differ in shape, so strict inference would flag valid data.
 -- Pet frame: ground at y 0, front toward -Z, x to the pet's left when seen from the front is -x.
--- Shapes: ell (ellipsoid, Size w h d), ball (Size {d}), rod (From, To, Size {d}), box (Size w h d), disc (upright, Size {diameter, height}).
+-- Shapes: ell (ellipsoid, Size w h d), ball (Size {d}), rod (From, To, Size {d}), box (Size w h d), disc (upright, Size {diameter, height}),
+-- ring (Count pieces round a level circle, each tilted out by Tilt), arc (Count balls on an upright arc in x and y from angle From to To, swelling from Size[1] to Size[2] at the middle).
 -- Role picks the color: Body, Accent, Belly from the pet; Eye, Shine, Paper from Theme through ThemeRoles; Gold, Leaf, Glass, Legs from Colors; Wing as the pet's Roles say.
 -- A patch lies on an ellipsoid: Yaw 0 points back (+z), 90 toward +x; Pitch is up from level. Eyes sit on the Head piece at Spread and Lift, as shares of its radii.
 -- Mirror makes a second copy with x, the y turn and the z turn negated. Glow turns the part Neon when the pet's Vfx is glow.
@@ -46,7 +47,7 @@ return {
 		Glass = "#BFE8FF",
 		Silver = "#9AA6B8",
 		Legs = "#E8C547",
-		Moon = "#FFF3B0",
+		Moon = "#FFC21A",
 	},
 	GlassTransparency = 0.2,
 	Eyes = {
@@ -302,12 +303,7 @@ return {
 			{ Shape = "ell", Anchor = "Top", At = { 0.22, 0.14, 0.1 }, Size = { 0.46, 0.08, 0.88 }, Role = "Leaf", Turn = { -20, 32, 0 } },
 		},
 		crescent = {
-			{ Shape = "ball", Anchor = "Top", At = { 0.05, 1.08, 0 }, Size = { 0.2 }, Role = "Moon", Neon = true },
-			{ Shape = "ball", Anchor = "Top", At = { -0.26, 0.96, 0 }, Size = { 0.3 }, Role = "Moon", Neon = true },
-			{ Shape = "ball", Anchor = "Top", At = { -0.4, 0.66, 0 }, Size = { 0.36 }, Role = "Moon", Neon = true },
-			{ Shape = "ball", Anchor = "Top", At = { -0.26, 0.36, 0 }, Size = { 0.3 }, Role = "Moon", Neon = true },
-			{ Shape = "ball", Anchor = "Top", At = { 0.05, 0.24, 0 }, Size = { 0.2 }, Role = "Moon", Neon = true },
-			{ Shape = "rod", Anchor = "Top", From = { -0.2, -0.05, 0 }, To = { -0.22, 0.3, 0 }, Size = { 0.08 }, Role = "Eye" },
+			{ Shape = "arc", Anchor = "Top", At = { 0, 0.6, 0 }, Radius = 0.48, From = 90, To = 270, Count = 9, Size = { 0.2, 0.44 }, Role = "Moon", Neon = true },
 		},
 		lotus = {
 			{ Shape = "ring", Anchor = "Top", At = { 0, 0.12, 0.05 }, Radius = 0.22, Count = 6, Tilt = -50, Size = { 0.3, 0.1, 0.55 }, Role = "Accent" },
