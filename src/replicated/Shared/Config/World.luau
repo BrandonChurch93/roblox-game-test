@@ -97,6 +97,7 @@ return {
 		JunctionOverlapStuds = 6,
 		RingSegmentDeg = 5,
 		CornerArcPieces = 5,
+		CornerOverlapDeg = 6,
 		SectionStuds = 240,
 		LineWidthStuds = 0.6,
 		DashLengthStuds = 8,

@@ -477,16 +477,23 @@ local function corners(m: any)
 			Color = Palette.Asphalt,
 			Parent = model,
 		})
-		Kit.disc(corner.Center[1], corner.Center[2], radius, level.WalkTop, level.WalkThickness, {
-			Name = "Sidewalk",
-			Color = Palette.Sidewalk,
-			Parent = model,
-		})
 		local from, to = corner.From, corner.To
 		local start = math.atan2(from[2], from[1])
 		local sweep = math.atan2(from[1] * to[2] - from[2] * to[1], from[1] * to[1] + from[2] * to[2])
 		local each = sweep / build.CornerArcPieces
 		local middleRadius = radius - build.CurbWidthStuds / 2
+		local overlap = math.rad(build.CornerOverlapDeg) * math.sign(sweep)
+		local fanEach = (sweep + overlap * 2) / build.CornerArcPieces
+		local hub = Vector3.new(corner.Center[1], level.WalkTop - level.WalkThickness / 2, corner.Center[2])
+		for index = 1, build.CornerArcPieces do
+			local angle = start - overlap + (index - 0.5) * fanEach
+			local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
+			Kit.triangle(hub, hub + direction * middleRadius, middleRadius * math.tan(math.abs(fanEach) / 2), level.WalkThickness, {
+				Name = "Sidewalk",
+				Color = Palette.Sidewalk,
+				Parent = model,
+			})
+		end
 		for index = 1, build.CornerArcPieces do
 			local angle = start + (index - 0.5) * each
 			local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))

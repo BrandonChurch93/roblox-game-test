@@ -192,14 +192,13 @@ end
 function RoadLayout.cutAt(world: any, decks: { Deck }, x: number, z: number): number
 	local build = world.RoadBuild
 	local cut, full, finish = build.TerrainCutStuds, build.TerrainCutFullStuds, build.TerrainCutEndStuds
-	local reach = world.CurbCornerRadius + full
 	local depth, near = 0, 0
 	for _, deck in decks do
 		local distance = RoadLayout.outside(deck, x, z)
 		if distance <= full then
 			return cut
 		end
-		if distance <= reach then
+		if distance <= finish then
 			near += 1
 		end
 		if distance < finish then
