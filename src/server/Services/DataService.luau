@@ -27,7 +27,7 @@ local DataService = {}
 type Actor = Types.Actor
 export type Migration = (data: any) -> ()
 export type RoundTripResult = { Equal: boolean, Fields: number, Differences: { string } }
-export type LoadFailureResult = { Kicked: boolean, Message: string, Saved: boolean }
+export type LoadFailureResult = { Kicked: boolean, Message: string, Admitted: boolean, Saved: boolean }
 
 local TAG = "DataService"
 local KEY_PREFIX = "p_"
@@ -215,8 +215,16 @@ local function never(): boolean
 	return false
 end
 
+local function shortId(): string
+	return (string.gsub(HttpService:GenerateGUID(false), "-", ""))
+end
+
 local function openSession(fromStore: any, key: string, cancel: () -> boolean): any?
-	local profile = fromStore:StartSessionAsync(key, { Cancel = cancel })
+	local started, profile = pcall(fromStore.StartSessionAsync, fromStore, key, { Cancel = cancel })
+	if not started then
+		Log.error(TAG, "The session for %s could not start: %s", key, tostring(profile))
+		return nil
+	end
 	if not profile then
 		return nil
 	end
@@ -314,7 +322,7 @@ function DataService.release(actor: Actor)
 end
 
 function DataService.openSimulated(name: string, position: Vector3): Actor?
-	local key = SIMULATED_KEY_PREFIX .. math.abs(ActorService.nextSimulatedId()) .. "_" .. HttpService:GenerateGUID(false)
+	local key = SIMULATED_KEY_PREFIX .. math.abs(ActorService.nextSimulatedId()) .. "_" .. shortId()
 	local profile = openSession(mockStore, key, never)
 	if not profile then
 		return nil
@@ -459,7 +467,7 @@ function DataService.sampleData(): Types.PlayerData
 end
 
 function DataService.roundTrip(): RoundTripResult
-	local key = TEST_KEY_PREFIX .. "roundtrip_" .. HttpService:GenerateGUID(false)
+	local key = TEST_KEY_PREFIX .. "roundtrip_" .. shortId()
 	local written = DataService.sampleData()
 	local first = openSession(mockStore, key, never)
 	if not first then
@@ -478,12 +486,29 @@ function DataService.roundTrip(): RoundTripResult
 	return { Equal = #differences == 0, Fields = fields, Differences = differences }
 end
 
-function DataService.loadFailureTest(): LoadFailureResult
-	local key = TEST_KEY_PREFIX .. "failure_" .. HttpService:GenerateGUID(false)
+-- The mock store drops the Cancel option, so a failure is forced one level up:
+-- a store whose session never starts, in the two ways ProfileStore can fail.
+function DataService.loadFailureTest(throws: boolean?): LoadFailureResult
+	local key = TEST_KEY_PREFIX .. "failure_" .. shortId()
+	local written = DataService.sampleData()
+	local seed = openSession(mockStore, key, never)
+	if not seed then
+		return { Kicked = false, Message = "the seed session did not start", Admitted = false, Saved = true }
+	end
+	replaceContents(seed.Data, deepCopy(written))
+	seed:EndSession()
+	local failingStore = {
+		StartSessionAsync = function(): any?
+			if throws then
+				error("forced load failure", 0)
+			end
+			return nil
+		end,
+	}
 	local kicked = false
 	local message = ""
 	local admitted: any = nil
-	load(mockStore, key, {
+	load(failingStore, key, {
 		UserId = 0,
 		isPresent = function()
 			return true
@@ -496,15 +521,16 @@ function DataService.loadFailureTest(): LoadFailureResult
 			admitted = profile
 		end,
 		sessionEnded = function() end,
-	}, function()
-		return true
-	end)
-	if admitted then
-		released[admitted] = true
-		admitted:EndSession()
+	}, never)
+	local differences: { string } = {}
+	local stored = mockStore:GetAsync(key)
+	if stored then
+		compare(written, stored.Data, "Data", differences)
+	else
+		table.insert(differences, "the stored data is gone")
 	end
-	local saved = mockStore:GetAsync(key) ~= nil
-	return { Kicked = kicked, Message = message, Saved = saved }
+	mockStore:RemoveAsync(key)
+	return { Kicked = kicked, Message = message, Admitted = admitted ~= nil, Saved = #differences > 0 }
 end
 
 function DataService.isMock(): boolean

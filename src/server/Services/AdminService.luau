@@ -196,8 +196,8 @@ local function registerFirstCommands()
 		return DataService.roundTrip()
 	end)
 
-	AdminService.register("dataLoadFailure", function()
-		return DataService.loadFailureTest()
+	AdminService.register("dataLoadFailure", function(arguments: Arguments)
+		return DataService.loadFailureTest(arguments.Throws == true)
 	end)
 
 	AdminService.register("simulatePlayer", function(arguments: Arguments)
