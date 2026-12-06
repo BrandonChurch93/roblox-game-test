@@ -48,7 +48,8 @@ function Panel.new(props: Props)
 	local card = surface.Card
 	local edge = Theme.Stroke.Regular
 	local side = Theme.Space.XL
-	local headerHeight: number = COMPONENT.PanelHeaderHeight
+	local compact = Layers.isSheet()
+	local headerHeight: number = if compact then COMPONENT.PanelSheetHeaderHeight else COMPONENT.PanelHeaderHeight
 
 	local header = Make.fill(HEADER, {
 		Name = "Header",
@@ -128,7 +129,7 @@ function Panel.new(props: Props)
 	local bottom = edge
 	local footer: Frame? = nil
 	if props.Footer then
-		local footerHeight: number = COMPONENT.PanelFooterHeight
+		local footerHeight: number = if compact then COMPONENT.PanelSheetFooterHeight else COMPONENT.PanelFooterHeight
 		local holder = Make.frame({
 			Name = "Footer",
 			AnchorPoint = Vector2.new(0, 1),

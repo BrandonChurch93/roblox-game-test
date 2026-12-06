@@ -41,7 +41,7 @@ local VARIANTS: { Button.Variant } = { "primary", "cash", "gems", "premium", "da
 local STATES = { "Idle", "Hover", "Pressed", "Disabled", "Busy" }
 local CARD_STATES: { Card.State } = { "Owned", "New", "Locked", "Equipped" }
 local CARD_RARITIES = { "Common", "Rare", "Legendary", "Epic" }
-local CARD_RATES = { 1, 4, 30, 90 }
+local CARD_RATES = { 1, 4, 30, 12 }
 local ODDS_RARITIES = { "Rare", "Rare", "Epic", "Epic", "Legendary", "Mythic" }
 local ODDS_CHANCES = { 35, 35, 14, 14, 1.8, 0.2 }
 local FINISH_CHANCES = { 2.5, 0.25, 0.025 }
@@ -67,7 +67,7 @@ type Owned = { Destroy: (any) -> () }
 local function heading(text: string, order: number, parent: Instance): Frame
 	local block = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, parent)
 	Make.list(block, "V", Theme.Space.M)
-	Make.label(text, { Size = "Label", Font = "Display", Text = "Ink", On = FILL }, { LayoutOrder = -1 }, block)
+	Make.label(text, { Size = "Title", Font = "Display", Text = "Ink", On = FILL }, { LayoutOrder = -1 }, block)
 	Make.fill(RULE, { Name = "Rule", Size = UDim2.new(1, 0, 0, Theme.Stroke.Thin), LayoutOrder = 0 }, block)
 	return block
 end
@@ -168,14 +168,16 @@ local function build(context: { close: () -> (), args: any })
 	local body = panel.Body
 	Make.list(body, "V", 0)
 	local inner = panel:contentWidth()
-	local column = (inner - (#STATES - 1) * Theme.Space.M) / #STATES
+	-- The hover sample is drawn lifted and enlarged, so the columns need more air than a normal row.
+	local gutter = Theme.Space.XL
+	local column = (inner - (#STATES - 1) * gutter) / #STATES
 
 	local components = Make.frame({ Name = "Components", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y }, body)
 	Make.list(components, "V", Theme.Space.XL)
 	pages.Components = components
 
 	local buttons = heading(T.Buttons, 1, components)
-	local head = row(buttons, 1)
+	local head = row(buttons, 1, gutter)
 	for index, state in STATES do
 		Make.label(T.States[state], { Size = "Caption", Font = "Heading", Text = "TextMuted", On = FILL }, {
 			AutomaticSize = Enum.AutomaticSize.Y,
@@ -185,7 +187,7 @@ local function build(context: { close: () -> (), args: any })
 		}, head)
 	end
 	for line, variant in VARIANTS do
-		local cells = row(buttons, line + 1)
+		local cells = row(buttons, line + 1, gutter)
 		for index, state in STATES do
 			local button = keep(Button.new({
 				Text = T.Variants[variant],
@@ -376,6 +378,7 @@ local function build(context: { close: () -> (), args: any })
 		LayoutOrder = 1,
 	}, stageBlock)
 	Make.corner(stage, "Medium")
+	Make.stroke(stage, "Regular", "Ink")
 	keep(Viewport3D.new({ Model = (SAMPLE_MODELS[1] :: () -> Model)(), Parent = stage }))
 
 	components.Parent = body

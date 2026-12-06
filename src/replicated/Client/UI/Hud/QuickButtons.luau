@@ -21,7 +21,6 @@ type Entry = {
 	Holder: Frame,
 	Button: IconButton.IconButton,
 	Ring: Ring.Ring,
-	Wash: Frame,
 	Seconds: TextLabel,
 	Hint: Frame,
 	HintLabel: TextLabel,
@@ -34,13 +33,12 @@ type Entry = {
 local HUD = Theme.Hud
 local ITEMS = {
 	{ Name = "Bonk", Glyph = "mallet", Fill = "Coral" },
-	{ Name = "Valet", Glyph = "car", Fill = "Paper" },
+	{ Name = "Valet", Glyph = "key", Fill = "Paper" },
 	{ Name = "GoHome", Glyph = "home", Fill = "Paper" },
 	{ Name = "GateLock", Glyph = "lock", Fill = "Paper" },
 }
 local HINT_FILL = "Ink"
-local WASH_FILL = "Shade"
-local RING = "Paper"
+local RING = "Ink"
 
 function QuickButtons.new(props: Props)
 	local size: number = HUD.QuickSize
@@ -63,19 +61,11 @@ function QuickButtons.new(props: Props)
 				props.OnActivated(item.Name)
 			end,
 		})
-		local wash = Make.fill(WASH_FILL, {
-			Name = "Wash",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = HUD.CooldownWashTransparency,
-			Visible = false,
-			ZIndex = 2,
-		}, holder)
-		Make.corner(wash, "Full")
 		local ring = Ring.new({ Size = size, Weight = HUD.CooldownRingWeight, Color = RING, NoTrack = true, Parent = holder })
 		ring.Instance.Visible = false
 		ring.Instance.ZIndex = 3
 		local hintSize: number = HUD.KeyHintSize
-		local seconds = Make.label("", { Size = "Title", Font = "Numbers", Text = Theme.textOnRole(WASH_FILL), On = WASH_FILL }, {
+		local seconds = Make.label("", { Size = "Title", Font = "Numbers", Text = Theme.textOnRole(item.Fill), On = item.Fill }, {
 			Name = "Seconds",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -83,12 +73,6 @@ function QuickButtons.new(props: Props)
 			Visible = false,
 			ZIndex = 4,
 		}, holder)
-		-- The count sits over a dimmed glyph, so it carries its own edge.
-		Make.new("UIStroke", {
-			Thickness = Theme.Stroke.Thin,
-			Color = Theme.color(WASH_FILL),
-			LineJoinMode = Enum.LineJoinMode.Round,
-		}, seconds)
 		local hint = Make.fill(HINT_FILL, {
 			Name = "Hint",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -112,7 +96,6 @@ function QuickButtons.new(props: Props)
 			Holder = holder,
 			Button = button,
 			Ring = ring,
-			Wash = wash,
 			Seconds = seconds,
 			Hint = hint,
 			HintLabel = hintLabel,
@@ -169,7 +152,7 @@ function QuickButtons.setCooldown(self: QuickButtons, name: string, endsAt: numb
 	end
 	local function clear()
 		entry.Button:setBlocked(false)
-		entry.Wash.Visible = false
+		entry.Button:setGlyphShown(true)
 		entry.Ring.Instance.Visible = false
 		entry.Seconds.Visible = false
 	end
@@ -178,7 +161,7 @@ function QuickButtons.setCooldown(self: QuickButtons, name: string, endsAt: numb
 		return
 	end
 	entry.Button:setBlocked(true)
-	entry.Wash.Visible = true
+	entry.Button:setGlyphShown(false)
 	entry.Ring.Instance.Visible = true
 	entry.Seconds.Visible = true
 	entry.Countdown = Countdown.new({

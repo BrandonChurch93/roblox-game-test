@@ -52,8 +52,8 @@ local DOTS: number = COMPONENT.BusyDots
 local HOLD_RING_WEIGHT: number = COMPONENT.HoldRingWeight
 -- A ring in the button's own colors cannot be read on its gradient, so it sits on a light disc.
 local HOLD_RING_FILL = "Paper"
-local HOLD_RING_TRACK = "Sand"
-local HOLD_RING_MARK = "Ink"
+local HOLD_RING_TRACK = "Ink"
+local HOLD_RING_MARK = "Teal"
 
 local function content(parent: Instance): Frame
 	local frame = Make.frame({

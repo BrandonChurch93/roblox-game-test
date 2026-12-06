@@ -19,8 +19,7 @@ local HUD = Theme.Hud
 local STRIP = "Shade"
 local HELD = "Sun"
 local EMPTY = "TextOnDark"
--- At strip size the cracked egg's zigzag turns into a face; a solid shell reads as an egg and a faint one as a free hand.
-local SLOT_GLYPH = "egg_full"
+local SLOT_GLYPH = "egg"
 local EMPTY_TRANSPARENCY: number = HUD.CarryEmptyTransparency
 
 function CarryStrip.new(props: Props)
