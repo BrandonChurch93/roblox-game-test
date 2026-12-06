@@ -155,7 +155,8 @@ function ClockService.skipToChange()
 end
 
 function ClockService.init()
-	anchor = realNow()
+	anchor = 0
+	lastPhase = phaseAt(ClockService.cycleSeconds())
 end
 
 function ClockService.start()

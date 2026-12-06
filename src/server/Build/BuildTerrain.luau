@@ -1,0 +1,401 @@
+--!strict
+type Ctx = { load: (ModuleScript) -> any }
+type Args = { Step: string, Block: number? }
+type Box = { number }
+
+local VOXEL = 4
+local AIR = Enum.Material.Air
+local WATER = Enum.Material.Water
+
+local function floorVoxel(value: number): number
+	return math.floor(value / VOXEL) * VOXEL
+end
+
+local function ceilVoxel(value: number): number
+	return math.ceil(value / VOXEL) * VOXEL
+end
+
+local function modules(ctx: Ctx)
+	local Shared = game.ReplicatedStorage.Source.Shared
+	local Build = game.ServerScriptService.Source.Build
+	return {
+		World = ctx.load(Shared.Config.World),
+		Palette = ctx.load(Shared.Config.WorldPalette),
+		Zones = ctx.load(Shared.Zones),
+		Ground = ctx.load(Build.Ground),
+		Kit = ctx.load(Build.Kit),
+	}
+end
+
+local function span(World: any): (number, number, number, number)
+	local bounds = World.Bounds
+	return floorVoxel(bounds.MinX), floorVoxel(bounds.MinZ), ceilVoxel(bounds.MaxX), ceilVoxel(bounds.MaxZ)
+end
+
+local function seaLevels(World: any): (number, number)
+	local bedTop = floorVoxel(World.SeaFloorY) - VOXEL
+	return bedTop - World.Sea.BedThicknessStuds, bedTop
+end
+
+local function reach(World: any, entry: any): Box
+	local box: Box
+	local top = entry.Y
+	if entry.Shape == "rect" then
+		box = table.clone(entry.Rect)
+		top = math.max(entry.Y, entry.SlopeToY or entry.Y)
+	else
+		local circle = entry.Circle
+		box = { circle[1] - circle[3], circle[2] - circle[3], circle[1] + circle[3], circle[2] + circle[3] }
+	end
+	local margin = 0
+	if entry.Edge == "bank" then
+		margin = (top - World.SeaFloorY) / World.BankSlope
+	elseif entry.Edge == "shore" then
+		margin = World.ShoreSkirtStuds + (World.WaterY - World.ShoreSkirtDepthStuds - World.SeaFloorY) / World.BankSlope
+	end
+	return { box[1] - margin, box[2] - margin, box[3] + margin, box[4] + margin }
+end
+
+local function prepare(m: any)
+	local World, Kit = m.World, m.Kit
+	local terrain = workspace.Terrain
+	terrain:Clear()
+	local colored = 0
+	for name, hex in m.Palette.Terrain do
+		terrain:SetMaterialColor((Enum.Material :: any)[name], Kit.color(hex))
+		colored += 1
+	end
+	local decoration = pcall(function()
+		(terrain :: any).Decoration = false
+	end)
+
+	local x0, z0, x1, z1 = span(World)
+	local margin = World.Sea.MarginStuds
+	local bedBottom, bedTop = seaLevels(World)
+	local depth = z1 - z0 + margin * 2
+	local middleZ = (z0 + z1) / 2
+	local strips = 0
+	local from = x0 - margin
+	while from < x1 + margin do
+		local to = math.min(from + World.Sea.FillStripStuds, x1 + margin)
+		local middleX, width = (from + to) / 2, to - from
+		terrain:FillBlock(
+			CFrame.new(middleX, (bedBottom + bedTop) / 2, middleZ),
+			Vector3.new(width, bedTop - bedBottom, depth),
+			(Enum.Material :: any)[World.Sea.BedMaterial]
+		)
+		terrain:FillBlock(
+			CFrame.new(middleX, (bedTop + World.WaterY) / 2, middleZ),
+			Vector3.new(width, World.WaterY - bedTop, depth),
+			WATER
+		)
+		strips += 1
+		from = to
+		task.wait()
+	end
+	return { Step = "prepare", MaterialColors = colored, DecorationOff = decoration, SeaStrips = strips }
+end
+
+local function writeChunk(m: any, x0: number, z0: number, x1: number, z1: number): number
+	local World, Ground = m.World, m.Ground
+	local nx, nz = (x1 - x0) / VOXEL, (z1 - z0) / VOXEL
+	local heights = table.create(nx)
+	local materials = table.create(nx)
+	local cache: { [string]: Enum.Material } = {}
+	local highest = -math.huge
+	for ix = 1, nx do
+		local x = x0 + (ix - 0.5) * VOXEL
+		local hs, ms = table.create(nz), table.create(nz)
+		for iz = 1, nz do
+			local height, name = Ground.surfaceAt(World, x, z0 + (iz - 0.5) * VOXEL)
+			local material = cache[name]
+			if not material then
+				material = (Enum.Material :: any)[name]
+				cache[name] = material
+			end
+			hs[iz], ms[iz] = height, material
+			if height > highest then
+				highest = height
+			end
+		end
+		heights[ix], materials[ix] = hs, ms
+	end
+	if highest <= World.SeaFloorY then
+		return 0
+	end
+
+	local bottom = seaLevels(World)
+	local top = ceilVoxel(highest + World.TerrainBuild.HeadroomStuds)
+	local ny = (top - bottom) / VOXEL
+	local offset = World.TerrainBuild.SurfaceOffsetStuds
+	local waterY = World.WaterY
+	local keepWater = World.Sea.ShallowKeepWaterBelow
+	local waterOcc = table.create(ny)
+	for iy = 1, ny do
+		local y = bottom + (iy - 1) * VOXEL
+		waterOcc[iy] = math.clamp((waterY - y) / VOXEL, 0, 1)
+	end
+
+	local mats, occs = table.create(nx), table.create(nx)
+	for ix = 1, nx do
+		local hs, ms = heights[ix], materials[ix]
+		local matSlab, occSlab = table.create(ny), table.create(ny)
+		for iy = 1, ny do
+			matSlab[iy], occSlab[iy] = table.create(nz), table.create(nz)
+		end
+		for iz = 1, nz do
+			local height, material = hs[iz], ms[iz]
+			local filled = (height - offset - bottom) / VOXEL
+			local full = math.floor(filled)
+			local partial = filled - full
+			for iy = 1, ny do
+				local mat, occ = AIR, 0
+				if iy <= full then
+					mat, occ = material, 1
+				elseif iy == full + 1 and partial > 0 and not (height < waterY and partial <= keepWater) then
+					mat, occ = material, partial
+				elseif waterOcc[iy] > 0 then
+					mat, occ = WATER, waterOcc[iy]
+				end
+				matSlab[iy][iz], occSlab[iy][iz] = mat, occ
+			end
+		end
+		mats[ix], occs[ix] = matSlab, occSlab
+	end
+	workspace.Terrain:WriteVoxels(
+		Region3.new(Vector3.new(x0, bottom, z0), Vector3.new(x1, top, z1)),
+		VOXEL,
+		mats,
+		occs
+	)
+	return nx * ny * nz
+end
+
+local function block(m: any, index: number)
+	local World = m.World
+	local x0, z0, x1, z1 = span(World)
+	local size, chunk = World.TerrainBuild.BlockStuds, World.TerrainBuild.ChunkStuds
+	local from = x0 + (index - 1) * size
+	local to = math.min(from + size, x1)
+	local boxes: { Box } = {}
+	for _, entry in World.Land do
+		if not entry.Floating then
+			table.insert(boxes, reach(World, entry))
+		end
+	end
+	local started = os.clock()
+	local chunks, voxels, skipped = 0, 0, 0
+	for cx = from, to - 1, chunk do
+		for cz = z0, z1 - 1, chunk do
+			local ex, ez = math.min(cx + chunk, to), math.min(cz + chunk, z1)
+			local touches = false
+			for _, box in boxes do
+				if cx < box[3] and ex > box[1] and cz < box[4] and ez > box[2] then
+					touches = true
+					break
+				end
+			end
+			if not touches then
+				skipped += 1
+				continue
+			end
+			local written = writeChunk(m, cx, cz, ex, ez)
+			if written > 0 then
+				chunks += 1
+				voxels += written
+			else
+				skipped += 1
+			end
+			task.wait()
+		end
+	end
+	return {
+		Step = "block",
+		Block = index,
+		Chunks = chunks,
+		Skipped = skipped,
+		Voxels = voxels,
+		Seconds = math.round((os.clock() - started) * 10) / 10,
+	}
+end
+
+local function perimeter(World: any, entry: any, Kit: any): { Vector3 }
+	local config = World.SeaWall
+	local points: { Vector3 } = {}
+	local y = entry.Y
+	local function line(ax: number, az: number, bx: number, bz: number)
+		local length = math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
+		local count = math.max(1, math.ceil(length / config.SegmentStuds))
+		for step = 0, count - 1 do
+			local share = step / count
+			table.insert(points, Vector3.new(ax + (bx - ax) * share, y, az + (bz - az) * share))
+		end
+	end
+	local function arc(cx: number, cz: number, radius: number, fromDeg: number, toDeg: number)
+		if radius <= 0 then
+			return
+		end
+		local count = math.max(1, math.ceil((toDeg - fromDeg) / config.ArcSegmentDeg))
+		for step = 0, count - 1 do
+			local direction = Kit.direction(fromDeg + (toDeg - fromDeg) * step / count)
+			table.insert(points, Vector3.new(cx + radius * direction.X, y, cz + radius * direction.Z))
+		end
+	end
+	if entry.Shape == "circle" then
+		local circle = entry.Circle
+		arc(circle[1], circle[2], circle[3], 0, 360)
+	else
+		local rect = entry.Rect
+		local r = entry.CornerRadius or 0
+		line(rect[1] + r, rect[2], rect[3] - r, rect[2])
+		arc(rect[3] - r, rect[2] + r, r, 0, 90)
+		line(rect[3], rect[2] + r, rect[3], rect[4] - r)
+		arc(rect[3] - r, rect[4] - r, r, 90, 180)
+		line(rect[3] - r, rect[4], rect[1] + r, rect[4])
+		arc(rect[1] + r, rect[4] - r, r, 180, 270)
+		line(rect[1], rect[4] - r, rect[1], rect[2] + r)
+		arc(rect[1] + r, rect[2] + r, r, 270, 360)
+	end
+	return points
+end
+
+local function walls(m: any)
+	local World, Kit, Ground, Zones, Palette = m.World, m.Kit, m.Ground, m.Zones, m.Palette
+	local kit = Kit.new("BuildTerrain")
+	local removed = kit:clear()
+	local config = World.SeaWall
+	local _, bedTop = seaLevels(World)
+	local shift = config.ThicknessStuds / 2 - config.InsetStuds
+	local segments = 0
+	local models: { [string]: Model } = {}
+	local parents: { [Model]: Instance } = {}
+
+	for _, entry in World.Land do
+		local sides = entry.SeaWallSides
+		if entry.Floating or not (entry.Edge == "seawall" or sides) then
+			continue
+		end
+		local points = perimeter(World, entry, Kit)
+		local count = #points
+		for index = 1, count do
+			local a, b = points[index], points[index % count + 1]
+			local along = (b - a).Unit
+			local out = Vector3.new(along.Z, 0, -along.X)
+			local middle = (a + b) / 2
+			if entry.Edge ~= "seawall" then
+				local probe = middle + out
+				local _, side = Ground.outside(World, entry, probe.X, probe.Z)
+				if not table.find(sides, side) then
+					continue
+				end
+			end
+			local zone = Zones.at(World.Zones, middle.X, entry.Y, middle.Z)
+			assert(zone, `BuildTerrain: the sea wall of {entry.Id} leaves every zone at {middle.X}, {middle.Z}`)
+			local key = `{zone}/{entry.Id}`
+			local model = models[key]
+			if not model then
+				model = kit:model("SeaWall_" .. entry.Id, nil)
+				models[key] = model
+				parents[model] = Kit.folder(zone, "Props")
+			end
+
+			local overlap = along * (config.ThicknessStuds * 0.1)
+			local a3, b3 = a + out * shift - overlap, b + out * shift + overlap
+			local y = entry.Y
+			local up = Vector3.yAxis
+			Kit.beam(a3 + up * (bedTop - y) / 2, b3 + up * (bedTop - y) / 2, config.ThicknessStuds, y - bedTop, {
+				Name = "Wall",
+				Color = Palette.Concrete,
+				Parent = model,
+			})
+			local capY = y + config.CapHeightStuds / 2
+			Kit.beam(
+				a3 + up * (capY - y),
+				b3 + up * (capY - y),
+				config.ThicknessStuds + config.CapOverhangStuds * 2,
+				config.CapHeightStuds,
+				{ Name = "Cap", Color = Palette.Curb, Parent = model }
+			)
+			local railBase = config.CapHeightStuds
+			local a4, b4 = a + out * shift, b + out * shift
+			Kit.part({
+				Name = "Post",
+				Size = Vector3.new(config.PostStuds, config.RailHeightStuds, config.PostStuds),
+				CFrame = CFrame.lookAt(a4 + up * (railBase + config.RailHeightStuds / 2), b4 + up * (railBase + config.RailHeightStuds / 2)),
+				Color = Palette.MetalDark,
+				CastShadow = false,
+				Decor = true,
+				Parent = model,
+			})
+			for _, share in { 1, 0.5 } do
+				local height = railBase + config.RailHeightStuds * share - config.RailBarStuds / 2
+				Kit.beam(a4 + up * height, b4 + up * height, config.RailBarStuds, config.RailBarStuds, {
+					Name = "Rail",
+					Color = Palette.MetalDark,
+					CastShadow = false,
+					CanQuery = false,
+					Parent = model,
+				})
+			end
+			segments += 1
+		end
+		task.wait()
+	end
+	for model, parent in parents do
+		model.Parent = parent
+	end
+	local report = kit:report()
+	report.Step = "walls"
+	report.Removed = removed
+	report.Segments = segments
+	return report
+end
+
+local function check(m: any)
+	local World = m.World
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.Terrain }
+	params.IgnoreWater = true
+	local rows = {}
+	local worst, failed = 0, 0
+	for _, row in World.HeightChecks do
+		local hit = workspace:Raycast(Vector3.new(row.At[1], 1000, row.At[2]), Vector3.new(0, -2000, 0), params)
+		local measured = if hit then math.round(hit.Position.Y * 100) / 100 else nil
+		local off = if measured then math.abs(measured - row.Y) else math.huge
+		if off > World.HeightCheckToleranceStuds then
+			failed += 1
+		end
+		worst = math.max(worst, off)
+		table.insert(rows, `{row.Name}: want {row.Y}, got {measured}`)
+	end
+	return { Step = "check", Rows = rows, Worst = math.round(worst * 100) / 100, Failed = failed, Count = #rows }
+end
+
+local function steps(ctx: Ctx): { Args }
+	local World = modules(ctx).World
+	local x0, _, x1 = span(World)
+	local list: { Args } = { { Step = "prepare" } }
+	for index = 1, math.ceil((x1 - x0) / World.TerrainBuild.BlockStuds) do
+		table.insert(list, { Step = "block", Block = index })
+	end
+	table.insert(list, { Step = "walls" })
+	return list
+end
+
+local function run(ctx: Ctx, args: Args?)
+	local m = modules(ctx)
+	local step = if args then args.Step else "prepare"
+	if step == "prepare" then
+		return prepare(m)
+	elseif step == "block" then
+		return block(m, (args :: Args).Block :: number)
+	elseif step == "walls" then
+		return walls(m)
+	elseif step == "check" then
+		return check(m)
+	end
+	error("BuildTerrain: unknown step " .. tostring(step), 0)
+end
+
+return { run = run, steps = steps }
