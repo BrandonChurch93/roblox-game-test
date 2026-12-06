@@ -61,7 +61,7 @@ return {
 		BankMaterial = "Rock",
 		SkirtMaterial = { Grass = "Sand", Sand = "Sand", Rock = "Rock", Basalt = "Basalt", Pavement = "Rock" },
 		BedThicknessStuds = 8,
-		MarginStuds = 400,
+		MarginStuds = 1200,
 		ShallowKeepWaterBelow = 0.5,
 		FillStripStuds = 512,
 	},
