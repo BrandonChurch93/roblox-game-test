@@ -99,6 +99,7 @@ return {
 		Summary = "{rate} · {used} of {total} slots",
 		Hint = "Tap a slot to place, swap or store.",
 		PickHint = "Pick a pet for the open slot.",
+		StorageHint = "Tap pets to place, favorite or sell them.",
 		SlotHint = "{pet} is selected.",
 		EmptySlot = "Place a pet",
 		None = "No pets yet. Grab an egg at the Lily Pond.",

@@ -31,6 +31,7 @@ local GLOW_EGG_SHARE: number = COMPONENT.RevealGlowEggShare
 local RAY_SHARE: number = COMPONENT.RevealRayShare
 local START_ANGLE = math.rad(COMPONENT.ViewportStartAngle)
 local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
+local TIERS: { { Rays: number, Glow: number, Rings: number, Sparks: number } } = COMPONENT.RevealTiers
 
 local queue: { Hatch } = {}
 local showing: { Hatch: Hatch, Root: Frame, Close: () -> (), StartedAt: number, Seconds: number }? = nil
@@ -94,7 +95,8 @@ local function showNext()
 	}, stage)
 	Make.corner(glow, "Full")
 	local rays = Make.frame({ Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Visible = false }, stage)
-	local rayCount: number = COMPONENT.RevealRays
+	local tier = TIERS[math.clamp(Preview.rarityOrder(hatch.Pet), 1, #TIERS)]
+	local rayCount: number = tier.Rays
 	for index = 1, rayCount do
 		local holder = Make.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -239,7 +241,51 @@ local function showNext()
 			petBase = stageModel(world, camera, model)
 		end
 		rays.Visible = true
-		Motion.tween(glow, Theme.Motion.Slow, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
+		Motion.tween(glow, Theme.Motion.Slow, { Size = UDim2.fromScale(tier.Glow, tier.Glow) }, Enum.EasingStyle.Back)
+		if not reduced then
+			for index = 1, tier.Rings do
+				task.delay((index - 1) * COMPONENT.RevealRingGapSeconds, function()
+					if closing then
+						return
+					end
+					local ring = Make.frame({
+						Name = "Ring",
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.5, 0.5),
+						Size = UDim2.fromScale(COMPONENT.RevealRingFrom, COMPONENT.RevealRingFrom),
+					}, stage)
+					Make.corner(ring, "Full")
+					local stroke = Make.new("UIStroke", { Color = rarityColor, Thickness = COMPONENT.RevealRingStroke }, ring)
+					local grow = COMPONENT.RevealRingTo
+					Motion.tween(ring, COMPONENT.RevealRingSeconds, { Size = UDim2.fromScale(grow, grow) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+					Motion.tween(stroke, COMPONENT.RevealRingSeconds, { Transparency = 1 }).Completed:Once(function()
+						ring:Destroy()
+					end)
+				end)
+			end
+			local reach: number = COMPONENT.RevealSparkReach
+			local sparkSize: number = COMPONENT.RevealSparkSize
+			for index = 1, tier.Sparks do
+				local angle = (index - 1) / tier.Sparks * TAU + math.random() * TAU / tier.Sparks
+				local distance = reach * (0.6 + 0.4 * math.random())
+				local spark = Make.new("Frame", {
+					Name = "Spark",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromOffset(sparkSize, sparkSize),
+					BackgroundColor3 = if index % 2 == 0 then Theme.color("Paper") else rarityColor,
+					BorderSizePixel = 0,
+				}, stage)
+				Make.corner(spark, "Full")
+				Motion.tween(spark, COMPONENT.RevealSparkSeconds, {
+					Position = UDim2.fromScale(0.5 + math.cos(angle) * distance, 0.5 + math.sin(angle) * distance),
+					Size = UDim2.fromOffset(sparkSize / 2, sparkSize / 2),
+					BackgroundTransparency = 1,
+				}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out).Completed:Once(function()
+					spark:Destroy()
+				end)
+			end
+		end
 		Motion.pop(stageScale)
 		Motion.pop(cardScale)
 		Motion.tween(cardGroup, Theme.Motion.Base, { GroupTransparency = 0 })

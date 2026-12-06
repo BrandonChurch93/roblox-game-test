@@ -475,7 +475,7 @@ local function build(context: { close: () -> (), args: any })
 			return
 		end
 		local list = selectedList()
-		hint.Text = ""
+		hint.Text = T.StorageHint
 		if #list == 0 then
 			return
 		end

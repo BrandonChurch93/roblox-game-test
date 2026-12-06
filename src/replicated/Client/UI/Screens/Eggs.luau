@@ -282,8 +282,10 @@ local function build(context: { close: () -> (), args: any })
 			AutomaticSize = Enum.AutomaticSize.None,
 			Size = UDim2.fromScale(0, 1),
 			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextScaled = true,
 			LayoutOrder = 1,
 		}, top)
+		Make.new("UITextSizeConstraint", { MinTextSize = Theme.Size.Caption, MaxTextSize = Theme.Size.Label }, name)
 		Make.flex(name)
 		Make.label(Copy.named(T.Count, { count = tostring(total) }), { Size = "Label", Font = "Numbers", Text = "InkSoft", On = FILL }, { LayoutOrder = 2 }, top)
 		local small: number = COMPONENT.ButtonHeight.Small
