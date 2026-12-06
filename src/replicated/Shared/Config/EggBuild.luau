@@ -3,7 +3,7 @@
 -- Nonstrict on purpose: kinds differ in shape, so strict inference would flag valid data.
 -- Egg frame: ground at y 0 (the nest's EggPoint), the shell sunk SinkStuds into the straw. A point on the shell is a yaw (0 toward +z, 90 toward +x) and a pitch (up from level).
 -- Each look's Body and Speckle name a district palette color; BodyHex and SpeckleHex are fixed colors. SpeckleCount and SpeckleScale change the shared speckle set for one look.
--- Bands are rings of balls round the shell at a pitch, Count to a ring, turned by YawOffset.
+-- Bands are rings of balls round the shell at a pitch, Count to a ring, turned by YawOffset. A Belt is a flat ring round the middle, OverhangStuds proud of the shell.
 return {
 	Folder = "Eggs",
 	Districts = { "green" },
@@ -14,7 +14,7 @@ return {
 	Speckles = { Count = 11, YawStep = 137.5, PitchMin = -4, PitchMax = 64, Size = { 0.46, 0.4, 0.1 }, Shrink = 0.45, SinkStuds = 0.02 },
 
 	Looks = {
-		Day = { Body = "Primary", Speckle = "Secondary", Material = "SmoothPlastic", Reflectance = 0.05, Shine = true },
+		Day = { Body = "Primary", Speckle = "Secondary", Material = "SmoothPlastic", Reflectance = 0, Shine = true },
 		Night = {
 			BodyHex = "#2D3270",
 			SpeckleHex = "#FFF1B0",
@@ -22,7 +22,7 @@ return {
 			SpeckleCount = 16,
 			SpeckleScale = 0.45,
 			Material = "SmoothPlastic",
-			Reflectance = 0.1,
+			Reflectance = 0,
 			Shine = true,
 			Light = { Range = 10, Brightness = 1.4 },
 			Sparkle = { Rate = 1.5, Lifetime = { 1.6, 2.4 }, Speed = { 0.2, 0.5 }, Size = { 0.35, 0 } },
@@ -30,11 +30,10 @@ return {
 		Golden = {
 			BodyHex = "#FFC83C",
 			Material = "SmoothPlastic",
-			Reflectance = 0.12,
+			Reflectance = 0,
+			Belt = { Studs = 0.36, OverhangStuds = 0.04, ColorHex = "#E0960A" },
 			Bands = {
-				{ Pitch = 0, Count = 14, Studs = 0.3, ColorHex = "#FFF1B0", Glow = true },
-				{ Pitch = 30, Count = 8, Studs = 0.2, ColorHex = "#FFF1B0", Glow = true, YawOffset = 22.5 },
-				{ Pitch = -30, Count = 8, Studs = 0.2, ColorHex = "#FFF1B0", Glow = true, YawOffset = 22.5 },
+				{ Pitch = 0, Count = 14, Studs = 0.24, ColorHex = "#FFF1B0", Glow = true },
 			},
 			Shine = true,
 			Light = { Range = 16, Brightness = 2 },
@@ -54,16 +53,16 @@ return {
 
 	-- Glowing cracks walk the shell in short straight steps from a start point, turning by Zig each step (sign alternating) around a Heading (0 up the shell, 90 toward rising yaw), and thin out by CrackTaper along the way.
 	Cracks = {
-		{ Yaw = 0, Pitch = 62, Heading = 170, Steps = 5, Zig = 22 },
-		{ Yaw = 120, Pitch = 62, Heading = 190, Steps = 5, Zig = 26 },
-		{ Yaw = 240, Pitch = 62, Heading = 165, Steps = 5, Zig = 24 },
-		{ Yaw = 60, Pitch = 10, Heading = 140, Steps = 3, Zig = 20 },
-		{ Yaw = 180, Pitch = 5, Heading = 215, Steps = 3, Zig = 20 },
-		{ Yaw = 300, Pitch = 12, Heading = 150, Steps = 3, Zig = 22 },
+		{ Yaw = 0, Pitch = 66, Heading = 170, Steps = 6, Zig = 28 },
+		{ Yaw = 120, Pitch = 66, Heading = 190, Steps = 6, Zig = 30 },
+		{ Yaw = 240, Pitch = 66, Heading = 165, Steps = 6, Zig = 28 },
+		{ Yaw = 20, Pitch = 18, Heading = 120, Steps = 3, Zig = 30 },
+		{ Yaw = 150, Pitch = 12, Heading = 225, Steps = 3, Zig = 30 },
+		{ Yaw = 275, Pitch = 20, Heading = 140, Steps = 3, Zig = 30 },
 	},
-	CrackStepDeg = 15,
-	CrackTaper = 0.5,
-	CrackStuds = { 0.17, 0.06 },
+	CrackStepDeg = 13,
+	CrackTaper = 0.55,
+	CrackStuds = { 0.13, 0.05 },
 	CrackSinkStuds = 0.01,
 
 	Texture = "rbxasset://textures/particles/sparkles_main.dds",

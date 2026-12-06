@@ -105,6 +105,18 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 		end
 	end
 
+	if look.Belt then
+		local belt = look.Belt
+		local reach = radii.X * 2 + belt.OverhangStuds * 2
+		part({
+			Name = "Belt",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(belt.Studs, reach, reach),
+			CFrame = frame * CFrame.Angles(0, 0, math.pi / 2),
+			Color = belt.ColorHex,
+			Material = Enum.Material.SmoothPlastic,
+		})
+	end
 	for _, band in look.Bands or {} do
 		for index = 1, band.Count do
 			local yaw = (band.YawOffset or 0) + (index - 1) * 360 / band.Count
