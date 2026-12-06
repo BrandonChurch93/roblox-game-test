@@ -131,13 +131,25 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 		})
 		sphere(leaf)
 	end
+	if look.Skin then
+		local skin = part({
+			Name = "Skin",
+			Size = radii * 2 + Vector3.one * look.Skin.GrowStuds,
+			CFrame = frame,
+			Color = look.Skin.ColorHex,
+			Material = Enum.Material.Neon,
+			Transparency = look.Skin.Transparency,
+			CastShadow = false,
+		})
+		sphere(skin)
+	end
 	for _, lump in look.Lumps or {} do
-		local point = Kit.onEllipsoid(frame, radii, lump.Yaw, lump.Pitch)
+		local point, normal = Kit.onEllipsoid(frame, radii, lump.Yaw, lump.Pitch)
 		part({
 			Name = "Lump",
 			Shape = Enum.PartType.Ball,
 			Size = Vector3.one * lump.Studs,
-			CFrame = CFrame.new(point),
+			CFrame = CFrame.new(point - normal * lump.Studs * config.LumpSinkShare),
 			Color = bodyColor,
 			Material = (Enum.Material :: any)[look.Material],
 		})

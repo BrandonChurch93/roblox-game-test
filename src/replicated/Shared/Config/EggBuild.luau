@@ -4,7 +4,8 @@
 -- Egg frame: ground at y 0 (the nest's EggPoint), the shell sunk SinkStuds into the straw. A point on the shell is a yaw (0 toward +z, 90 toward +x) and a pitch (up from level).
 -- Each look's Body and Speckle name a district palette color; BodyHex and SpeckleHex are fixed colors. SpeckleCount and SpeckleScale change the shared speckle set for one look.
 -- Bands are rings of balls round the shell at a pitch, Count to a ring, turned by YawOffset. A Belt is a flat ring round the middle, OverhangStuds proud of the shell, tipped by TiltDeg.
--- Crown pieces are ellipsoids placed from the top of the shell. Lumps are balls of the shell's own color and material, half sunk at a yaw and pitch, so each kind has its own outline.
+-- Crown pieces are ellipsoids placed from the top of the shell. Lumps are balls of the shell's own color and material at a yaw and pitch, sunk LumpSinkShare of their size, so each kind has its own outline.
+-- A Skin is a faint Neon shell just outside the body: it keeps a warm body warm on its shaded side, where the cool world ambient would turn it olive.
 -- A light sits inside the shell and lights what is around the egg; with LiftStuds it sits that far above the top and lights the egg itself.
 return {
 	Folder = "Eggs",
@@ -29,7 +30,7 @@ return {
 			},
 		},
 		Night = {
-			BodyHex = "#2D3270",
+			BodyHex = "#3A3F9E",
 			SpeckleHex = "#CFF3FF",
 			Belt = { Studs = 0.06, OverhangStuds = 0.55, ColorHex = "#9FD8FF", TiltDeg = 18, Glow = true, Transparency = 0.25 },
 			SpeckleGlow = true,
@@ -42,9 +43,10 @@ return {
 			Sparkle = { Rate = 1.5, Lifetime = { 1.6, 2.4 }, Speed = { 0.2, 0.5 }, Size = { 0.35, 0 } },
 		},
 		Golden = {
-			BodyHex = "#FFD23F",
+			BodyHex = "#F7C548",
 			Material = "SmoothPlastic",
 			Reflectance = 0,
+			Skin = { ColorHex = "#F0A020", Transparency = 0.84, GrowStuds = 0.04 },
 			Belt = { Studs = 0.36, OverhangStuds = 0.04, ColorHex = "#E0960A" },
 			Bands = {
 				{ Pitch = 0, Count = 14, Studs = 0.24, ColorHex = "#FFF1B0", Glow = true },
@@ -52,7 +54,7 @@ return {
 			Shine = true,
 			Light = { Range = 9, Brightness = 2, LiftStuds = 1.1 },
 			Sparkle = { Rate = 6, Lifetime = { 0.8, 1.4 }, Speed = { 0.6, 1.4 }, Size = { 0.3, 0 } },
-			Shaft = { Count = 3, HeightStuds = 70, LeanDeg = 14, Width = { 1.6, 3.2 }, Transparency = { 0.25, 0.7, 1 }, ColorHex = "#FFE48A", SpinSeconds = 6 },
+			Shaft = { Count = 3, HeightStuds = 70, LeanDeg = 14, Width = { 1.1, 2.6 }, Transparency = { 0.4, 0.78, 1 }, ColorHex = "#FFE48A", SpinSeconds = 6 },
 		},
 		Meteor = {
 			BodyHex = "#3B3F4A",
@@ -79,6 +81,7 @@ return {
 		{ Yaw = 330, Pitch = 12, Heading = 225, Steps = 3, Zig = 30 },
 		{ Yaw = 95, Pitch = 20, Heading = 140, Steps = 3, Zig = 30 },
 	},
+	LumpSinkShare = 0.3,
 	CrackStepDeg = 13,
 	CrackTaper = 0.55,
 	CrackStuds = { 0.17, 0.06 },
