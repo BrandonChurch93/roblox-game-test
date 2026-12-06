@@ -43,6 +43,7 @@ local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
 local TURN_RATE: number = Theme.Motion.TurnDegreesPerSecond
 local TAN_HALF = math.tan(math.rad(COMPONENT.ViewportFieldOfView / 2))
 local FILL: number = COMPONENT.ViewportFill
+local DEPTH_MARGIN: number = COMPONENT.ViewportDepthMargin
 
 local live: { [Viewport3D]: boolean } = {}
 local liveCount = 0
@@ -62,7 +63,7 @@ local function fit(self: Viewport3D)
 	local halfHeight = extents.Y / 2 * math.cos(TILT) + halfFoot * math.abs(math.sin(TILT))
 	local vertical = halfHeight / (TAN_HALF * FILL)
 	local horizontal = halfFoot / (TAN_HALF * aspect * FILL)
-	self._distance = math.max(vertical, horizontal) + halfFoot
+	self._distance = math.max(vertical, horizontal) + halfFoot * DEPTH_MARGIN
 	aim(self)
 end
 
