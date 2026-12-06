@@ -13,7 +13,7 @@ return {
 	Kinds = { "Day", "Night", "Golden", "Meteor" },
 
 	Shell = { Width = 2.0, Height = 3.0, SinkStuds = 0.25 },
-	Carry = { Scale = 0.5, Joint = "UpperTorso", ForwardStuds = 1.25, UpStuds = -0.55, StackStuds = 1.35, LeanDeg = 8 },
+	Carry = { Scale = 0.5, Joint = "UpperTorso", ForwardStuds = 1.3, UpStuds = -0.25, StackStuds = 1.35, LeanDeg = 8, Pose = { ShoulderDeg = 38, InwardDeg = 36, ElbowDeg = 50 } },
 	Incubator = {
 		Scale = 0.5,
 		DropStuds = 0.4,

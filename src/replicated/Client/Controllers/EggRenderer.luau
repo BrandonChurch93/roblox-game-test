@@ -112,6 +112,27 @@ local function attach(model: Model, joint: BasePart, offset: CFrame)
 	weld.Parent = root
 end
 
+local POSE = CARRY.Pose
+local ARM_JOINTS = {
+	{ Part = "RightUpperArm", Joint = "RightShoulder", Pose = CFrame.Angles(math.rad(POSE.ShoulderDeg), 0, -math.rad(POSE.InwardDeg)) },
+	{ Part = "LeftUpperArm", Joint = "LeftShoulder", Pose = CFrame.Angles(math.rad(POSE.ShoulderDeg), 0, math.rad(POSE.InwardDeg)) },
+	{ Part = "RightLowerArm", Joint = "RightElbow", Pose = CFrame.Angles(math.rad(POSE.ElbowDeg), 0, 0) },
+	{ Part = "LeftLowerArm", Joint = "LeftElbow", Pose = CFrame.Angles(math.rad(POSE.ElbowDeg), 0, 0) },
+}
+
+-- The Animator writes arm joints before PreSimulation, so the carry pose is written here to win over the walk cycle.
+local function holdArms()
+	for _, entry in carried do
+		for _, arm in ARM_JOINTS do
+			local part = entry.Character:FindFirstChild(arm.Part)
+			local joint = part and part:FindFirstChild(arm.Joint)
+			if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
+				(joint :: any).Transform = arm.Pose
+			end
+		end
+	end
+end
+
 local function dropCarried(key: string)
 	local entry = carried[key]
 	if entry then
@@ -393,6 +414,7 @@ function EggRenderer.start()
 		table.insert(connections, player.CharacterAdded:Connect(markDirty))
 	end))
 	table.insert(connections, RunService.RenderStepped:Connect(render))
+	table.insert(connections, RunService.PreSimulation:Connect(holdArms))
 end
 
 function EggRenderer.stop()
