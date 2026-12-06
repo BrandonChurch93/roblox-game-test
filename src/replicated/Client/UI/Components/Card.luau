@@ -122,8 +122,8 @@ local function fullCard(props: Props, root: Frame)
 	local chips: { Chip.Chip } = {}
 	local stage = well
 	local tagged = props.Tags ~= nil and #props.Tags > 0
-	-- Every card in a grid keeps the band, tagged or not, so all pets draw at one size.
-	if tagged or props.TagBand then
+	-- Every card in a grid keeps the band, tagged or not, so all pets draw at one size. A wide card sets TagBand false: its chips sit beside the pet.
+	if props.TagBand ~= false and (tagged or props.TagBand) then
 		local band: number = COMPONENT.CardTagBand
 		stage = Make.frame({ Name = "Stage", Position = UDim2.fromOffset(0, band), Size = UDim2.new(1, 0, 1, -band) }, well)
 	end

@@ -33,7 +33,7 @@ local SIZE_FILL: string = Theme.Component.SizeChipFill
 local RAINBOW = "Rainbow"
 local SORTS = { "Income", "Rarity", "Newest" }
 local GHOST_FILL = "Sand"
-local GHOST_TEXT = "TextMuted"
+local GHOST_MARK = "Paper"
 local GHOST_GLYPH = "paw"
 
 local function touchCopy(touchLine: string, clickLine: string): string
@@ -200,7 +200,7 @@ local function build(context: { close: () -> (), args: any })
 		local rate = Format.cashRate(Preview.income(record, reach, multiplier))
 		local card = keepPage(Card.new({
 			Tags = tagsFor(record),
-			TagBand = true,
+			TagBand = props.TagBand ~= false,
 			Finish = record.Finish,
 			Name = Preview.petName(record.Id),
 			Stat = rate,
@@ -256,8 +256,7 @@ local function build(context: { close: () -> (), args: any })
 	local function ghost(parent: Frame, order: number)
 		local cell = Make.fill(GHOST_FILL, { Name = "Free", LayoutOrder = order }, parent)
 		Make.corner(cell, "Medium")
-		Make.stroke(cell, "Thin", GHOST_TEXT)
-		local glyph = Glyph.new(GHOST_GLYPH, COMPONENT.GlyphSize.Huge, Theme.text(GHOST_TEXT, GHOST_FILL))
+		local glyph = Glyph.new(GHOST_GLYPH, COMPONENT.GlyphSize.Large, Theme.color(GHOST_MARK))
 		glyph.AnchorPoint = Vector2.new(0.5, 0.5)
 		glyph.Position = UDim2.fromScale(0.5, 0.5)
 		glyph.Parent = cell
@@ -296,6 +295,7 @@ local function build(context: { close: () -> (), args: any })
 					Width = showcaseWidth,
 					Height = COMPONENT.ShowcaseCardHeight,
 					PreviewHeight = COMPONENT.ShowcasePreviewHeight,
+					TagBand = false,
 					Selected = selectedSlot ~= nil and selectedSlot.Uid == uid,
 					Parent = showcase,
 					LayoutOrder = index,
