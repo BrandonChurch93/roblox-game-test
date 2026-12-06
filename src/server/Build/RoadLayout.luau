@@ -189,6 +189,21 @@ function RoadLayout.outside(deck: Deck, x: number, z: number): number
 end
 
 -- How far the ground is lowered at a point so the decks sit one curb below the sidewalks.
+-- The heights every street shares: sidewalks flush with lawns, the deck one curb lower.
+function RoadLayout.levels(world: any): { [string]: number }
+	local build = world.RoadBuild
+	local walkTop = world.GroundY + build.SidewalkLiftStuds
+	local deckTop = walkTop - world.CurbHeight
+	return {
+		WalkTop = walkTop,
+		DeckTop = deckTop,
+		CurbTop = walkTop + build.CurbLipStuds,
+		MarkTop = deckTop + world.MarkingThicknessStuds,
+		WalkThickness = build.SidewalkThicknessStuds,
+		CurbThickness = build.SidewalkThicknessStuds + build.CurbLipStuds,
+	}
+end
+
 function RoadLayout.cutAt(world: any, decks: { Deck }, x: number, z: number): number
 	local build = world.RoadBuild
 	local cut, full, finish = build.TerrainCutStuds, build.TerrainCutFullStuds, build.TerrainCutEndStuds

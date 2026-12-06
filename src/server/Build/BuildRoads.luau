@@ -30,20 +30,6 @@ local function modules(ctx: Ctx)
 	return m
 end
 
-local function levels(World: any)
-	local build = World.RoadBuild
-	local walkTop = World.GroundY + build.SidewalkLiftStuds
-	local deckTop = walkTop - World.CurbHeight
-	return {
-		WalkTop = walkTop,
-		DeckTop = deckTop,
-		CurbTop = walkTop + build.CurbLipStuds,
-		MarkTop = deckTop + World.MarkingThicknessStuds,
-		WalkThickness = build.SidewalkThicknessStuds,
-		CurbThickness = build.SidewalkThicknessStuds + build.CurbLipStuds,
-	}
-end
-
 local function pieces(from: number, to: number, longest: number): { { number } }
 	local count = math.max(1, math.ceil((to - from) / longest - 1e-6))
 	local each = (to - from) / count
@@ -108,7 +94,7 @@ end
 local function straight(m: any, id: string)
 	local World, Kit, Layout, Palette = m.World, m.Kit, m.Layout, m.Palette
 	local build = World.RoadBuild
-	local level = levels(World)
+	local level = Layout.levels(World)
 	local kit = Kit.new(`{BUILDER}:{id}`)
 	local removed = kit:clear()
 	local zone = m.Zones[id]
@@ -303,7 +289,7 @@ end
 local function ring(m: any, id: string)
 	local World, Kit, Layout, Palette = m.World, m.Kit, m.Layout, m.Palette
 	local build = World.RoadBuild
-	local level = levels(World)
+	local level = Layout.levels(World)
 	local kit = Kit.new(`{BUILDER}:{id}`)
 	local removed = kit:clear()
 	local zone = m.Zones[id]
@@ -458,7 +444,7 @@ end
 local function corners(m: any)
 	local World, Kit, Layout, Palette = m.World, m.Kit, m.Layout, m.Palette
 	local build = World.RoadBuild
-	local level = levels(World)
+	local level = Layout.levels(World)
 	local kit = Kit.new(`{BUILDER}:corners`)
 	local removed = kit:clear()
 	local radius = World.CurbCornerRadius

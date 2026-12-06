@@ -1,0 +1,261 @@
+--!strict
+type Ctx = { load: (ModuleScript) -> any }
+type Args = { Step: string }
+type Props = { [string]: any }
+
+local BUILDER = "BuildPlots"
+local FOLDER = "Plots"
+local UP = Vector3.yAxis
+
+local function modules(ctx: Ctx)
+	local Shared = game.ReplicatedStorage.Source.Shared
+	local Build = game.ServerScriptService.Source.Build
+	return {
+		World = ctx.load(Shared.Config.World),
+		Palette = ctx.load(Shared.Config.WorldPalette),
+		PlotFrame = ctx.load(Shared.PlotFrame),
+		Kit = ctx.load(Build.Kit),
+		Layout = ctx.load(Build.RoadLayout),
+	}
+end
+
+local function plotsFolder(): Instance
+	local found = workspace:FindFirstChild(FOLDER)
+	if not found then
+		local made = Instance.new("Folder")
+		made.Name = FOLDER
+		made.Parent = workspace
+		return made
+	end
+	return found
+end
+
+local function dress(m: any, kit: any, plot: any, ring: any, level: { [string]: number }): Model
+	local World, Kit, Palette, Frame = m.World, m.Kit, m.Palette, m.PlotFrame
+	local layout, build = World.PlotLayout, World.PlotBuild
+	local frame: CFrame = Frame.cframe(plot, 0)
+	local half = plot.Width / 2
+	local ground = level.WalkTop
+	local paveTop = ground + build.PavingLiftStuds
+	local paveThickness = build.PavingThicknessStuds
+
+	local model: Model = kit:model(string.format("Plot%02d", plot.Index), nil)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+
+	local function box(x0: number, z0: number, x1: number, z1: number, top: number, thickness: number, props: Props): Part
+		props.Size = Vector3.new(math.abs(x1 - x0), thickness, math.abs(z1 - z0))
+		props.CFrame = frame * CFrame.new((x0 + x1) / 2, top - thickness / 2, -(z0 + z1) / 2)
+		props.Parent = props.Parent or model
+		return Kit.part(props)
+	end
+
+	local centerX, centerZ = Frame.toLocal(plot, ring.CX, ring.CZ)
+	local function arcZ(radius: number, x: number): number
+		return centerZ + math.sqrt(radius * radius - (x - centerX) ^ 2)
+	end
+	local walkOuter = ring.Outer + World.SidewalkWidth
+	local function reach(x0: number, x1: number): number
+		return math.min(arcZ(walkOuter, x0), arcZ(walkOuter, x1)) - build.SidewalkLapStuds
+	end
+
+	local anchor = Kit.part({
+		Name = "Anchor",
+		Size = Vector3.one * build.AnchorSizeStuds,
+		CFrame = Frame.cframe(plot, ground),
+		Transparency = 1,
+		Decor = true,
+		CastShadow = false,
+		Tag = "Plot",
+		Parent = model,
+	})
+	anchor:SetAttribute("Index", plot.Index)
+	model.PrimaryPart = anchor
+
+	box(-half, 0, half, plot.Depth, ground, build.LawnThicknessStuds, {
+		Name = "Lawn",
+		Color = Palette.Foliage[1],
+		CastShadow = false,
+	})
+
+	local drive = layout.Driveway
+	box(drive[1], reach(drive[1], drive[3]), drive[3], drive[2], paveTop, paveThickness, {
+		Name = "Apron",
+		Color = Palette.Sidewalk,
+		CastShadow = false,
+	})
+	box(drive[1], drive[2], drive[3], drive[4], paveTop, paveThickness, {
+		Name = "Driveway",
+		Color = Palette.Concrete,
+		CastShadow = false,
+	})
+	local driveX = (drive[1] + drive[3]) / 2
+	local curbX, curbZ = Frame.toWorld(plot, driveX, arcZ(ring.Outer, driveX))
+	local out = Vector3.new(curbX - ring.CX, 0, curbZ - ring.CZ).Unit
+	local rise = level.CurbTop - level.DeckTop
+	local run = build.ApronRampRunStuds
+	local rampCenter = Vector3.new(ring.CX, level.DeckTop + rise / 2, ring.CZ) + out * (ring.Outer + build.ApronTuckStuds - run / 2)
+	Kit.wedge({
+		Name = "Ramp",
+		Size = Vector3.new(drive[3] - drive[1] + build.ApronFlareStuds * 2, rise, run),
+		CFrame = CFrame.fromMatrix(rampCenter, UP:Cross(out), UP, out),
+		Color = Palette.Curb,
+		CastShadow = false,
+		Parent = model,
+	})
+
+	local width = build.HedgeWidthStuds
+	local function hedge(x0: number, z0: number, x1: number, z1: number)
+		local capHeight, inset = build.HedgeCapHeightStuds, build.HedgeCapInsetStuds
+		local bodyHeight = build.HedgeHeightStuds - capHeight
+		box(x0, z0, x1, z1, ground + bodyHeight, bodyHeight, { Name = "Hedge", Color = Palette.Foliage[2] })
+		box(x0 + inset, z0 + inset, x1 - inset, z1 - inset, ground + build.HedgeHeightStuds, capHeight, {
+			Name = "HedgeTop",
+			Color = Palette.Foliage[3],
+			Decor = true,
+			CastShadow = false,
+		})
+	end
+	local function fence(x0: number, x1: number, z: number)
+		local post = build.FencePostStuds
+		local count = math.max(1, math.ceil((x1 - x0 - post) / build.FencePostSpacingStuds))
+		local each = (x1 - x0 - post) / count
+		for index = 0, count do
+			local x = x0 + post / 2 + index * each
+			box(x - post / 2, z - post / 2, x + post / 2, z + post / 2, ground + build.FenceHeightStuds, build.FenceHeightStuds, {
+				Name = "FencePost",
+				Color = Palette.BuildingWhite,
+			})
+		end
+		local rail = build.FenceRailStuds
+		for _, height in build.FenceRailHeightsStuds do
+			box(x0, z - rail[1] / 2, x1, z + rail[1] / 2, ground + height + rail[2] / 2, rail[2], {
+				Name = "FenceRail",
+				Color = Palette.BuildingWhite,
+				CastShadow = false,
+			})
+		end
+	end
+
+	hedge(-half, 0, -half + width, plot.Depth)
+	hedge(half - width, 0, half, plot.Depth)
+	hedge(-half + width, plot.Depth - width, half - width, plot.Depth)
+
+	local gate, lock = layout.FrontGate, layout.GateLockButton
+	local post = build.GatePostStuds
+	local postX = build.GateOpeningStuds / 2 + post / 2
+	local line = build.FrontLineStuds
+	local frontRuns = {
+		{ drive[3], gate[1] - postX - post / 2 },
+		{ lock[1] + build.LockClearStuds, half - width },
+	}
+	local fenced = plot.Index % build.FrontFenceEvery == 0
+	for _, span in frontRuns do
+		if fenced then
+			fence(span[1], span[2], line)
+		else
+			hedge(span[1], line - width / 2, span[2], line + width / 2)
+		end
+	end
+
+	local gateModel = Instance.new("Model")
+	gateModel.Name = "Gate"
+	gateModel.Parent = model
+	local postHeight = build.GatePostHeightStuds
+	local cap, beam, plate = build.GateCapStuds, build.GateBeamStuds, build.NamePlateStuds
+	for _, side in { -1, 1 } do
+		local x = gate[1] + side * postX
+		box(x - post / 2, gate[2] - post / 2, x + post / 2, gate[2] + post / 2, ground + postHeight, postHeight, {
+			Name = "Post",
+			Color = Palette.BuildingWhite,
+			Parent = gateModel,
+		})
+		box(x - cap[1] / 2, gate[2] - cap[1] / 2, x + cap[1] / 2, gate[2] + cap[1] / 2, ground + postHeight + cap[2], cap[2], {
+			Name = "Cap",
+			Color = Palette.Wood,
+			Decor = true,
+			CastShadow = false,
+			Parent = gateModel,
+		})
+	end
+	local beamTop = ground + postHeight - cap[2]
+	local beamReach = postX + post / 2 + build.GateBeamOverhangStuds
+	box(gate[1] - beamReach, gate[2] - beam[1] / 2, gate[1] + beamReach, gate[2] + beam[1] / 2, beamTop, beam[2], {
+		Name = "Beam",
+		Color = Palette.Wood,
+		Decor = true,
+		Parent = gateModel,
+	})
+	box(gate[1] - plate[1] / 2, gate[2] - plate[3] / 2, gate[1] + plate[1] / 2, gate[2] + plate[3] / 2, beamTop - beam[2], plate[2], {
+		Name = "NamePlate",
+		Color = Palette.SignBoard,
+		Decor = true,
+		CastShadow = false,
+		Parent = gateModel,
+	})
+	local lockPost, lockButton = build.LockPostStuds, build.LockButtonStuds
+	box(lock[1] - lockPost[1] / 2, lock[2] - lockPost[1] / 2, lock[1] + lockPost[1] / 2, lock[2] + lockPost[1] / 2, ground + lockPost[2], lockPost[2], {
+		Name = "LockPost",
+		Color = Palette.MetalDark,
+		Parent = gateModel,
+	})
+	box(lock[1] - lockButton[1] / 2, lock[2] - lockButton[1] / 2, lock[1] + lockButton[1] / 2, lock[2] + lockButton[1] / 2, ground + lockPost[2] + lockButton[2], lockButton[2], {
+		Name = "LockButton",
+		Color = Palette.Awning[2],
+		Parent = gateModel,
+	})
+
+	local path = layout.PathFromGate
+	local pathWidth = build.PathWidthStuds
+	local middleY = paveTop - paveThickness / 2
+	for index = 1, #path - 1 do
+		local from, to = path[index], path[index + 1]
+		local fromZ = from[2]
+		if index == 1 then
+			fromZ = reach(from[1] - pathWidth / 2, from[1] + pathWidth / 2)
+		end
+		Kit.beam(Frame.point(plot, middleY, from[1], fromZ), Frame.point(plot, middleY, to[1], to[2]), pathWidth, paveThickness, {
+			Name = "Path",
+			Color = Palette.PathGravel,
+			CastShadow = false,
+			Parent = model,
+		})
+		local jointX, jointZ = Frame.toWorld(plot, to[1], to[2])
+		Kit.disc(jointX, jointZ, build.PathJointStuds / 2, paveTop, paveThickness, {
+			Name = "PathJoint",
+			Color = Palette.PathGravel,
+			CastShadow = false,
+			Parent = model,
+		})
+	end
+
+	return model
+end
+
+local function plots(m: any)
+	local World, Kit, Layout = m.World, m.Kit, m.Layout
+	local folder = plotsFolder()
+	local kit = Kit.new(BUILDER)
+	local removed = kit:clear({ folder })
+	local ring = Layout.decks(World, { World.PlotBuild.StreetRoad })[1]
+	local level = Layout.levels(World)
+	local count = 0
+	for _, plot in World.Plots do
+		dress(m, kit, plot, ring, level).Parent = folder
+		count += 1
+	end
+	local report = kit:report({ folder })
+	report.Step = "plots"
+	report.Removed = removed
+	report.Plots = count
+	return report
+end
+
+local function steps(_ctx: Ctx): { Args }
+	return { { Step = "plots" } }
+end
+
+local function run(ctx: Ctx, _args: Args?)
+	return plots(modules(ctx))
+end
+
+return { run = run, steps = steps }
