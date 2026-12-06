@@ -153,7 +153,7 @@ return {
 	HabitatBuild = {
 		RootSizeStuds = 4,
 		Blocker = { HeightStuds = 14, ThicknessStuds = 2, SegmentDeg = 15 },
-		Nest = { BaseStuds = { 4.6, 0.5 }, Twigs = 8, TwigStuds = { 2.2, 0.9, 0.8 }, StrawStuds = { 3.4, 0.3 }, EggLiftStuds = 0.9 },
+		Nest = { BaseStuds = { 4.6, 0.5 }, Twigs = 8, TwigStuds = { 2.2, 0.9, 0.8 }, StrawStuds = { 3.4, 0.3 }, EggLiftStuds = 0.9, EggYawStepDeg = 47 },
 		PostSizeStuds = 2,
 		green = {
 			Pond = { RadiusStuds = 40, RimWidthStuds = 2.5, RimLiftStuds = 0.7, WaterLiftStuds = 0.35, BedLiftStuds = 0.1, WaterTransparency = 0.25, WaterReflectance = 0.15, RimSegmentDeg = 10 },

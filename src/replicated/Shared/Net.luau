@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = script.Parent:WaitForChild("Config")
+local Balance = require(Config.Balance) :: any
 local Game = require(Config.Game) :: any
 local Settings = require(Config.Settings) :: any
 local Theme = require(Config.Theme) :: any
@@ -38,6 +39,7 @@ Net.Reason = {
 	Busy = "busy",
 	CannotAfford = "cannot_afford",
 	Full = "full",
+	Empty = "empty",
 	Failed = "failed",
 	Timeout = "timeout",
 }
@@ -186,6 +188,15 @@ Net.Remotes = {
 		Kind = "Function",
 		To = "Server",
 		Args = { t.id(), t.optional(t.shape(ADMIN_ARGUMENT_FIELDS)) },
+		Rate = SENSITIVE_RATE,
+	},
+	Notice = { Kind = "Event", To = "Client" },
+	NestHold = { Kind = "Event", To = "Server", Args = { t.id() } },
+	NestGrab = { Kind = "Function", To = "Server", Args = { t.id() } },
+	SellEggs = {
+		Kind = "Function",
+		To = "Server",
+		Args = { t.id(), t.integer(1, Balance.EggInventoryMax) },
 		Rate = SENSITIVE_RATE,
 	},
 } :: { [string]: RemoteSpec }

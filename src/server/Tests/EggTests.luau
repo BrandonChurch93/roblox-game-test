@@ -1,0 +1,212 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Net = require(Shared.Net)
+local Runner = require(Shared.Tests.Runner)
+local Types = require(Shared.Types)
+local Balance = require(Shared.Config.Balance) :: any
+local Districts = require(Shared.Config.Districts) :: any
+local Upgrades = require(Shared.Config.Upgrades) :: any
+local World = require(Shared.Config.World) :: any
+local Services = script.Parent.Parent.Services
+local ClockService = require(Services.ClockService)
+local DataService = require(Services.DataService)
+local EconomyService = require(Services.EconomyService)
+local EggService = require(Services.EggService)
+
+local FAKE_USER_ID = -910000
+local nextFake = FAKE_USER_ID
+local DISTRICT = "green"
+
+local function fakeActor(at: Vector3): (Types.Actor, (Vector3) -> ())
+	nextFake -= 1
+	local position = at
+	local actor: Types.Actor = {
+		UserId = nextFake,
+		Name = "EggFake" .. math.abs(nextFake),
+		Player = nil,
+		Simulated = true,
+		Data = DataService.template(),
+		Profile = nil,
+		getPosition = function()
+			return position
+		end,
+	}
+	return actor, function(moved: Vector3)
+		position = moved
+	end
+end
+
+local function greenNests(): { any }
+	local list = {}
+	for _, row in EggService.nests() do
+		if row.District == DISTRICT then
+			table.insert(list, row)
+		end
+	end
+	return list
+end
+
+local function pointOf(row: any): Vector3
+	return Vector3.new(row.Point[1], row.Point[2], row.Point[3])
+end
+
+local function clockEgg(): string
+	local set = Districts.ById[DISTRICT].Eggs
+	return if ClockService.isNight() then set.Night else set.Day
+end
+
+return function(t: Runner.Context)
+	t.describe("EggService", function()
+		t.test("every nest of the green habitat is known and starts with an egg", function()
+			local list = greenNests()
+			t.expect(#list).equal(World.Habitats[1].Nests)
+			for _, row in list do
+				t.expect(row.EggId ~= nil).truthy()
+			end
+		end)
+
+		t.test("capacity is the base until the backpack is bought, then its value", function()
+			local actor = fakeActor(Vector3.zero)
+			t.expect(EggService.capacity(actor)).equal(Balance.CarryCapacityBase)
+			;(actor.Data :: any).Upgrades.backpack = 2
+			t.expect(EggService.capacity(actor)).equal(Upgrades.ById.backpack.Values[2])
+		end)
+
+		t.test("the egg sell price is seconds of district income times the player multiplier", function()
+			local actor = fakeActor(Vector3.zero)
+			local base = Districts.ById[DISTRICT].BaseIncome
+			t.expect(EggService.sellPrice(actor, "green_egg")).near(Balance.EggSellSecondsOfIncome * base * EconomyService.multiplier(actor))
+			;(actor.Data :: any).Rank = 2
+			t.expect(EggService.sellPrice(actor, "green_egg")).near(Balance.EggSellSecondsOfIncome * base * (1 + Balance.RankCashBonusPerRank * 2))
+		end)
+
+		t.test("a full inventory sells the extra egg for cash", function()
+			local actor = fakeActor(Vector3.zero)
+			;(actor.Data :: any).Eggs.green_egg = { Free = Balance.EggInventoryMax, Paid = 0 }
+			local added, price = EggService.addToInventory(actor, "green_egg", false)
+			t.expect(added).equal(false)
+			t.expect(price).near(EggService.sellPrice(actor, "green_egg"))
+			t.expect((actor.Data :: any).Cash).near(price)
+			t.expect(EggService.inventoryCount(actor)).equal(Balance.EggInventoryMax)
+		end)
+
+		t.test("selling by hand takes free eggs only and pays per egg", function()
+			local actor = fakeActor(Vector3.zero)
+			;(actor.Data :: any).Eggs.green_egg = { Free = 2, Paid = 3 }
+			local ok, result = EggService.sell(actor, "green_egg", 3)
+			t.expect(ok).equal(false)
+			t.expect(result).equal(Net.Reason.NotFound)
+			ok, result = EggService.sell(actor, "green_egg", 2)
+			t.expect(ok).equal(true)
+			t.expect(result.Cash).near(2 * EggService.sellPrice(actor, "green_egg"))
+			t.expect((actor.Data :: any).Eggs.green_egg.Free).equal(0)
+			t.expect((actor.Data :: any).Eggs.green_egg.Paid).equal(3)
+		end)
+
+		t.test("a grab is refused out of range, without the hold, from an empty nest and over capacity", function()
+			local list = greenNests()
+			local first, second = list[1], list[2]
+			EggService.setNest(first.Key, "green_egg")
+			EggService.setNest(second.Key, "green_egg")
+			local actor, move = fakeActor(pointOf(first) + Vector3.new(0, 0, Balance.NestGrabRangeStuds + Balance.NestGrabRangeSlackStuds + 1))
+			local ok, reason = EggService.grab(actor, first.Key, true)
+			t.expect(reason).equal(Net.Reason.TooFar)
+			move(pointOf(first) + Vector3.new(0, 2, 2))
+			ok, reason = EggService.grab(actor, first.Key)
+			t.expect(reason).equal(Net.Reason.NotReady)
+			EggService.beginHold(actor, first.Key)
+			ok, reason = EggService.grab(actor, first.Key)
+			t.expect(reason).equal(Net.Reason.NotReady)
+			ok, reason = EggService.grab(actor, "green_999", true)
+			t.expect(reason).equal(Net.Reason.NotFound)
+			EggService.beginHold(actor, first.Key)
+			task.wait(Balance.NestGrabHoldSeconds)
+			ok, reason = EggService.grab(actor, first.Key)
+			t.expect(ok).equal(true)
+			t.expect(#EggService.carried(actor)).equal(1)
+			t.expect((actor.Data :: any).Stats.eggs_grabbed).equal(1)
+			ok, reason = EggService.grab(actor, first.Key, true)
+			t.expect(reason).equal(Net.Reason.Empty)
+			move(pointOf(second) + Vector3.new(0, 2, 2))
+			ok, reason = EggService.grab(actor, second.Key, true)
+			t.expect(reason).equal(Net.Reason.Full)
+			EggService.dropCarried(actor)
+			EggService.setNest(first.Key, clockEgg())
+			EggService.setNest(second.Key, clockEgg())
+		end)
+
+		t.test("one Golden or Meteor egg at a time, and it makes the carrier hot", function()
+			local list = greenNests()
+			local first, second = list[1], list[2]
+			local set = Districts.ById[DISTRICT].Eggs
+			EggService.setNest(first.Key, set.Golden)
+			EggService.setNest(second.Key, set.Meteor)
+			local actor, move = fakeActor(pointOf(first) + Vector3.new(0, 2, 2))
+			;(actor.Data :: any).Upgrades.backpack = 2
+			local ok = EggService.grab(actor, first.Key, true)
+			t.expect(ok).equal(true)
+			t.expect(EggService.isHot(actor)).equal(true)
+			move(pointOf(second) + Vector3.new(0, 2, 2))
+			local _, reason = EggService.grab(actor, second.Key, true)
+			t.expect(reason).equal(Net.Reason.NotAllowed)
+			EggService.dropCarried(actor)
+			t.expect(EggService.isHot(actor)).equal(false)
+			EggService.setNest(first.Key, clockEgg())
+			EggService.setNest(second.Key, clockEgg())
+		end)
+
+		t.test("an empty nest refills after the respawn time with the egg of the clock", function()
+			local row = greenNests()[3]
+			EggService.setNest(row.Key, nil)
+			EggService.refill(row.Key)
+			local function eggAt(): string?
+				for _, entry in EggService.nests() do
+					if entry.Key == row.Key then
+						return entry.EggId
+					end
+				end
+				return nil
+			end
+			t.expect(eggAt()).equal(nil)
+			ClockService.advance(Balance.NestRespawnSeconds)
+			t.expect(eggAt()).equal(clockEgg())
+		end)
+
+		t.test("a returned egg goes to an empty nest of its district", function()
+			local list = greenNests()
+			local row = list[4]
+			EggService.setNest(row.Key, "green_egg")
+			local actor = fakeActor(pointOf(row) + Vector3.new(0, 2, 2))
+			t.expect(EggService.grab(actor, row.Key, true)).equal(true)
+			t.expect(EggService.returnCarried(actor)).equal(1)
+			t.expect(#EggService.carried(actor)).equal(0)
+			local found = false
+			for _, entry in EggService.nests() do
+				if entry.Key == row.Key then
+					found = entry.EggId == "green_egg"
+				end
+			end
+			t.expect(found).equal(true)
+			EggService.setNest(row.Key, clockEgg())
+		end)
+
+		t.test("delivery moves carried and trunk eggs into the inventory", function()
+			local list = greenNests()
+			local row = list[5]
+			EggService.setNest(row.Key, "green_egg")
+			local actor = fakeActor(pointOf(row) + Vector3.new(0, 2, 2))
+			t.expect(EggService.grab(actor, row.Key, true)).equal(true)
+			;(actor.Data :: any).Trunk = { green_egg_night = 2 }
+			local result = EggService.deliver(actor)
+			t.expect(result.Delivered).equal(3)
+			t.expect(result.Sold).equal(0)
+			t.expect((actor.Data :: any).Eggs.green_egg.Free).equal(1)
+			t.expect((actor.Data :: any).Eggs.green_egg_night.Free).equal(2)
+			t.expect(next((actor.Data :: any).Trunk)).equal(nil)
+			t.expect(#EggService.carried(actor)).equal(0)
+			EggService.setNest(row.Key, clockEgg())
+		end)
+	end)
+end

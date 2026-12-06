@@ -37,6 +37,17 @@ return {
 		Quick = { Bonk = "Bonk", Valet = "Valet", GoHome = "Go Home", GateLock = "Gate Lock" },
 		Drive = { Gas = "Gas", Brake = "Brake", Nitro = "Nitro", Handbrake = "Handbrake" },
 	},
+	Eggs = {
+		TooFar = "Get closer to the nest.",
+		ArmsFull = "Your arms are full. Take your eggs home.",
+		NestEmpty = "This nest is empty. It fills again soon.",
+		OneHot = "You can carry one Golden or Meteor egg at a time.",
+		Delivered = "Egg delivered.",
+		DeliveredMany = "{count} eggs delivered.",
+		OverflowSold = "Egg inventory full. {count} sold for {price}.",
+		Sold = "{count} sold for {price}.",
+		Returned = "Your eggs went back to the nests.",
+	},
 	Gallery = {
 		Title = "Gallery",
 		Tabs = { Components = "Components", Glyphs = "Glyphs" },

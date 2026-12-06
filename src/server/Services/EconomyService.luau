@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Formulas = require(Shared.Formulas)
 local Log = require(Shared.Log)
 local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
@@ -124,6 +125,11 @@ function EconomyService.reset(actor: Actor, currency: Currency, kind: string)
 		StateService.set(actor, path(currency), 0)
 		record(actor, false, currency, balance, 0, kind, nil)
 	end
+end
+
+function EconomyService.multiplier(actor: Actor): number
+	local data = actor.Data :: Types.PlayerData
+	return Formulas.playerMultiplier({ rank = data.Rank, globalCash = Balance.GlobalCashMultiplier })
 end
 
 function EconomyService.log(): { LogEntry }

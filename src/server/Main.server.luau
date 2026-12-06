@@ -20,6 +20,7 @@ local ORDER = {
 	"AdminService",
 	"DataService",
 	"PlotService",
+	"EggService",
 }
 
 Net.serverInit()

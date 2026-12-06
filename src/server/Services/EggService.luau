@@ -1,0 +1,681 @@
+--!strict
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Formulas = require(Shared.Formulas)
+local Log = require(Shared.Log)
+local Net = require(Shared.Net)
+local PlotFrame = require(Shared.PlotFrame)
+local Signal = require(Shared.Signal)
+local Types = require(Shared.Types)
+local Balance = require(Shared.Config.Balance) :: any
+local Districts = require(Shared.Config.Districts) :: any
+local Eggs = require(Shared.Config.Eggs) :: any
+local EggBuild = require(Shared.Config.EggBuild) :: any
+local Events = require(Shared.Config.Events) :: any
+local Upgrades = require(Shared.Config.Upgrades) :: any
+local World = require(Shared.Config.World) :: any
+local ActorService = require(script.Parent.ActorService)
+local AdminService = require(script.Parent.AdminService)
+local ClockService = require(script.Parent.ClockService)
+local EconomyService = require(script.Parent.EconomyService)
+local PlotService = require(script.Parent.PlotService)
+local StateService = require(script.Parent.StateService)
+
+local EggService = {}
+
+type Actor = Types.Actor
+type Nest = {
+	Key: string,
+	District: string,
+	Index: number,
+	Point: Vector3,
+	Yaw: number,
+	EggId: string?,
+	Model: Model?,
+	EmptyAt: number,
+	Timer: thread?,
+}
+type Hold = { Key: string, At: number }
+export type Result = { Delivered: number, Sold: number, Cash: number }
+
+local TAG = "EggService"
+local NEST_TAG = "Nest"
+local WORLD_NESTS = "Nests"
+local CARRY_PATH = { "Session", "Carry" }
+local HOT_PATH = { "Session", "HotUntil" }
+local CHECK_SECONDS: number = 1 / Balance.ZoneCheckHz
+local GRAB_REACH: number = Balance.NestGrabRangeStuds + Balance.NestGrabRangeSlackStuds
+local HOLD_NEEDED: number = Balance.NestGrabHoldSeconds - Balance.NestGrabHoldSlackSeconds
+
+local nests: { [string]: Nest } = {}
+local nestKeys: { string } = {}
+local holds: { [number]: Hold } = {}
+local inside: { [number]: { [string]: boolean } } = {}
+local hotTimers: { [number]: thread } = {}
+local characterHooks: { [number]: RBXScriptConnection } = {}
+local connections: { RBXScriptConnection } = {}
+local rng = Random.new()
+local elapsed = 0
+
+EggService.Grabbed = Signal.new() :: Signal.Signal<Actor, string, string>
+EggService.Delivered = Signal.new() :: Signal.Signal<Actor, { string }>
+EggService.CarryChanged = Signal.new() :: Signal.Signal<Actor, number>
+EggService.Getaway = Signal.new() :: Signal.Signal<Actor, string>
+
+local function nestKey(district: string, index: number): string
+	return district .. "_" .. index
+end
+
+local function kindOf(eggId: string): string
+	local row = Eggs.ById[eggId]
+	return if row then row.Kind else ""
+end
+
+function EggService.isContested(eggId: string): boolean
+	return table.find(Balance.ContestedEggKinds, kindOf(eggId)) ~= nil
+end
+
+local function clockEgg(district: string): string
+	local set = Districts.ById[district].Eggs
+	return if ClockService.isNight() then set.Night else set.Day
+end
+
+local function eggFolder(): Instance
+	local root = workspace:FindFirstChild(World.Runtime.Root)
+	if not root then
+		root = Instance.new("Folder")
+		root.Name = World.Runtime.Root
+		root.Parent = workspace
+	end
+	local folder = (root :: Instance):FindFirstChild("Eggs")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Eggs"
+		folder.Parent = root
+	end
+	return folder :: Instance
+end
+
+local function template(eggId: string): Model?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local library = assets and assets:FindFirstChild(EggBuild.Folder)
+	local found = library and library:FindFirstChild(eggId)
+	return if found and found:IsA("Model") then found else nil
+end
+
+local function schedule(nest: Nest)
+	if nest.Timer then
+		task.cancel(nest.Timer)
+		nest.Timer = nil
+	end
+	if nest.EggId then
+		return
+	end
+	local wait = math.max(nest.EmptyAt + Balance.NestRespawnSeconds - ClockService.now(), 0)
+	nest.Timer = task.delay(wait, function()
+		nest.Timer = nil
+		EggService.refill(nest.Key)
+	end)
+end
+
+local function setEgg(nest: Nest, eggId: string?)
+	if nest.Model then
+		nest.Model:Destroy()
+		nest.Model = nil
+	end
+	nest.EggId = eggId
+	if eggId then
+		if nest.Timer then
+			task.cancel(nest.Timer)
+			nest.Timer = nil
+		end
+		local source = template(eggId)
+		if source then
+			local model = source:Clone()
+			model.Name = nest.Key
+			model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+			model:SetAttribute("Nest", nest.Key)
+			model:PivotTo(CFrame.new(nest.Point) * CFrame.Angles(0, math.rad(nest.Yaw), 0))
+			model.Parent = eggFolder()
+			nest.Model = model
+		else
+			Log.warn(TAG, "No egg model named %s for nest %s", eggId, nest.Key)
+		end
+	else
+		nest.EmptyAt = ClockService.now()
+		schedule(nest)
+	end
+	StateService.setWorld({ WORLD_NESTS, nest.Key }, eggId or false)
+end
+
+function EggService.refill(key: string)
+	local nest = nests[key]
+	if not nest or nest.EggId then
+		return
+	end
+	if ClockService.now() >= nest.EmptyAt + Balance.NestRespawnSeconds then
+		setEgg(nest, clockEgg(nest.District))
+	else
+		schedule(nest)
+	end
+end
+
+local function reroll()
+	for _, key in nestKeys do
+		local nest = nests[key]
+		local current = nest.EggId
+		if current and not EggService.isContested(current) then
+			local wanted = clockEgg(nest.District)
+			if wanted ~= current then
+				setEgg(nest, wanted)
+			end
+		end
+	end
+end
+
+local function goldenAtDawn()
+	if not Events.GoldenNestAtDawn then
+		return
+	end
+	local byDistrict: { [string]: { Nest } } = {}
+	for _, key in nestKeys do
+		local nest = nests[key]
+		if not (nest.EggId and EggService.isContested(nest.EggId)) then
+			local list = byDistrict[nest.District] or {}
+			table.insert(list, nest)
+			byDistrict[nest.District] = list
+		end
+	end
+	for district, list in byDistrict do
+		local golden = Districts.ById[district].Eggs.Golden
+		if golden and #list > 0 then
+			setEgg(list[rng:NextInteger(1, #list)], golden)
+		end
+	end
+end
+
+function EggService.nests(): { { Key: string, District: string, Index: number, EggId: string?, Point: { number } } }
+	local rows = {}
+	for _, key in nestKeys do
+		local nest = nests[key]
+		table.insert(rows, {
+			Key = key,
+			District = nest.District,
+			Index = nest.Index,
+			EggId = nest.EggId,
+			Point = { nest.Point.X, nest.Point.Y, nest.Point.Z },
+		})
+	end
+	return rows
+end
+
+function EggService.setNest(key: string, eggId: string?)
+	local nest = nests[key]
+	if not nest then
+		error("no nest named " .. tostring(key), 0)
+	end
+	if eggId and not Eggs.ById[eggId] then
+		error("no egg named " .. tostring(eggId), 0)
+	end
+	setEgg(nest, eggId)
+end
+
+function EggService.carried(actor: Actor): { string }
+	return StateService.get(actor, CARRY_PATH) or {}
+end
+
+local function setCarry(actor: Actor, list: { string })
+	StateService.set(actor, CARRY_PATH, table.clone(list))
+	if ActorService.isActive(actor) then
+		StateService.setPublic(actor, "Carry", table.clone(list))
+	end
+	EggService.CarryChanged:Fire(actor, #list)
+end
+
+local function setHot(actor: Actor, untilTime: number?)
+	local timer = hotTimers[actor.UserId]
+	if timer then
+		task.cancel(timer)
+		hotTimers[actor.UserId] = nil
+	end
+	StateService.set(actor, HOT_PATH, untilTime)
+	if ActorService.isActive(actor) then
+		StateService.setPublic(actor, "HotUntil", untilTime)
+	end
+	if untilTime then
+		hotTimers[actor.UserId] = task.delay(math.max(untilTime - ClockService.now(), 0), function()
+			hotTimers[actor.UserId] = nil
+			if ActorService.isActive(actor) then
+				setHot(actor, nil)
+			end
+		end)
+	end
+end
+
+function EggService.isHot(actor: Actor): boolean
+	local untilTime = StateService.get(actor, HOT_PATH)
+	return type(untilTime) == "number" and untilTime > ClockService.now()
+end
+
+function EggService.capacity(actor: Actor): number
+	local level = (actor.Data :: Types.PlayerData).Upgrades.backpack or 0
+	if level > 0 then
+		return Upgrades.ById.backpack.Values[level]
+	end
+	return Balance.CarryCapacityBase
+end
+
+function EggService.inventoryCount(actor: Actor): number
+	local total = 0
+	for _, count in (actor.Data :: Types.PlayerData).Eggs do
+		total += count.Free + count.Paid
+	end
+	return total
+end
+
+function EggService.sellPrice(actor: Actor, eggId: string): number
+	local district = Districts.ById[Eggs.ById[eggId].District]
+	return Formulas.eggSellPrice(district.Order, EconomyService.multiplier(actor))
+end
+
+local function notify(actor: Actor, key: string, values: { [string]: any }?)
+	if actor.Player then
+		Net.fire("Notice", actor.Player, key, values)
+	end
+end
+
+function EggService.addToInventory(actor: Actor, eggId: string, paid: boolean): (boolean, number)
+	if EggService.inventoryCount(actor) >= Balance.EggInventoryMax then
+		local price = EggService.sellPrice(actor, eggId)
+		EconomyService.add(actor, "Cash", price, EconomyService.Kind.Gameplay, eggId)
+		return false, price
+	end
+	local count = StateService.get(actor, { "Eggs", eggId }) or { Free = 0, Paid = 0 }
+	local nextCount = { Free = count.Free, Paid = count.Paid }
+	if paid then
+		nextCount.Paid += 1
+	else
+		nextCount.Free += 1
+	end
+	StateService.set(actor, { "Eggs", eggId }, nextCount)
+	return true, 0
+end
+
+function EggService.beginHold(actor: Actor, key: string): (boolean, string)
+	local nest = nests[key]
+	if not nest then
+		return false, Net.Reason.NotFound
+	end
+	if not nest.EggId then
+		return false, Net.Reason.Empty
+	end
+	local position = actor:getPosition()
+	if not position then
+		return false, Net.Reason.NotReady
+	end
+	if (position - nest.Point).Magnitude > GRAB_REACH then
+		return false, Net.Reason.TooFar
+	end
+	holds[actor.UserId] = { Key = key, At = os.clock() }
+	return true, Net.Reason.Ok
+end
+
+function EggService.grab(actor: Actor, key: string, skipHold: boolean?): (boolean, string)
+	local nest = nests[key]
+	if not nest then
+		return false, Net.Reason.NotFound
+	end
+	local eggId = nest.EggId
+	if not eggId then
+		return false, Net.Reason.Empty
+	end
+	local carry = EggService.carried(actor)
+	if #carry >= EggService.capacity(actor) then
+		return false, Net.Reason.Full
+	end
+	if EggService.isContested(eggId) then
+		for _, held in carry do
+			if EggService.isContested(held) then
+				return false, Net.Reason.NotAllowed
+			end
+		end
+	end
+	local position = actor:getPosition()
+	if not position then
+		return false, Net.Reason.NotReady
+	end
+	if (position - nest.Point).Magnitude > GRAB_REACH then
+		return false, Net.Reason.TooFar
+	end
+	if not skipHold then
+		local hold = holds[actor.UserId]
+		if not hold or hold.Key ~= key or os.clock() - hold.At < HOLD_NEEDED then
+			return false, Net.Reason.NotReady
+		end
+	end
+	holds[actor.UserId] = nil
+	setEgg(nest, nil)
+	table.insert(carry, eggId)
+	setCarry(actor, carry)
+	StateService.increment(actor, { "Stats", "eggs_grabbed" }, 1)
+	if EggService.isContested(eggId) then
+		setHot(actor, ClockService.now() + Balance.ContestedEggHotSeconds)
+	end
+	EggService.Grabbed:Fire(actor, eggId, key)
+	return true, Net.Reason.Ok
+end
+
+-- A carried egg goes back to an empty nest of its district, or is lost when none is empty.
+function EggService.returnCarried(actor: Actor): number
+	local carry = EggService.carried(actor)
+	if #carry == 0 then
+		return 0
+	end
+	local returned = 0
+	for _, eggId in carry do
+		local district = Eggs.ById[eggId].District
+		local empty: { Nest } = {}
+		for _, key in nestKeys do
+			local nest = nests[key]
+			if nest.District == district and not nest.EggId then
+				table.insert(empty, nest)
+			end
+		end
+		if #empty > 0 then
+			setEgg(empty[rng:NextInteger(1, #empty)], eggId)
+			returned += 1
+		end
+	end
+	setCarry(actor, {})
+	setHot(actor, nil)
+	return returned
+end
+
+function EggService.dropCarried(actor: Actor)
+	if #EggService.carried(actor) > 0 then
+		setCarry(actor, {})
+		setHot(actor, nil)
+	end
+end
+
+function EggService.deliver(actor: Actor): Result
+	local data = actor.Data :: Types.PlayerData
+	local list = table.clone(EggService.carried(actor))
+	for eggId, count in data.Trunk do
+		for _ = 1, count do
+			table.insert(list, eggId)
+		end
+	end
+	local result: Result = { Delivered = 0, Sold = 0, Cash = 0 }
+	if #list == 0 then
+		return result
+	end
+	for _, eggId in list do
+		local added, price = EggService.addToInventory(actor, eggId, false)
+		if added then
+			result.Delivered += 1
+		else
+			result.Sold += 1
+			result.Cash += price
+		end
+	end
+	setCarry(actor, {})
+	setHot(actor, nil)
+	StateService.set(actor, { "Trunk" }, {})
+	if result.Delivered == 1 then
+		notify(actor, "Eggs.Delivered")
+	elseif result.Delivered > 1 then
+		notify(actor, "Eggs.DeliveredMany", { count = result.Delivered })
+	end
+	if result.Sold > 0 then
+		notify(actor, "Eggs.OverflowSold", { count = result.Sold, price = result.Cash })
+	end
+	EggService.Delivered:Fire(actor, list)
+	return result
+end
+
+function EggService.sell(actor: Actor, eggId: string, count: number): (boolean, any)
+	if not Eggs.ById[eggId] then
+		return false, Net.Reason.NotFound
+	end
+	local owned = StateService.get(actor, { "Eggs", eggId })
+	if not owned or owned.Free < count then
+		return false, Net.Reason.NotFound
+	end
+	local price = EggService.sellPrice(actor, eggId) * count
+	StateService.set(actor, { "Eggs", eggId }, { Free = owned.Free - count, Paid = owned.Paid })
+	EconomyService.add(actor, "Cash", price, EconomyService.Kind.Gameplay, eggId)
+	notify(actor, "Eggs.Sold", { count = count, price = price })
+	return true, { Sold = count, Cash = price }
+end
+
+local function onOwnPlot(actor: Actor, position: Vector3): boolean
+	local index = PlotService.plotOf(actor)
+	local plot = index and World.Plots[index]
+	if not plot then
+		return false
+	end
+	local x, z = PlotFrame.toLocal(plot, position.X, position.Z)
+	return math.abs(x) <= plot.Width / 2 and z >= 0 and z <= plot.Depth
+end
+
+local function hasTrunkEggs(actor: Actor): boolean
+	return next((actor.Data :: Types.PlayerData).Trunk) ~= nil
+end
+
+local function checkActor(actor: Actor)
+	local position = actor:getPosition()
+	if not position then
+		return
+	end
+	local carry = EggService.carried(actor)
+	local was = inside[actor.UserId] or {}
+	local now: { [string]: boolean } = {}
+	for _, habitat in World.Habitats do
+		local dx, dz = position.X - habitat.Center[1], position.Z - habitat.Center[2]
+		if dx * dx + dz * dz <= habitat.Radius * habitat.Radius then
+			now[habitat.District] = true
+		elseif was[habitat.District] then
+			for _, eggId in carry do
+				if Eggs.ById[eggId].District == habitat.District then
+					StateService.increment(actor, { "Stats", "getaways" }, 1)
+					EggService.Getaway:Fire(actor, habitat.District)
+					break
+				end
+			end
+		end
+	end
+	inside[actor.UserId] = now
+	if (#carry > 0 or hasTrunkEggs(actor)) and onOwnPlot(actor, position) then
+		EggService.deliver(actor)
+	end
+end
+
+local function step(dt: number)
+	elapsed += dt
+	if elapsed < CHECK_SECONDS then
+		return
+	end
+	elapsed = 0
+	for _, actor in ActorService.all() do
+		if actor.Data then
+			checkActor(actor)
+		end
+	end
+end
+
+local function findNests()
+	for _, base in CollectionService:GetTagged(NEST_TAG) do
+		local district = base:GetAttribute("District")
+		local index = base:GetAttribute("Index")
+		local point = base:FindFirstChild("EggPoint")
+		if type(district) == "string" and type(index) == "number" and point and point:IsA("Attachment") and Districts.ById[district] then
+			local key = nestKey(district, index)
+			nests[key] = {
+				Key = key,
+				District = district,
+				Index = index,
+				Point = point.WorldPosition,
+				Yaw = index * World.HabitatBuild.Nest.EggYawStepDeg,
+				EggId = nil,
+				Model = nil,
+				EmptyAt = 0,
+				Timer = nil,
+			}
+			table.insert(nestKeys, key)
+		end
+	end
+	table.sort(nestKeys)
+	for _, child in eggFolder():GetChildren() do
+		if nests[child.Name] then
+			child:Destroy()
+		end
+	end
+end
+
+local function hookCharacter(actor: Actor)
+	local player = actor.Player
+	if not player then
+		return
+	end
+	characterHooks[actor.UserId] = player.CharacterRemoving:Connect(function()
+		if EggService.returnCarried(actor) > 0 then
+			notify(actor, "Eggs.Returned")
+		end
+	end)
+end
+
+local function registerCommands()
+	AdminService.register("nests", function()
+		return EggService.nests()
+	end)
+	AdminService.register("setNest", function(arguments)
+		EggService.setNest(arguments.Nest, arguments.Egg)
+		return EggService.nests()
+	end)
+	AdminService.register("grabEgg", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		if arguments.Hold then
+			local ok, reason = EggService.beginHold(actor, arguments.Nest)
+			if not ok then
+				return { Ok = false, Reason = reason }
+			end
+			task.wait(Balance.NestGrabHoldSeconds)
+		end
+		local ok, reason = EggService.grab(actor, arguments.Nest, not arguments.Hold)
+		return { Ok = ok, Reason = reason, Carry = EggService.carried(actor) }
+	end)
+	AdminService.register("giveEgg", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		local eggId = arguments.Id
+		if not Eggs.ById[eggId] then
+			error("no egg named " .. tostring(eggId), 0)
+		end
+		local added = 0
+		for _ = 1, math.max(arguments.Amount or 1, 1) do
+			if EggService.addToInventory(actor, eggId, arguments.Flag == true) then
+				added += 1
+			end
+		end
+		return { Added = added, Count = EggService.inventoryCount(actor) }
+	end, true)
+	AdminService.register("sellEggs", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		local ok, result = EggService.sell(actor, arguments.Id, arguments.Amount or 1)
+		return { Ok = ok, Result = result }
+	end)
+	AdminService.register("returnEggs", function(arguments, caller)
+		return EggService.returnCarried(AdminService.target(arguments, caller))
+	end)
+	AdminService.register("deliverEggs", function(arguments, caller)
+		return EggService.deliver(AdminService.target(arguments, caller))
+	end)
+end
+
+function EggService.init()
+	registerCommands()
+end
+
+function EggService.start()
+	findNests()
+	for _, key in nestKeys do
+		local nest = nests[key]
+		setEgg(nest, clockEgg(nest.District))
+	end
+	Log.info(TAG, "%d nests filled", #nestKeys)
+
+	table.insert(connections, ClockService.Dawn:Connect(function()
+		reroll()
+		goldenAtDawn()
+	end))
+	table.insert(connections, ClockService.Dusk:Connect(reroll))
+	table.insert(connections, ClockService.Advanced:Connect(function()
+		for _, key in nestKeys do
+			EggService.refill(key)
+		end
+	end))
+
+	table.insert(connections, ActorService.Added:Connect(hookCharacter))
+	for _, actor in ActorService.all() do
+		hookCharacter(actor)
+	end
+	table.insert(connections, ActorService.Removing:Connect(function(actor: Actor)
+		holds[actor.UserId] = nil
+		inside[actor.UserId] = nil
+		local timer = hotTimers[actor.UserId]
+		if timer then
+			task.cancel(timer)
+			hotTimers[actor.UserId] = nil
+		end
+		local hook = characterHooks[actor.UserId]
+		if hook then
+			hook:Disconnect()
+			characterHooks[actor.UserId] = nil
+		end
+	end))
+
+	Net.on("NestHold", function(player: Player, key: string)
+		local actor = ActorService.get(player)
+		if actor then
+			EggService.beginHold(actor, key)
+		end
+	end)
+	Net.on("NestGrab", function(player: Player, key: string)
+		local actor = ActorService.get(player)
+		if not actor then
+			return false, Net.Reason.NotReady
+		end
+		return EggService.grab(actor, key)
+	end)
+	Net.on("SellEggs", function(player: Player, eggId: string, count: number)
+		local actor = ActorService.get(player)
+		if not actor then
+			return false, Net.Reason.NotReady
+		end
+		return EggService.sell(actor, eggId, count)
+	end)
+
+	table.insert(connections, RunService.Heartbeat:Connect(step))
+end
+
+function EggService.stop()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	for _, hook in characterHooks do
+		hook:Disconnect()
+	end
+	table.clear(characterHooks)
+	for _, nest in nests do
+		if nest.Timer then
+			task.cancel(nest.Timer)
+			nest.Timer = nil
+		end
+	end
+end
+
+return EggService
