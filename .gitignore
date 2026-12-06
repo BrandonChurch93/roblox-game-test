@@ -8,6 +8,7 @@ Thumbs.db
 node_modules/
 sourcemap.json
 kit/captures/tmp/
+kit/reference/calibration/*.png
 *.log
 __pycache__/
 *.pyc

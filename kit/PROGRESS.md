@@ -104,6 +104,15 @@ One line each: the fact, the doc page or the measurement, the date.
 
 One line each: the decision, why, the date. Include every fallback taken and every constant added to Config.
 
+- Commit email for this repo set to `BrandonChurch93@users.noreply.github.com` with `git config user.email` (repo only). Git already had a global identity, so the kit did not ask for this, but the first Phase 0 commit (7830afe) went out under the global Gmail address and this repo is public. Later commits use the noreply address the kit names. History is not rewritten. 2026-12-06.
+- Calibration images are kept on disk in `kit/reference/calibration/` and kept out of git: added `kit/reference/calibration/*.png` to `.gitignore`. They are other studios' pictures and the repo is public; the kit says they are for looking only. The written notes below are the record. 2026-12-06.
+- Calibration set, Phase 0 step 9. One 768 by 432 thumbnail each from Brookhaven RP (universe 1686885941), Adopt Me (383310974), Jailbreak (245662005), Driving Empire (1202096104), Dress To Impress (5203828273), Fisch (5750914919), Welcome to Bloxburg (88070565) and Steal An Egg (10563114921). Each name was checked against `games.roblox.com/v1/games`. What the best of them do well, and where Hatch Bay should beat them. 2026-12-06.
+  - Color: every one commits to a single strong key. Steal An Egg is flat saturated orange on sky blue. Jailbreak is one dusk magenta wash. Bloxburg is cool night blue with warm window light. None is grey or muddy. Hatch Bay's golden hour has to be that decided: warm key, blue shade, nothing in between.
+  - Subject: one large readable hero fills a third of the frame (the egg held overhead, the car, the pets with huge eyes). Silhouettes read at thumbnail size. Our pets and eggs need the same oversized, simple shapes and big eyes; detail comes second.
+  - Lighting: Bloxburg and Driving Empire show what sells quality: lit windows and headlights against a dark scene, soft bounce, a clean reflective car body. Our night dressing (lit windows, lamps, signs) and car paint are where a low poly world earns its polish.
+  - Density: Brookhaven's street is sparse: a flat road, a plain lawn, blocky trees. This is the easiest one to beat. Hatch Bay should show layered depth in every street view: curb, sidewalk, lamp, tree, yard, home, skyline.
+  - UI and copy: Steal An Egg prints the income rate right on the picture, in huge rainbow type with arrows and alarm marks. It works, and it is loud. Hatch Bay shows the same promise (a pet that earns every second) through calm, well set type and motion, with no shouting, per the copy rules.
+
 ## Kit conflicts found
 
 One line each: the two places that disagree, which one won by the precedence table, the date.
