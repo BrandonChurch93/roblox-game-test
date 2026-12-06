@@ -58,7 +58,11 @@ function EventStrip.new(props: Props)
 	local clock = Glyph.new("clock", COMPONENT.GlyphSize.Small, chipText)
 	clock.LayoutOrder = 1
 	clock.Parent = chip
-	local chipLabel = Make.label("", { Size = "Label", Font = "Heading", Color = chipText }, { LayoutOrder = 2 }, chip)
+	local chipLabel = Make.label("", { Size = "Label", Font = "Heading", Color = chipText }, {
+		LayoutOrder = 2,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, chip)
+	Make.new("UISizeConstraint", { Name = "Limit", MaxSize = Vector2.new(HUD.StripMaxWidth, chipHeight) }, chipLabel)
 
 	local zone, zoneLabel = strip("Zone", 2, "Title", "Display", root)
 	zone.Size = UDim2.fromOffset(0, HUD.StripHeight + Theme.Space.M)
@@ -81,6 +85,7 @@ function EventStrip.new(props: Props)
 		_notices = {} :: { Notice },
 		_noticeToken = 0,
 		_limits = { zoneLabel, objectiveLabel } :: { TextLabel },
+		_chipInset = COMPONENT.GlyphSize.Small + Theme.Space.S + Theme.Space.M - Theme.Space.L,
 		_maxWidth = HUD.StripMaxWidth :: number,
 	}, EventStrip)
 	root.Parent = props.Parent
@@ -96,6 +101,16 @@ function EventStrip.setMaxWidth(self: EventStrip, width: number)
 		if limit then
 			limit.MaxSize = Vector2.new(self._maxWidth, limit.MaxSize.Y)
 		end
+	end
+	for _, notice in self._notices do
+		local limit = notice.Frame:FindFirstChild("Limit", true) :: UISizeConstraint?
+		if limit then
+			limit.MaxSize = Vector2.new(self._maxWidth, limit.MaxSize.Y)
+		end
+	end
+	local chipLimit = self._chipLabel:FindFirstChild("Limit") :: UISizeConstraint?
+	if chipLimit then
+		chipLimit.MaxSize = Vector2.new(math.max(0, self._maxWidth - self._chipInset), chipLimit.MaxSize.Y)
 	end
 end
 

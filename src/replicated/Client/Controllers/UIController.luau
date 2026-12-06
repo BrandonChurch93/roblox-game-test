@@ -211,10 +211,21 @@ function UIController.counts(): { Opened: number, Closed: number }
 	return { Opened = opened, Closed = closed }
 end
 
+local function shownUnder(item: GuiObject, root: Instance): boolean
+	local at: Instance? = item
+	while at and at ~= root do
+		if at:IsA("GuiObject") and not at.Visible then
+			return false
+		end
+		at = at.Parent
+	end
+	return true
+end
+
 local function hitsUnder(root: Instance): { GuiButton }
 	local hits: { GuiButton } = {}
 	for _, item in root:GetDescendants() do
-		if item:IsA("GuiButton") and item.Selectable then
+		if item:IsA("GuiButton") and item.Selectable and shownUnder(item, root) then
 			table.insert(hits, item)
 		end
 	end

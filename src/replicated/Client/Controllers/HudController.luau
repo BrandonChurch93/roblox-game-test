@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Format = require(Shared.Format)
 local World = require(Shared.Config.World) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Layers = require(UI.Layers)
@@ -144,6 +145,12 @@ local function refreshToasts()
 	NotificationController.setBottomOffset(math.max(COMPONENT.ToastBottomOffset, offset))
 end
 
+local function refreshBanner()
+	local height = strip.Instance.AbsoluteSize.Y / Layers.scale()
+	local offset = if height > 0 then height + Theme.Space.S else 0
+	NotificationController.setTopOffset(math.max(COMPONENT.BannerTopOffset, offset))
+end
+
 function HudController.setRate(perSecond: number?)
 	wallet:setRate(perSecond)
 end
@@ -222,6 +229,9 @@ local function registerCommands()
 		if region == "Rate" then
 			HudController.setRate(data)
 		elseif region == "Goal" then
+			if data and type(data.Price) == "number" then
+				data.Price = Format.cash(data.Price)
+			end
 			HudController.setGoal(data)
 		elseif region == "Badge" then
 			HudController.setBadge(data.Name, data.Count, data.Dot)
@@ -356,6 +366,7 @@ function HudController.start()
 	Layers.Changed:Connect(layout)
 	InputController.DeviceChanged:Connect(layout)
 	bottom:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshToasts)
+	strip.Instance:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshBanner)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	playerGui.ChildAdded:Connect(function(child: Instance)
 		if child.Name == TOUCH_GUI then

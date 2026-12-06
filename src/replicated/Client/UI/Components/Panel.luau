@@ -112,6 +112,12 @@ function Panel.new(props: Props)
 			AutomaticSize = Enum.AutomaticSize.XY,
 		}, row)
 		top += rowHeight
+		Make.fill(HEADER, {
+			Name = "TabRule",
+			Position = UDim2.fromOffset(edge + side, top),
+			Size = UDim2.new(1, -2 * (edge + side), 0, Theme.Stroke.Thin),
+		}, card)
+		top += Theme.Stroke.Thin
 	end
 
 	local bottom = edge

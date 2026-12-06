@@ -66,6 +66,12 @@ function NotificationController.setBottomOffset(offset: number)
 	end
 end
 
+function NotificationController.setTopOffset(offset: number)
+	if bannerHolder then
+		bannerHolder.Position = UDim2.new(0.5, 0, 0, offset)
+	end
+end
+
 function NotificationController.counts(): { Visible: number, Shown: number, Banner: boolean }
 	return { Visible = #toasts, Shown = shown, Banner = banner ~= nil }
 end
