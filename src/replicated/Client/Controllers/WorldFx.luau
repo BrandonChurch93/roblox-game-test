@@ -125,18 +125,21 @@ local function setSign(sign: Instance, on: boolean)
 	if not saved then
 		saved = {}
 		signDay[sign] = saved
-		local guis = 0
-		for _, item in sign:GetDescendants() do
-			if item:IsA("SurfaceGui") then
-				saved[item] = item.LightInfluence
-				guis += 1
+	end
+	local found = saved :: { [Instance]: any }
+	local guis = 0
+	for _, item in sign:GetDescendants() do
+		if item:IsA("SurfaceGui") then
+			guis += 1
+			if found[item] == nil then
+				found[item] = item.LightInfluence
 			end
 		end
-		if guis == 0 and sign:IsA("BasePart") then
-			saved[sign] = sign.Material
-		end
 	end
-	for item, value in saved :: { [Instance]: any } do
+	if guis == 0 and sign:IsA("BasePart") and found[sign] == nil then
+		found[sign] = sign.Material
+	end
+	for item, value in found do
 		if item:IsA("SurfaceGui") then
 			item.LightInfluence = if on then 0 else value
 		elseif item:IsA("BasePart") then

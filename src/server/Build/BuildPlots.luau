@@ -203,7 +203,7 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 		Decor = true,
 		CastShadow = false,
 		Parent = gateModel,
-	})
+	}):AddTag("NeonSign")
 	local lockPost, lockButton = build.LockPostStuds, build.LockButtonStuds
 	box(lock[1] - lockPost[1] / 2, lock[2] - lockPost[1] / 2, lock[1] + lockPost[1] / 2, lock[2] + lockPost[1] / 2, ground + lockPost[2], lockPost[2], {
 		Name = "LockPost",
