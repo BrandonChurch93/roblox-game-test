@@ -364,7 +364,7 @@ local function showNext()
 			tappable = true
 			Motion.tween(continueLine, Theme.Motion.Base, { TextTransparency = 0 })
 		end
-		if elapsed >= total then
+		if showing and elapsed >= showing.Seconds then
 			close()
 		end
 	end)
