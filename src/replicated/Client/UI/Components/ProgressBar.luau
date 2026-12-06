@@ -12,6 +12,7 @@ export type Props = {
 	Color: string?,
 	Height: number?,
 	Label: string?,
+	LabelWidth: number?,
 	Parent: Instance?,
 	LayoutOrder: number?,
 	Size: UDim2?,
@@ -53,6 +54,11 @@ function ProgressBar.new(props: Props)
 	local label: TextLabel? = nil
 	if props.Label then
 		label = Make.label(props.Label, { Size = "Caption", Font = "Heading", Text = "InkSoft", On = "Paper" }, { LayoutOrder = 2 }, root)
+		if props.LabelWidth then
+			label.AutomaticSize = Enum.AutomaticSize.None
+			label.Size = UDim2.new(0, props.LabelWidth, 1, 0)
+			label.TextXAlignment = Enum.TextXAlignment.Left
+		end
 	end
 	local self = setmetatable({ Instance = root, _fill = fill, _shine = shine, _label = label, _value = 0 }, ProgressBar)
 	self:snap(props.Value or 0)

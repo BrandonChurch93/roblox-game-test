@@ -44,13 +44,13 @@ function Tracker.new(props: Props)
 	local lines = Make.frame({ Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, top)
 	Make.flex(lines)
 	Make.list(lines, "V", 0)
-	local title = Make.label("", { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
+	local title = Make.label("", { Size = "Title", Font = "Heading", Text = "Ink", On = FILL }, {
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.fromScale(1, 0),
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		LayoutOrder = 1,
 	}, lines)
-	local detail = Make.label("", { Size = "Caption", Font = "Body", Text = "InkSoft", On = FILL }, {
+	local detail = Make.label("", { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.fromScale(1, 0),
 		TextTruncate = Enum.TextTruncate.AtEnd,

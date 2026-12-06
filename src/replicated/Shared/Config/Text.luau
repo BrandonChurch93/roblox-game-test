@@ -68,7 +68,7 @@ return {
 		ToastInfo = "Storage is full. Sell, fuse or place a pet.",
 		ToastBad = "That is too far away.",
 		BannerAlert = "A neighbor is carrying your pet. Bonk them.",
-		BannerEvent = "Egg Rush starts soon",
+		BannerEvent = "Egg Rush starts soon.",
 		SampleTabs = { "Home", "Storage", "Followers" },
 		SampleSegments = { "Income", "Rarity", "Newest" },
 		SamplePets = { "Duckling", "Painted Turtle", "Golden Goose", "Night Heron" },

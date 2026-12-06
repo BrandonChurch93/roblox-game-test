@@ -77,18 +77,19 @@ function IconButton.new(props: Props)
 		_scale = scale,
 		_glyph = glyph,
 		_disabled = false,
+		_blocked = false,
 		_onActivated = props.OnActivated,
 		_sound = (props.Sound or "click") :: UiSound.Name,
 		_connections = {} :: { RBXScriptConnection },
 	}, IconButton)
 
 	for _, connection in Motion.pressable(hit, scale, function()
-		return not self._disabled
+		return not self._disabled and not self._blocked
 	end) do
 		table.insert(self._connections, connection)
 	end
 	table.insert(self._connections, hit.Activated:Connect(function()
-		if self._disabled then
+		if self._disabled or self._blocked then
 			UiSound.play("error")
 			return
 		end
@@ -117,8 +118,8 @@ function IconButton.setDisabled(self: IconButton, disabled: boolean)
 	end
 end
 
-function IconButton.showGlyph(self: IconButton, shown: boolean)
-	self._glyph.Visible = shown
+function IconButton.setBlocked(self: IconButton, blocked: boolean)
+	self._blocked = blocked
 end
 
 function IconButton.isDisabled(self: IconButton): boolean

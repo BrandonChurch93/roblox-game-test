@@ -242,7 +242,11 @@ function Button._paint(self: Button)
 	self._stroke.Thickness = if live then Theme.Stroke.Regular else Theme.Stroke.Thin
 	self._shadow.Enabled = live and look ~= "pressed"
 	self._shine.Visible = live and self._variant ~= "ghost" and look ~= "pressed"
-	self._face.Position = UDim2.new(0.5, 0, 0.5, if live and look == "pressed" then COMPONENT.ButtonPressDrop else 0)
+	local hovered = live and look == "hover"
+	local lift: number = if hovered then COMPONENT.ButtonHoverLift else 0
+	self._shine.BackgroundTransparency = if hovered then COMPONENT.ButtonHoverShineTransparency else COMPONENT.ButtonShineTransparency
+	self._shadow.Offset = UDim2.fromOffset(0, Theme.Shadow.OffsetY + lift)
+	self._face.Position = UDim2.new(0.5, 0, 0.5, if live and look == "pressed" then COMPONENT.ButtonPressDrop else -lift)
 	self._label.TextColor3 = textColor
 	if self._glyph then
 		Glyph.recolor(self._glyph, textColor)

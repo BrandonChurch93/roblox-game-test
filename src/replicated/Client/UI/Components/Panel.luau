@@ -66,13 +66,18 @@ function Panel.new(props: Props)
 		Position = UDim2.fromOffset(edge, edge + headerHeight),
 		Size = UDim2.new(1, -2 * edge, 0, edge),
 	}, card)
-	local heading = Make.frame({
-		Name = "Heading",
-		Position = UDim2.fromOffset(side, 0),
-		Size = UDim2.new(1, -2 * side - COMPONENT.CloseButtonSize, 1, 0),
-		ZIndex = 2,
-	}, header)
-	Make.list(heading, "H", Theme.Space.M)
+	local heading = Make.frame({ Name = "Heading", ZIndex = 2 }, header)
+	local headingList = Make.list(heading, "H", Theme.Space.M)
+	-- A sheet reaches under the engine's own top left buttons, so its title sits in the middle, clear of them.
+	local function placeHeading()
+		local sheet = Layers.isSheet()
+		local reserve = side + COMPONENT.CloseButtonSize
+		local left = if sheet then reserve else side
+		heading.Position = UDim2.fromOffset(left, 0)
+		heading.Size = UDim2.new(1, -(left + reserve), 1, 0)
+		headingList.HorizontalAlignment = if sheet then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
+	end
+	placeHeading()
 	if props.Glyph then
 		local glyph = Glyph.new(props.Glyph, COMPONENT.GlyphSize.Large, Theme.text("Ink", HEADER))
 		glyph.LayoutOrder = 1
@@ -175,12 +180,18 @@ function Panel.new(props: Props)
 	self._layout = Layers.Changed:Connect(function()
 		local newWidth, newHeight = size(self._width, self._height)
 		surface:resize(newWidth, newHeight)
+		placeHeading()
 	end)
 	surface.Instance.Parent = props.Parent
 	return self
 end
 
 export type Panel = typeof(Panel.new({ Title = "" }))
+
+function Panel.contentWidth(self: Panel): number
+	local width = size(self._width, self._height)
+	return width - 2 * Theme.Stroke.Regular - 2 * Theme.Space.XL
+end
 
 function Panel.setTitle(self: Panel, text: string)
 	self._title.Text = text

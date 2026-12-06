@@ -58,7 +58,6 @@ local SAMPLE_BARS = { 0.2, 0.62, 1 }
 local SAMPLE_LEVELS = { 4, 12, 20 }
 local SAMPLE_RINGS = { 0.25, 0.5, 0.75 }
 local SAMPLE_RING_SECONDS = { 0, 42, 95 }
-local COLUMN = 172
 
 type Owned = { Destroy: (any) -> () }
 
@@ -79,32 +78,61 @@ local function percent(value: number): string
 	return Format.percent(value) .. "%"
 end
 
-local function sampleModel(): Model
+local function samplePart(model: Model, shape: Enum.PartType, size: Vector3, position: Vector3, role: string): Part
+	local part = Instance.new("Part")
+	part.Shape = shape
+	part.Size = size
+	part.Position = position
+	part.Color = Theme.color(role)
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.Parent = model
+	return part
+end
+
+local function ball(model: Model, size: number, position: Vector3, role: string): Part
+	return samplePart(model, Enum.PartType.Ball, Vector3.one * size, position, role)
+end
+
+-- Stand in pets for the Gallery only, facing -Z like every pet model. Real pets come from the pet builder.
+local function sampleBird(body: string, beak: string, neck: number, beakLength: number): Model
 	local model = Instance.new("Model")
-	local function ball(size: number, position: Vector3, role: string): Part
-		local part = Instance.new("Part")
-		part.Shape = Enum.PartType.Ball
-		part.Size = Vector3.one * size
-		part.Position = position
-		part.Color = Theme.color(role)
-		part.Material = Enum.Material.SmoothPlastic
-		part.Anchored = true
-		part.Parent = model
-		return part
+	model.PrimaryPart = ball(model, 4, Vector3.zero, body)
+	local head = 2.6 + neck
+	if neck > 0 then
+		ball(model, 1.6, Vector3.new(0, 1.6 + neck / 2, -0.8), body)
 	end
-	model.PrimaryPart = ball(4, Vector3.zero, "Sun")
-	ball(3, Vector3.new(0, 2.6, -0.6), "Sun")
-	ball(0.5, Vector3.new(-0.7, 3, -1.9), "Ink")
-	ball(0.5, Vector3.new(0.7, 3, -1.9), "Ink")
-	local beak = Instance.new("Part")
-	beak.Size = Vector3.new(1.1, 0.5, 1)
-	beak.Position = Vector3.new(0, 2.4, -2.2)
-	beak.Color = Theme.color("Warn")
-	beak.Material = Enum.Material.SmoothPlastic
-	beak.Anchored = true
-	beak.Parent = model
+	ball(model, 3, Vector3.new(0, head, -0.6), body)
+	ball(model, 0.5, Vector3.new(-0.7, head + 0.4, -1.9), "Ink")
+	ball(model, 0.5, Vector3.new(0.7, head + 0.4, -1.9), "Ink")
+	samplePart(model, Enum.PartType.Block, Vector3.new(1.1, 0.5, beakLength), Vector3.new(0, head - 0.2, -1.7 - beakLength / 2), beak)
 	return model
 end
+
+local function sampleTurtle(): Model
+	local model = Instance.new("Model")
+	model.PrimaryPart = ball(model, 4.4, Vector3.zero, "MintDeep")
+	ball(model, 2.2, Vector3.new(0, 0.2, -2.8), "Mint")
+	ball(model, 0.45, Vector3.new(-0.6, 0.6, -3.7), "Ink")
+	ball(model, 0.45, Vector3.new(0.6, 0.6, -3.7), "Ink")
+	for _, x in { -1.9, 1.9 } do
+		for _, z in { -1.3, 1.5 } do
+			ball(model, 1.5, Vector3.new(x, -1.5, z), "Mint")
+		end
+	end
+	return model
+end
+
+local SAMPLE_MODELS: { (() -> Model)? } = {
+	function()
+		return sampleBird("Sun", "Warn", 0, 1)
+	end,
+	sampleTurtle,
+	nil,
+	function()
+		return sampleBird("Sky", "Sun", 1.4, 1.8)
+	end,
+}
 
 local function build(context: { close: () -> (), args: any })
 	local owned: { Owned } = {}
@@ -135,6 +163,8 @@ local function build(context: { close: () -> (), args: any })
 	})
 	local body = panel.Body
 	Make.list(body, "V", 0)
+	local inner = panel:contentWidth()
+	local column = (inner - (#STATES - 1) * Theme.Space.M) / #STATES
 
 	local components = Make.frame({ Name = "Components", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y }, body)
 	Make.list(components, "V", Theme.Space.XL)
@@ -145,7 +175,7 @@ local function build(context: { close: () -> (), args: any })
 	for index, state in STATES do
 		Make.label(T.States[state], { Size = "Caption", Font = "Heading", Text = "TextMuted", On = FILL }, {
 			AutomaticSize = Enum.AutomaticSize.Y,
-			Size = UDim2.fromOffset(COLUMN, 0),
+			Size = UDim2.fromOffset(column, 0),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			LayoutOrder = index,
 		}, head)
@@ -156,7 +186,7 @@ local function build(context: { close: () -> (), args: any })
 			local button = keep(Button.new({
 				Text = T.Variants[variant],
 				Variant = variant,
-				Width = COLUMN,
+				Width = column,
 				Glyph = if variant == "cash" then "coin" elseif variant == "gems" then "gem" else nil,
 				Disabled = state == "Disabled",
 				Busy = state == "Busy",
@@ -184,9 +214,11 @@ local function build(context: { close: () -> (), args: any })
 	keep(PriceTag.new({ Currency = "BossTokens", Amount = SAMPLE_TOKENS, Parent = prices, LayoutOrder = 4 }))
 
 	local cards = row(heading(T.Cards, 3, components), 1, Theme.Space.L)
+	local cardWidth = (inner - (#T.SamplePets - 1) * Theme.Space.L) / #T.SamplePets
 	for index, name in T.SamplePets do
 		local card = keep(Card.new({
 			Name = name,
+			Width = cardWidth,
 			Stat = Format.cashRate(CARD_RATES[index]),
 			Rarity = CARD_RARITIES[index],
 			Caption = CARD_RARITIES[index],
@@ -195,10 +227,11 @@ local function build(context: { close: () -> (), args: any })
 			Parent = cards,
 			LayoutOrder = index,
 		}))
-		if index == 1 then
-			keep(Viewport3D.new({ Model = sampleModel(), Parent = card.Preview }))
+		local model = SAMPLE_MODELS[index]
+		if model then
+			keep(Viewport3D.new({ Model = model(), Turning = false, Parent = card.Preview }))
 		else
-			local glyph = Glyph.new("paw", COMPONENT.GlyphSize.Huge, Theme.rarityFill(CARD_RARITIES[index]))
+			local glyph = Glyph.new("lock", COMPONENT.GlyphSize.Huge, Theme.color("TextMuted"))
 			glyph.AnchorPoint = Vector2.new(0.5, 0.5)
 			glyph.Position = UDim2.fromScale(0.5, 0.5)
 			glyph.Parent = card.Preview
@@ -218,13 +251,14 @@ local function build(context: { close: () -> (), args: any })
 	keep(Segmented.new({ Items = segmentItems, Selected = T.SampleSegments[2], Parent = switches, LayoutOrder = 2 }))
 
 	local bars = row(heading(T.Bars, 5, components), 1, Theme.Space.XL)
-	local barColumn = Make.frame({ Size = UDim2.fromOffset(2 * COLUMN, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, bars)
+	local barColumn = Make.frame({ Size = UDim2.fromOffset(2 * column, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, bars)
 	Make.list(barColumn, "V", Theme.Space.M)
 	for index, value in SAMPLE_BARS do
 		keep(ProgressBar.new({
 			Value = value,
 			Color = if value >= 1 then "Mint" else "Teal",
 			Label = Copy.named(T.SampleBar, { level = tostring(SAMPLE_LEVELS[index]) }),
+			LabelWidth = COMPONENT.ProgressLabelWidth,
 			Parent = barColumn,
 			LayoutOrder = index,
 		}))
@@ -296,8 +330,13 @@ local function build(context: { close: () -> (), args: any })
 	keep(Chip.new({ Text = Format.clock(SAMPLE_SECONDS), Glyph = "bolt", Fill = "Sun", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 3 }))
 	keep(Chip.new({ Text = Format.clock(SAMPLE_SECONDS / 3), Glyph = "star", Fill = "Violet", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 4 }))
 
-	local odds = row(heading(T.Odds, 8, components), 1, Theme.Space.XL)
-	local oddsHolder = Make.frame({ Size = UDim2.fromOffset(3 * COLUMN, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, odds)
+	local odds = row(components, 8, Theme.Space.XL)
+	local oddsList = odds:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+	oddsList.VerticalAlignment = Enum.VerticalAlignment.Top
+	local unit = (inner - Theme.Space.XL) / 5
+	local oddsBlock = heading(T.Odds, 1, odds)
+	oddsBlock.Size = UDim2.fromOffset(3 * unit, 0)
+	local oddsHolder = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, oddsBlock)
 	local rows = {}
 	for index, name in T.SampleOdds do
 		rows[index] = { Name = name, Rarity = ODDS_RARITIES[index], Chance = percent(ODDS_CHANCES[index]) }
@@ -311,9 +350,15 @@ local function build(context: { close: () -> (), args: any })
 		sizes[index] = { Name = name, Chance = percent(SIZE_CHANCES[index]) }
 	end
 	keep(OddsTable.new({ Rows = rows, Finish = finishes, Size = sizes, Luck = Copy.fillNumber(SAMPLE_LUCK), Parent = oddsHolder }))
-	local stage = Make.fill("Sand", { Name = "Stage", Size = UDim2.fromOffset(2 * COLUMN, 2 * COLUMN), LayoutOrder = 2 }, odds)
+	local stageBlock = heading(T.Viewport, 2, odds)
+	stageBlock.Size = UDim2.fromOffset(2 * unit, 0)
+	local stage = Make.fill("Sand", {
+		Name = "Stage",
+		Size = UDim2.new(1, 0, 0, #T.SampleOdds * COMPONENT.OddsRowHeight),
+		LayoutOrder = 1,
+	}, stageBlock)
 	Make.corner(stage, "Medium")
-	keep(Viewport3D.new({ Model = sampleModel(), Parent = stage }))
+	keep(Viewport3D.new({ Model = (SAMPLE_MODELS[1] :: () -> Model)(), Parent = stage }))
 
 	components.Parent = body
 

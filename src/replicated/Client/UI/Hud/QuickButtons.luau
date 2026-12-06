@@ -21,9 +21,12 @@ type Entry = {
 	Holder: Frame,
 	Button: IconButton.IconButton,
 	Ring: Ring.Ring,
+	Wash: Frame,
+	Timer: Frame,
 	Seconds: TextLabel,
 	Hint: Frame,
 	HintLabel: TextLabel,
+	Hinted: boolean,
 	Countdown: Countdown.Countdown?,
 	Detach: () -> (),
 	Shown: boolean,
@@ -37,7 +40,8 @@ local ITEMS = {
 	{ Name = "GateLock", Glyph = "lock", Fill = "Paper" },
 }
 local HINT_FILL = "Ink"
-local COOL_FILL = "Mist"
+local TIMER_FILL = "Shade"
+local WASH_FILL = "Mist"
 
 function QuickButtons.new(props: Props)
 	local size: number = HUD.QuickSize
@@ -60,18 +64,36 @@ function QuickButtons.new(props: Props)
 				props.OnActivated(item.Name)
 			end,
 		})
+		local wash = Make.fill(WASH_FILL, {
+			Name = "Wash",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = HUD.CooldownWashTransparency,
+			Visible = false,
+			ZIndex = 2,
+		}, holder)
+		Make.corner(wash, "Full")
 		local ring = Ring.new({ Size = size, Weight = HUD.CooldownRingWeight, Color = "Teal", NoTrack = true, Parent = holder })
 		ring.Instance.Visible = false
 		ring.Instance.ZIndex = 3
-		local seconds = Make.label("", { Size = "Title", Font = "Numbers", Text = "TextMuted", On = COOL_FILL }, {
-			Name = "Seconds",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Visible = false,
-			ZIndex = 3,
-		}, holder)
 		local hintSize: number = HUD.KeyHintSize
+		local timer = Make.fill(TIMER_FILL, {
+			Name = "Timer",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 1),
+			Size = UDim2.fromOffset(hintSize, hintSize),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Visible = false,
+			ZIndex = 4,
+		}, holder)
+		Make.corner(timer, "Pill")
+		Make.padding(timer, Theme.Space.S, 0)
+		local seconds = Make.label("", { Size = "Body", Font = "Numbers", Text = Theme.textOnRole(TIMER_FILL), On = TIMER_FILL }, {
+			Name = "Seconds",
+			Size = UDim2.fromScale(0, 1),
+			AutomaticSize = Enum.AutomaticSize.X,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}, timer)
+		Make.new("UISizeConstraint", { MinSize = Vector2.new(hintSize - 2 * Theme.Space.S, 0) }, seconds)
 		local hint = Make.fill(HINT_FILL, {
 			Name = "Hint",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -83,7 +105,7 @@ function QuickButtons.new(props: Props)
 		}, holder)
 		Make.corner(hint, "Small")
 		Make.padding(hint, Theme.Space.XS, 0)
-		local hintLabel = Make.label("", { Size = "Caption", Font = "Display", Text = Theme.textOnRole(HINT_FILL), On = HINT_FILL }, {
+		local hintLabel = Make.label("", { Size = "Body", Font = "Display", Text = Theme.textOnRole(HINT_FILL), On = HINT_FILL }, {
 			Size = UDim2.fromScale(0, 1),
 			AutomaticSize = Enum.AutomaticSize.X,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -95,9 +117,12 @@ function QuickButtons.new(props: Props)
 			Holder = holder,
 			Button = button,
 			Ring = ring,
+			Wash = wash,
+			Timer = timer,
 			Seconds = seconds,
 			Hint = hint,
 			HintLabel = hintLabel,
+			Hinted = false,
 			Countdown = nil,
 			Detach = detach,
 			Shown = item.Name ~= "GateLock",
@@ -137,7 +162,8 @@ end
 
 function QuickButtons.setHint(self: QuickButtons, name: string, hint: string?)
 	local entry = self:_entry(name)
-	entry.Hint.Visible = hint ~= nil
+	entry.Hinted = hint ~= nil
+	entry.Hint.Visible = entry.Hinted and not entry.Timer.Visible
 	entry.HintLabel.Text = hint or ""
 end
 
@@ -148,19 +174,21 @@ function QuickButtons.setCooldown(self: QuickButtons, name: string, endsAt: numb
 		entry.Countdown = nil
 	end
 	local function clear()
-		entry.Button:setDisabled(false)
-		entry.Button:showGlyph(true)
+		entry.Button:setBlocked(false)
+		entry.Wash.Visible = false
 		entry.Ring.Instance.Visible = false
-		entry.Seconds.Visible = false
+		entry.Timer.Visible = false
+		entry.Hint.Visible = entry.Hinted
 	end
 	if not endsAt or not seconds or seconds <= 0 then
 		clear()
 		return
 	end
-	entry.Button:setDisabled(true)
-	entry.Button:showGlyph(false)
+	entry.Button:setBlocked(true)
+	entry.Wash.Visible = true
 	entry.Ring.Instance.Visible = true
-	entry.Seconds.Visible = true
+	entry.Timer.Visible = true
+	entry.Hint.Visible = false
 	entry.Countdown = Countdown.new({
 		Label = entry.Seconds,
 		EndsAt = endsAt,

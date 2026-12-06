@@ -50,7 +50,7 @@ function Prompt.new(props: Props)
 		Size = UDim2.fromOffset(keySize, keySize),
 	}, ring.Instance)
 	Make.corner(key, "Full")
-	local keyLabel = Make.label("", { Size = "Caption", Font = "Display", Text = Theme.textOnRole(KEY_FILL), On = KEY_FILL }, {
+	local keyLabel = Make.label("", { Size = "Body", Font = "Display", Text = Theme.textOnRole(KEY_FILL), On = KEY_FILL }, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		TextXAlignment = Enum.TextXAlignment.Center,

@@ -51,6 +51,7 @@ local carry: CarryStrip.CarryStrip
 local tracker: Tracker.Tracker
 local quick: QuickButtons.QuickButtons
 local running = false
+local bottomLift = 0
 local promptAction: string? = nil
 local zoneNames: { [string]: string } = {}
 
@@ -101,6 +102,12 @@ local function layoutQuick()
 	end
 end
 
+local function refreshToasts()
+	local height = bottom.AbsoluteSize.Y / Layers.scale()
+	local offset = if height > 0 then height + bottomLift + Theme.Space.M else 0
+	NotificationController.setBottomOffset(math.max(COMPONENT.ToastBottomOffset, offset))
+end
+
 local function layout()
 	local sheet = Layers.isSheet()
 	local design = Layers.designSize()
@@ -127,7 +134,10 @@ local function layout()
 	end
 	local side = Rail.width() + Theme.Layout.HudMargin + Theme.Space.XL
 	strip:setMaxWidth(design.X - 2 * side)
+	bottomLift = if InputController.device() == "Touch" then HUD.TouchBottomLift else 0
+	bottom.Position = UDim2.new(0.5, 0, 1, -bottomLift)
 	layoutQuick()
+	refreshToasts()
 end
 
 local function refreshClock()
@@ -141,11 +151,6 @@ local function refreshClock()
 	map:setClock((position % cycle) / cycle, clock.DaySeconds / cycle)
 end
 
-local function refreshToasts()
-	local height = bottom.AbsoluteSize.Y / Layers.scale()
-	local offset = if height > 0 then height + Theme.Space.M else 0
-	NotificationController.setBottomOffset(math.max(COMPONENT.ToastBottomOffset, offset))
-end
 
 local function refreshBanner()
 	local height = strip.Instance.AbsoluteSize.Y / Layers.scale()

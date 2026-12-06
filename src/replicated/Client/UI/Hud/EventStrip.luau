@@ -167,7 +167,7 @@ end
 function EventStrip.pushNotice(self: EventStrip, text: string)
 	self._noticeToken += 1
 	local token = self._noticeToken
-	local frame, label = strip("Notice", token, "Caption", "Heading", self._feed)
+	local frame, label = strip("Notice", token, "Body", "Heading", self._feed)
 	label.Text = text
 	local limit = label:FindFirstChild("Limit") :: UISizeConstraint?
 	if limit then

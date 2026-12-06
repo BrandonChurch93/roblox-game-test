@@ -19,6 +19,7 @@ local DAY = "Sun"
 local NIGHT = "Violet"
 local LAND = "Sand"
 local MARK = "Sky"
+local GRID = "InkSoft"
 
 function Minimap.new(props: Props)
 	local size = props.Size
@@ -40,7 +41,25 @@ function Minimap.new(props: Props)
 	}, root)
 	Make.corner(map, "Full")
 	Make.stroke(map, "Thin", "Ink")
-	Make.label(Text.Hud.North, { Size = "Caption", Font = "Display", Text = "Ink", On = LAND }, {
+	for _, turn in { 0, 90 } do
+		Make.fill(GRID, {
+			Name = "Cross",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 0, 0, Theme.Stroke.Thin),
+			Rotation = turn,
+			BackgroundTransparency = HUD.MinimapGridTransparency,
+		}, map)
+	end
+	local reach = Make.frame({
+		Name = "Reach",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.5, 0.5),
+	}, map)
+	Make.corner(reach, "Full")
+	Make.stroke(reach, "Thin", GRID, HUD.MinimapGridTransparency)
+	Make.label(Text.Hud.North, { Size = "Body", Font = "Display", Text = "Ink", On = LAND }, {
 		Name = "North",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, Theme.Space.S),
