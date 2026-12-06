@@ -1,0 +1,152 @@
+--!strict
+local RunService = game:GetService("RunService")
+
+local UI = script.Parent.Parent
+local Make = require(UI.Make)
+local Motion = require(UI.Motion)
+local Theme = require(UI.Theme)
+
+local Viewport3D = {}
+Viewport3D.__index = Viewport3D
+
+export type Props = {
+	Model: Model?,
+	Size: UDim2?,
+	Turning: boolean?,
+	Angle: number?,
+	Parent: Instance?,
+	LayoutOrder: number?,
+}
+
+export type Viewport3D = typeof(setmetatable({} :: {
+	Instance: ViewportFrame,
+	_camera: Camera,
+	_world: WorldModel,
+	_model: Model?,
+	_center: Vector3,
+	_distance: number,
+	_angle: number,
+	_turning: boolean,
+}, Viewport3D))
+
+local COMPONENT = Theme.Component
+local LIGHT = "Paper"
+local AMBIENT = "Mist"
+local LIGHT_DIRECTION = Vector3.new(table.unpack(COMPONENT.ViewportLight))
+local START_ANGLE: number = COMPONENT.ViewportStartAngle
+local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
+
+local live: { [Viewport3D]: boolean } = {}
+local liveCount = 0
+local driver: RBXScriptConnection? = nil
+
+local function aim(self: Viewport3D)
+	local turn = CFrame.Angles(0, math.rad(self._angle), 0) * CFrame.Angles(TILT, 0, 0)
+	self._camera.CFrame = CFrame.new(self._center) * turn * CFrame.new(0, 0, self._distance)
+end
+
+local function step(dt: number)
+	if Motion.isReduced() then
+		return
+	end
+	for viewport in live do
+		if viewport.Instance.Parent == nil then
+			live[viewport] = nil
+			liveCount -= 1
+			continue
+		end
+		viewport._angle = (viewport._angle + COMPONENT.TurnDegreesPerSecond * dt) % 360
+		aim(viewport)
+	end
+	if liveCount <= 0 and driver then
+		liveCount = 0
+		driver:Disconnect()
+		driver = nil
+	end
+end
+
+local function setLive(self: Viewport3D, on: boolean)
+	if on and not live[self] then
+		live[self] = true
+		liveCount += 1
+		if not driver then
+			driver = RunService.RenderStepped:Connect(step)
+		end
+	elseif not on and live[self] then
+		live[self] = nil
+		liveCount -= 1
+		if liveCount <= 0 and driver then
+			liveCount = 0
+			driver:Disconnect()
+			driver = nil
+		end
+	end
+end
+
+function Viewport3D.new(props: Props): Viewport3D
+	local frame: ViewportFrame = Make.new("ViewportFrame", {
+		Name = "Viewport3D",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = props.Size or UDim2.fromScale(1, 1),
+		Ambient = Theme.color(AMBIENT),
+		LightColor = Theme.color(LIGHT),
+		LightDirection = LIGHT_DIRECTION,
+		LayoutOrder = props.LayoutOrder or 0,
+	})
+	local camera: Camera = Make.new("Camera", { FieldOfView = COMPONENT.ViewportFieldOfView }, frame)
+	frame.CurrentCamera = camera
+	local world: WorldModel = Make.new("WorldModel", nil, frame)
+	local self: Viewport3D = setmetatable({
+		Instance = frame,
+		_camera = camera,
+		_world = world,
+		_model = nil :: Model?,
+		_center = Vector3.zero,
+		_distance = 1,
+		_angle = props.Angle or START_ANGLE,
+		_turning = props.Turning ~= false,
+	}, Viewport3D)
+	if props.Model then
+		self:setModel(props.Model)
+	end
+	frame.Parent = props.Parent
+	return self
+end
+
+-- Takes ownership of the model: pass a clone.
+function Viewport3D.setModel(self: Viewport3D, model: Model?)
+	if self._model then
+		self._model:Destroy()
+		self._model = nil
+	end
+	if not model then
+		setLive(self, false)
+		return
+	end
+	model.Parent = self._world
+	self._model = model
+	local pivot, extents = model:GetBoundingBox()
+	local radius = extents.Magnitude / 2
+	local halfAngle = math.rad(COMPONENT.ViewportFieldOfView / 2)
+	self._center = pivot.Position
+	self._distance = radius * COMPONENT.ViewportFit / math.sin(halfAngle)
+	aim(self)
+	setLive(self, self._turning)
+end
+
+function Viewport3D.setTurning(self: Viewport3D, turning: boolean)
+	self._turning = turning
+	setLive(self, turning and self._model ~= nil)
+end
+
+function Viewport3D.Destroy(self: Viewport3D)
+	setLive(self, false)
+	self.Instance:Destroy()
+end
+
+function Viewport3D.liveCount(): number
+	return liveCount
+end
+
+return Viewport3D

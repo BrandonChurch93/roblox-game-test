@@ -1,0 +1,129 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Format = require(Shared.Format)
+
+local Countdown = {}
+Countdown.__index = Countdown
+
+export type Props = {
+	Label: TextLabel,
+	EndsAt: number,
+	Now: (() -> number)?,
+	Write: ((clock: string) -> string)?,
+	OnTick: ((secondsLeft: number) -> ())?,
+	OnDone: (() -> ())?,
+}
+
+export type Countdown = typeof(setmetatable({} :: {
+	_label: TextLabel,
+	_endsAt: number,
+	_now: () -> number,
+	_write: ((clock: string) -> string)?,
+	_onTick: ((secondsLeft: number) -> ())?,
+	_onDone: (() -> ())?,
+	_shown: number,
+	_done: boolean,
+}, Countdown))
+
+local UNSET = -1
+
+local live: { [Countdown]: boolean } = {}
+local liveCount = 0
+local driver: RBXScriptConnection? = nil
+
+local function serverNow(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function forget(countdown: Countdown)
+	if live[countdown] then
+		live[countdown] = nil
+		liveCount -= 1
+		if liveCount <= 0 and driver then
+			liveCount = 0
+			driver:Disconnect()
+			driver = nil
+		end
+	end
+end
+
+local function refresh(self: Countdown)
+	if self._label.Parent == nil then
+		forget(self)
+		return
+	end
+	local left = math.max(0, self._endsAt - self._now())
+	local whole = math.ceil(left)
+	if whole ~= self._shown then
+		self._shown = whole
+		local clock = Format.clock(whole)
+		self._label.Text = if self._write then self._write(clock) else clock
+	end
+	if self._onTick then
+		self._onTick(left)
+	end
+	if left <= 0 and not self._done then
+		self._done = true
+		forget(self)
+		if self._onDone then
+			task.spawn(self._onDone)
+		end
+	end
+end
+
+local function step()
+	for countdown in live do
+		refresh(countdown)
+	end
+end
+
+-- The end time is a server time, so a countdown reads the same after a rejoin and never restarts.
+function Countdown.new(props: Props): Countdown
+	local self = setmetatable({
+		_label = props.Label,
+		_endsAt = props.EndsAt,
+		_now = props.Now or serverNow,
+		_write = props.Write,
+		_onTick = props.OnTick,
+		_onDone = props.OnDone,
+		_shown = UNSET,
+		_done = false,
+	}, Countdown)
+	live[self] = true
+	liveCount += 1
+	if not driver then
+		driver = RunService.Heartbeat:Connect(step)
+	end
+	refresh(self)
+	return self
+end
+
+function Countdown.setEnd(self: Countdown, endsAt: number)
+	self._endsAt = endsAt
+	self._done = false
+	if not live[self] then
+		live[self] = true
+		liveCount += 1
+		if not driver then
+			driver = RunService.Heartbeat:Connect(step)
+		end
+	end
+	refresh(self)
+end
+
+function Countdown.secondsLeft(self: Countdown): number
+	return math.max(0, self._endsAt - self._now())
+end
+
+function Countdown.Destroy(self: Countdown)
+	forget(self)
+end
+
+function Countdown.liveCount(): number
+	return liveCount
+end
+
+return Countdown

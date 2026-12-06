@@ -3,6 +3,16 @@
 -- Nonstrict on purpose: rows differ in shape, so strict inference would flag valid data.
 return {
 	Verified = false,
+	Volume = { Music = 0.35, Effects = 0.8, Ui = 0.6 },
+	MusicFadeSeconds = 2,
+	Ui = {
+		click = "ui_click",
+		open = "menu_open",
+		close = "menu_close",
+		tab = "tab_switch",
+		error = "error_soft",
+		success = "sparkle",
+	},
 	Tracks = {
 		music_day_a = { AssetId = 1842914685, Title = "Summer Feels Good", Source = "APM" },
 		music_day_b = { AssetId = 1847758889, Title = "We Go Round And Round C", Source = "APM" },
