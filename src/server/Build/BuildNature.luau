@@ -57,7 +57,7 @@ local function loop(m: any, kit: any)
 	local random = Random.new(config.Seed)
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { workspace.Terrain, folder }
+	params.FilterDescendantsInstances = { workspace.Terrain }
 	local quarters: { Model } = {}
 	local function quarter(x: number, z: number): Model
 		local index = (if x < 0 then 1 else 2) + (if z < 0 then 0 else 2)
@@ -65,6 +65,7 @@ local function loop(m: any, kit: any)
 		if not model then
 			model = Kit.static(kit:model(`LoopGrove{index}`, nil))
 			model.Parent = folder
+			params:AddToFilter(model)
 			quarters[index] = model
 		end
 		return model
