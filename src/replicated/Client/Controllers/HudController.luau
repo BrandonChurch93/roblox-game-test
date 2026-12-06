@@ -1,4 +1,5 @@
 --!strict
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,6 +25,7 @@ local ClientTestBus = require(script.Parent.ClientTestBus)
 local InputController = require(script.Parent.InputController)
 local NotificationController = require(script.Parent.NotificationController)
 local StateController = require(script.Parent.StateController)
+local UIController = require(script.Parent.UIController)
 
 local HudController = {}
 
@@ -367,6 +369,11 @@ function HudController.start()
 	InputController.DeviceChanged:Connect(layout)
 	bottom:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshToasts)
 	strip.Instance:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshBanner)
+	UIController.Changed:Connect(function()
+		local open = UIController.current() ~= nil
+		root.Visible = not open
+		GuiService.TouchControlsEnabled = not open
+	end)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	playerGui.ChildAdded:Connect(function(child: Instance)
 		if child.Name == TOUCH_GUI then

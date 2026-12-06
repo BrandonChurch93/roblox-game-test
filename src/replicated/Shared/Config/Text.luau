@@ -78,6 +78,7 @@ return {
 		SampleCountdown = "Resets in {time}",
 		SampleRelease = "Release",
 		SampleSoon = "Coming soon",
+		FooterHint = "Every control here is live.",
 		ShowToast = "Show a toast",
 		ShowBanner = "Show a banner",
 		Hold = "Hold to confirm",

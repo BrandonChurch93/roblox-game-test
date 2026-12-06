@@ -342,6 +342,13 @@ local function build(context: { close: () -> (), args: any })
 	local footer = panel.Footer :: Frame
 	local NotificationController = require(Controllers.NotificationController) :: any
 	local UIController = require(Controllers.UIController) :: any
+	local hint = Make.label(T.FooterHint, { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
+		AutomaticSize = Enum.AutomaticSize.None,
+		Size = UDim2.fromScale(0, 1),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		LayoutOrder = 0,
+	}, footer)
+	Make.flex(hint)
 	local tryRow = row(notices, 4)
 	local tip = keep(Button.new({ Text = T.Tooltip, Variant = "ghost", Size = "Small", Parent = tryRow, LayoutOrder = 1, Name = "Tip" }))
 	table.insert(detach, Tooltip.attach(tip.Hit, T.TooltipText))
