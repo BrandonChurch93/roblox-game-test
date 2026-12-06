@@ -69,15 +69,12 @@ function Button.new(props: Props)
 	local pad = PAD[size]
 	local touch = Theme.Layout.TouchTargetMin
 
+	local minWidth: number = COMPONENT.ButtonMinWidth[size]
 	local root = Make.frame({
 		Name = props.Name or "Button",
-		Size = UDim2.fromOffset(props.Width or 0, height),
-		AutomaticSize = if props.Width then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(props.Width or minWidth, height),
 		LayoutOrder = props.LayoutOrder or 0,
 	})
-	if not props.Width then
-		Make.new("UISizeConstraint", { MinSize = Vector2.new(COMPONENT.ButtonMinWidth[size], height) }, root)
-	end
 
 	local face = Make.frame({
 		Name = "Face",
@@ -122,7 +119,11 @@ function Button.new(props: Props)
 	end
 	local label = Make.label(props.Text or "", labelStyle, { LayoutOrder = 3, Visible = props.Text ~= nil }, inner)
 
+	-- The root's width follows a hidden copy of the content instead of AutomaticSize:
+	-- an automatic root grows without end when a scaled child also carries an offset
+	-- (measured in Studio), and a width that follows the face would shift on a press.
 	local sizer: TextLabel? = nil
+	local sizerConnection: RBXScriptConnection? = nil
 	if not props.Width then
 		local holder = Make.frame({ Name = "Sizer", AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1) }, root)
 		Make.padding(holder, pad, 0)
@@ -132,6 +133,17 @@ function Button.new(props: Props)
 			Make.frame({ Size = UDim2.fromOffset(icons * glyphSize + (icons - 1) * Theme.Space.S, glyphSize), LayoutOrder = 1 }, holder)
 		end
 		sizer = Make.label(props.Text or "", labelStyle, { TextTransparency = 1, LayoutOrder = 2, Visible = props.Text ~= nil }, holder)
+		local function fit()
+			local measured = holder.AbsoluteSize
+			if measured.Y > 0 then
+				local width = math.max(minWidth, math.floor(measured.X * height / measured.Y + 0.5))
+				if root.Size.X.Offset ~= width then
+					root.Size = UDim2.fromOffset(width, height)
+				end
+			end
+		end
+		sizerConnection = holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+		fit()
 	end
 
 	local dots = Make.frame({
@@ -193,6 +205,9 @@ function Button.new(props: Props)
 		_connections = {} :: { RBXScriptConnection },
 	}, Button)
 
+	if sizerConnection then
+		table.insert(self._connections, sizerConnection)
+	end
 	self:_wire()
 	self:_paint()
 	if props.Busy then

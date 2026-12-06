@@ -1,0 +1,111 @@
+--!strict
+local UI = script.Parent.Parent:WaitForChild("UI")
+local Layers = require(UI.Layers)
+local Make = require(UI.Make)
+local Theme = require(UI.Theme)
+local Banner = require(UI.Components.Banner)
+local Toast = require(UI.Components.Toast)
+local ClientTestBus = require(script.Parent.ClientTestBus)
+
+local NotificationController = {}
+
+local COMPONENT = Theme.Component
+
+local stack: Frame? = nil
+local bannerHolder: Frame? = nil
+local toasts: { Toast.Toast } = {}
+local banner: Banner.Banner? = nil
+local bannerToken = 0
+local order = 0
+local shown = 0
+
+local function drop(toast: Toast.Toast)
+	local index = table.find(toasts, toast)
+	if index then
+		table.remove(toasts, index)
+		toast:dismiss()
+	end
+end
+
+function NotificationController.toast(text: string, tone: Toast.Tone?, glyph: string?)
+	order += 1
+	shown += 1
+	local toast = Toast.new({ Text = text, Tone = tone, Glyph = glyph, Parent = stack, LayoutOrder = order })
+	table.insert(toasts, toast)
+	while #toasts > Theme.ToastMaxVisible do
+		drop(toasts[1])
+	end
+	task.delay(Theme.ToastSeconds, drop, toast)
+end
+
+function NotificationController.banner(text: string, tone: Banner.Tone?, seconds: number?, glyph: string?)
+	NotificationController.clearBanner()
+	bannerToken += 1
+	local mine = bannerToken
+	banner = Banner.new({ Text = text, Tone = tone, Glyph = glyph, Parent = bannerHolder })
+	local life = seconds or COMPONENT.BannerSeconds
+	if life > 0 then
+		task.delay(life, function()
+			if bannerToken == mine then
+				NotificationController.clearBanner()
+			end
+		end)
+	end
+end
+
+function NotificationController.clearBanner()
+	if banner then
+		banner:dismiss()
+		banner = nil
+	end
+end
+
+function NotificationController.setBottomOffset(offset: number)
+	if stack then
+		stack.Position = UDim2.new(0.5, 0, 1, -offset)
+	end
+end
+
+function NotificationController.counts(): { Visible: number, Shown: number, Banner: boolean }
+	return { Visible = #toasts, Shown = shown, Banner = banner ~= nil }
+end
+
+function NotificationController.init()
+	local root = Layers.root("Toasts")
+	local created = Make.frame({
+		Name = "Stack",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -COMPONENT.ToastBottomOffset),
+		AutomaticSize = Enum.AutomaticSize.XY,
+	}, root)
+	Make.list(created, "V", Theme.Space.S, {
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+	})
+	stack = created
+	local holder = Make.frame({
+		Name = "Banner",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, COMPONENT.BannerTopOffset),
+		AutomaticSize = Enum.AutomaticSize.XY,
+	}, root)
+	Make.list(holder, "V", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+	bannerHolder = holder
+
+	ClientTestBus.register("toast", function(arguments: ClientTestBus.Arguments)
+		NotificationController.toast(arguments.Text, arguments.Tone, arguments.Glyph)
+		return NotificationController.counts()
+	end)
+	ClientTestBus.register("banner", function(arguments: ClientTestBus.Arguments)
+		if arguments.Text == nil then
+			NotificationController.clearBanner()
+		else
+			NotificationController.banner(arguments.Text, arguments.Tone, arguments.Seconds, arguments.Glyph)
+		end
+		return NotificationController.counts()
+	end)
+end
+
+function NotificationController.start() end
+
+return NotificationController

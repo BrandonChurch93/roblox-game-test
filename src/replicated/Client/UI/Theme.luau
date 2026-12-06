@@ -16,12 +16,15 @@ Theme.Motion = Config.Motion :: { [string]: number }
 Theme.Layout = Config.Layout :: { [string]: number }
 Theme.Shadow = Config.Shadow :: { [string]: number }
 Theme.Component = Config.Component :: { [string]: any }
+Theme.Hud = Config.Hud :: { [string]: any }
 Theme.ScrimTransparency = Config.ScrimTransparency :: number
 Theme.TextStripTransparency = Config.TextStripTransparency :: number
 Theme.ToastSeconds = Config.ToastSeconds :: number
 Theme.ToastMaxVisible = Config.ToastMaxVisible :: number
 Theme.RequestTimeoutSeconds = Config.RequestTimeoutSeconds :: number
 Theme.Reactions = Config.Reactions :: { string }
+Theme.Glyphs = Config.Glyphs :: { string }
+Theme.GlyphSheetSizes = Config.GlyphSheetSizes :: { number }
 Theme.ReactionSeconds = Config.ReactionSeconds :: number
 
 local DARK_FILLS = { Ink = true, Shade = true }

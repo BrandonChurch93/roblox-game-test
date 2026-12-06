@@ -11,6 +11,7 @@ export type Props = {
 	Weight: number?,
 	Color: string?,
 	Track: string?,
+	NoTrack: boolean?,
 	Fill: string?,
 	Value: number?,
 	Text: string?,
@@ -19,7 +20,14 @@ export type Props = {
 	LayoutOrder: number?,
 }
 
-export type Ring = typeof(setmetatable({} :: { Instance: Frame, _right: UIGradient, _left: UIGradient, _label: TextLabel?, _value: number }, Ring))
+export type Ring = typeof(setmetatable({} :: {
+	Instance: Frame,
+	_right: UIGradient,
+	_left: UIGradient,
+	_track: UIStroke?,
+	_label: TextLabel?,
+	_value: number,
+}, Ring))
 
 local HALF_TURN = 180
 local FULL_TURN = 360
@@ -54,13 +62,17 @@ function Ring.new(props: Props): Ring
 		local disc = Make.fill(fillRole, { Size = UDim2.fromScale(1, 1) }, root)
 		Make.corner(disc, "Full")
 	end
-	local track = Make.frame({ Size = UDim2.fromScale(1, 1) }, root)
-	Make.corner(track, "Full")
-	Make.stroke(track, weight, props.Track or "Sand")
+	local trackStroke: UIStroke? = nil
+	if not props.NoTrack then
+		local track = Make.frame({ Size = UDim2.fromScale(1, 1) }, root)
+		Make.corner(track, "Full")
+		trackStroke = Make.stroke(track, weight, props.Track or "Sand")
+	end
 	local self = setmetatable({
 		Instance = root,
 		_right = half(root, true, weight, props.Color or "Teal"),
 		_left = half(root, false, weight, props.Color or "Teal"),
+		_track = trackStroke,
 		_label = nil :: TextLabel?,
 		_value = 0,
 	}, Ring)
@@ -86,6 +98,18 @@ end
 
 function Ring.get(self: Ring): number
 	return self._value
+end
+
+function Ring.setColor(self: Ring, role: string)
+	local color = Theme.color(role);
+	(self._right.Parent :: UIStroke).Color = color;
+	(self._left.Parent :: UIStroke).Color = color
+end
+
+function Ring.setTrack(self: Ring, role: string)
+	if self._track then
+		self._track.Color = Theme.color(role)
+	end
 end
 
 function Ring.setText(self: Ring, text: string)

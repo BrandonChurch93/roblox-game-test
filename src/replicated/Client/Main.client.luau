@@ -14,6 +14,10 @@ local TAG = "Client"
 local ORDER = {
 	"StateController",
 	"ClientTestBus",
+	"UIController",
+	"InputController",
+	"NotificationController",
+	"HudController",
 }
 
 local Controllers = script.Parent:WaitForChild("Controllers")

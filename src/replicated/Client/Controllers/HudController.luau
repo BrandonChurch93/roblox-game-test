@@ -1,0 +1,396 @@
+--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local World = require(Shared.Config.World) :: any
+local UI = script.Parent.Parent:WaitForChild("UI")
+local Layers = require(UI.Layers)
+local Make = require(UI.Make)
+local Theme = require(UI.Theme)
+local Hud = UI:WaitForChild("Hud")
+local BoostChips = require(Hud.BoostChips)
+local CarryStrip = require(Hud.CarryStrip)
+local EventStrip = require(Hud.EventStrip)
+local Minimap = require(Hud.Minimap)
+local NextGoal = require(Hud.NextGoal)
+local Prompt = require(Hud.Prompt)
+local QuickButtons = require(Hud.QuickButtons)
+local Rail = require(Hud.Rail)
+local Tracker = require(Hud.Tracker)
+local Wallet = require(Hud.Wallet)
+local ClientTestBus = require(script.Parent.ClientTestBus)
+local InputController = require(script.Parent.InputController)
+local NotificationController = require(script.Parent.NotificationController)
+local StateController = require(script.Parent.StateController)
+
+local HudController = {}
+
+local HUD = Theme.Hud
+local COMPONENT = Theme.Component
+local QUICK = { "Bonk", "Valet", "GoHome", "GateLock" }
+local TOUCH_GUI = "TouchGui"
+local TOUCH_FRAME = "TouchControlFrame"
+local JUMP_BUTTON = "JumpButton"
+
+local root: Frame
+local left: Frame
+local bottom: Frame
+local wallet: Wallet.Wallet
+local goal: NextGoal.NextGoal
+local strip: EventStrip.EventStrip
+local rail: Rail.Rail
+local minimap: Minimap.Minimap?
+local minimapSize = 0
+local boosts: BoostChips.BoostChips
+local prompt: Prompt.Prompt
+local carry: CarryStrip.CarryStrip
+local tracker: Tracker.Tracker
+local quick: QuickButtons.QuickButtons
+local running = false
+local promptAction: string? = nil
+local zoneNames: { [string]: string } = {}
+
+local function now(): number
+	return StateController.serverNow()
+end
+
+local function jumpRect(): (Vector2, number)
+	local scale = Layers.scale()
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local touchGui = playerGui and playerGui:FindFirstChild(TOUCH_GUI)
+	local frame = touchGui and touchGui:FindFirstChild(TOUCH_FRAME)
+	local jump = frame and frame:FindFirstChild(JUMP_BUTTON)
+	if jump and jump:IsA("GuiObject") and jump.AbsoluteSize.X > 0 then
+		local center = (jump.AbsolutePosition + jump.AbsoluteSize / 2 - root.AbsolutePosition) / scale
+		return center, jump.AbsoluteSize.X / scale / 2
+	end
+	local fallback = HUD.JumpFallback
+	local size = root.AbsoluteSize
+	local center = Vector2.new(size.X - fallback.Right + fallback.Size / 2, size.Y - fallback.Bottom + fallback.Size / 2)
+	return center / scale, fallback.Size / scale / 2
+end
+
+local function layoutQuick()
+	local size: number = HUD.QuickSize
+	local shown = quick:shown()
+	local inner = root.AbsoluteSize / Layers.scale() - Vector2.new(2, 2) * Theme.Layout.HudMargin
+	local device = InputController.device()
+	for _, name in QUICK do
+		quick:setHint(name, InputController.hint(name))
+	end
+	if device == "Touch" then
+		local margin = Theme.Layout.HudMargin
+		local center, radius = jumpRect()
+		center -= Vector2.new(margin, margin)
+		local reach = radius + HUD.QuickArcGap + size / 2
+		local step = 2 * math.asin(math.min(1, (size + Theme.Space.S) / (2 * reach)))
+		local angle = math.rad(HUD.QuickArcStartDegrees)
+		for _, holder in shown do
+			holder.Position = UDim2.fromOffset(center.X - math.cos(angle) * reach, center.Y - math.sin(angle) * reach)
+			angle += step
+		end
+	else
+		local y = inner.Y - size / 2 - HUD.KeyHintSize / 2
+		for index, holder in shown do
+			holder.Position = UDim2.fromOffset(size / 2 + (index - 1) * (size + Theme.Space.L), y)
+		end
+	end
+end
+
+local function layout()
+	local sheet = Layers.isSheet()
+	local design = Layers.designSize()
+	left.Position = UDim2.fromScale(0, if sheet then HUD.WalletTopShare.Sheet else HUD.WalletTopShare.Card)
+	local wanted: number = if sheet then HUD.MinimapSize.Sheet else HUD.MinimapSize.Card
+	local railHeight: number = COMPONENT.IconButtonSize
+	local mapTop = railHeight + Theme.Space.M
+	if wanted ~= minimapSize then
+		if minimap then
+			minimap:Destroy()
+		end
+		minimapSize = wanted
+		local created = Minimap.new({ Size = wanted, Parent = root })
+		created.Instance.AnchorPoint = Vector2.new(1, 0)
+		created.Instance.Position = UDim2.new(1, 0, 0, mapTop)
+		minimap = created
+	end
+	if sheet then
+		boosts:setDirection("V")
+		boosts.Instance.Position = UDim2.new(1, -(wanted + Theme.Space.M), 0, mapTop)
+	else
+		boosts:setDirection("H")
+		boosts.Instance.Position = UDim2.new(1, 0, 0, mapTop + wanted + Theme.Space.M)
+	end
+	local side = Rail.width() + Theme.Layout.HudMargin + Theme.Space.XL
+	strip:setMaxWidth(design.X - 2 * side)
+	layoutQuick()
+end
+
+local function refreshClock()
+	local clock = StateController.getWorld({ "Clock" })
+	local map = minimap
+	if not clock or not map then
+		return
+	end
+	local cycle = clock.DaySeconds + clock.NightSeconds
+	local position = if clock.Paused then clock.PausedAt else now() - clock.Anchor
+	map:setClock((position % cycle) / cycle, clock.DaySeconds / cycle)
+end
+
+local function refreshToasts()
+	local height = bottom.AbsoluteSize.Y / Layers.scale()
+	local offset = if height > 0 then height + Theme.Space.M else 0
+	NotificationController.setBottomOffset(math.max(COMPONENT.ToastBottomOffset, offset))
+end
+
+function HudController.setRate(perSecond: number?)
+	wallet:setRate(perSecond)
+end
+
+function HudController.setGoal(data: NextGoal.Goal?)
+	goal:set(data)
+end
+
+function HudController.setBadge(name: string, count: number?, dot: boolean?)
+	rail:setBadge(name, count, dot)
+end
+
+function HudController.setBoosts(list: { BoostChips.Boost })
+	boosts:set(list)
+end
+
+function HudController.setPrompt(data: { Text: string, Action: string?, Hold: boolean? }?)
+	if not data then
+		promptAction = nil
+		prompt:set(nil)
+		return
+	end
+	local action = data.Action or "Interact"
+	promptAction = action
+	prompt:set({ Text = data.Text, Hint = InputController.hint(action), Hold = data.Hold })
+end
+
+function HudController.setHold(share: number)
+	prompt:setHold(share)
+end
+
+function HudController.setCarry(data: CarryStrip.Data?)
+	carry:set(data)
+end
+
+function HudController.setTracker(data: Tracker.Data?)
+	tracker:set(data)
+end
+
+function HudController.setCooldown(name: string, endsAt: number?, seconds: number?)
+	quick:setCooldown(name, endsAt, seconds)
+end
+
+function HudController.setQuickShown(name: string, shown: boolean)
+	quick:setShown(name, shown)
+	layoutQuick()
+end
+
+function HudController.strip(): EventStrip.EventStrip
+	return strip
+end
+
+function HudController.regions(): { [string]: GuiObject }
+	return {
+		Wallet = wallet.Instance,
+		NextGoal = goal.Instance,
+		EventStrip = strip.Instance,
+		Rail = rail.Instance,
+		Minimap = (minimap :: Minimap.Minimap).Instance,
+		Boosts = boosts.Instance,
+		Prompt = prompt.Instance,
+		Carry = carry.Instance,
+		Tracker = tracker.Instance,
+	}
+end
+
+local function rectOf(object: GuiObject): { number }
+	local position, size = object.AbsolutePosition, object.AbsoluteSize
+	return { position.X, position.Y, size.X, size.Y }
+end
+
+local function registerCommands()
+	ClientTestBus.register("hudSet", function(arguments: ClientTestBus.Arguments)
+		local region: string = arguments.Region
+		local data = arguments.Data
+		if region == "Rate" then
+			HudController.setRate(data)
+		elseif region == "Goal" then
+			HudController.setGoal(data)
+		elseif region == "Badge" then
+			HudController.setBadge(data.Name, data.Count, data.Dot)
+		elseif region == "Boosts" then
+			local list = {}
+			for _, boost in data or {} do
+				table.insert(list, { Id = boost.Id, Glyph = boost.Glyph, Fill = boost.Fill, EndsAt = now() + boost.Seconds })
+			end
+			HudController.setBoosts(list)
+		elseif region == "Prompt" then
+			HudController.setPrompt(data)
+		elseif region == "Hold" then
+			HudController.setHold(data)
+		elseif region == "Carry" then
+			HudController.setCarry(data)
+		elseif region == "Tracker" then
+			if data and data.Seconds then
+				data.EndsAt = now() + data.Seconds
+			end
+			HudController.setTracker(data)
+		elseif region == "Cooldown" then
+			HudController.setCooldown(data.Name, if data.Seconds then now() + data.Seconds else nil, data.Seconds)
+		elseif region == "QuickShown" then
+			HudController.setQuickShown(data.Name, data.Shown)
+		elseif region == "Zone" then
+			strip:showZone(data)
+		elseif region == "Warning" then
+			if data then
+				local line: string = data.Line
+				strip:setWarning(now() + data.Seconds, function(clock: string): string
+					return (string.gsub(line, "{time}", clock))
+				end)
+			else
+				strip:setWarning(nil)
+			end
+		elseif region == "Objective" then
+			strip:setObjective(data)
+		elseif region == "Notice" then
+			strip:pushNotice(data)
+		else
+			error("hudSet: no region named " .. tostring(region))
+		end
+		return true
+	end)
+	ClientTestBus.register("hudLayout", function()
+		local rects: { [string]: any } = {}
+		for name, object in HudController.regions() do
+			rects[name] = { Rect = rectOf(object), Visible = object.Visible }
+		end
+		for _, holder in quick:shown() do
+			rects["Quick" .. holder.Name] = { Rect = rectOf(holder), Visible = holder.Visible }
+		end
+		local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		local touchGui = playerGui and playerGui:FindFirstChild(TOUCH_GUI)
+		local frame = touchGui and touchGui:FindFirstChild(TOUCH_FRAME)
+		local engine: { [string]: any } = {}
+		if frame then
+			for _, child in frame:GetChildren() do
+				if child:IsA("GuiObject") then
+					engine[child.Name] = { Rect = rectOf(child), Visible = child.Visible }
+				end
+			end
+		end
+		local camera = workspace.CurrentCamera
+		return {
+			Scale = Layers.scale(),
+			Sheet = Layers.isSheet(),
+			Device = InputController.device(),
+			Viewport = if camera then { camera.ViewportSize.X, camera.ViewportSize.Y } else nil,
+			HudRoot = rectOf(root),
+			Regions = rects,
+			Engine = engine,
+		}
+	end)
+end
+
+function HudController.init()
+	for _, zone in World.Zones do
+		zoneNames[zone.Id] = zone.Name
+	end
+	root = Layers.root("Hud")
+	left = Make.frame({ Name = "Left", AutomaticSize = Enum.AutomaticSize.XY }, root)
+	Make.list(left, "V", Theme.Space.M)
+	wallet = Wallet.new({
+		Parent = left,
+		OnAdd = function()
+			InputController.trigger("Shop")
+		end,
+	})
+	wallet.Instance.LayoutOrder = 1
+	goal = NextGoal.new({ Parent = left, LayoutOrder = 2 })
+	strip = EventStrip.new({ Parent = root, Now = now })
+	strip.Instance.AnchorPoint = Vector2.new(0.5, 0)
+	strip.Instance.Position = UDim2.fromScale(0.5, 0)
+	rail = Rail.new({ Parent = root, OnActivated = InputController.trigger })
+	rail.Instance.AnchorPoint = Vector2.new(1, 0)
+	rail.Instance.Position = UDim2.fromScale(1, 0)
+	boosts = BoostChips.new({ Parent = root, Now = now })
+	boosts.Instance.AnchorPoint = Vector2.new(1, 0)
+	bottom = Make.frame({
+		Name = "Bottom",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		AutomaticSize = Enum.AutomaticSize.XY,
+	}, root)
+	Make.list(bottom, "V", Theme.Space.S, {
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+	})
+	tracker = Tracker.new({ Parent = bottom, LayoutOrder = 1, Now = now })
+	carry = CarryStrip.new({ Parent = bottom, LayoutOrder = 2 })
+	prompt = Prompt.new({
+		Parent = bottom,
+		LayoutOrder = 3,
+		OnPressed = function()
+			if promptAction then
+				InputController.trigger(promptAction)
+			end
+		end,
+		OnReleased = function()
+			if promptAction then
+				InputController.Released:Fire(promptAction)
+			end
+		end,
+	})
+	quick = QuickButtons.new({ Parent = root, OnActivated = InputController.trigger, Now = now })
+	registerCommands()
+end
+
+function HudController.start()
+	layout()
+	Layers.Changed:Connect(layout)
+	InputController.DeviceChanged:Connect(layout)
+	bottom:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshToasts)
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	playerGui.ChildAdded:Connect(function(child: Instance)
+		if child.Name == TOUCH_GUI then
+			task.defer(layout)
+		end
+	end)
+
+	wallet:setCash(StateController.get("Cash") or 0)
+	wallet:setGems(StateController.get("Gems") or 0)
+	StateController.observe("Cash", function(value: any)
+		wallet:setCash(value or 0)
+	end)
+	StateController.observe("Gems", function(value: any)
+		wallet:setGems(value or 0)
+	end)
+	local function showZone(value: any)
+		local name = zoneNames[value]
+		if name then
+			strip:showZone(name)
+		end
+	end
+	showZone(StateController.get({ "Session", "Zone" }))
+	StateController.observe({ "Session", "Zone" }, showZone)
+
+	running = true
+	task.spawn(function()
+		while running do
+			refreshClock()
+			task.wait(HUD.ClockRefreshSeconds)
+		end
+	end)
+end
+
+function HudController.stop()
+	running = false
+end
+
+return HudController

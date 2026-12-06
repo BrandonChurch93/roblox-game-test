@@ -12,7 +12,7 @@ export type Props = {
 	Label: TextLabel,
 	EndsAt: number,
 	Now: (() -> number)?,
-	Write: ((clock: string) -> string)?,
+	Write: ((clock: string, seconds: number) -> string)?,
 	OnTick: ((secondsLeft: number) -> ())?,
 	OnDone: (() -> ())?,
 }
@@ -21,7 +21,7 @@ export type Countdown = typeof(setmetatable({} :: {
 	_label: TextLabel,
 	_endsAt: number,
 	_now: () -> number,
-	_write: ((clock: string) -> string)?,
+	_write: ((clock: string, seconds: number) -> string)?,
 	_onTick: ((secondsLeft: number) -> ())?,
 	_onDone: (() -> ())?,
 	_shown: number,
@@ -60,7 +60,7 @@ local function refresh(self: Countdown)
 	if whole ~= self._shown then
 		self._shown = whole
 		local clock = Format.clock(whole)
-		self._label.Text = if self._write then self._write(clock) else clock
+		self._label.Text = if self._write then self._write(clock, whole) else clock
 	end
 	if self._onTick then
 		self._onTick(left)

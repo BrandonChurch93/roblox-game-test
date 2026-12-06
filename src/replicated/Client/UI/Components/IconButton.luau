@@ -117,6 +117,10 @@ function IconButton.setDisabled(self: IconButton, disabled: boolean)
 	end
 end
 
+function IconButton.showGlyph(self: IconButton, shown: boolean)
+	self._glyph.Visible = shown
+end
+
 function IconButton.isDisabled(self: IconButton): boolean
 	return self._disabled
 end

@@ -12,7 +12,7 @@ local Layers = {}
 
 export type LayerName = "World" | "Hud" | "Screens" | "Overlays" | "Toasts"
 
-local DISPLAY_ORDER = { World = 1, Hud = 10, Scrim = 19, Screens = 20, Overlays = 30, Toasts = 40 }
+local DISPLAY_ORDER = { World = 1, Hud = 10, Scrim = 19, Screens = 20, OverlayScrim = 29, Overlays = 30, Toasts = 40 }
 local PADDED = { Hud = true, Toasts = true }
 
 Layers.Changed = Signal.new()
@@ -20,7 +20,7 @@ Layers.Changed = Signal.new()
 local guis: { [string]: ScreenGui } = {}
 local roots: { [string]: Frame } = {}
 local scales: { [string]: UIScale } = {}
-local scrim: Frame? = nil
+local scrims: { [string]: Frame } = {}
 local currentScale = 1
 local cameraConnection: RBXScriptConnection? = nil
 
@@ -64,15 +64,17 @@ end
 
 function Layers.init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local scrimGui = makeGui("Scrim", Enum.ScreenInsets.None, playerGui)
-	scrim = Make.fill("Scrim", {
-		Name = "Scrim",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Visible = false,
-		Active = true,
-	}, scrimGui)
-	guis.Scrim = scrimGui
+	for _, name in { "Scrim", "OverlayScrim" } do
+		local scrimGui = makeGui(name, Enum.ScreenInsets.None, playerGui)
+		scrims[name] = Make.fill("Scrim", {
+			Name = "Scrim",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Visible = false,
+			Active = true,
+		}, scrimGui)
+		guis[name] = scrimGui
+	end
 	for _, name in { "World", "Hud", "Screens", "Overlays", "Toasts" } do
 		local gui = makeGui(name, Enum.ScreenInsets.DeviceSafeInsets, playerGui)
 		local root = Make.frame({ Name = "Root", Size = UDim2.fromScale(1, 1) }, gui)
@@ -96,8 +98,12 @@ function Layers.gui(name: LayerName): ScreenGui
 	return guis[name]
 end
 
-function Layers.scrim(): Frame
-	return scrim :: Frame
+function Layers.scrim(name: "Scrim" | "OverlayScrim"): Frame
+	return scrims[name]
+end
+
+function Layers.isReady(): boolean
+	return roots.Hud ~= nil
 end
 
 function Layers.scale(): number

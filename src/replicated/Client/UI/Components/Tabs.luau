@@ -85,13 +85,7 @@ function Tabs.new(props: Props)
 		local entry: Entry = { Id = item.Id, Hit = hit, Label = label, Line = line }
 		table.insert(self._entries, entry)
 		table.insert(self._connections, hit.Activated:Connect(function()
-			if self._selected ~= item.Id then
-				UiSound.play("tab")
-				self:select(item.Id)
-				if self._onChanged then
-					task.spawn(self._onChanged, item.Id)
-				end
-			end
+			self:choose(item.Id)
 		end))
 	end
 
@@ -121,6 +115,23 @@ function Tabs.select(self: Tabs, id: string, instant: boolean?)
 			entry.Line.Visible = false
 		end
 	end
+end
+
+function Tabs.choose(self: Tabs, id: string)
+	if self._selected == id then
+		return
+	end
+	for _, entry in self._entries do
+		if entry.Id == id then
+			UiSound.play("tab")
+			self:select(id)
+			if self._onChanged then
+				task.spawn(self._onChanged, id)
+			end
+			return
+		end
+	end
+	error("Tabs: no tab named " .. tostring(id), 2)
 end
 
 function Tabs.selected(self: Tabs): string
