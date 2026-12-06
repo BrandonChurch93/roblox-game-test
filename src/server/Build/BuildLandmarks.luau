@@ -244,6 +244,24 @@ local function playground(lot: Lot)
 		Kit.rod(hub, center + out + UP * (r.HeightStuds + r.RailHeightStuds * 0.55), r.RailStuds, { Name = "Handle", Color = Palette.BuildingWhite, Decor = true, CastShadow = false, Parent = spin })
 	end
 
+	local dome = c.Dome
+	local domeAt = lot.at(dome.At[1], top + dome.DiameterStuds * (0.5 - dome.SinkShare), dome.At[2])
+	Kit.ball(domeAt, dome.DiameterStuds, { Name = "Dome", Color = Palette.Awning[4], Parent = lot.model })
+	local domeFoot = lot.at(dome.At[1], top, dome.At[2])
+	Kit.column(domeFoot - UP * 0.1, dome.BandStuds + 0.1, dome.DiameterStuds + 0.4, { Name = "DomeBand", Color = Palette.Awning[3], Decor = true, CastShadow = false, Parent = lot.model })
+
+	local rider = c.SpringRider
+	for index, spot in c.SpringRiders do
+		local group = Kit.group("SpringRider", lot.model)
+		local foot = lot.at(spot[1], top, spot[2])
+		Kit.column(foot, rider.CoilStuds[2], rider.CoilStuds[1], { Name = "Coil", Color = Palette.MetalDark, Parent = group })
+		local body = foot + UP * (rider.CoilStuds[2] + rider.BodyStuds * 0.4)
+		Kit.ball(body, rider.BodyStuds, { Name = "Body", Color = Palette.Awning[(index % #Palette.Awning) + 1], Parent = group })
+		local handle = body + UP * (rider.BodyStuds * 0.45)
+		local side = lot.frame.RightVector * (rider.HandleStuds[2] / 2)
+		Kit.rod(handle - side, handle + side, rider.HandleStuds[1], { Name = "Handle", Color = Palette.BuildingWhite, Decor = true, CastShadow = false, Parent = group })
+	end
+
 	entrances(lot)
 	furnish(lot)
 end
@@ -422,6 +440,23 @@ local function cornerMarket(lot: Lot, folder: Instance)
 	wall(door.WidthStuds / 2, z0, g.To, z0 + 1, 0, g.Bottom)
 	wall(-door.WidthStuds / 2, z0, door.WidthStuds / 2, z0 + 1, door.HeightStuds, g.Top)
 	wall(x0, z1 - 1, x1, z1, 0, height)
+	local proud, frameWidth = c.ProudStuds, c.FrameStuds
+	local backRise = c.BackWindowRise
+	for _, window in c.BackWindows do
+		local pane = lot.box(window[1], z1, window[2], z1 + proud, top + backRise[1], top + backRise[2], { Name = "Pane", Color = Palette.WindowDay, CastShadow = false })
+		pane:AddTag("LitWindow")
+		local function strip(ax0: number, ax1: number, y0: number, y1: number)
+			lot.box(ax0, z1, ax1, z1 + proud * 1.5, top + y0, top + y1, { Name = "WindowFrame", Color = Palette.Awning[2], Decor = true, CastShadow = false })
+		end
+		strip(window[1] - frameWidth, window[2] + frameWidth, backRise[1] - frameWidth, backRise[1])
+		strip(window[1] - frameWidth, window[2] + frameWidth, backRise[2], backRise[2] + frameWidth)
+		strip(window[1] - frameWidth, window[1], backRise[1], backRise[2])
+		strip(window[2], window[2] + frameWidth, backRise[1], backRise[2])
+	end
+	local backDoor = c.BackDoor
+	lot.box(backDoor.X - backDoor.WidthStuds / 2, z1, backDoor.X + backDoor.WidthStuds / 2, z1 + proud, top, top + backDoor.HeightStuds, { Name = "BackDoor", Color = Palette.MetalDark, CastShadow = false })
+	local hood = backDoor.HoodStuds
+	lot.box(backDoor.X - hood[1] / 2, z1, backDoor.X + hood[1] / 2, z1 + hood[2], top + backDoor.HeightStuds + 0.6, top + backDoor.HeightStuds + 0.6 + hood[3], { Name = "Hood", Color = Palette.Awning[2] })
 	local rise = c.SideWindowRise
 	for _, side in { -1, 1 } do
 		local xa = if side < 0 then x0 else x1 - 1
