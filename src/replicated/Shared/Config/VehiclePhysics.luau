@@ -201,7 +201,7 @@ return {
 		SettleSeconds = 1.5,
 		MaxRunSeconds = 40,
 		PursuitLookAheadStuds = 30,
-		PursuitGain = 2.2,
+		PursuitGain = 1,
 		SpeedHoldGain = 0.15,
 	},
 }

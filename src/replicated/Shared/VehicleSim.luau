@@ -219,6 +219,19 @@ local function forwardSpeed(sim: Sim, input: Input, vf: number, top: number, acc
 	return approach(vf, 0, coast)
 end
 
+function VehicleSim.steerLimit(sim: Sim, forwardSpeed: number): number
+	local share = math.clamp(math.abs(forwardSpeed) / sim.Stats.TopSpeed, 0, 1)
+	return math.rad(STEER.MinDeg + (STEER.MaxDeg - STEER.MinDeg) * (1 - share ^ STEER.FalloffPower))
+end
+
+local function level(up: Vector3): Vector3
+	local axis = up:Cross(Vector3.yAxis)
+	if axis.Magnitude <= TINY then
+		return Vector3.zero
+	end
+	return axis.Unit * math.acos(math.clamp(up.Y, -1, 1)) * AIR.UprightRate
+end
+
 local function drive(sim: Sim, input: Input, cframe: CFrame, boosting: boolean, dt: number)
 	local chassis = sim.Chassis
 	local stats = sim.Stats
@@ -241,8 +254,7 @@ local function drive(sim: Sim, input: Input, cframe: CFrame, boosting: boolean, 
 	local vr = velocity:Dot(right) * math.exp(-grip * dt)
 
 	sim.Steer += (deadzone(input.Steer) - sim.Steer) * blend(STEER.ReturnRate, dt)
-	local share = math.clamp(math.abs(vf) / stats.TopSpeed, 0, 1)
-	local most = math.rad(STEER.MinDeg + (STEER.MaxDeg - STEER.MinDeg) * (1 - share ^ STEER.FalloffPower))
+	local most = VehicleSim.steerLimit(sim, vf)
 	local yawTarget = -vf / sim.Wheelbase * math.tan(sim.Steer * most)
 	if input.Handbrake then
 		yawTarget *= STEER.HandbrakeYawBoost
@@ -252,6 +264,10 @@ local function drive(sim: Sim, input: Input, cframe: CFrame, boosting: boolean, 
 	local response = STEER.YawResponseBase + STEER.YawResponsePerHandling * stats.Handling
 	yaw += (yawTarget - yaw) * blend(response, dt)
 	local tilt = (spin - up * spin:Dot(up)) * math.exp(-GROUND.TiltDamping * dt)
+	-- A long car leaving a ramp lip pivots on its rear axle and lands nose first, so a car with a wheel off the ground levels like it does in the air.
+	if sim.Grounded < #sim.Wheels then
+		tilt += (level(up) - tilt) * blend(AIR.UprightResponse, dt)
+	end
 
 	if deadzone(input.Throttle) == 0 and not input.Handbrake and math.abs(vf) < DRIVE.RestSpeed and math.abs(vr) < DRIVE.RestSpeed then
 		vf, vr, yaw = 0, 0, 0
@@ -269,15 +285,9 @@ end
 local function air(sim: Sim, up: Vector3, dt: number)
 	local chassis = sim.Chassis
 	local spin = chassis.AssemblyAngularVelocity
-	local axis = up:Cross(Vector3.yAxis)
-	local want = Vector3.zero
-	if axis.Magnitude > TINY then
-		local angle = math.acos(math.clamp(up.Y, -1, 1))
-		want = axis.Unit * angle * AIR.UprightRate
-	end
 	local yaw = spin.Y * math.exp(-AIR.AngularDamping * dt)
 	local tilt = Vector3.new(spin.X, 0, spin.Z)
-	tilt += (want - tilt) * blend(AIR.UprightResponse, dt)
+	tilt += (level(up) - tilt) * blend(AIR.UprightResponse, dt)
 	chassis.AssemblyAngularVelocity = tilt + Vector3.yAxis * yaw
 	sim.Forward = chassis.AssemblyLinearVelocity:Dot(chassis.CFrame.LookVector)
 	sim.Rest = 0

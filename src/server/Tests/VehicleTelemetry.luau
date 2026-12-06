@@ -143,10 +143,16 @@ local function nearest(path: Path, position: Vector3, from: number): (number, nu
 	return best, bestDistance
 end
 
+-- Pure pursuit: the arc through the target point gives a curvature, and the car's own steering limit turns that into input.
 local function steerAt(sim: Sim, target: Vector3): number
 	local relative = sim.Chassis.CFrame:PointToObjectSpace(target)
-	local angle = math.atan2(relative.X, -relative.Z)
-	return math.clamp(angle * TELE.PursuitGain, -1, 1)
+	local distance = Vector3.new(relative.X, 0, relative.Z).Magnitude
+	if distance <= 0 then
+		return 0
+	end
+	local curvature = 2 * relative.X / (distance * distance)
+	local wheelAngle = math.atan(curvature * sim.Wheelbase)
+	return math.clamp(wheelAngle / VehicleSim.steerLimit(sim, forward(sim)) * TELE.PursuitGain, -1, 1)
 end
 
 type Follow = { Index: number, Deviation: number, Done: boolean, MaxTurn: number }
@@ -310,10 +316,31 @@ function tests.slalom(id, stats)
 	table.insert(points, lanePoint(lane, first + span - spacing / 2 + TELE.ExitRunStuds))
 	local sim = spawnCar(id, points[1], AHEAD)
 	settle(sim)
-	local control, state = follower(sim, makePath(points), stats.TopSpeed * TELE.SlalomSpeedShare)
+	local center = ORIGIN.X + lane
+	local clear = TRACK.ConeStuds[1] / 2 + sim.Model:GetExtentsSize().X / 2
+	local passed = 0
+	local nextCone = 0
+	local smallest = math.huge
+	local control, state = follower(sim, makePath(points), stats.TopSpeed * TELE.SlalomSpeedShare, function()
+		if nextCone >= TRACK.ConeCount then
+			return
+		end
+		local coneZ = ORIGIN.Z - first - nextCone * spacing
+		local position = sim.Chassis.Position
+		if position.Z <= coneZ then
+			local side = if nextCone % 2 == 0 then 1 else -1
+			local offset = (position.X - center) * side
+			smallest = math.min(smallest, offset)
+			if offset >= clear then
+				passed += 1
+			end
+			nextCone += 1
+		end
+	end)
 	run(sim, control, TELE.MaxRunSeconds)
 	finish(sim)
-	return state.Done and state.MaxTurn < TELE.SlalomMaxTurnDeg, { MaxTurnDeg = state.MaxTurn, Deviation = state.Deviation, Done = state.Done }
+	local pass = state.Done and passed == TRACK.ConeCount and state.MaxTurn < TELE.SlalomMaxTurnDeg
+	return pass, { Cones = passed, SmallestClear = smallest - clear, MaxTurnDeg = state.MaxTurn, Deviation = state.Deviation, Done = state.Done }
 end
 
 function tests.turn(id, stats)
@@ -342,21 +369,38 @@ local function crossing(id: string, stats: any, lane: number, at: number, share:
 	local points = { lanePoint(lane, from), lanePoint(lane, at + TELE.ExitRunStuds * 2) }
 	local sim = spawnCar(id, points[1], AHEAD)
 	settle(sim)
+	local lip = ORIGIN.Z - at - TRACK.RampLengthStuds * math.cos(math.rad(TRACK.RampAngleDeg))
+	local left: { [string]: boolean } = {}
 	local airborne = false
 	local landedAt: number? = nil
 	local landedUp: number? = nil
+	local lipSpeed: number? = nil
+	local keptSpeed: number? = nil
 	local lowestUp = 1
 	local clock = 0
 	local control, state = follower(sim, makePath(points), speed, function()
 		local up = sim.Chassis.CFrame.UpVector.Y
 		lowestUp = math.min(lowestUp, up)
-		if sim.Grounded == 0 then
-			airborne = true
-		elseif airborne and not landedAt and sim.Grounded >= Physics.Drive.MinGroundedWheels then
+		if not airborne then
+			local count = 0
+			for _, wheel in sim.Wheels do
+				if not wheel.Grounded and wheel.Point.WorldPosition.Z < lip then
+					left[wheel.Key] = true
+				end
+				if left[wheel.Key] then
+					count += 1
+				end
+			end
+			if count == #sim.Wheels then
+				airborne = true
+				lipSpeed = flatSpeed(sim)
+			end
+		elseif not landedAt and sim.Grounded == #sim.Wheels then
 			landedAt = clock
 		end
 		if landedAt and not landedUp and clock - landedAt >= TELE.JumpLandSeconds then
 			landedUp = up
+			keptSpeed = flatSpeed(sim) / math.max(lipSpeed or 0, Physics.Drive.RestSpeed)
 		end
 	end)
 	run(sim, function(t, dt)
@@ -365,12 +409,13 @@ local function crossing(id: string, stats: any, lane: number, at: number, share:
 	end, TELE.MaxRunSeconds)
 	local flips = sim.Flips
 	finish(sim)
-	return state.Done and flips == 0, { Airborne = airborne, LandedUp = landedUp, LowestUp = lowestUp, Flips = flips, Done = state.Done }
+	return state.Done and flips == 0, { Airborne = airborne, LandedUp = landedUp, KeptSpeed = keptSpeed, LowestUp = lowestUp, Flips = flips, Done = state.Done }
 end
 
 function tests.jump(id, stats)
 	local passes = 0
 	local worst = 1
+	local lowestKept = math.huge
 	for _ = 1, TELE.JumpRuns do
 		local ok, measured = crossing(id, stats, LANES.Ramp, TRACK.RampAtStuds, TELE.JumpSpeedShare)
 		local landed = measured.LandedUp
@@ -378,8 +423,9 @@ function tests.jump(id, stats)
 			passes += 1
 		end
 		worst = math.min(worst, landed or -1)
+		lowestKept = math.min(lowestKept, measured.KeptSpeed or 0)
 	end
-	return passes == TELE.JumpRuns, { Passes = passes, Runs = TELE.JumpRuns, WorstUp = worst }
+	return passes == TELE.JumpRuns, { Passes = passes, Runs = TELE.JumpRuns, WorstUp = worst, LowestKeptSpeed = lowestKept }
 end
 
 function tests.curb(id, stats)
