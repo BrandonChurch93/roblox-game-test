@@ -97,6 +97,8 @@ return {
 	Lamp = { Range = 28, Brightness = 1.4, Color = "#FFE2A0" },
 	LitWindowShare = { Min = 0.35, Max = 0.5 },
 	NightSwitchStaggerSeconds = 1.5,
+	LampRefreshSeconds = 0.5,
+	LitWindowTransparency = 0.1,
 	ZoneGrades = {
 		neon = { Saturation = 0.08, Tint = "#EBDCFF" },
 		ember = { Tint = "#FFE6D2" },

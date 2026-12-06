@@ -49,6 +49,7 @@ local function board(m: any, model: Model, frame: CFrame, name: string)
 	gui.PixelsPerStud = c.BoardPixelsPerStud
 	gui.LightInfluence = 1
 	gui.Parent = part
+	part:AddTag("NeonSign")
 	local title = Instance.new("TextLabel")
 	title.Name = "Title"
 	title.BackgroundTransparency = 1

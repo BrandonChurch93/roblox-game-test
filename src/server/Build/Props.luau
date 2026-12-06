@@ -65,6 +65,7 @@ function Props.lamp(m: Modules, kit: any, name: string, base: Vector3, bearingDe
 	point.Parent = glow
 
 	model.PrimaryPart = post
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:AddTag("Lamp")
 	model.Parent = parent
 	return model
@@ -243,6 +244,7 @@ function Props.lantern(m: Modules, parent: Instance, base: Vector3): Model
 	point.Shadows = false
 	point.Parent = bulb
 	model.PrimaryPart = post
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:AddTag("Lamp")
 	return model
 end

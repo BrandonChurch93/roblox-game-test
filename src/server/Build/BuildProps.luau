@@ -124,6 +124,7 @@ local function bandstand(m: any, kit: any, folder: Instance, ground: number)
 	point.Shadows = false
 	point.Parent = bulb
 	lamp.PrimaryPart = bulb
+	lamp.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	lamp:AddTag("Lamp")
 	model.PrimaryPart = step
 	model.Parent = folder

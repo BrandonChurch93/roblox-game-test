@@ -15,6 +15,8 @@ local ORDER = {
 	"StateController",
 	"ClientTestBus",
 	"WorldFx",
+	"HomeFx",
+	"CameraController",
 	"UIController",
 	"InputController",
 	"NotificationController",

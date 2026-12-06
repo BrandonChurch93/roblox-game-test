@@ -569,6 +569,7 @@ local function cornerMarket(lot: Lot, folder: Instance)
 	label.TextColor3 = Kit.color(Palette.SignText)
 	label.FontFace = Font.fromName(Theme.Font.Family, (Enum.FontWeight :: any)[Theme.Font.Display])
 	label.Parent = gui
+	board:AddTag("NeonSign")
 
 	local stalls = c.Stalls
 	local lineTop = top + 0.06

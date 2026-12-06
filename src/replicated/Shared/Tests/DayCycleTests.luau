@@ -1,6 +1,7 @@
 --!strict
 local Shared = script.Parent.Parent
 local DayCycle = require(Shared.DayCycle)
+local NightPick = require(Shared.NightPick)
 local Runner = require(script.Parent.Runner)
 local Events = require(Shared.Config.Events) :: any
 local HomePalette = require(Shared.Config.HomePalette) :: any
@@ -45,6 +46,47 @@ return function(t: Runner.Context)
 			t.expect(DayCycle.isNight(nightStart, dayStart, nightStart)).truthy()
 			t.expect(DayCycle.isNight(0, dayStart, nightStart)).truthy()
 			t.expect(DayCycle.isNight(12, dayStart, nightStart)).falsy()
+		end)
+
+		t.test("one night keeps its number from dusk to dawn and the next night counts up", function()
+			local cycle = day + night
+			t.expect(DayCycle.nightNumber(day, day, night)).equal(0)
+			t.expect(DayCycle.nightNumber(day + night - 1, day, night)).equal(0)
+			t.expect(DayCycle.nightNumber(cycle + day, day, night)).equal(1)
+			t.expect(DayCycle.nightNumber(cycle * 5 + day + night / 2, day, night)).equal(5)
+		end)
+
+		t.test("lit windows are stable for a night and their share stays in range", function()
+			local share = Lighting.LitWindowShare
+			local lit, total = 0, 0
+			for building = 1, 20 do
+				local key = "Plot" .. building
+				local s = NightPick.share(key, 3, share.Min, share.Max)
+				t.expect(s >= share.Min and s <= share.Max).truthy()
+				t.expect(NightPick.share(key, 3, share.Min, share.Max)).equal(s)
+				for window = 1, 50 do
+					local windowKey = NightPick.positionKey(Vector3.new(window * 3.7, building, -window))
+					local on = NightPick.isLit(key, windowKey, 3, s)
+					t.expect(NightPick.isLit(key, windowKey, 3, s)).equal(on)
+					total += 1
+					if on then
+						lit += 1
+					end
+				end
+			end
+			local fraction = lit / total
+			t.expect(fraction > share.Min - 0.08 and fraction < share.Max + 0.08).truthy()
+		end)
+
+		t.test("a new night picks a new set of windows", function()
+			local changed = 0
+			for window = 1, 100 do
+				local windowKey = NightPick.positionKey(Vector3.new(window, 0, 0))
+				if NightPick.isLit("Plot1", windowKey, 1, 0.5) ~= NightPick.isLit("Plot1", windowKey, 2, 0.5) then
+					changed += 1
+				end
+			end
+			t.expect(changed > 20).truthy()
 		end)
 
 		t.test("every frame names a look and every look has the same keys", function()

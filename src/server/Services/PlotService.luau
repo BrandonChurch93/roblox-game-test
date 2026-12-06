@@ -202,6 +202,7 @@ local function sendHome(actor: Actor, index: number)
 	local root = character:WaitForChild("HumanoidRootPart", World.Runtime.CharacterWaitSeconds)
 	if root and character.Parent and plotOfUser[actor.UserId] == index then
 		character:PivotTo(frame)
+		character:SetAttribute(World.Runtime.ArrivedAttribute, workspace:GetServerTimeNow())
 	end
 end
 

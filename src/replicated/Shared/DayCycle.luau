@@ -29,6 +29,10 @@ function DayCycle.clockTime(
 	return (nightStartClock + (at - daySeconds) / nightSeconds * nightHours) % HOURS_PER_DAY
 end
 
+function DayCycle.nightNumber(position: number, daySeconds: number, nightSeconds: number): number
+	return math.floor((position - daySeconds) / (daySeconds + nightSeconds))
+end
+
 function DayCycle.isNight(clock: number, dayStartClock: number, nightStartClock: number): boolean
 	return clock < dayStartClock or clock >= nightStartClock
 end

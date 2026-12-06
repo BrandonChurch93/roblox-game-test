@@ -326,6 +326,8 @@ return {
 		NamePlatePixelsPerStud = 40,
 		NamePlateTextShare = 0.72,
 		CharacterWaitSeconds = 10,
+		ArrivedAttribute = "ArrivedAt",
+		ArrivalCamera = { BackStuds = 16, UpStuds = 7, AheadStuds = 10 },
 	},
 	ProxyBuild = {
 		Folder = "Proxies",
