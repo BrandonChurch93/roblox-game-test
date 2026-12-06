@@ -59,7 +59,7 @@ local function sparkle(model: Model, look: any, scale: number)
 	particles.Name = FINISH_FX
 	particles.Texture = config.Texture
 	particles.Color = ColorSequence.new(hex(look.Sparkle))
-	particles.Rate = config.Rate
+	particles.Rate = look.SparkleRate or config.Rate
 	particles.Lifetime = NumberRange.new(config.Lifetime[1], config.Lifetime[2])
 	particles.Speed = NumberRange.new(config.Speed[1], config.Speed[2])
 	particles.Size = NumberSequence.new(config.Size[1] * scale, config.Size[2])
@@ -67,6 +67,32 @@ local function sparkle(model: Model, look: any, scale: number)
 	particles.Transparency = NumberSequence.new(0, 1)
 	particles.LightEmission = PetBuild.ParticleLightEmission
 	particles.Parent = fx
+end
+
+-- Small bright dots on the upper front of the biggest pieces, so a still frame reads as cut stone.
+local function glints(model: Model, config: any, scale: number)
+	local parts = toned(model)
+	table.sort(parts, function(a: BasePart, b: BasePart)
+		return a.Size.Magnitude > b.Size.Magnitude
+	end)
+	local direction = Vector3.new(config.Direction[1], config.Direction[2], config.Direction[3]).Unit
+	local color = hex(config.Color)
+	for index = 1, math.min(config.Count, #parts) do
+		local part = parts[index]
+		local glint = Instance.new("Part")
+		glint.Name = "Glint"
+		glint.Shape = Enum.PartType.Ball
+		glint.Size = Vector3.one * config.Studs * scale
+		glint.CFrame = CFrame.new(part.CFrame * (direction * part.Size / 2))
+		glint.Color = color
+		glint.Material = Enum.Material.Neon
+		glint.Anchored = true
+		glint.CanCollide = false
+		glint.CanQuery = false
+		glint.CanTouch = false
+		glint.CastShadow = false
+		glint.Parent = model
+	end
 end
 
 -- Call once on a fresh clone of a template.
@@ -97,6 +123,9 @@ function PetLook.apply(model: Model, finish: string, size: string)
 	end
 	if look.Sparkle then
 		sparkle(model, look, scale)
+	end
+	if look.Glints then
+		glints(model, look.Glints, scale)
 	end
 end
 

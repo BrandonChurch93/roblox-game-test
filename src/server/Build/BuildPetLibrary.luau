@@ -96,7 +96,7 @@ local function make(p: Pet, spec: any, name: string, cframe: CFrame, size: Vecto
 		props.Shape = Enum.PartType.Cylinder
 	end
 	local resolved = if role == "Wing" then p.Roles.Wing or "Body" else role
-	if spec.Glow and p.Glow then
+	if spec.Neon or (spec.Glow and p.Glow) then
 		props.Material = Enum.Material.Neon
 	elseif resolved == "Glass" then
 		props.Material = Enum.Material.Glass
@@ -147,9 +147,10 @@ local function placeOne(p: Pet, spec: any, name: string, origin: Vector3, mirror
 	local turn = turnOf(spec.Turn, mirrored)
 	if shape == "ring" then
 		local size = vec(spec.Size)
+		local tilt = CFrame.Angles(math.rad(spec.Tilt or 0), 0, 0)
 		for index = 1, spec.Count do
 			local angle = (index - 1) * 2 * math.pi / spec.Count
-			local cframe = CFrame.new(at) * turn * CFrame.new(spec.Radius * math.sin(angle), 0, spec.Radius * math.cos(angle))
+			local cframe = CFrame.new(at) * turn * CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, spec.Radius) * tilt
 			make(p, spec, name, cframe, size, "ell")
 		end
 		return
@@ -281,79 +282,95 @@ local function effects(p: Pet, root: BasePart, top: Vector3)
 	if not marks then
 		return
 	end
-	local rarityHex = if marks.Rainbow then p.m.Theme.Color[p.Build.ThemeRoles[p.Build.SecretRimRole]] else p.m.Rarities.ById[p.Row.Rarity].Color
-	local rarityColor = p.m.Kit.color(rarityHex)
+	local rarityHex = p.m.Rarities.ById[p.Row.Rarity].Color
+	local rimHex = if marks.Rainbow then p.m.Theme.Color[p.Build.ThemeRoles[p.Build.SecretRimRole]] else rarityHex
+	local rimColor = p.m.Kit.color(rimHex)
 	local ground = Instance.new("Attachment")
 	ground.Name = "RarityFx"
 	ground.Parent = root
-	local function mark(props: Props, kind: string): BasePart
-		props.Color = rarityHex
-		props.Material = Enum.Material.Neon
+	-- Rainbow marks keep their place in the spectrum as Hue so the renderer can slide every mark together.
+	local function mark(props: Props, kind: string, share: number?): BasePart
+		if marks.Rainbow and share then
+			props.Color = Color3.fromHSV(share, p.Build.RainbowSaturation, 1)
+		else
+			props.Color = props.Color or rimHex
+		end
+		props.Material = props.Material or Enum.Material.Neon
 		props.Decor = true
 		props.CastShadow = false
 		props.Parent = p.Model
 		local part = p.m.Kit.part(props)
 		part:SetAttribute("Fx", kind)
-		if marks.Rainbow then
-			part:SetAttribute("Rainbow", true)
+		if marks.Rainbow and share then
+			part:SetAttribute("Hue", share)
 		end
 		return part
 	end
 	local extent = p.Model:GetExtentsSize()
 	local reach = math.max(extent.X, extent.Z) / 2
-	if marks.Ring then
-		local ring = p.Build.Ring
-		local radius = reach * ring.DiameterShare
-		local y = ring.LiftStuds + ring.BarStuds / 2
-		local piece = 2 * math.pi * radius / ring.Segments
-		for index = 1, ring.Segments do
-			local angle = (index - 0.5) * 2 * math.pi / ring.Segments
-			mark({
-				Name = "Ring",
-				Size = Vector3.new(ring.BarStuds, ring.BarStuds, piece * ring.OverlapShare),
-				CFrame = CFrame.Angles(0, angle, 0) * CFrame.new(radius, y, 0),
-			}, "Ring")
+	local ring = p.Build.Ring
+	local outer = reach * ring.DiameterShare
+	if marks.Rings then
+		local bar = ring.BarStuds * marks.Bar
+		local y = ring.LiftStuds + bar / 2
+		for band = 1, marks.Rings do
+			local radius = outer - (band - 1) * ring.BandGapStuds
+			local piece = 2 * math.pi * radius / ring.Segments
+			for index = 1, ring.Segments do
+				local share = (index - 0.5) / ring.Segments
+				mark({
+					Name = "Ring",
+					Size = Vector3.new(bar, bar, piece * ring.OverlapShare),
+					CFrame = CFrame.Angles(0, share * 2 * math.pi, 0) * CFrame.new(radius, y, 0),
+				}, "Ring", share)
+			end
 		end
-		local fill = mark({
+		mark({
 			Name = "RingFill",
 			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(ring.FillStuds, radius * 2, radius * 2),
+			Size = Vector3.new(ring.FillStuds, outer * 2, outer * 2),
 			CFrame = CFrame.new(0, ring.LiftStuds / 2, 0) * CYLINDER_UP,
-			Transparency = ring.FillTransparency,
+			Color = rarityHex,
+			Material = Enum.Material.SmoothPlastic,
+			Transparency = marks.FillTransparency or ring.FillTransparency,
 		}, "Ring")
-		fill.Material = Enum.Material.SmoothPlastic
 	end
 	if marks.Sparkles then
-		local rising = emitter(p, p.Build.Sparkles, ground, ColorSequence.new(rarityColor), "Sparkles")
+		local color = if marks.Rainbow then emitterColor(p, nil) else ColorSequence.new(rimColor)
+		local rising = emitter(p, p.Build.Sparkles, ground, color, "Sparkles")
 		rising.EmissionDirection = Enum.NormalId.Top
 	end
+	if marks.Aura then
+		emitter(p, p.Build.Aura, ground, ColorSequence.new(p.m.Kit.color(rarityHex)), "Aura")
+	end
 	if marks.Light then
-		local glow = light(p, point, rarityColor, p.Build.Light.Range, p.Build.Light.Brightness, "RarityLight")
+		local glow = light(p, point, rimColor, p.Build.Light.Range, p.Build.Light.Brightness, "RarityLight")
 		glow:SetAttribute("Pulse", marks.Pulse == true)
 	end
 	if marks.Motes then
 		local motes = p.Build.Motes
 		for index = 1, motes.Count do
-			local angle = (index - 1) * 2 * math.pi / motes.Count
+			local share = (index - 1) / motes.Count
 			mark({
 				Name = "Mote",
 				Shape = Enum.PartType.Ball,
 				Size = Vector3.one * motes.Studs,
-				CFrame = CFrame.Angles(0, angle, 0) * CFrame.new(reach * motes.RadiusShare + motes.Studs, p.Build.HeightStuds * motes.HeightShare, 0),
-			}, "Mote")
+				CFrame = CFrame.Angles(0, share * 2 * math.pi, 0) * CFrame.new(reach * motes.RadiusShare + motes.Studs, p.Build.HeightStuds * motes.HeightShare, 0),
+			}, "Mote", share)
 		end
 	end
 	if marks.Halo then
 		local halo = p.Build.Halo
 		local center = top + Vector3.new(0, halo.LiftStuds, 0)
 		for index = 1, halo.Count do
-			local angle = (index - 1) * 2 * math.pi / halo.Count
+			local share = (index - 1) / halo.Count
+			local angle = share * 2 * math.pi
 			mark({
 				Name = "Halo",
 				Shape = Enum.PartType.Ball,
 				Size = Vector3.one * halo.Studs,
 				CFrame = CFrame.new(center + Vector3.new(halo.Radius * math.sin(angle), 0, halo.Radius * math.cos(angle))),
-			}, "Halo")
+			}, "Halo", share)
 		end
 	end
 end
