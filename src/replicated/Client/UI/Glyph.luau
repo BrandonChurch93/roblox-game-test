@@ -200,7 +200,6 @@ local GLYPHS: { [string]: { Prim } } = {
 	shoe = {
 		P({ 4, 6.5, 9, 6.5, 11.5, 10.8, 17, 12, 20.5, 14.6, 20.5, 18.5, 4, 18.5 }, true),
 		L(4, 15.4, 20.5, 15.4),
-		L(9.6, 9.8, 12.2, 8.6),
 	},
 	mallet = { F(7.5, 4.8, 14, 8, 2, 45), F(2.85, 12.95, 11.2, 3.2, 1.6, -45) },
 	camera = { R(3.5, 7.5, 17, 12, 3), C(12, 13.5, 3.2), P({ 8.5, 7.5, 10, 5, 14, 5, 15.5, 7.5 }) },
@@ -323,43 +322,59 @@ local GLYPHS: { [string]: { Prim } } = {
 	sorry = { C(12, 12, 9), D(8.6, 10.3, 1.3), D(15.4, 10.3, 1.3), C(12, 18.6, 4, { 0, 0, 24, 16.2 }) },
 }
 
-local function holder(root: Frame, clip: Clip?, unit: number): (Instance, number, number)
-	if not clip then
-		return root, 0, 0
-	end
-	local frame = Make.frame({
-		Position = UDim2.fromOffset(clip[1] * unit, clip[2] * unit),
-		Size = UDim2.fromOffset(clip[3] * unit, clip[4] * unit),
-		ClipsDescendants = true,
-	}, root)
-	return frame, clip[1] * unit, clip[2] * unit
+-- Every part is placed by scale inside its parent. A pixel offset is a whole number, and a bar moved by
+-- up to a pixel leaves a notch where two strokes meet.
+type Scope = { Parent: Instance, X: number, Y: number, Width: number, Height: number }
+
+local function place(scope: Scope, cx: number, cy: number, width: number, height: number): (UDim2, UDim2)
+	return UDim2.fromScale((cx - scope.X) / scope.Width, (cy - scope.Y) / scope.Height),
+		UDim2.fromScale(width / scope.Width, height / scope.Height)
 end
 
-local function line(root: Instance, x1: number, y1: number, x2: number, y2: number, weight: number, color: Color3)
+local function round(radius: number, width: number, height: number): UDim
+	return UDim.new(math.min(radius / math.min(width, height), HALF), 0)
+end
+
+local function holder(root: Scope, clip: Clip?, unit: number): Scope
+	if not clip then
+		return root
+	end
+	local x, y, width, height = clip[1] * unit, clip[2] * unit, clip[3] * unit, clip[4] * unit
+	local frame = Make.frame({
+		Position = UDim2.fromScale(x / root.Width, y / root.Height),
+		Size = UDim2.fromScale(width / root.Width, height / root.Height),
+		ClipsDescendants = true,
+	}, root.Parent)
+	return { Parent = frame, X = x, Y = y, Width = width, Height = height }
+end
+
+local function line(scope: Scope, x1: number, y1: number, x2: number, y2: number, weight: number, color: Color3)
 	-- A bar and its mirror image must turn by opposite angles, or pixel rounding puts a kink on one side of a symmetric shape.
 	if x2 < x1 or (x2 == x1 and y2 < y1) then
 		x1, y1, x2, y2 = x2, y2, x1, y1
 	end
 	local dx, dy = x2 - x1, y2 - y1
+	local position, size = place(scope, (x1 + x2) / 2, (y1 + y2) / 2, math.sqrt(dx * dx + dy * dy) + weight, weight)
 	local bar = Make.new("Frame", {
 		AnchorPoint = Vector2.new(HALF, HALF),
-		Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
-		Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + weight, weight),
+		Position = position,
+		Size = size,
 		Rotation = math.deg(math.atan2(dy, dx)),
 		BackgroundColor3 = color,
 		BorderSizePixel = 0,
-	}, root)
+	}, scope.Parent)
 	Make.corner(bar, "Full")
 end
 
-local function outline(parent: Instance, cx: number, cy: number, width: number, height: number, radius: UDim, rotation: number, weight: number, color: Color3)
+local function outline(scope: Scope, cx: number, cy: number, width: number, height: number, radius: number, rotation: number, weight: number, color: Color3)
+	local position, size = place(scope, cx, cy, width, height)
 	local frame = Make.frame({
 		AnchorPoint = Vector2.new(HALF, HALF),
-		Position = UDim2.fromOffset(cx, cy),
-		Size = UDim2.fromOffset(width, height),
+		Position = position,
+		Size = size,
 		Rotation = rotation,
-	}, parent)
-	Make.new("UICorner", { CornerRadius = radius }, frame)
+	}, scope.Parent)
+	Make.new("UICorner", { CornerRadius = round(radius, width, height) }, frame)
 	Make.new("UIStroke", {
 		Thickness = weight,
 		Color = color,
@@ -368,19 +383,20 @@ local function outline(parent: Instance, cx: number, cy: number, width: number, 
 	}, frame)
 end
 
-local function solid(parent: Instance, cx: number, cy: number, width: number, height: number, radius: UDim, rotation: number, color: Color3)
+local function solid(scope: Scope, cx: number, cy: number, width: number, height: number, radius: number, rotation: number, color: Color3)
+	local position, size = place(scope, cx, cy, width, height)
 	local frame = Make.new("Frame", {
 		AnchorPoint = Vector2.new(HALF, HALF),
-		Position = UDim2.fromOffset(cx, cy),
-		Size = UDim2.fromOffset(width, height),
+		Position = position,
+		Size = size,
 		Rotation = rotation,
 		BackgroundColor3 = color,
 		BorderSizePixel = 0,
-	}, parent)
-	Make.new("UICorner", { CornerRadius = radius }, frame)
+	}, scope.Parent)
+	Make.new("UICorner", { CornerRadius = round(radius, width, height) }, frame)
 end
 
-local function draw(root: Frame, prim: Prim, unit: number, weight: number, color: Color3)
+local function draw(root: Scope, prim: Prim, unit: number, weight: number, color: Color3)
 	local kind = prim[1]
 	if kind == "L" then
 		line(root, prim[2] * unit, prim[3] * unit, prim[4] * unit, prim[5] * unit, weight, color)
@@ -401,34 +417,35 @@ local function draw(root: Frame, prim: Prim, unit: number, weight: number, color
 			)
 		end
 	elseif kind == "C" then
-		local parent, ox, oy = holder(root, prim[5], unit)
+		local scope = holder(root, prim[5], unit)
 		local diameter = prim[4] * 2 * unit + weight
-		outline(parent, prim[2] * unit - ox, prim[3] * unit - oy, diameter, diameter, UDim.new(HALF, 0), 0, weight, color)
+		outline(scope, prim[2] * unit, prim[3] * unit, diameter, diameter, diameter, 0, weight, color)
 	elseif kind == "D" then
-		local parent, ox, oy = holder(root, prim[5], unit)
+		local scope = holder(root, prim[5], unit)
 		local diameter = prim[4] * 2 * unit
-		solid(parent, prim[2] * unit - ox, prim[3] * unit - oy, diameter, diameter, UDim.new(HALF, 0), 0, color)
+		solid(scope, prim[2] * unit, prim[3] * unit, diameter, diameter, diameter, 0, color)
 	elseif kind == "R" then
-		local parent, ox, oy = holder(root, prim[8], unit)
+		local scope = holder(root, prim[8], unit)
 		local width, height = prim[4] * unit + weight, prim[5] * unit + weight
-		local cx, cy = (prim[2] + prim[4] / 2) * unit - ox, (prim[3] + prim[5] / 2) * unit - oy
-		outline(parent, cx, cy, width, height, UDim.new(0, prim[6] * unit + weight / 2), prim[7], weight, color)
+		local cx, cy = (prim[2] + prim[4] / 2) * unit, (prim[3] + prim[5] / 2) * unit
+		outline(scope, cx, cy, width, height, prim[6] * unit + weight / 2, prim[7], weight, color)
 	elseif kind == "F" then
 		local cx, cy = (prim[2] + prim[4] / 2) * unit, (prim[3] + prim[5] / 2) * unit
-		solid(root, cx, cy, prim[4] * unit, prim[5] * unit, UDim.new(0, prim[6] * unit), prim[7], color)
+		solid(root, cx, cy, prim[4] * unit, prim[5] * unit, prim[6] * unit, prim[7], color)
 	elseif kind == "T" then
 		local size = prim[5] * unit
+		local position, box = place(root, prim[3] * unit, prim[4] * unit, size, size)
 		Make.new("TextLabel", {
 			AnchorPoint = Vector2.new(HALF, HALF),
-			Position = UDim2.fromOffset(prim[3] * unit, prim[4] * unit),
-			Size = UDim2.fromOffset(size, size),
+			Position = position,
+			Size = box,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Text = prim[2],
 			TextSize = math.floor(size + HALF),
 			FontFace = Theme.font("Display"),
 			TextColor3 = color,
-		}, root)
+		}, root.Parent)
 	end
 end
 
@@ -455,8 +472,9 @@ function Glyph.new(name: string, size: number, color: Color3): Frame
 	-- A small glyph gets a heavier stroke for its size, or its lines thin out at phone scale.
 	local share = math.clamp((FULL_SIZE - size) / (FULL_SIZE - SMALL_SIZE), 0, 1)
 	local weight = math.max((WEIGHT + (SMALL_WEIGHT - WEIGHT) * share) * unit, MIN_STROKE)
+	local scope: Scope = { Parent = root, X = 0, Y = 0, Width = size, Height = size }
 	for _, prim in prims do
-		draw(root, prim, unit, weight, color)
+		draw(scope, prim, unit, weight, color)
 	end
 	return root
 end
