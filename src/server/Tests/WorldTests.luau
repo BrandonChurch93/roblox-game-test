@@ -5,9 +5,14 @@ local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Runner = require(Shared.Tests.Runner)
 local World = require(Shared.Config.World) :: any
 local Ground = require(script.Parent.Parent.Build.Ground)
+local RoadLayout = require(script.Parent.Parent.Build.RoadLayout)
+local Plan = require(script.Parent.Parent.Build.Plan) :: any
+local PlotFrame = require(Shared.PlotFrame)
 
 local FAR = 100000
 local SAMPLE_STEP = 350
+-- Config gives plot points to one decimal, so two rounded values can differ by this much.
+local ROUNDING = 0.2
 
 local function land(id: string): any
 	for _, entry in World.Land do
@@ -80,6 +85,143 @@ return function(t: Runner.Context)
 					t.expect((Ground.surfaceAt(World, x, z)) >= World.SeaFloorY).truthy()
 				end
 			end
+		end)
+	end)
+
+	t.describe("Road layout", function()
+		local ids: { string } = {}
+		for _, row in Plan.Roads do
+			table.insert(ids, row.Id)
+		end
+		local decks = RoadLayout.decks(World, ids)
+		local function deckOf(id: string): RoadLayout.Deck
+			for _, deck in decks do
+				if deck.Id == id then
+					return deck
+				end
+			end
+			error("no deck " .. id)
+		end
+		local radius = World.CurbCornerRadius
+		local cut = World.RoadBuild.TerrainCutStuds
+
+		t.test("every planned road has a deck and its zone", function()
+			t.expect(#decks >= #ids).truthy()
+			for _, row in Plan.Roads do
+				t.expect(deckOf(row.Id).Half > 0).truthy()
+				t.expect(type(row.Zone)).equal("string")
+			end
+		end)
+
+		t.test("the ring spans its width and the avenues reach into it", function()
+			local ring = deckOf("sunset_loop")
+			t.expect(ring.Inner).near(World.RingRoadRadius - World.RingRoadWidth / 2)
+			t.expect(ring.Outer).near(World.RingRoadRadius + World.RingRoadWidth / 2)
+			local north = deckOf("loop_ave_n")
+			t.expect(north.RingHigh).equal(ring)
+			t.expect(north.Built1).near(north.T1 + World.RoadBuild.JunctionOverlapStuds)
+			local south = deckOf("loop_ave_s")
+			t.expect(south.RingLow).equal(ring)
+			local mouths = RoadLayout.mouths(World, decks, ring)
+			t.expect(#mouths).equal(4)
+			t.expect(mouths[1].BearingDeg).near(0)
+			t.expect(mouths[2].BearingDeg).near(90)
+		end)
+
+		t.test("a boulevard is cut where roads join it, on the side they join", function()
+			local boulevard = deckOf("north_blvd")
+			local junctions = RoadLayout.junctions(World, decks, boulevard)
+			t.expect(#junctions).equal(3)
+			local avenue = deckOf("loop_ave_n")
+			local found = false
+			for _, junction in junctions do
+				if junction.From == avenue.Mid - avenue.Half then
+					found = true
+					t.expect(junction.High).truthy()
+					t.expect(junction.Low).falsy()
+				else
+					t.expect(junction.High and junction.Low).truthy()
+				end
+			end
+			t.expect(found).truthy()
+			local strips = RoadLayout.strips(World, boulevard, junctions)
+			t.expect(#strips[-1]).equal(3)
+			t.expect(#strips[1]).equal(4)
+		end)
+
+		t.test("an avenue's sidewalk runs from the ring corner to the boulevard corner", function()
+			local avenue = deckOf("loop_ave_n")
+			local ring = deckOf("sunset_loop")
+			local strips = RoadLayout.strips(World, avenue, RoadLayout.junctions(World, decks, avenue))
+			local along = math.sqrt((ring.Outer + radius) ^ 2 - (avenue.Half + radius) ^ 2)
+			for _, side in { -1, 1 } do
+				t.expect(#strips[side]).equal(1)
+				t.expect(strips[side][1][1]).near(avenue.T0 + radius)
+				t.expect(strips[side][1][2]).near(-along)
+			end
+		end)
+
+		t.test("every corner is found once and sits a radius from both curbs", function()
+			local corners = RoadLayout.corners(World, decks)
+			t.expect(#corners).equal(28)
+			local seen: { [string]: boolean } = {}
+			for _, corner in corners do
+				local key = `{math.round(corner.Center[1])}:{math.round(corner.Center[2])}`
+				t.expect(seen[key]).equal(nil)
+				seen[key] = true
+				local touching = 0
+				for _, deck in decks do
+					if math.abs(RoadLayout.outside(deck, corner.Center[1], corner.Center[2]) - radius) < 0.05 then
+						touching += 1
+					end
+				end
+				t.expect(touching).equal(2)
+			end
+		end)
+
+		t.test("the ground is cut under decks and corners and not under lawns", function()
+			local ring = deckOf("sunset_loop")
+			t.expect(RoadLayout.cutAt(World, decks, 0, -ring.Radius)).near(cut)
+			t.expect(RoadLayout.cutAt(World, decks, 0, 0)).equal(0)
+			t.expect(RoadLayout.cutAt(World, decks, 300, 300)).equal(0)
+			local walk = RoadLayout.cutAt(World, decks, 0, -(ring.Inner - World.SidewalkWidth / 2))
+			t.expect(walk > 0 and walk < cut).truthy()
+			local avenue = deckOf("loop_ave_n")
+			t.expect(RoadLayout.cutAt(World, decks, avenue.Half + radius / 2, avenue.T0 + radius / 2)).near(cut)
+			t.expect(RoadLayout.cutAt(World, decks, avenue.Half + World.SidewalkWidth, avenue.T0 + 100)).equal(0)
+		end)
+
+		t.test("arcs leave out what is cut and join across north", function()
+			local arcs = RoadLayout.arcs({ { 90, 10 }, { 270, 10 } })
+			t.expect(#arcs).equal(2)
+			t.expect(arcs[1][1]).near(-80)
+			t.expect(arcs[1][2]).near(80)
+			local split = RoadLayout.arcs({ { 0, 10 } })
+			t.expect(#split).equal(1)
+			t.expect(split[1][1]).near(10)
+			t.expect(split[1][2]).near(350)
+		end)
+	end)
+
+	t.describe("Plot frame", function()
+		t.test("the center of every plot is half its depth behind its front", function()
+			for _, plot in World.Plots do
+				local x, z = PlotFrame.toWorld(plot, 0, plot.Depth / 2)
+				t.expect(math.abs(x - plot.Center[1]) < ROUNDING).truthy()
+				t.expect(math.abs(z - plot.Center[2]) < ROUNDING).truthy()
+			end
+		end)
+
+		t.test("to local undoes to world, and right is on the right", function()
+			local plot = World.Plots[1]
+			local x, z = PlotFrame.toWorld(plot, 12, 30)
+			local localX, localZ = PlotFrame.toLocal(plot, x, z)
+			t.expect(localX).near(12)
+			t.expect(localZ).near(30)
+			local frame = PlotFrame.cframe(plot, 0)
+			local point = frame * Vector3.new(12, 0, -30)
+			t.expect(math.abs(point.X - x) < 0.001).truthy()
+			t.expect(math.abs(point.Z - z) < 0.001).truthy()
 		end)
 	end)
 end

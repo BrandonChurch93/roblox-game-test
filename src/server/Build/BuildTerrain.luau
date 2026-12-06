@@ -18,13 +18,21 @@ end
 local function modules(ctx: Ctx)
 	local Shared = game.ReplicatedStorage.Source.Shared
 	local Build = game.ServerScriptService.Source.Build
-	return {
+	local m = {
 		World = ctx.load(Shared.Config.World),
 		Palette = ctx.load(Shared.Config.WorldPalette),
 		Zones = ctx.load(Shared.Zones),
 		Ground = ctx.load(Build.Ground),
 		Kit = ctx.load(Build.Kit),
+		Layout = ctx.load(Build.RoadLayout),
+		Decks = {} :: { any },
 	}
+	local ids: { string } = {}
+	for _, row in ctx.load(Build.Plan).Roads do
+		table.insert(ids, row.Id)
+	end
+	m.Decks = m.Layout.decks(m.World, ids)
+	return m
 end
 
 local function span(World: any): (number, number, number, number)
@@ -97,17 +105,29 @@ local function prepare(m: any)
 end
 
 local function writeChunk(m: any, x0: number, z0: number, x1: number, z1: number): number
-	local World, Ground = m.World, m.Ground
+	local World, Ground, Layout = m.World, m.Ground, m.Layout
 	local nx, nz = (x1 - x0) / VOXEL, (z1 - z0) / VOXEL
 	local heights = table.create(nx)
 	local materials = table.create(nx)
 	local cache: { [string]: Enum.Material } = {}
 	local highest = -math.huge
+	local cutReach = World.CurbCornerRadius + World.RoadBuild.TerrainCutEndStuds
+	local near: { any } = {}
+	for _, deck in m.Decks do
+		local bx0, bz0, bx1, bz1 = Layout.bounds(deck, cutReach)
+		if x0 < bx1 and x1 > bx0 and z0 < bz1 and z1 > bz0 then
+			table.insert(near, deck)
+		end
+	end
 	for ix = 1, nx do
 		local x = x0 + (ix - 0.5) * VOXEL
 		local hs, ms = table.create(nz), table.create(nz)
 		for iz = 1, nz do
-			local height, name = Ground.surfaceAt(World, x, z0 + (iz - 0.5) * VOXEL)
+			local z = z0 + (iz - 0.5) * VOXEL
+			local height, name, land = Ground.surfaceAt(World, x, z)
+			if land and #near > 0 then
+				height -= Layout.cutAt(World, near, x, z)
+			end
 			local material = cache[name]
 			if not material then
 				material = (Enum.Material :: any)[name]

@@ -135,6 +135,56 @@ function Kit.beam(a: Vector3, b: Vector3, width: number, height: number, props: 
 	return Kit.part(props)
 end
 
+-- A level box given by its footprint and the height of its top face.
+function Kit.slab(x0: number, z0: number, x1: number, z1: number, top: number, thickness: number, props: Props): Part
+	props.Size = Vector3.new(math.abs(x1 - x0), thickness, math.abs(z1 - z0))
+	props.CFrame = CFrame.new((x0 + x1) / 2, top - thickness / 2, (z0 + z1) / 2)
+	return Kit.part(props)
+end
+
+-- A cylinder from a to b.
+function Kit.rod(a: Vector3, b: Vector3, diameter: number, props: Props): Part
+	local axis = (b - a).Unit
+	local reference = if math.abs(axis.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+	props.Shape = Enum.PartType.Cylinder
+	props.Size = Vector3.new((b - a).Magnitude, diameter, diameter)
+	props.CFrame = CFrame.fromMatrix((a + b) / 2, axis, axis:Cross(reference).Unit)
+	return Kit.part(props)
+end
+
+function Kit.column(base: Vector3, height: number, diameter: number, props: Props): Part
+	return Kit.rod(base, base + Vector3.yAxis * height, diameter, props)
+end
+
+-- A level disc given by its center, radius and the height of its top face.
+function Kit.disc(x: number, z: number, radius: number, top: number, thickness: number, props: Props): Part
+	return Kit.column(Vector3.new(x, top - thickness, z), thickness, radius * 2, props)
+end
+
+function Kit.ball(center: Vector3, diameter: number, props: Props): Part
+	props.Shape = Enum.PartType.Ball
+	props.Size = Vector3.new(diameter, diameter, diameter)
+	props.CFrame = CFrame.new(center)
+	return Kit.part(props)
+end
+
+-- A flat triangle lying level: its tip at apex, its base centered on foot, built from two wedges.
+function Kit.triangle(apex: Vector3, foot: Vector3, halfWidth: number, thickness: number, props: Props): { WedgePart }
+	local forward = (apex - foot).Unit
+	local length = (apex - foot).Magnitude
+	local across = Vector3.yAxis:Cross(forward).Unit
+	local made: { WedgePart } = {}
+	for _, sign in { 1, -1 } do
+		local y = across * sign
+		local z = -forward
+		local copy = table.clone(props)
+		copy.Size = Vector3.new(thickness, halfWidth, length)
+		copy.CFrame = CFrame.fromMatrix(foot + y * (halfWidth / 2) + forward * (length / 2), y:Cross(z), y, z)
+		table.insert(made, Kit.wedge(copy))
+	end
+	return made
+end
+
 function Kit.report(self: Kit, roots: { Instance }?): { [string]: any }
 	local byZone: { [string]: { Parts: number, Models: number } } = {}
 	local tags: { [string]: number } = {}
