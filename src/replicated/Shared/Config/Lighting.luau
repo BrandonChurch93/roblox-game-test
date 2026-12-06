@@ -78,8 +78,8 @@ return {
 			BloomSize = 28,
 			BloomThreshold = 1.1,
 			Contrast = 0.08,
-			Saturation = 0,
-			Tint = "#E4E8F8",
+			Saturation = -0.22,
+			Tint = "#DCE2F8",
 		},
 	},
 	Frames = {
