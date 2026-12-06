@@ -4,6 +4,7 @@
 -- Egg frame: ground at y 0 (the nest's EggPoint), the shell sunk SinkStuds into the straw. A point on the shell is a yaw (0 toward +z, 90 toward +x) and a pitch (up from level).
 -- Each look's Body and Speckle name a district palette color; BodyHex and SpeckleHex are fixed colors. SpeckleCount and SpeckleScale change the shared speckle set for one look.
 -- Bands are rings of balls round the shell at a pitch, Count to a ring, turned by YawOffset. A Belt is a flat ring round the middle, OverhangStuds proud of the shell.
+-- A light sits inside the shell and lights what is around the egg; with LiftStuds it sits that far above the top and lights the egg itself.
 return {
 	Folder = "Eggs",
 	Districts = { "green" },
@@ -36,7 +37,7 @@ return {
 				{ Pitch = 0, Count = 14, Studs = 0.24, ColorHex = "#FFF1B0", Glow = true },
 			},
 			Shine = true,
-			Light = { Range = 16, Brightness = 2 },
+			Light = { Range = 9, Brightness = 2, LiftStuds = 1.1 },
 			Sparkle = { Rate = 6, Lifetime = { 0.8, 1.4 }, Speed = { 0.6, 1.4 }, Size = { 0.3, 0 } },
 			Shaft = { Count = 3, HeightStuds = 70, LeanDeg = 14, Width = { 1.6, 3.2 }, Transparency = { 0.25, 0.7, 1 }, ColorHex = "#FFE48A", SpinSeconds = 6 },
 		},

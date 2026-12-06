@@ -182,13 +182,20 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 	fx.Position = frame.Position
 	fx.Parent = root
 	if look.Light then
+		local holder: Attachment = fx
+		if look.Light.LiftStuds then
+			holder = Instance.new("Attachment")
+			holder.Name = "LightPoint"
+			holder.Position = Vector3.new(0, shell.Height - shell.SinkStuds + look.Light.LiftStuds, 0)
+			holder.Parent = root
+		end
 		local light = Instance.new("PointLight")
 		light.Name = "EggLight"
 		light.Color = glow
 		light.Range = look.Light.Range
 		light.Brightness = look.Light.Brightness
 		light.Shadows = false
-		light.Parent = fx
+		light.Parent = holder
 	end
 	if look.Sparkle then
 		emitter(look.Sparkle, config.Texture, glow, config.ParticleLightEmission, body, "Sparkle")
