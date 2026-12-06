@@ -2,6 +2,7 @@
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Layers = require(UI.Layers)
 local Make = require(UI.Make)
+local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local Banner = require(UI.Components.Banner)
 local Toast = require(UI.Components.Toast)
@@ -61,8 +62,8 @@ function NotificationController.clearBanner()
 end
 
 function NotificationController.setBottomOffset(offset: number)
-	if stack then
-		stack.Position = UDim2.new(0.5, 0, 1, -offset)
+	if stack and stack.Position.Y.Offset ~= -offset then
+		Motion.tween(stack, Theme.Motion.Fast, { Position = UDim2.new(0.5, 0, 1, -offset) })
 	end
 end
 

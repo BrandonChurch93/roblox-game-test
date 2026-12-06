@@ -170,7 +170,7 @@ return {
 		ChipHeight = { Small = 28, Medium = 36 },
 		ToastHeight = 48,
 		ToastMaxWidth = 560,
-		ToastBottomOffset = 196,
+		ToastBottomOffset = 88,
 		BannerHeight = 52,
 		BannerMaxWidth = 720,
 		BannerSeconds = 5,

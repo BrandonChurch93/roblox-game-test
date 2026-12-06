@@ -56,6 +56,12 @@ function Tracker.new(props: Props)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		LayoutOrder = 2,
 	}, lines)
+	local clock = Make.label("", { Size = "Title", Font = "Numbers", Text = "Ink", On = FILL }, {
+		Size = UDim2.fromOffset(0, glyphSize),
+		AutomaticSize = Enum.AutomaticSize.X,
+		LayoutOrder = 3,
+		Visible = false,
+	}, top)
 	local bar = ProgressBar.new({ Height = HUD.GoalBarHeight, Parent = root, LayoutOrder = 2 })
 
 	local self = setmetatable({
@@ -66,6 +72,7 @@ function Tracker.new(props: Props)
 		_glyphName = "",
 		_title = title,
 		_detail = detail,
+		_clock = clock,
 		_bar = bar,
 		_countdown = nil :: Countdown.Countdown?,
 	}, Tracker)
@@ -94,11 +101,11 @@ function Tracker.set(self: Tracker, data: Data?)
 		self._glyphName = data.Glyph
 	end
 	self._title.Text = data.Title
-	self._detail.Visible = data.Detail ~= nil or data.EndsAt ~= nil
+	self._detail.Visible = data.Detail ~= nil
+	self._detail.Text = data.Detail or ""
+	self._clock.Visible = data.EndsAt ~= nil
 	if data.EndsAt then
-		self._countdown = Countdown.new({ Label = self._detail, EndsAt = data.EndsAt, Now = self._now, Write = data.Write })
-	elseif data.Detail then
-		self._detail.Text = data.Detail
+		self._countdown = Countdown.new({ Label = self._clock, EndsAt = data.EndsAt, Now = self._now, Write = data.Write })
 	end
 	self._bar.Instance.Visible = data.Progress ~= nil
 	if data.Progress then

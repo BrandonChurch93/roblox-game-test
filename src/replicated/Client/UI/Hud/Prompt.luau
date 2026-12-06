@@ -21,16 +21,19 @@ function Prompt.new(props: Props)
 	local height: number = HUD.PromptHeight
 	local ringSize: number = HUD.PromptRing
 	local inset = (height - ringSize) / 2
+	local minWidth: number = HUD.PromptMinWidth
 	local root = Make.frame({
 		Name = "Prompt",
-		Size = UDim2.fromOffset(0, height),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(minWidth, height),
 		LayoutOrder = props.LayoutOrder or 0,
 		Visible = false,
 	})
-	Make.new("UISizeConstraint", { MinSize = Vector2.new(HUD.PromptMinWidth, height) }, root)
-	local face = Make.fill(FILL, { Name = "Face", Size = UDim2.fromOffset(0, height), AutomaticSize = Enum.AutomaticSize.X }, root)
-	Make.new("UISizeConstraint", { MinSize = Vector2.new(HUD.PromptMinWidth, height) }, face)
+	local face = Make.fill(FILL, {
+		Name = "Face",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+	}, root)
 	Make.corner(face, "Pill")
 	Make.stroke(face, "Regular", "Ink")
 	Make.shadow(face)
@@ -60,7 +63,24 @@ function Prompt.new(props: Props)
 		Visible = false,
 	}, key)
 	Make.corner(dot, "Full")
-	local label = Make.label("", { Size = "Title", Font = "Display", Text = "Ink", On = FILL }, { LayoutOrder = 2 }, face)
+	local label = Make.label("", { Size = "Title", Font = "Display", Text = "Ink", On = FILL }, {
+		Size = UDim2.fromOffset(0, height),
+		AutomaticSize = Enum.AutomaticSize.X,
+		LayoutOrder = 2,
+	}, face)
+	-- An automatic width on the pill grows past its content (measured), so the
+	-- width is worked out from the label, whose height in design pixels is known.
+	local fixed = inset + ringSize + Theme.Space.M + Theme.Space.XL
+	local function fit()
+		local measured = label.AbsoluteSize
+		if measured.Y > 0 then
+			local width = math.max(minWidth, math.ceil(fixed + measured.X * height / measured.Y))
+			if root.Size.X.Offset ~= width then
+				root.Size = UDim2.fromOffset(width, height)
+			end
+		end
+	end
+	local fitConnection = label:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
 	local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 2 }, root)
 	Make.new("UISizeConstraint", { MinSize = Vector2.new(Theme.Layout.TouchTargetMin, Theme.Layout.TouchTargetMin) }, hit)
@@ -76,6 +96,7 @@ function Prompt.new(props: Props)
 		_dot = dot,
 		_connections = Motion.pressable(hit, scale),
 	}, Prompt)
+	table.insert(self._connections, fitConnection)
 	local function isPress(input: InputObject): boolean
 		return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
 	end
