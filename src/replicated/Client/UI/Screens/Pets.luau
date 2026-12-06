@@ -85,6 +85,7 @@ local function build(context: { close: () -> (), args: any })
 		Name = "Pets",
 		Footer = true,
 		Width = COMPONENT.PetsPanelWidth,
+		Height = COMPONENT.PetsPanelHeight,
 		Tabs = {
 			{ Id = "Home", Text = T.Tabs.Home },
 			{ Id = "Storage", Text = storageText() },

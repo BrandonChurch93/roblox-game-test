@@ -39,7 +39,7 @@ local function size(width: number?, height: number?): (number, number)
 		return math.min(width or room, room), design.Y - 2 * COMPONENT.PanelSheetEdgeMargin
 	end
 	local maxWidth = math.min(width or LAYOUT.PanelMaxWidth, LAYOUT.PanelMaxWidth)
-	local maxHeight = math.min(height or LAYOUT.PanelMaxHeight, LAYOUT.PanelMaxHeight)
+	local maxHeight = math.min(height or LAYOUT.PanelHeight, LAYOUT.PanelMaxHeight)
 	return maxWidth, maxHeight
 end
 
