@@ -15,9 +15,9 @@ return {
 	Looks = {
 		Morning = {
 			ClockTime = 8,
-			Brightness = 2.6,
-			OutdoorAmbient = "#8494B4",
-			ColorShiftTop = "#FFF1DC",
+			Brightness = 3.1,
+			OutdoorAmbient = "#6C7898",
+			ColorShiftTop = "#FFE6C8",
 			AtmosphereColor = "#CFE6FF",
 			AtmosphereDecay = "#FFE7C4",
 			Density = 0.24,
@@ -26,9 +26,9 @@ return {
 			BloomIntensity = 0.25,
 			BloomSize = 24,
 			BloomThreshold = 1.6,
-			Contrast = 0.08,
-			Saturation = 0.18,
-			Tint = "#FFF4E8",
+			Contrast = 0.1,
+			Saturation = 0.1,
+			Tint = "#FFF2E2",
 		},
 		Golden = {
 			ClockTime = 17,
