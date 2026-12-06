@@ -184,6 +184,7 @@ local ADMIN_ARGUMENT_FIELDS = {
 
 Net.Remotes = {
 	StateReady = { Kind = "Event", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	ClientBooted = { Kind = "Event", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
 	StateSnapshot = { Kind = "Event", To = "Client" },
 	StatePatch = { Kind = "Event", To = "Client" },
 	PublicPatch = { Kind = "Event", To = "Client" },

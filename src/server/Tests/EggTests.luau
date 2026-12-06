@@ -207,6 +207,7 @@ return function(t: Runner.Context)
 			local row = list[5]
 			EggService.setNest(row.Key, "green_egg")
 			local actor = fakeActor(pointOf(row) + Vector3.new(0, 2, 2))
+			;(actor.Data :: any).Settings.AutoIncubate = false
 			t.expect(EggService.grab(actor, row.Key, true)).equal(true)
 			;(actor.Data :: any).Trunk = { green_egg_night = 2 }
 			local result = EggService.deliver(actor)

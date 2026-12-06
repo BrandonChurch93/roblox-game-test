@@ -8,6 +8,7 @@ end
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Lifecycle = require(Shared.Lifecycle)
 local Log = require(Shared.Log)
+local Net = require(Shared.Net)
 
 local TAG = "Client"
 
@@ -31,6 +32,7 @@ StateController.connect()
 Log.info(TAG, "First state snapshot received")
 
 local clean = Lifecycle.run(TAG, Controllers, ORDER)
+Net.send("ClientBooted")
 if clean then
 	Log.info(TAG, "Boot complete: %d controllers", #ORDER)
 end

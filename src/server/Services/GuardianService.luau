@@ -341,7 +341,7 @@ local function sync()
 	local now = ClockService.now()
 	for _, actor in ActorService.all() do
 		local player = actor.Player
-		if player and StateService.isReplicating(actor) then
+		if player and StateService.isBooted(actor) then
 			Net.fire("GuardianSync", player, now, rows)
 		end
 	end

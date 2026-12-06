@@ -19,6 +19,7 @@ local sessions: { [number]: { [string]: any } } = {}
 local privateQueues: { [number]: { any } } = {}
 local privateSequences: { [number]: number } = {}
 local waitingForData: { [Player]: boolean } = {}
+local booted: { [Player]: boolean } = {}
 
 local publicState: { [string]: { [string]: any } } = {}
 local publicQueue: { any } = {}
@@ -177,8 +178,13 @@ function StateService.start()
 		end
 	end)
 
+	Net.on("ClientBooted", function(player: Player)
+		booted[player] = true
+	end)
+
 	game:GetService("Players").PlayerRemoving:Connect(function(player: Player)
 		waitingForData[player] = nil
+		booted[player] = nil
 	end)
 
 	heartbeat = RunService.Heartbeat:Connect(flush)
@@ -270,6 +276,10 @@ end
 
 function StateService.isReplicating(actor: Actor): boolean
 	return privateQueues[actor.UserId] ~= nil
+end
+
+function StateService.isBooted(actor: Actor): boolean
+	return actor.Player ~= nil and booted[actor.Player] == true
 end
 
 function StateService.flushNow()
