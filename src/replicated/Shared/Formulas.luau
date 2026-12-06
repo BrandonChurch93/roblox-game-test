@@ -135,14 +135,18 @@ function Formulas.effectiveLuck(eggId: string, totalLuck: number): number
 	return totalLuck * Eggs.ById[eggId].LuckMultiplier
 end
 
+local function petWeight(entry: any, effective: number): number
+	local rarityOrder = Rarities.ById[Pets.ById[entry.Pet].Rarity].Order
+	return entry.Percent * (if rarityOrder >= Balance.LuckAppliesFromRarityOrder then effective else 1)
+end
+
 function Formulas.adjustedOdds(eggId: string, totalLuck: number): (number, { OddsEntry })
 	local egg = Eggs.ById[eggId]
 	local effective = Formulas.effectiveLuck(eggId, totalLuck)
 	local weights = table.create(#egg.Odds)
 	local sum = 0
 	for index, entry in egg.Odds do
-		local rarityOrder = Rarities.ById[Pets.ById[entry.Pet].Rarity].Order
-		local weight = entry.Percent * (if rarityOrder >= Balance.LuckAppliesFromRarityOrder then effective else 1)
+		local weight = petWeight(entry, effective)
 		weights[index] = weight
 		sum += weight
 	end
@@ -190,16 +194,21 @@ function Formulas.sizeChances(effectiveLuck: number): { [string]: number }
 end
 
 function Formulas.rollPet(eggId: string, totalLuck: number, rng: Random): string
-	local _, percents = Formulas.adjustedOdds(eggId, totalLuck)
-	local roll = rng:NextNumber() * PERCENT_TOTAL
+	local odds = Eggs.ById[eggId].Odds
+	local effective = Formulas.effectiveLuck(eggId, totalLuck)
+	local sum = 0
+	for _, entry in odds do
+		sum += petWeight(entry, effective)
+	end
+	local roll = rng:NextNumber() * sum
 	local cumulative = 0
-	for _, entry in percents do
-		cumulative += entry.percent
+	for _, entry in odds do
+		cumulative += petWeight(entry, effective)
 		if roll < cumulative then
-			return entry.pet
+			return entry.Pet
 		end
 	end
-	return percents[#percents].pet
+	return odds[#odds].Pet
 end
 
 function Formulas.rollVariant(rows: { any }, effectiveLuck: number, rng: Random): string

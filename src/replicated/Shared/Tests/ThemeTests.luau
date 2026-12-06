@@ -1,0 +1,99 @@
+--!strict
+local Shared = script.Parent.Parent
+local Config = Shared.Config
+local Formulas = require(Shared.Formulas)
+local Runner = require(script.Parent.Runner)
+local Theme = require(Config.Theme) :: any
+local Rarities = require(Config.Rarities) :: any
+
+local DARK_FILLS = { "Ink", "Shade" }
+local STRIP_FILL = "Shade"
+local STRIP_UNDER = "Paper"
+local PURE_BLACK = "#000000"
+local PURE_WHITE = "#FFFFFF"
+
+local function color(name: string): string
+	local hex = Theme.Color[name]
+	if type(hex) ~= "string" then
+		error("Theme.Color has no " .. tostring(name), 0)
+	end
+	return hex
+end
+
+local function expectContrast(textHex: string, onHex: string, minimum: number, where: string)
+	local ratio = Formulas.contrastRatio(textHex, onHex)
+	if ratio < minimum then
+		error(string.format("%s: %.3f is under %s", where, ratio, tostring(minimum)), 0)
+	end
+end
+
+return function(t: Runner.Context)
+	t.describe("Theme contrast", function()
+		t.test("every pair in TextPairs meets its minimum", function()
+			t.expect(#Theme.TextPairs > 0).truthy()
+			for _, pair in Theme.TextPairs do
+				local minimum = if pair.Small then Theme.ContrastMinSmall else Theme.ContrastMinLarge
+				expectContrast(color(pair.Text), color(pair.On), minimum, pair.Text .. " on " .. pair.On)
+			end
+		end)
+
+		t.test("every TextOn entry is a listed pair", function()
+			for fill, text in Theme.TextOn do
+				local found = false
+				for _, pair in Theme.TextPairs do
+					if pair.Text == text and pair.On == fill then
+						found = true
+						break
+					end
+				end
+				if not found then
+					error(text .. " on " .. fill .. " is not in TextPairs", 0)
+				end
+			end
+		end)
+
+		t.test("every rarity's TextOn meets the small minimum on its color", function()
+			for _, rarity in Rarities.Order do
+				local row = Rarities.ById[rarity]
+				expectContrast(color(row.TextOn), row.Color, Theme.ContrastMinSmall, rarity .. " TextOn")
+			end
+		end)
+
+		t.test("every rarity's NameOnDark meets the small minimum on Ink and on Shade", function()
+			for _, rarity in Rarities.Order do
+				local row = Rarities.ById[rarity]
+				for _, fill in DARK_FILLS do
+					expectContrast(row.NameOnDark, color(fill), Theme.ContrastMinSmall, rarity .. " NameOnDark on " .. fill)
+				end
+			end
+		end)
+
+		t.test("every text color allowed on Shade holds on the see-through strip over Paper", function()
+			local strip = Formulas.blend(color(STRIP_FILL), color(STRIP_UNDER), Theme.TextStripTransparency)
+			local checked = 0
+			for _, pair in Theme.TextPairs do
+				if pair.On == STRIP_FILL then
+					expectContrast(color(pair.Text), strip, Theme.ContrastMinSmall, pair.Text .. " on the strip " .. strip)
+					checked += 1
+				end
+			end
+			t.expect(checked > 0).truthy()
+		end)
+
+		t.test("no pure black and no pure white in the theme or the rarities", function()
+			for name, hex in Theme.Color do
+				local upper = string.upper(hex)
+				if upper == PURE_BLACK or upper == PURE_WHITE then
+					error("Theme.Color." .. name .. " is " .. hex, 0)
+				end
+			end
+			for _, rarity in Rarities.Order do
+				local row = Rarities.ById[rarity]
+				for _, hex in { row.Color, row.NameOnDark } do
+					local upper = string.upper(hex)
+					t.expect(upper ~= PURE_BLACK and upper ~= PURE_WHITE).truthy()
+				end
+			end
+		end)
+	end)
+end
