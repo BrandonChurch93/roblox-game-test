@@ -38,4 +38,5 @@ return {
 	SignText = "#FFF9EF",
 	SoftFall = "#9BD7C9",
 	Court = "#5AA9E0",
+	Cloud = "#F4F1FA",
 }
