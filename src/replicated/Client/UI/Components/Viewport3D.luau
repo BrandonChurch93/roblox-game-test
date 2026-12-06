@@ -28,7 +28,8 @@ export type Viewport3D = typeof(setmetatable({} :: {
 	_model: Model?,
 	_center: Vector3,
 	_extents: Vector3,
-	_box: CFrame,
+	_points: { Vector3 },
+	_offset: Vector2,
 	_distance: number,
 	_angle: number,
 	_turning: boolean,
@@ -52,32 +53,46 @@ local driver: RBXScriptConnection? = nil
 
 local function aim(self: Viewport3D)
 	local turn = CFrame.Angles(0, math.rad(self._angle), 0) * CFrame.Angles(TILT, 0, 0)
-	self._camera.CFrame = CFrame.new(self._center) * turn * CFrame.new(0, 0, self._distance)
+	local offset = self._offset
+	self._camera.CFrame = CFrame.new(self._center) * turn * CFrame.new(offset.X, offset.Y, self._distance)
+end
+
+local function stillDistance(points: { Vector3 }, offset: Vector2, aspect: number): number
+	local distance = 0
+	for _, point in points do
+		local need = math.max(math.abs(point.Y - offset.Y) / (TAN_HALF * FILL), math.abs(point.X - offset.X) / (TAN_HALF * aspect * FILL))
+		distance = math.max(distance, need + point.Z)
+	end
+	return distance
 end
 
 -- A turning model is fitted on height and its turning footprint, so a long low pet fills a wide well instead of sitting inside its bounding sphere.
--- A still model is fitted on the eight corners of its box as the camera sees them, which is exact under perspective.
+-- A still model is fitted on the corners of each visible part as the camera sees them, then shifted so its silhouette sits in the middle of the well.
 local function fit(self: Viewport3D)
 	local size = self.Instance.AbsoluteSize
 	local aspect = if size.Y > 0 then size.X / size.Y else 1
 	local extents = self._extents
-	if not self._turning then
+	if not self._turning and #self._points > 0 then
 		local view = CFrame.Angles(0, math.rad(self._angle), 0) * CFrame.Angles(TILT, 0, 0)
-		local distance = 0
-		for _, x in { -0.5, 0.5 } do
-			for _, y in { -0.5, 0.5 } do
-				for _, z in { -0.5, 0.5 } do
-					local corner = self._box * Vector3.new(x * extents.X, y * extents.Y, z * extents.Z)
-					local local3 = view:VectorToObjectSpace(corner - self._center)
-					local need = math.max(math.abs(local3.Y) / (TAN_HALF * FILL), math.abs(local3.X) / (TAN_HALF * aspect * FILL))
-					distance = math.max(distance, need + local3.Z)
-				end
-			end
+		local points: { Vector3 } = {}
+		for index, point in self._points do
+			points[index] = view:VectorToObjectSpace(point - self._center)
 		end
-		self._distance = distance
+		local distance = stillDistance(points, Vector2.zero, aspect)
+		local low, high = Vector2.one * math.huge, -Vector2.one * math.huge
+		for _, point in points do
+			local depth = distance - point.Z
+			local seen = Vector2.new(point.X, point.Y) / depth
+			low = low:Min(seen)
+			high = high:Max(seen)
+		end
+		local offset = (low + high) / 2 * distance
+		self._offset = offset
+		self._distance = stillDistance(points, offset, aspect)
 		aim(self)
 		return
 	end
+	self._offset = Vector2.zero
 	local halfFoot = Vector2.new(extents.X, extents.Z).Magnitude / 2
 	local halfHeight = extents.Y / 2 * math.cos(TILT) + halfFoot * math.abs(math.sin(TILT))
 	local vertical = halfHeight / (TAN_HALF * FILL)
@@ -145,7 +160,8 @@ function Viewport3D.new(props: Props): Viewport3D
 		_model = nil :: Model?,
 		_center = Vector3.zero,
 		_extents = Vector3.one,
-		_box = CFrame.identity,
+		_points = {},
+		_offset = Vector2.zero,
 		_distance = 1,
 		_angle = props.Angle or START_ANGLE,
 		_turning = props.Turning ~= false,
@@ -182,11 +198,14 @@ function Viewport3D.setModel(self: Viewport3D, model: Model?)
 	self._model = model
 	local pivot, extents = model:GetBoundingBox()
 	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	local points: { Vector3 } = {}
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") and part.Transparency < 1 then
 			local half = part.Size / 2
 			for _, corner in { Vector3.new(-1, -1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, -1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(1, 1, 1) } do
-				local point = pivot:PointToObjectSpace(part.CFrame * (half * corner))
+				local world = part.CFrame * (half * corner)
+				table.insert(points, world)
+				local point = pivot:PointToObjectSpace(world)
 				low = low:Min(point)
 				high = high:Max(point)
 			end
@@ -198,7 +217,7 @@ function Viewport3D.setModel(self: Viewport3D, model: Model?)
 	end
 	self._center = pivot.Position
 	self._extents = extents
-	self._box = pivot
+	self._points = points
 	fit(self)
 	setLive(self, self._turning)
 end
