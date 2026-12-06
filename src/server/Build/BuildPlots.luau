@@ -16,6 +16,7 @@ local function modules(ctx: Ctx)
 		PlotFrame = ctx.load(Shared.PlotFrame),
 		Kit = ctx.load(Build.Kit),
 		Layout = ctx.load(Build.RoadLayout),
+		Plan = ctx.load(Build.Plan),
 	}
 end
 
@@ -30,7 +31,7 @@ local function plotsFolder(): Instance
 	return found
 end
 
-local function dress(m: any, kit: any, plot: any, ring: any, level: { [string]: number }): Model
+local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, level: { [string]: number }): Model
 	local World, Kit, Palette, Frame = m.World, m.Kit, m.Palette, m.PlotFrame
 	local layout, build = World.PlotLayout, World.PlotBuild
 	local frame: CFrame = Frame.cframe(plot, 0)
@@ -90,13 +91,24 @@ local function dress(m: any, kit: any, plot: any, ring: any, level: { [string]: 
 	})
 	local driveX = (drive[1] + drive[3]) / 2
 	local curbX, curbZ = Frame.toWorld(plot, driveX, arcZ(ring.Outer, driveX))
-	local out = Vector3.new(curbX - ring.CX, 0, curbZ - ring.CZ).Unit
+	local bearing = math.deg(math.atan2(curbX - ring.CX, -(curbZ - ring.CZ)))
+	local halfDeg = math.deg((drive[3] - drive[1] + build.ApronFlareStuds * 2) / 2 / ring.Outer)
+	local low, high = bearing - halfDeg, bearing + halfDeg
+	for _, mouth in mouths do
+		local offset = (mouth.BearingDeg - bearing + 180) % 360 - 180
+		if offset < 0 then
+			low = math.max(low, bearing + offset + mouth.HalfDeg)
+		else
+			high = math.min(high, bearing + offset - mouth.HalfDeg)
+		end
+	end
+	local out: Vector3 = Kit.direction((low + high) / 2)
 	local rise = level.CurbTop - level.DeckTop
 	local run = build.ApronRampRunStuds
 	local rampCenter = Vector3.new(ring.CX, level.DeckTop + rise / 2, ring.CZ) + out * (ring.Outer + build.ApronTuckStuds - run / 2)
 	Kit.wedge({
 		Name = "Ramp",
-		Size = Vector3.new(drive[3] - drive[1] + build.ApronFlareStuds * 2, rise, run),
+		Size = Vector3.new(2 * ring.Outer * math.tan(math.rad(high - low) / 2), rise, run),
 		CFrame = CFrame.fromMatrix(rampCenter, UP:Cross(out), UP, out),
 		Color = Palette.Curb,
 		CastShadow = false,
@@ -236,11 +248,23 @@ local function plots(m: any)
 	local folder = plotsFolder()
 	local kit = Kit.new(BUILDER)
 	local removed = kit:clear({ folder })
-	local ring = Layout.decks(World, { World.PlotBuild.StreetRoad })[1]
+	local ids: { string } = {}
+	for _, row in m.Plan.Roads do
+		table.insert(ids, row.Id)
+	end
+	local decks = Layout.decks(World, ids)
+	local ring: any = nil
+	for _, deck in decks do
+		if deck.Id == World.PlotBuild.StreetRoad then
+			ring = deck
+		end
+	end
+	assert(ring, "BuildPlots: the plots' street is not in Build/Plan")
+	local mouths = Layout.mouths(World, decks, ring)
 	local level = Layout.levels(World)
 	local count = 0
 	for _, plot in World.Plots do
-		dress(m, kit, plot, ring, level).Parent = folder
+		dress(m, kit, plot, ring, mouths, level).Parent = folder
 		count += 1
 	end
 	local report = kit:report({ folder })
