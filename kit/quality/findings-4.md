@@ -14,3 +14,16 @@ Captures in `kit/captures/tmp/g46/` (git-ignored: the gate name plate shows the 
 | Mama Goose | pending | |
 
 Fixes for round 2 are listed in PROGRESS under the Phase 4 step notes.
+
+## Rounds 2 to 7 · desktop · final
+
+| Surface | Scores by round | Final | Result |
+|---|---|---|---|
+| HUD on foot and carrying | 6, 7 | 7 | passes |
+| Details | 6, 7 | 7 | passes |
+| Eggs | 6, 6, 7 | 7 | passes |
+| Reveal (Common, Legendary) | 6, 6, 6, 6, 6 | 6 | carried |
+| Pets (Home, Storage) | 6, 6, 6, 6, 6 | 6 | carried |
+| Mama Goose (rounds 2, 4 to 7) | 6, 5, 5, 6, 6 | 6 | carried |
+
+Each round's changes and the critics' three changes for the carried surfaces are in PROGRESS under "Quality scores" and "Carried to the quality loop".
