@@ -78,6 +78,21 @@ function Kit.model(self: Kit, name: string, parent: Instance?): Model
 	return model
 end
 
+-- Static scenery: streams whole and draws as a SLIM composite past the streaming radius.
+function Kit.static(model: Model): Model
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model.LevelOfDetail = Enum.ModelLevelOfDetail.SLIM
+	return model
+end
+
+-- A plain model the caller owns through its parent.
+function Kit.group(name: string, parent: Instance?): Model
+	local model = Instance.new("Model")
+	model.Name = name
+	model.Parent = parent
+	return model
+end
+
 function Kit.part(props: Props): Part
 	local part = Instance.new("Part")
 	part.Anchored = true

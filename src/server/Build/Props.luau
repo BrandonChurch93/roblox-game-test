@@ -184,4 +184,145 @@ function Props.bush(m: Modules, parent: Instance, base: Vector3, seed: number)
 	puffs(m, parent, "Bush", base, size, random:NextNumber(0, math.pi * 2), config.Puffs)
 end
 
+-- The props below stand on base, the frame's -Z is their front. Each is a plain model inside parent.
+local function box(m: Modules, model: Model, frame: CFrame, name: string, size: Vector3, offset: CFrame, props: { [string]: any }): Part
+	props.Name = name
+	props.Size = size
+	props.CFrame = frame * offset
+	props.Parent = model
+	return m.Kit.part(props)
+end
+
+local function begin(m: Modules, name: string, parent: Instance): Model
+	return m.Kit.group(name, parent)
+end
+
+function Props.bench(m: Modules, parent: Instance, frame: CFrame): Model
+	local c, palette = m.World.ParkProps.Bench, m.Palette
+	local model = begin(m, "Bench", parent)
+	local seatY = c.SeatHeightStuds - c.SeatStuds / 2
+	local seat = box(m, model, frame, "Seat", Vector3.new(c.LengthStuds, c.SeatStuds, c.DepthStuds), CFrame.new(0, seatY, 0), { Color = palette.Wood })
+	local tilt = math.rad(c.BackTiltDeg)
+	box(m, model, frame, "Back", Vector3.new(c.LengthStuds, c.BackHeightStuds, c.BackStuds),
+		CFrame.new(0, c.SeatHeightStuds + c.BackHeightStuds / 2 * math.cos(tilt), c.DepthStuds / 2 - c.BackStuds / 2 + c.BackHeightStuds / 2 * math.sin(tilt)) * CFrame.Angles(tilt, 0, 0),
+		{ Color = palette.Wood, Decor = true })
+	for _, side in { -1, 1 } do
+		box(m, model, frame, "Leg", Vector3.new(c.LegStuds, c.SeatHeightStuds - c.SeatStuds, c.DepthStuds * 0.85),
+			CFrame.new(side * (c.LengthStuds / 2 - c.LegStuds * 1.5), (c.SeatHeightStuds - c.SeatStuds) / 2, 0),
+			{ Color = palette.MetalDark, Decor = true, CastShadow = false })
+	end
+	model.PrimaryPart = seat
+	return model
+end
+
+function Props.bin(m: Modules, parent: Instance, base: Vector3, color: string?): Model
+	local c, palette, Kit = m.World.ParkProps.Bin, m.Palette, m.Kit
+	local model = begin(m, "Bin", parent)
+	local body = Kit.column(base, c.HeightStuds, c.DiameterStuds, { Name = "Body", Color = color or palette.Awning[2], Parent = model })
+	Kit.column(base + UP * c.HeightStuds, c.LidStuds, c.DiameterStuds + c.LidLipStuds, { Name = "Lid", Color = palette.MetalDark, Decor = true, CastShadow = false, Parent = model })
+	model.PrimaryPart = body
+	return model
+end
+
+-- A short park lamp with a round globe. Tagged Lamp like the street lamps: a Bulb part holding a PointLight named Light.
+function Props.lantern(m: Modules, parent: Instance, base: Vector3): Model
+	local c, palette, Kit = m.World.ParkProps.Lantern, m.Palette, m.Kit
+	local light = m.Lighting.Lamp
+	local model = begin(m, "Lantern", parent)
+	Kit.column(base, c.BaseStuds[2], c.BaseStuds[1], { Name = "Base", Color = palette.MetalDark, CastShadow = false, Parent = model })
+	local post = Kit.column(base, c.HeightStuds, c.PostStuds, { Name = "Post", Color = palette.MetalDark, Parent = model })
+	local center = base + UP * (c.HeightStuds + c.GlobeStuds * 0.4)
+	local bulb = Kit.ball(center, c.GlobeStuds, { Name = "Bulb", Color = palette.LampOff, Decor = true, CastShadow = false, Parent = model })
+	Kit.column(center + UP * (c.GlobeStuds * 0.38), c.CapStuds[2], c.CapStuds[1], { Name = "Cap", Color = palette.MetalDark, Decor = true, CastShadow = false, Parent = model })
+	local point = Instance.new("PointLight")
+	point.Name = "Light"
+	point.Enabled = false
+	point.Range = light.Range
+	point.Brightness = light.Brightness
+	point.Color = Kit.color(light.Color)
+	point.Shadows = false
+	point.Parent = bulb
+	model.PrimaryPart = post
+	model:AddTag("Lamp")
+	return model
+end
+
+function Props.picnicTable(m: Modules, parent: Instance, frame: CFrame): Model
+	local c, palette, Kit = m.World.ParkProps.PicnicTable, m.Palette, m.Kit
+	local model = begin(m, "PicnicTable", parent)
+	local top = c.TopStuds
+	local tablePart = box(m, model, frame, "Top", Vector3.new(top[1], top[2], top[3]), CFrame.new(0, c.TopHeightStuds - top[2] / 2, 0), { Color = palette.Wood })
+	local seat = c.SeatStuds
+	for _, side in { -1, 1 } do
+		box(m, model, frame, "Seat", Vector3.new(seat[1], seat[2], seat[3]), CFrame.new(0, c.SeatHeightStuds - seat[2] / 2, side * c.SeatOffsetStuds), { Color = palette.Wood })
+	end
+	local legX = top[1] / 2 - c.LegInsetStuds
+	for _, sx in { -1, 1 } do
+		local x = sx * legX
+		for _, sz in { -1, 1 } do
+			local foot = (frame * CFrame.new(x, 0, sz * (c.SeatOffsetStuds + seat[3] / 2 - 0.3))).Position
+			local head = (frame * CFrame.new(x, c.TopHeightStuds - top[2], sz * 0.4)).Position
+			Kit.rod(foot, head, c.LegStuds, { Name = "Leg", Color = palette.MetalDark, Decor = true, CastShadow = false, Parent = model })
+		end
+		box(m, model, frame, "Brace", Vector3.new(c.LegStuds, c.LegStuds, c.SeatOffsetStuds * 2 + seat[3]), CFrame.new(x, c.SeatHeightStuds - seat[2] - c.LegStuds / 2, 0), { Color = palette.MetalDark, Decor = true, CastShadow = false })
+	end
+	model.PrimaryPart = tablePart
+	return model
+end
+
+function Props.flowerBed(m: Modules, parent: Instance, base: Vector3, seed: number): Model
+	local c, palette, Kit = m.World.ParkProps.FlowerBed, m.Palette, m.Kit
+	local model = begin(m, "FlowerBed", parent)
+	local curb = Kit.column(base - UP * 0.3, c.CurbStuds[2] + 0.3, c.RadiusStuds * 2, { Name = "Curb", Color = palette.Stone, Parent = model })
+	Kit.column(base + UP * (c.CurbStuds[2] - 0.2), 0.2 + 0.05, (c.RadiusStuds - c.CurbStuds[1]) * 2, { Name = "Soil", Color = palette.PalmTrunk, Decor = true, CastShadow = false, Parent = model })
+	local random = Random.new(seed)
+	local turn = random:NextNumber(0, 360)
+	local tone = 0
+	for ring, row in c.Rings do
+		local radius = row[1] * (c.RadiusStuds - c.CurbStuds[1])
+		for step = 1, row[2] do
+			local bearing = turn + step * 360 / row[2] + ring * 17
+			local spot = base + Kit.direction(bearing) * radius + UP * (c.SoilLiftStuds + row[3] * 0.3)
+			tone += 1
+			local color = if ring == 1 then palette.Foliage[2] elseif (step + ring) % 3 == 0 then palette.Foliage[3] else palette.Blossom[(tone + seed) % #palette.Blossom + 1]
+			Kit.ball(spot, row[3], { Name = "Bloom", Color = color, Decor = true, CastShadow = false, Parent = model })
+		end
+	end
+	model.PrimaryPart = curb
+	return model
+end
+
+function Props.umbrella(m: Modules, parent: Instance, base: Vector3, color: string): Model
+	local c, palette, Kit = m.World.ParkProps.Umbrella, m.Palette, m.Kit
+	local model = begin(m, "Umbrella", parent)
+	local pole = Kit.column(base, c.PoleStuds[2] + c.PeakStuds[2], c.PoleStuds[1], { Name = "Pole", Color = palette.BuildingWhite, Parent = model })
+	Kit.column(base + UP * (c.PoleStuds[2] - c.CanopyStuds[2]), c.CanopyStuds[2], c.CanopyStuds[1], { Name = "Canopy", Color = color, Decor = true, Parent = model })
+	Kit.column(base + UP * c.PoleStuds[2], c.PeakStuds[2], c.PeakStuds[1], { Name = "Peak", Color = palette.BuildingWhite, Decor = true, CastShadow = false, Parent = model })
+	Kit.ball(base + UP * (c.PoleStuds[2] + c.PeakStuds[2]), c.FinialStuds, { Name = "Finial", Color = color, Decor = true, CastShadow = false, Parent = model })
+	model.PrimaryPart = pole
+	return model
+end
+
+-- A storm grate lying flat at top, its bars across the frame's X axis.
+function Props.grate(m: Modules, parent: Instance, frame: CFrame, index: number): Model
+	local c, palette = m.World.ParkProps.Grate, m.Palette
+	local model = begin(m, `Grate{index}`, parent)
+	local size, frameWidth = c.SizeStuds, c.FrameStuds
+	local plate = box(m, model, frame, "Grate", Vector3.new(size, c.ThicknessStuds, size), CFrame.new(0, -c.ThicknessStuds / 2, 0), { Color = palette.Asphalt, CastShadow = false })
+	plate:AddTag("SewerGrate")
+	plate:SetAttribute("Index", index)
+	local lift = c.LiftStuds
+	for _, side in { -1, 1 } do
+		box(m, model, frame, "Frame", Vector3.new(size, lift * 2, frameWidth), CFrame.new(0, lift, side * (size - frameWidth) / 2), { Color = palette.Curb, Decor = true, CastShadow = false })
+		box(m, model, frame, "Frame", Vector3.new(frameWidth, lift * 2, size - frameWidth * 2), CFrame.new(side * (size - frameWidth) / 2, lift, 0), { Color = palette.Curb, Decor = true, CastShadow = false })
+	end
+	local inner = size - frameWidth * 2
+	for bar = 1, c.Bars do
+		local z = -inner / 2 + (bar - 0.5) * inner / c.Bars
+		box(m, model, frame, "Bar", Vector3.new(inner, lift * 2, c.BarStuds), CFrame.new(0, lift, z), { Color = palette.MetalDark, Decor = true, CastShadow = false })
+	end
+	model.PrimaryPart = plate
+	return model
+end
+
 return Props
