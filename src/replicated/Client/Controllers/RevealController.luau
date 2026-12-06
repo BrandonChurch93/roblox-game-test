@@ -30,7 +30,6 @@ local FILL = "Paper"
 local LONG_ORDER: number = Rarities.ById[Balance.HatchRevealLongFromRarity].Order
 local TAU = 2 * math.pi
 local GLOW_EGG_SHARE: number = COMPONENT.RevealGlowEggShare
-local RAY_SHARE: number = COMPONENT.RevealRayShare
 local START_ANGLE = math.rad(COMPONENT.ViewportStartAngle)
 local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
 local TIERS: { { Rays: number, Glow: number, Rings: number, Sparks: number, Model: number, Rim: boolean } } = COMPONENT.RevealTiers
@@ -83,19 +82,28 @@ local function showNext()
 
 	local tier = TIERS[math.clamp(Preview.rarityOrder(hatch.Pet), 1, #TIERS)]
 	local stageSize: number = COMPONENT.RevealModelSize * tier.Model
+	local fieldSize: number = COMPONENT.RevealGlowSize
+	-- The layout box holds the whole burst (rays and halo too), so nothing reaches under the card.
+	local stageSide = fieldSize + 2 * COMPONENT.RevealStagePad
 	local stage = Make.frame({
 		Name = "Stage",
-		Size = UDim2.fromOffset(COMPONENT.RevealGlowSize, COMPONENT.RevealGlowSize),
+		Size = UDim2.fromOffset(stageSide, stageSide),
 		LayoutOrder = 1,
 	}, column)
 	local stageScale = Make.scale(stage)
+	local field = Make.frame({
+		Name = "Field",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(fieldSize, fieldSize),
+	}, stage)
 	local halo = Make.frame({
 		Name = "Halo",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0, 0),
 		ZIndex = 0,
-	}, stage)
+	}, field)
 	if tier.Rim then
 		local step: number = COMPONENT.RevealHaloStepPx
 		for index, transparency in COMPONENT.RevealHaloTransparency do
@@ -119,7 +127,7 @@ local function showNext()
 		BackgroundColor3 = Theme.color(COMPONENT.RevealFieldFill):Lerp(rarityColor, COMPONENT.RevealFieldTint),
 		BackgroundTransparency = COMPONENT.RevealFieldTransparency,
 		BorderSizePixel = 0,
-	}, stage)
+	}, field)
 	Make.corner(glow, "Full")
 	-- The pet sits on a calm dark field ringed in the rarity color, so a gold pet never melts into a gold disc.
 	local glowRim = Make.new("UIStroke", { Color = rarityColor, Thickness = COMPONENT.RevealFieldRim }, glow)
@@ -136,12 +144,12 @@ local function showNext()
 		Make.corner(disc, "Full")
 		table.insert(cores, disc)
 	end
-	local rays = Make.frame({ Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Visible = false }, stage)
+	local rays = Make.frame({ Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Visible = false }, field)
 	local rayCount: number = tier.Rays
-	local longReach: number = COMPONENT.RevealRayLength
-	local inner = longReach * (1 - 2 * RAY_SHARE)
+	local inner = fieldSize / 2 * tier.Glow + COMPONENT.RevealRayClear
+	local longReach = inner + COMPONENT.RevealRayLength
 	for index = 1, rayCount do
-		local reach = if tier.Rim and index % 2 == 0 then inner + (longReach - inner) * COMPONENT.RevealShortRay else longReach
+		local reach = if tier.Rim and index % 2 == 0 then inner + COMPONENT.RevealRayLength * COMPONENT.RevealShortRay else longReach
 		local holder = Make.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -175,7 +183,7 @@ local function showNext()
 		LightColor = Theme.color("Paper"),
 		LightDirection = Vector3.new(table.unpack(COMPONENT.ViewportLight)),
 		ZIndex = 2,
-	}, stage)
+	}, field)
 	local camera: Camera = Make.new("Camera", { FieldOfView = COMPONENT.ViewportFieldOfView }, viewport)
 	viewport.CurrentCamera = camera
 	local world: WorldModel = Make.new("WorldModel", nil, viewport)
@@ -244,6 +252,13 @@ local function showNext()
 		LayoutOrder = 4,
 		TextTransparency = 1,
 	}, card)
+	local columnScale = Make.scale(column)
+	task.spawn(function()
+		RunService.RenderStepped:Wait()
+		local cardHeight = cardGroup.AbsoluteSize.Y / math.max(Layers.scale() * cardScale.Scale, 1e-3)
+		local needed = stageSide + COMPONENT.RevealStageGap + cardHeight
+		columnScale.Scale = math.min(1, Layers.designSize().Y * COMPONENT.RevealFitShare / needed)
+	end)
 
 	local eggModel = Preview.egg(hatch.Egg)
 	local eggBase: CFrame? = nil
@@ -316,7 +331,7 @@ local function showNext()
 						AnchorPoint = Vector2.new(0.5, 0.5),
 						Position = UDim2.fromScale(0.5, 0.5),
 						Size = UDim2.fromScale(COMPONENT.RevealRingFrom, COMPONENT.RevealRingFrom),
-					}, stage)
+					}, field)
 					Make.corner(ring, "Full")
 					local stroke = Make.new("UIStroke", { Color = rarityColor, Thickness = COMPONENT.RevealRingStroke }, ring)
 					local grow = COMPONENT.RevealRingTo
@@ -338,7 +353,7 @@ local function showNext()
 					Size = UDim2.fromOffset(sparkSize, sparkSize),
 					BackgroundColor3 = if index % 2 == 0 then Theme.color("Paper") else rarityColor,
 					BorderSizePixel = 0,
-				}, stage)
+				}, field)
 				Make.corner(spark, "Full")
 				Motion.tween(spark, COMPONENT.RevealSparkSeconds, {
 					Position = UDim2.fromScale(0.5 + math.cos(angle) * distance, 0.5 + math.sin(angle) * distance),
