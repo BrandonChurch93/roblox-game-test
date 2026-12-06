@@ -51,10 +51,9 @@ return {
 			Bands = {
 				{ Pitch = 0, Count = 14, Studs = 0.24, ColorHex = "#FFF1B0", Glow = true },
 			},
-			Shine = true,
 			Light = { Range = 9, Brightness = 2, LiftStuds = 1.1 },
 			Sparkle = { Rate = 6, Lifetime = { 0.8, 1.4 }, Speed = { 0.6, 1.4 }, Size = { 0.3, 0 } },
-			Shaft = { Count = 3, HeightStuds = 70, LeanDeg = 14, Width = { 1.1, 2.6 }, Transparency = { 0.4, 0.78, 1 }, ColorHex = "#FFE48A", SpinSeconds = 6 },
+			Shaft = { Count = 3, HeightStuds = 70, LeanDeg = 14, Width = { 1.4, 2.8 }, Transparency = { 0.25, 0.7, 1 }, ColorHex = "#FFC21A", SpinSeconds = 6 },
 		},
 		Meteor = {
 			BodyHex = "#3B3F4A",
