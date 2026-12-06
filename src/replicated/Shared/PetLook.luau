@@ -116,6 +116,14 @@ function PetLook.apply(model: Model, finish: string, size: string)
 	if not look then
 		return
 	end
+	if look.TintAll then
+		for _, item in model:GetDescendants() do
+			local role = item:GetAttribute("Role")
+			if item:IsA("BasePart") and role and not look.KeepRoles[role] and not item:GetAttribute("Tone") and not item:GetAttribute("Fx") and item.Material ~= Enum.Material.Neon then
+				item:SetAttribute("Tone", "Accent")
+			end
+		end
+	end
 	for _, part in toned(model) do
 		local tone = part:GetAttribute("Tone") :: string
 		if look[tone] then

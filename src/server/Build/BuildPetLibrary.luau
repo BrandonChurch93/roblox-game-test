@@ -344,6 +344,25 @@ local function effects(p: Pet, root: BasePart, top: Vector3)
 			Transparency = marks.FillTransparency or ring.FillTransparency,
 		}, "Ring")
 	end
+	if marks.Pillar then
+		local pillar = p.Build.Pillar
+		local tip = Instance.new("Attachment")
+		tip.Name = "PillarTip"
+		tip.Position = Vector3.new(0, pillar.HeightStuds, 0)
+		tip.Parent = root
+		local beam = Instance.new("Beam")
+		beam.Name = "Pillar"
+		beam.Attachment0 = ground
+		beam.Attachment1 = tip
+		beam.Color = if marks.Rainbow then emitterColor(p, nil) else ColorSequence.new(p.m.Kit.color(rarityHex))
+		beam.Transparency = NumberSequence.new(pillar.Transparency[1], pillar.Transparency[2])
+		beam.Width0 = pillar.Width[1]
+		beam.Width1 = pillar.Width[2]
+		beam.LightEmission = 1
+		beam.FaceCamera = true
+		beam.Segments = 1
+		beam.Parent = root
+	end
 	if marks.Sparkles then
 		local color = if marks.Rainbow then emitterColor(p, nil) else ColorSequence.new(rimColor)
 		local rising = emitter(p, p.Build.Sparkles, ground, color, "Sparkles")
@@ -441,12 +460,22 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	for _, piece in ears do
 		place(p, piece, "Ear", anchor("Ear"), true)
 	end
-	local tail = m.Build.TailKinds[row.Tail]
-	assert(tail, `BuildPetLibrary: unknown tail {row.Tail} on {id}`)
+	local tailKind = over.Tail or row.Tail
+	local tail = m.Build.TailKinds[tailKind]
+	assert(tail, `BuildPetLibrary: unknown tail {tailKind} on {id}`)
 	for _, piece in tail do
 		place(p, piece, "Tail", anchor("Tail"), false)
 	end
-	local extras = table.clone(row.Extras)
+	local dropped = {}
+	for _, kind in over.RemoveExtras or {} do
+		dropped[kind] = true
+	end
+	local extras = {}
+	for _, kind in row.Extras do
+		if not dropped[kind] then
+			table.insert(extras, kind)
+		end
+	end
 	for _, kind in over.Extras or {} do
 		table.insert(extras, kind)
 	end
