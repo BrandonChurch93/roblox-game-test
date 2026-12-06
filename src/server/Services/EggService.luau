@@ -65,6 +65,7 @@ EggService.Grabbed = Signal.new() :: Signal.Signal<Actor, string, string>
 EggService.Delivered = Signal.new() :: Signal.Signal<Actor, { string }>
 EggService.CarryChanged = Signal.new() :: Signal.Signal<Actor, number>
 EggService.Getaway = Signal.new() :: Signal.Signal<Actor, string>
+EggService.InventoryChanged = Signal.new() :: Signal.Signal<Actor>
 
 local function nestKey(district: string, index: number): string
 	return district .. "_" .. index
@@ -279,7 +280,8 @@ end
 
 function EggService.sellPrice(actor: Actor, eggId: string): number
 	local district = Districts.ById[Eggs.ById[eggId].District]
-	return Formulas.eggSellPrice(district.Order, EconomyService.multiplier(actor))
+	local order = if district then district.Order else (actor.Data :: Types.PlayerData).Reach
+	return Formulas.eggSellPrice(order, EconomyService.multiplier(actor))
 end
 
 local function notify(actor: Actor, key: string, values: { [string]: any }?)
@@ -302,7 +304,24 @@ function EggService.addToInventory(actor: Actor, eggId: string, paid: boolean): 
 		nextCount.Free += 1
 	end
 	StateService.set(actor, { "Eggs", eggId }, nextCount)
+	EggService.InventoryChanged:Fire(actor)
 	return true, 0
+end
+
+function EggService.take(actor: Actor, eggId: string, allowPaid: boolean): (boolean, boolean)
+	local owned = StateService.get(actor, { "Eggs", eggId })
+	if not owned then
+		return false, false
+	end
+	if owned.Free > 0 then
+		StateService.set(actor, { "Eggs", eggId }, { Free = owned.Free - 1, Paid = owned.Paid })
+		return true, false
+	end
+	if allowPaid and owned.Paid > 0 then
+		StateService.set(actor, { "Eggs", eggId }, { Free = owned.Free, Paid = owned.Paid - 1 })
+		return true, true
+	end
+	return false, false
 end
 
 function EggService.beginHold(actor: Actor, key: string): (boolean, string)
@@ -457,7 +476,7 @@ function EggService.sell(actor: Actor, eggId: string, count: number): (boolean, 
 	return true, { Sold = count, Cash = price }
 end
 
-local function onOwnPlot(actor: Actor, position: Vector3): boolean
+function EggService.onOwnPlot(actor: Actor, position: Vector3): boolean
 	local index = PlotService.plotOf(actor)
 	local plot = index and World.Plots[index]
 	if not plot then
@@ -494,7 +513,7 @@ local function checkActor(actor: Actor)
 		end
 	end
 	inside[actor.UserId] = now
-	if (#carry > 0 or hasTrunkEggs(actor)) and onOwnPlot(actor, position) then
+	if (#carry > 0 or hasTrunkEggs(actor)) and EggService.onOwnPlot(actor, position) then
 		EggService.deliver(actor)
 	end
 end

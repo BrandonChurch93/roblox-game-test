@@ -94,4 +94,11 @@ return {
 	ClockTimerSlackSeconds = 0.05,
 	ClockMaxCatchUpChanges = 4,
 	FirstSession = { EggInHandSeconds = 45, FirstPetEarningSeconds = 90, DrivingSeconds = 240, SecondDistrictSeconds = 480 },
+	IncomeLogSeconds = 60,
+	HatchCheckHz = 4,
+	HatchRevealSeconds = 2.5,
+	HatchRevealLongSeconds = 4,
+	HatchRevealLongFromRarity = "Legendary",
+	HatchAnnounceFromRarity = "Legendary",
+	PetSellBatchMax = 60,
 }

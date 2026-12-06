@@ -7,6 +7,7 @@ local Log = require(Shared.Log)
 local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
 local Season = require(Shared.Config.Season) :: any
+local ActorService = require(script.Parent.ActorService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local DataService = require(script.Parent.DataService)
 local StateService = require(script.Parent.StateService)
@@ -40,7 +41,11 @@ EconomyService.Kind = {
 	Trade = "Trade",
 }
 
+local INCOME_SKU = "pet_income"
+
 local log: { LogEntry } = {}
+local pendingIncome: { [number]: number } = {}
+local lastIncomeLog: { [number]: number } = {}
 
 local function path(currency: Currency): { string }
 	if currency == "FestivalTokens" then
@@ -127,9 +132,50 @@ function EconomyService.reset(actor: Actor, currency: Currency, kind: string)
 	end
 end
 
+function EconomyService.hasPass(actor: Actor, passId: string): boolean
+	if StateService.get(actor, { "Session", "Passes", passId }) == true then
+		return true
+	end
+	local data = actor.Data :: Types.PlayerData
+	return data.Purchases.GiftedPasses[passId] == true
+end
+
+function EconomyService.isMember(actor: Actor): boolean
+	return StateService.get(actor, { "Session", "Member" }) == true
+end
+
 function EconomyService.multiplier(actor: Actor): number
 	local data = actor.Data :: Types.PlayerData
 	return Formulas.playerMultiplier({ rank = data.Rank, globalCash = Balance.GlobalCashMultiplier })
+end
+
+local function flushIncome(actor: Actor)
+	local amount = pendingIncome[actor.UserId]
+	if amount and amount > 0 then
+		pendingIncome[actor.UserId] = 0
+		record(actor, true, "Cash", amount, EconomyService.balance(actor, "Cash"), EconomyService.Kind.Gameplay, INCOME_SKU)
+	end
+end
+
+-- Income lands every tick but is logged once per IncomeLogSeconds: analytics allows about two events a minute per player.
+function EconomyService.addIncome(actor: Actor, amount: number)
+	if not valid(amount) or amount == 0 then
+		return
+	end
+	local balance = EconomyService.balance(actor, "Cash") + amount
+	StateService.set(actor, { "Cash" }, balance)
+	StateService.set(actor, { "LifetimeCash" }, (actor.Data :: Types.PlayerData).LifetimeCash + amount)
+	pendingIncome[actor.UserId] = (pendingIncome[actor.UserId] or 0) + amount
+	if os.clock() - (lastIncomeLog[actor.UserId] or 0) >= Balance.IncomeLogSeconds then
+		lastIncomeLog[actor.UserId] = os.clock()
+		flushIncome(actor)
+	end
+end
+
+function EconomyService.flushIncome(actor: Actor)
+	flushIncome(actor)
+	pendingIncome[actor.UserId] = nil
+	lastIncomeLog[actor.UserId] = nil
 end
 
 function EconomyService.log(): { LogEntry }
@@ -138,6 +184,8 @@ end
 
 function EconomyService.init() end
 
-function EconomyService.start() end
+function EconomyService.start()
+	ActorService.Removing:Connect(EconomyService.flushIncome)
+end
 
 return EconomyService

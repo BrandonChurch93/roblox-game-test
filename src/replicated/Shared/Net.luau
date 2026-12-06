@@ -6,6 +6,8 @@ local RunService = game:GetService("RunService")
 local Config = script.Parent:WaitForChild("Config")
 local Balance = require(Config.Balance) :: any
 local Game = require(Config.Game) :: any
+local Homes = require(Config.Homes) :: any
+local Monetization = require(Config.Monetization) :: any
 local Settings = require(Config.Settings) :: any
 local Theme = require(Config.Theme) :: any
 local Log = require(script.Parent.Log)
@@ -163,6 +165,16 @@ for name in Settings.Defaults do
 end
 table.sort(settingNames)
 
+local PET_SLOT_KINDS = { "interior", "showcase" }
+local INCUBATOR_SLOT_MAX = 0
+local PET_SLOT_MAX = 0
+for _, tier in Homes.Tiers do
+	INCUBATOR_SLOT_MAX = math.max(INCUBATOR_SLOT_MAX, tier.Incubators)
+	PET_SLOT_MAX = math.max(PET_SLOT_MAX, tier.InteriorSlots, tier.ShowcaseSlots)
+end
+INCUBATOR_SLOT_MAX += Balance.PassExtraIncubators + Monetization.Subscription.ExtraIncubators
+PET_SLOT_MAX += Monetization.ProductLimits.showcase_slot
+
 local ADMIN_ARGUMENT_FIELDS = {
 	Target = t.optional(t.integer(Game.Net.AdminTargetMin, Game.Net.AdminTargetMax)),
 	Amount = t.optional(t.number(-Game.Net.AdminAmountMax, Game.Net.AdminAmountMax)),
@@ -201,6 +213,13 @@ Net.Remotes = {
 		Args = { t.id(), t.integer(1, Balance.EggInventoryMax) },
 		Rate = SENSITIVE_RATE,
 	},
+	IncubateEgg = { Kind = "Function", To = "Server", Args = { t.id(), t.optional(t.integer(1, INCUBATOR_SLOT_MAX)) } },
+	HatchEgg = { Kind = "Function", To = "Server", Args = { t.integer(1, INCUBATOR_SLOT_MAX) } },
+	Hatched = { Kind = "Event", To = "Client" },
+	PlacePet = { Kind = "Function", To = "Server", Args = { t.id(), t.enum(PET_SLOT_KINDS), t.integer(1, PET_SLOT_MAX) } },
+	StorePet = { Kind = "Function", To = "Server", Args = { t.id() } },
+	SellPets = { Kind = "Function", To = "Server", Args = { t.array(t.id(), Balance.PetSellBatchMax) }, Rate = SENSITIVE_RATE },
+	FavoritePet = { Kind = "Function", To = "Server", Args = { t.id(), t.boolean() } },
 } :: { [string]: RemoteSpec }
 
 local instances: { [string]: Instance } = {}

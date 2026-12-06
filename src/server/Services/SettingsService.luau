@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Net = require(Shared.Net)
+local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Settings = require(Shared.Config.Settings) :: any
 local ActorService = require(script.Parent.ActorService)
@@ -11,6 +12,8 @@ local StateService = require(script.Parent.StateService)
 local SettingsService = {}
 
 type Actor = Types.Actor
+
+SettingsService.Changed = Signal.new() :: Signal.Signal<Actor, string, any>
 
 local REMOTE = "SetSetting"
 local TRADE_REQUESTS = "TradeRequests"
@@ -37,6 +40,7 @@ function SettingsService.set(actor: Actor, name: string, value: any): boolean
 		return false
 	end
 	StateService.set(actor, { "Settings", name }, value)
+	SettingsService.Changed:Fire(actor, name, value)
 	return true
 end
 

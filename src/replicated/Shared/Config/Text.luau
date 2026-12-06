@@ -51,6 +51,19 @@ return {
 	Guardian = {
 		Bonked = "{guardian} bonked you. Your eggs went back to the nests.",
 	},
+	Hatch = {
+		StorageFull = "Storage is full. Sell, fuse or place a pet.",
+		Locked = "This egg cannot be hatched here.",
+		AllBusy = "Every incubator is busy.",
+		GoHome = "Go home to hatch your egg.",
+		Announce = "{player} hatched a {rarity} {pet}.",
+	},
+	Pets = {
+		Sold = "{count} pets sold for {price}.",
+		SoldOne = "{pet} sold for {price}.",
+		Favorite = "Unmark the favorite first.",
+		Bonded = "A bonded pet stays with you.",
+	},
 	Gallery = {
 		Title = "Gallery",
 		Tabs = { Components = "Components", Glyphs = "Glyphs" },
