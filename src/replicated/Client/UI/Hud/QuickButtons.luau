@@ -6,6 +6,7 @@ local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
 local Make = require(UI.Make)
 local Theme = require(UI.Theme)
+local Glyph = require(UI.Glyph)
 local Countdown = require(UI.Components.Countdown)
 local IconButton = require(UI.Components.IconButton)
 local Ring = require(UI.Components.Ring)
@@ -24,7 +25,9 @@ type Entry = {
 	Seconds: TextLabel,
 	Hint: Frame,
 	HintLabel: TextLabel,
+	HintGlyph: Frame,
 	Hinted: boolean,
+	Cooling: boolean,
 	Countdown: Countdown.Countdown?,
 	Detach: () -> (),
 	Shown: boolean,
@@ -38,7 +41,14 @@ local ITEMS = {
 	{ Name = "GateLock", Glyph = "lock", Fill = "Paper" },
 }
 local HINT_FILL = "Ink"
-local RING = "Ink"
+local RING = "Teal"
+local TRACK = "Sand"
+
+local function refreshHint(entry: Entry)
+	entry.HintLabel.Visible = entry.Hinted
+	entry.HintGlyph.Visible = entry.Cooling and not entry.Hinted
+	entry.Hint.Visible = entry.Hinted or entry.Cooling
+end
 
 function QuickButtons.new(props: Props)
 	local size: number = HUD.QuickSize
@@ -61,7 +71,15 @@ function QuickButtons.new(props: Props)
 				props.OnActivated(item.Name)
 			end,
 		})
-		local ring = Ring.new({ Size = size, Weight = HUD.CooldownRingWeight, Color = RING, NoTrack = true, Parent = holder })
+		local ring = Ring.new({
+			Size = size - 2 * Theme.Stroke.Regular,
+			Weight = HUD.CooldownRingWeight,
+			Color = RING,
+			Track = TRACK,
+			Parent = holder,
+		})
+		ring.Instance.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Instance.Position = UDim2.fromScale(0.5, 0.5)
 		ring.Instance.Visible = false
 		ring.Instance.ZIndex = 3
 		local hintSize: number = HUD.KeyHintSize
@@ -84,10 +102,17 @@ function QuickButtons.new(props: Props)
 		}, holder)
 		Make.corner(hint, "Small")
 		Make.padding(hint, Theme.Space.XS, 0)
+		Make.list(hint, "H", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+		-- With no key to show, a cooling button names itself here: its face holds the seconds.
+		local hintGlyph = Glyph.new(item.Glyph, Theme.Component.GlyphSize.Small, Theme.textOn(HINT_FILL))
+		hintGlyph.Visible = false
+		hintGlyph.LayoutOrder = 1
+		hintGlyph.Parent = hint
 		local hintLabel = Make.label("", { Size = "Caption", Font = "Display", Text = Theme.textOnRole(HINT_FILL), On = HINT_FILL }, {
 			Size = UDim2.fromScale(0, 1),
 			AutomaticSize = Enum.AutomaticSize.X,
 			TextXAlignment = Enum.TextXAlignment.Center,
+			LayoutOrder = 2,
 		}, hint)
 		Make.new("UISizeConstraint", { MinSize = Vector2.new(hintSize - 2 * Theme.Space.XS, 0) }, hintLabel)
 		local detach = Tooltip.attach(button.Hit, Text.Hud.Quick[item.Name])
@@ -99,7 +124,9 @@ function QuickButtons.new(props: Props)
 			Seconds = seconds,
 			Hint = hint,
 			HintLabel = hintLabel,
+			HintGlyph = hintGlyph,
 			Hinted = false,
+			Cooling = false,
 			Countdown = nil,
 			Detach = detach,
 			Shown = item.Name ~= "GateLock",
@@ -140,8 +167,8 @@ end
 function QuickButtons.setHint(self: QuickButtons, name: string, hint: string?)
 	local entry = self:_entry(name)
 	entry.Hinted = hint ~= nil
-	entry.Hint.Visible = entry.Hinted
 	entry.HintLabel.Text = hint or ""
+	refreshHint(entry)
 end
 
 function QuickButtons.setCooldown(self: QuickButtons, name: string, endsAt: number?, seconds: number?)
@@ -155,6 +182,8 @@ function QuickButtons.setCooldown(self: QuickButtons, name: string, endsAt: numb
 		entry.Button:setGlyphShown(true)
 		entry.Ring.Instance.Visible = false
 		entry.Seconds.Visible = false
+		entry.Cooling = false
+		refreshHint(entry)
 	end
 	if not endsAt or not seconds or seconds <= 0 then
 		clear()
@@ -164,6 +193,8 @@ function QuickButtons.setCooldown(self: QuickButtons, name: string, endsAt: numb
 	entry.Button:setGlyphShown(false)
 	entry.Ring.Instance.Visible = true
 	entry.Seconds.Visible = true
+	entry.Cooling = true
+	refreshHint(entry)
 	entry.Countdown = Countdown.new({
 		Label = entry.Seconds,
 		EndsAt = endsAt,

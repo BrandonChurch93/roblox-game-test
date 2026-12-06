@@ -35,10 +35,10 @@ export type Props = {
 local COMPONENT = Theme.Component
 local FILL = "Paper"
 local WELL = "Sand"
-local STATE_FILL: { [string]: string } = { Owned = "Mint", Equipped = "Teal", Locked = "Ink", New = "Coral", Safe = "Sky" }
+local STATE_FILL: { [string]: string } = { Owned = "Mint", Equipped = "Teal", Locked = "Ink", New = "Coral", Safe = "Teal" }
 local STATE_GLYPH: { [string]: string } = { Safe = "shield" }
 local SELECTED = "Teal"
-local EMPTY_FILL = "Mist"
+local EMPTY_FILL = "Sand"
 local EMPTY_TEXT = "TextMuted"
 local EMPTY_GLYPH = "plus"
 

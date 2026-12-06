@@ -19,8 +19,8 @@ local HUD = Theme.Hud
 local STRIP = "Shade"
 local HELD = "Sun"
 local EMPTY = "TextOnDark"
+local DIVIDER = "InkSoft"
 local SLOT_GLYPH = "egg"
-local EMPTY_TRANSPARENCY: number = HUD.CarryEmptyTransparency
 
 function CarryStrip.new(props: Props)
 	local root = Make.fill(STRIP, {
@@ -36,13 +36,19 @@ function CarryStrip.new(props: Props)
 	Make.list(root, "H", Theme.Space.L)
 	local eggs = Make.frame({ Name = "Eggs", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 1 }, root)
 	Make.list(eggs, "H", Theme.Space.S)
-	local trunk = Make.frame({ Name = "Trunk", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, root)
+	local divider = Make.fill(DIVIDER, {
+		Name = "Divider",
+		Size = UDim2.fromOffset(Theme.Stroke.Thin, Theme.Component.GlyphSize.Small),
+		LayoutOrder = 2,
+	}, root)
+	Make.corner(divider, "Pill")
+	local trunk = Make.frame({ Name = "Trunk", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 3 }, root)
 	Make.list(trunk, "H", Theme.Space.S)
 	local glyph = Glyph.new("trunk", Theme.Component.GlyphSize.Small, Theme.text(EMPTY, STRIP))
 	glyph.LayoutOrder = 1
 	glyph.Parent = trunk
 	local count = Make.label("", { Size = "Label", Font = "Numbers", Text = EMPTY, On = STRIP }, { LayoutOrder = 2 }, trunk)
-	local self = setmetatable({ Instance = root, _eggs = eggs, _trunk = trunk, _count = count, _key = "" }, CarryStrip)
+	local self = setmetatable({ Instance = root, _eggs = eggs, _divider = divider, _trunk = trunk, _count = count, _key = "" }, CarryStrip)
 	root.Parent = props.Parent
 	return self
 end
@@ -64,20 +70,11 @@ function CarryStrip.set(self: CarryStrip, data: Data?)
 			local held = index <= data.InHand
 			local glyph = Glyph.new(SLOT_GLYPH, Theme.Component.GlyphSize.Medium, Theme.text(if held then HELD else EMPTY, STRIP))
 			glyph.LayoutOrder = index
-			if not held then
-				local fade: CanvasGroup = Make.new("CanvasGroup", {
-					BackgroundTransparency = 1,
-					Size = glyph.Size,
-					GroupTransparency = EMPTY_TRANSPARENCY,
-					LayoutOrder = index,
-				}, self._eggs)
-				glyph.Parent = fade
-			else
-				glyph.Parent = self._eggs
-			end
+			glyph.Parent = self._eggs
 		end
 	end
 	self._eggs.Visible = data.HandCapacity > 0
+	self._divider.Visible = hasTrunk and data.HandCapacity > 0
 	self._trunk.Visible = hasTrunk
 	if hasTrunk then
 		self._count.Text = Copy.named(Text.Common.Count, { count = tostring(data.Trunk or 0), capacity = tostring(data.TrunkCapacity) })

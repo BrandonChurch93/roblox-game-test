@@ -210,8 +210,8 @@ local function build(context: { close: () -> (), args: any })
 	local extra = row(buttons, #VARIANTS + 2)
 	keep(Button.new({ Text = T.Hold, Variant = "danger", HoldSeconds = COMPONENT.HoldSeconds, Parent = extra, LayoutOrder = 1, Name = "Hold" }))
 	keep(Button.new({ Text = T.SampleSoon, Disabled = true, Parent = extra, LayoutOrder = 2, Name = "Soon" }))
-	keep(Button.new({ Text = T.Variants.primary, Size = "Small", Parent = extra, LayoutOrder = 3, Name = "Small" }))
-	keep(Button.new({ Text = T.Variants.primary, Size = "Large", Parent = extra, LayoutOrder = 4, Name = "Large" }))
+	keep(Button.new({ Text = T.SizeNames.Small, Size = "Small", Parent = extra, LayoutOrder = 3, Name = "Small" }))
+	keep(Button.new({ Text = T.SizeNames.Large, Size = "Large", Parent = extra, LayoutOrder = 4, Name = "Large" }))
 
 	local prices = row(heading(T.PriceTags, 2, components), 1)
 	keep(PriceTag.new({ Amount = SAMPLE_PRICE, Parent = prices, LayoutOrder = 1 }))
@@ -284,15 +284,18 @@ local function build(context: { close: () -> (), args: any })
 		}))
 	end
 	for index, size in { "Small", "Medium", "Large" } do
+		local cell = Make.frame({ AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = index + 1 }, bars)
+		Make.list(cell, "V", Theme.Space.XS, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 		keep(Ring.new({
 			Size = COMPONENT.RingSize[size],
 			Value = SAMPLE_RINGS[index],
 			Fill = FILL,
 			Text = if size == "Small" then nil else Format.clock(SAMPLE_RING_SECONDS[index]),
 			TextSize = if size == "Large" then "Label" else "Caption",
-			Parent = bars,
-			LayoutOrder = index + 1,
+			Parent = cell,
+			LayoutOrder = 1,
 		}))
+		Make.label(T.SizeNames[size], { Size = "Caption", Font = "Heading", Text = "TextMuted", On = FILL }, { LayoutOrder = 2 }, cell)
 	end
 	local countdownLabel = Make.label("", { Size = "Body", Font = "Heading", Text = "InkSoft", On = FILL }, { LayoutOrder = 5 }, bars)
 	keep(Countdown.new({
@@ -345,7 +348,7 @@ local function build(context: { close: () -> (), args: any })
 		keep(Chip.new({ Text = id, Rarity = id, Size = "Medium", Outline = true, Parent = chipRow, LayoutOrder = index }))
 	end
 	local chipRow2 = row(small, 3, Theme.Space.S)
-	keep(Chip.new({ Text = Text.Common.Safe, Glyph = "shield", Fill = "Sky", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 1 }))
+	keep(Chip.new({ Text = Text.Common.Safe, Glyph = "shield", Fill = "Teal", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 1 }))
 	keep(Chip.new({ Text = Text.Common.New, Fill = "Coral", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 2 }))
 	keep(Chip.new({ Text = Format.clock(SAMPLE_SECONDS), Glyph = "bolt", Fill = "Sun", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 3 }))
 	keep(Chip.new({ Text = Format.clock(SAMPLE_SECONDS / 3), Glyph = "star", Fill = "Violet", Size = "Medium", Outline = true, Parent = chipRow2, LayoutOrder = 4 }))
@@ -379,6 +382,16 @@ local function build(context: { close: () -> (), args: any })
 	}, stageBlock)
 	Make.corner(stage, "Medium")
 	Make.stroke(stage, "Regular", "Ink")
+	local function fitStage()
+		local width = oddsBlock.AbsoluteSize.X
+		if width > 0 then
+			stage.Size = UDim2.new(1, 0, 0, oddsHolder.AbsoluteSize.Y * 3 * unit / width)
+		end
+	end
+	local fit = oddsHolder:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStage)
+	table.insert(detach, function()
+		fit:Disconnect()
+	end)
 	keep(Viewport3D.new({ Model = (SAMPLE_MODELS[1] :: () -> Model)(), Parent = stage }))
 
 	components.Parent = body

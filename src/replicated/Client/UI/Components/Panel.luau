@@ -34,11 +34,12 @@ local BAR = "InkSoft"
 
 local function size(width: number?, height: number?): (number, number)
 	local design = Layers.designSize()
+	if Layers.isSheet() then
+		local room = design.X - 2 * COMPONENT.PanelSheetSideMargin
+		return math.min(width or room, room), design.Y - 2 * COMPONENT.PanelSheetEdgeMargin
+	end
 	local maxWidth = math.min(width or LAYOUT.PanelMaxWidth, LAYOUT.PanelMaxWidth)
 	local maxHeight = math.min(height or LAYOUT.PanelMaxHeight, LAYOUT.PanelMaxHeight)
-	if Layers.isSheet() then
-		return math.min(maxWidth, design.X - 2 * COMPONENT.PanelSheetSideMargin), design.Y - 2 * COMPONENT.PanelSheetEdgeMargin
-	end
 	return maxWidth, maxHeight
 end
 
@@ -163,6 +164,19 @@ function Panel.new(props: Props)
 		Selectable = false,
 	}, card)
 	Make.padding(body, side, Theme.Space.L, side, side)
+	for _, atTop in { true, false } do
+		local fade = Make.fill(FILL, {
+			Name = if atTop then "FadeTop" else "FadeBottom",
+			AnchorPoint = Vector2.new(0, if atTop then 0 else 1),
+			Position = if atTop then UDim2.fromOffset(edge, top) else UDim2.new(0, edge, 1, -bottom),
+			Size = UDim2.new(1, -2 * edge - 2 * Theme.Space.S, 0, Theme.Space.L),
+			ZIndex = 3,
+		}, card)
+		Make.new("UIGradient", {
+			Rotation = if atTop then 90 else -90,
+			Transparency = NumberSequence.new(0, 1),
+		}, fade)
+	end
 
 	local self = setmetatable({
 		Instance = surface.Instance,
