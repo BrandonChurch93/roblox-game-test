@@ -787,6 +787,39 @@ local function registerCommands()
 		VehicleService.despawn(AdminService.target(arguments, caller))
 		return true
 	end)
+	if not RunService:IsStudio() then
+		return
+	end
+	local Telemetry = require(script.Parent.Parent.Tests.VehicleTelemetry)
+	local results: { any } = {}
+	local running = false
+	AdminService.register("carTelemetry", function(arguments)
+		if running then
+			error("telemetry is already running", 0)
+		end
+		local ids = if type(arguments.Vehicle) == "string" then { arguments.Vehicle } else Looks.Built
+		local names = if type(arguments.Test) == "string" then { arguments.Test } else Telemetry.Tests
+		running = true
+		table.clear(results)
+		local function all()
+			for _, id in ids do
+				for _, name in names do
+					table.insert(results, Telemetry.run(id, name))
+				end
+			end
+			Telemetry.clear()
+			running = false
+		end
+		if arguments.Async then
+			task.spawn(all)
+			return { Started = #ids * #names }
+		end
+		all()
+		return results
+	end)
+	AdminService.register("telemetryResults", function()
+		return { Running = running, Results = results }
+	end)
 end
 
 function VehicleService.init()

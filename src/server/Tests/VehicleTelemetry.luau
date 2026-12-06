@@ -1,0 +1,440 @@
+--!strict
+-- The telemetry table (11-ARCHITECTURE.md section 10). A server owned car drives the test track through VehicleSim,
+-- the code a driver's client steps, with scripted inputs; each test reads position and velocity every step.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local VehicleSim = require(Shared.VehicleSim)
+local Balance = require(Shared.Config.Balance) :: any
+local Physics = require(Shared.Config.VehiclePhysics) :: any
+local Vehicles = require(Shared.Config.Vehicles) :: any
+local World = require(Shared.Config.World) :: any
+
+local VehicleTelemetry = {}
+
+export type Result = { Test: string, Vehicle: string, Pass: boolean, Measured: { [string]: any } }
+type Sim = VehicleSim.Sim
+type Input = VehicleSim.Input
+type Control = (t: number, dt: number) -> Input?
+
+local TRACK = Physics.TestTrack
+local TELE = Physics.Telemetry
+local LANES = TRACK.Lanes
+local ORIGIN = Vector3.new(TRACK.Origin[1], TRACK.Origin[2], TRACK.Origin[3])
+local AHEAD = -Vector3.zAxis
+local FULL: Input = { Throttle = 1, Steer = 0, Handbrake = false, Nitro = false }
+local UPRIGHT = math.cos(math.rad(TELE.JumpUprightDeg))
+
+VehicleTelemetry.Tests = { "launch", "top", "brake", "straight", "slalom", "turn", "jump", "curb", "rest", "recover" }
+
+local function trackModel(): Instance
+	local live = workspace:FindFirstChild(Physics.Folders.TestTrack)
+	if live then
+		return live
+	end
+	local source = ServerStorage:FindFirstChild(Physics.Folders.TestTrack)
+	assert(source, "VehicleTelemetry: build the test track first (BuildTestTrack)")
+	local clone = source:Clone()
+	clone.Parent = workspace
+	return clone
+end
+
+function VehicleTelemetry.clear()
+	local live = workspace:FindFirstChild(Physics.Folders.TestTrack)
+	if live then
+		live:Destroy()
+	end
+end
+
+local function lanePoint(lane: number, along: number): Vector3
+	return ORIGIN + Vector3.new(lane, 0, -along)
+end
+
+local function spawnCar(id: string, ground: Vector3, look: Vector3, upsideDown: boolean?): Sim
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local library = assets and assets:FindFirstChild(Physics.Folders.Library)
+	local source = library and library:FindFirstChild(id)
+	assert(source and source:IsA("Model"), "VehicleTelemetry: no car model " .. id)
+	local model = source:Clone()
+	model.Name = "Telemetry_" .. id
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = false
+			part.CollisionGroup = Physics.CollisionGroups.Vehicles
+		end
+	end
+	local chassis = model.PrimaryPart :: BasePart
+	local height = (chassis:GetAttribute("WheelRadius") :: number) + chassis.Size.Y / 2 + Physics.Server.SpawnLiftStuds
+	local position = ground + Vector3.yAxis * height
+	local frame = CFrame.lookAt(position, position + look)
+	if upsideDown then
+		frame = (frame + Vector3.yAxis * (chassis:GetAttribute("Height") :: number)) * CFrame.Angles(0, 0, math.pi)
+	end
+	model:PivotTo(frame)
+	model.Parent = trackModel()
+	chassis:SetNetworkOwner(nil)
+	return VehicleSim.new(model)
+end
+
+local function run(sim: Sim, control: Control, maxSeconds: number): number
+	local thread = coroutine.running()
+	local t = 0
+	local connection: RBXScriptConnection
+	connection = RunService.PreSimulation:Connect(function(dt: number)
+		t += dt
+		local input = if t <= maxSeconds then control(t, dt) else nil
+		if not input then
+			connection:Disconnect()
+			task.spawn(thread, t)
+			return
+		end
+		VehicleSim.step(sim, input, dt)
+	end)
+	return coroutine.yield()
+end
+
+local function settle(sim: Sim)
+	run(sim, function()
+		return VehicleSim.Idle
+	end, TELE.SettleSeconds)
+end
+
+local function forward(sim: Sim): number
+	return sim.Chassis.AssemblyLinearVelocity:Dot(sim.Chassis.CFrame.LookVector)
+end
+
+local function flatSpeed(sim: Sim): number
+	return VehicleSim.speed(sim)
+end
+
+local function finish(sim: Sim)
+	sim.Model:Destroy()
+end
+
+-- A path is a list of points on the deck; the follower steers at a point ahead of the nearest one.
+type Path = { Points: { Vector3 }, Length: number }
+
+local function makePath(points: { Vector3 }): Path
+	local dense: { Vector3 } = {}
+	local step: number = TELE.PathStepStuds
+	for index = 1, #points - 1 do
+		local a, b = points[index], points[index + 1]
+		local count = math.max(1, math.ceil((b - a).Magnitude / step))
+		for k = 0, count - 1 do
+			table.insert(dense, a:Lerp(b, k / count))
+		end
+	end
+	table.insert(dense, points[#points])
+	return { Points = dense, Length = (#dense - 1) * step }
+end
+
+local function nearest(path: Path, position: Vector3, from: number): (number, number)
+	local best, bestDistance = from, math.huge
+	local flat = Vector3.new(position.X, 0, position.Z)
+	for index = math.max(1, from - 20), math.min(#path.Points, from + 60) do
+		local point = path.Points[index]
+		local distance = (Vector3.new(point.X, 0, point.Z) - flat).Magnitude
+		if distance < bestDistance then
+			best, bestDistance = index, distance
+		end
+	end
+	return best, bestDistance
+end
+
+local function steerAt(sim: Sim, target: Vector3): number
+	local relative = sim.Chassis.CFrame:PointToObjectSpace(target)
+	local angle = math.atan2(relative.X, -relative.Z)
+	return math.clamp(angle * TELE.PursuitGain, -1, 1)
+end
+
+type Follow = { Index: number, Deviation: number, Done: boolean, MaxTurn: number }
+
+local function follower(sim: Sim, path: Path, speed: number, onStep: ((sim: Sim) -> ())?): (Control, Follow)
+	local state: Follow = { Index = 1, Deviation = 0, Done = false, MaxTurn = 0 }
+	local top: number = sim.Stats.TopSpeed
+	local control: Control = function()
+		local position = sim.Chassis.Position
+		local index, distance = nearest(path, position, state.Index)
+		state.Index = index
+		state.Deviation = math.max(state.Deviation, distance)
+		local look = sim.Chassis.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if flat.Magnitude > 0 then
+			state.MaxTurn = math.max(state.MaxTurn, math.deg(math.acos(math.clamp(flat.Unit:Dot(AHEAD), -1, 1))))
+		end
+		if onStep then
+			onStep(sim)
+		end
+		if index >= #path.Points - 1 then
+			state.Done = true
+			return nil
+		end
+		local ahead = math.max(TELE.PursuitLookAheadStuds, flatSpeed(sim) * TELE.PursuitLookAheadSeconds)
+		local targetIndex = math.min(#path.Points, index + math.ceil(ahead / TELE.PathStepStuds))
+		local throttle = math.clamp(speed / top + TELE.SpeedHoldGain * (speed - forward(sim)) / top, -1, 1)
+		return { Throttle = throttle, Steer = steerAt(sim, path.Points[targetIndex]), Handbrake = false, Nitro = false }
+	end
+	return control, state
+end
+
+local function runUp(stats: any, speed: number): number
+	local accel = stats.TopSpeed / stats.AccelSeconds
+	return speed * speed / (2 * accel) + TELE.RunUpStuds
+end
+
+local function toSpeed(sim: Sim, share: number): boolean
+	local top: number = sim.Stats.TopSpeed
+	local reached = false
+	run(sim, function()
+		if forward(sim) >= share * top then
+			reached = true
+			return nil
+		end
+		return FULL
+	end, sim.Stats.AccelSeconds * 3)
+	return reached
+end
+
+local tests: { [string]: (id: string, stats: any) -> (boolean, { [string]: any }) } = {}
+
+function tests.launch(id, stats)
+	local sim = spawnCar(id, lanePoint(LANES.Straight, TRACK.StartStuds), AHEAD)
+	settle(sim)
+	local reached: number? = nil
+	run(sim, function(t)
+		if forward(sim) >= TELE.LaunchShare * stats.TopSpeed then
+			reached = t
+			return nil
+		end
+		return FULL
+	end, stats.AccelSeconds * 3)
+	finish(sim)
+	local limit = stats.AccelSeconds * (1 + TELE.LaunchTimeSlack)
+	return reached ~= nil and (reached :: number) <= limit, { Seconds = reached, Limit = limit }
+end
+
+function tests.top(id, stats)
+	local sim = spawnCar(id, lanePoint(LANES.Straight, TRACK.StartStuds), AHEAD)
+	settle(sim)
+	local total = stats.AccelSeconds + TELE.TopSettleSeconds
+	local sum, count = 0, 0
+	run(sim, function(t)
+		if t >= total - TELE.TopMeasureSeconds then
+			sum += forward(sim)
+			count += 1
+		end
+		return FULL
+	end, total)
+	local average = sum / math.max(count, 1)
+	local error = math.abs(average - stats.TopSpeed) / stats.TopSpeed
+	local measured: { [string]: any } = { Average = average, Error = error }
+	local pass = error <= TELE.TopSpeedShare
+	if stats.NitroSeconds > 0 then
+		local boostSum, boostCount = 0, 0
+		local seconds: number = stats.NitroSeconds
+		run(sim, function(t)
+			if sim.Nitro <= 0 and t > 0.05 then
+				return nil
+			end
+			if t >= seconds - TELE.BoostMeasureSeconds then
+				boostSum += forward(sim)
+				boostCount += 1
+			end
+			return { Throttle = 1, Steer = 0, Handbrake = false, Nitro = true }
+		end, seconds + 1)
+		local boosted = stats.TopSpeed * (1 + Vehicles.NitroSpeedBonus)
+		local boostAverage = boostSum / math.max(boostCount, 1)
+		local boostError = math.abs(boostAverage - boosted) / boosted
+		measured.Boosted = boostAverage
+		measured.BoostError = boostError
+		pass = pass and boostError <= TELE.TopSpeedShare
+	end
+	finish(sim)
+	return pass, measured
+end
+
+function tests.brake(id, stats)
+	local sim = spawnCar(id, lanePoint(LANES.Straight, TRACK.StartStuds), AHEAD)
+	settle(sim)
+	local reached = toSpeed(sim, 1 - TELE.TopSpeedShare / 3)
+	local from = forward(sim)
+	local stopped: number? = nil
+	run(sim, function(t)
+		if forward(sim) < TELE.BrakeStopSpeed then
+			stopped = t
+			return nil
+		end
+		return { Throttle = -1, Steer = 0, Handbrake = false, Nitro = false }
+	end, Balance.VehicleBrakeSecondsMax * 2)
+	finish(sim)
+	return reached and stopped ~= nil and (stopped :: number) <= Balance.VehicleBrakeSecondsMax, { From = from, Seconds = stopped, Limit = Balance.VehicleBrakeSecondsMax }
+end
+
+function tests.straight(id, stats)
+	local sim = spawnCar(id, lanePoint(LANES.Straight, TRACK.StartStuds), AHEAD)
+	settle(sim)
+	local reached = toSpeed(sim, 1 - TELE.TopSpeedShare / 3)
+	local start = sim.Chassis.Position
+	local look = sim.Chassis.CFrame.LookVector
+	local line = Vector3.new(look.X, 0, look.Z).Unit
+	local side = Vector3.new(-line.Z, 0, line.X)
+	local drift = 0
+	local travelled = 0
+	run(sim, function()
+		local offset = sim.Chassis.Position - start
+		travelled = offset:Dot(line)
+		drift = math.max(drift, math.abs(offset:Dot(side)))
+		if travelled >= TELE.StraightStuds then
+			return nil
+		end
+		return FULL
+	end, TELE.MaxRunSeconds)
+	finish(sim)
+	return reached and travelled >= TELE.StraightStuds and drift < TELE.StraightDriftStuds, { Drift = drift, Studs = travelled }
+end
+
+function tests.slalom(id, stats)
+	local lane = LANES.Slalom
+	local spacing = TRACK.ConeSpacingStuds
+	local first = TRACK.SlalomAtStuds
+	local offset = TRACK.SlalomOffsetStuds
+	local points = { lanePoint(lane, TRACK.StartStuds), lanePoint(lane, first - spacing / 2) }
+	local span = spacing * TRACK.ConeCount
+	local count = math.ceil(span / TELE.PathStepStuds)
+	for k = 1, count do
+		local d = -spacing / 2 + span * k / count
+		table.insert(points, lanePoint(lane, first + d) + Vector3.new(offset * math.cos(math.pi * d / spacing), 0, 0))
+	end
+	table.insert(points, lanePoint(lane, first + span - spacing / 2 + TELE.ExitRunStuds))
+	local sim = spawnCar(id, points[1], AHEAD)
+	settle(sim)
+	local control, state = follower(sim, makePath(points), stats.TopSpeed * TELE.SlalomSpeedShare)
+	run(sim, control, TELE.MaxRunSeconds)
+	finish(sim)
+	return state.Done and state.MaxTurn < TELE.SlalomMaxTurnDeg, { MaxTurnDeg = state.MaxTurn, Deviation = state.Deviation, Done = state.Done }
+end
+
+function tests.turn(id, stats)
+	local lane = LANES.Corner
+	local radius = TRACK.CornerRadiusStuds
+	local approach = TRACK.CornerApproachStuds
+	local points = { lanePoint(lane, TRACK.StartStuds), lanePoint(lane, approach) }
+	local segments = math.ceil(math.pi / 2 * radius / TELE.PathStepStuds)
+	for k = 1, segments do
+		local a = math.pi / 2 * k / segments
+		table.insert(points, lanePoint(lane, approach + radius * math.sin(a)) + Vector3.new(radius - radius * math.cos(a), 0, 0))
+	end
+	table.insert(points, lanePoint(lane, approach + radius) + Vector3.new(radius + TRACK.CornerExitStuds, 0, 0))
+	local sim = spawnCar(id, points[1], AHEAD)
+	settle(sim)
+	local control, state = follower(sim, makePath(points), stats.TopSpeed * TELE.TurnSpeedShare)
+	run(sim, control, TELE.MaxRunSeconds)
+	finish(sim)
+	local limit = World.LaneWidth * TELE.TurnLaneShare / 2
+	return state.Done and state.Deviation <= limit, { Deviation = state.Deviation, Limit = limit, Done = state.Done }
+end
+
+local function crossing(id: string, stats: any, lane: number, at: number, share: number): (boolean, { [string]: any })
+	local speed = stats.TopSpeed * share
+	local from = math.max(TRACK.StartStuds, at - runUp(stats, speed))
+	local points = { lanePoint(lane, from), lanePoint(lane, at + TELE.ExitRunStuds * 2) }
+	local sim = spawnCar(id, points[1], AHEAD)
+	settle(sim)
+	local airborne = false
+	local landedAt: number? = nil
+	local landedUp: number? = nil
+	local lowestUp = 1
+	local clock = 0
+	local control, state = follower(sim, makePath(points), speed, function()
+		local up = sim.Chassis.CFrame.UpVector.Y
+		lowestUp = math.min(lowestUp, up)
+		if sim.Grounded == 0 then
+			airborne = true
+		elseif airborne and not landedAt and sim.Grounded >= Physics.Drive.MinGroundedWheels then
+			landedAt = clock
+		end
+		if landedAt and not landedUp and clock - landedAt >= TELE.JumpLandSeconds then
+			landedUp = up
+		end
+	end)
+	run(sim, function(t, dt)
+		clock = t
+		return control(t, dt)
+	end, TELE.MaxRunSeconds)
+	local flips = sim.Flips
+	finish(sim)
+	return state.Done and flips == 0, { Airborne = airborne, LandedUp = landedUp, LowestUp = lowestUp, Flips = flips, Done = state.Done }
+end
+
+function tests.jump(id, stats)
+	local passes = 0
+	local worst = 1
+	for _ = 1, TELE.JumpRuns do
+		local ok, measured = crossing(id, stats, LANES.Ramp, TRACK.RampAtStuds, TELE.JumpSpeedShare)
+		local landed = measured.LandedUp
+		if ok and measured.Airborne and landed ~= nil and landed >= UPRIGHT then
+			passes += 1
+		end
+		worst = math.min(worst, landed or -1)
+	end
+	return passes == TELE.JumpRuns, { Passes = passes, Runs = TELE.JumpRuns, WorstUp = worst }
+end
+
+function tests.curb(id, stats)
+	local passes = 0
+	local lowest = 1
+	for _ = 1, TELE.CurbRuns do
+		local ok, measured = crossing(id, stats, LANES.Curb, TRACK.CurbAtStuds, TELE.CurbSpeedShare)
+		if ok and measured.LowestUp > Physics.Recovery.FlipUpDot then
+			passes += 1
+		end
+		lowest = math.min(lowest, measured.LowestUp)
+	end
+	return passes == TELE.CurbRuns, { Passes = passes, Runs = TELE.CurbRuns, LowestUp = lowest }
+end
+
+function tests.rest(id, _stats)
+	local sim = spawnCar(id, lanePoint(LANES.Straight, TRACK.StartStuds), AHEAD)
+	settle(sim)
+	local start = sim.Chassis.Position
+	local moved, spin = 0, 0
+	run(sim, function()
+		moved = math.max(moved, (sim.Chassis.Position - start).Magnitude)
+		spin = math.max(spin, sim.Chassis.AssemblyAngularVelocity.Magnitude)
+		return VehicleSim.Idle
+	end, TELE.RestSeconds)
+	finish(sim)
+	return moved < TELE.RestMoveStuds, { Moved = moved, MaxSpin = spin }
+end
+
+function tests.recover(id, _stats)
+	local sim = spawnCar(id, lanePoint(LANES.Straight, TRACK.StartStuds), AHEAD, true)
+	local upright: number? = nil
+	local limit = Balance.VehicleAutoFlipSeconds + TELE.RecoverSlackSeconds
+	run(sim, function(t)
+		if sim.Chassis.CFrame.UpVector.Y >= UPRIGHT and sim.Grounded >= Physics.Drive.MinGroundedWheels then
+			upright = t
+			return nil
+		end
+		return VehicleSim.Idle
+	end, limit * 2)
+	local flips = sim.Flips
+	finish(sim)
+	return upright ~= nil and (upright :: number) <= limit, { Seconds = upright, Limit = limit, Flips = flips }
+end
+
+function VehicleTelemetry.run(id: string, test: string): Result
+	local stats = Vehicles.ById[id]
+	assert(stats, "VehicleTelemetry: no vehicle " .. tostring(id))
+	local fn = tests[test]
+	assert(fn, "VehicleTelemetry: no test " .. tostring(test))
+	local ok, pass, measured = pcall(fn, id, stats)
+	if not ok then
+		return { Test = test, Vehicle = id, Pass = false, Measured = { Error = tostring(pass) } }
+	end
+	return { Test = test, Vehicle = id, Pass = pass, Measured = measured }
+end
+
+return VehicleTelemetry
