@@ -31,7 +31,7 @@ return {
 	},
 	Blossom = { "#FF8A5B", "#FFD23F", "#F7B6C8", "#FFF9EF" },
 	Water = "#2FC4D6",
-	SeaFar = "#3E9DAA",
+	SeaFar = "#2C9DB0",
 	LilyPad = "#3F9E5A",
 	Stone = "#C9CCD3",
 	PathGravel = "#EAD7B0",
