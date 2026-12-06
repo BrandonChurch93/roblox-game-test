@@ -9,6 +9,7 @@ return {
 	GuardianPartsMax = 140,
 	PetsRenderedMax = 120,
 	PetParts = { Min = 14, Max = 28, HighMax = 40, HighRarities = { Mythic = true, Secret = true } },
+	EggParts = { Max = 32 },
 	LightsInViewMax = 40,
 	Traffic = { High = 24, Low = 6 },
 	Pedestrians = { High = 30, Low = 8 },
