@@ -55,7 +55,7 @@ function Wallet.new(props: Props)
 	badge("Sun", HUD.CoinBadge, "coin", Theme.Component.GlyphSize.Medium, cash)
 	local lines = Make.frame({ Name = "Lines", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, cash)
 	Make.list(lines, "V", 0)
-	local amount = Make.label("", { Size = "Title", Font = "Display", Text = "Ink", On = FILL }, { Name = "Amount", LayoutOrder = 1 }, lines)
+	local amount = Make.label("", { Size = "Headline", Font = "Display", Text = "Ink", On = FILL }, { Name = "Amount", LayoutOrder = 1 }, lines)
 	local rate = Make.label("", { Size = "Caption", Font = "Numbers", Text = "TextGood", On = FILL }, { Name = "Rate", LayoutOrder = 2, Visible = false }, lines)
 	local add = IconButton.new({
 		Glyph = "plus",
@@ -72,7 +72,7 @@ function Wallet.new(props: Props)
 	local gems = pill("Gems", HUD.GemHeight, 2, root)
 	Make.padding(gems, gemInset, 0, Theme.Space.L, 0)
 	badge("Violet", HUD.GemBadge, "gem", Theme.Component.GlyphSize.Small, gems)
-	local gemAmount = Make.label("", { Size = "Label", Font = "Numbers", Text = "Ink", On = FILL }, { Name = "Amount", LayoutOrder = 2 }, gems)
+	local gemAmount = Make.label("", { Size = "Title", Font = "Numbers", Text = "Ink", On = FILL }, { Name = "Amount", LayoutOrder = 2 }, gems)
 
 	local self = setmetatable({
 		Instance = root,
