@@ -141,9 +141,13 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	end
 	local shell = union(core, pieces)
 	local cuts: { BasePart } = {}
+	local arch = 2 * (R + common.ArchGapStuds)
+	local archInner = wheelX - wheelWidth / 2 - common.ArchGapStuds
+	local archLength = W / 2 - archInner + 1
 	for _, z in { zFront, zRear } do
-		local arch = 2 * (R + common.ArchGapStuds)
-		table.insert(cuts, cutter(Vector3.new(W + 2, arch, arch), CFrame.new(0, R, z), Enum.PartType.Cylinder))
+		for _, side in { -1, 1 } do
+			table.insert(cuts, cutter(Vector3.new(archLength, arch, arch), CFrame.new(side * (archInner + archLength / 2), R, z), Enum.PartType.Cylinder))
+		end
 	end
 	local noseShare = 0.45
 	if body.Wedge then
