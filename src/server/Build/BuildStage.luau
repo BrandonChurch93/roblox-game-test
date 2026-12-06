@@ -5,6 +5,7 @@ type Args = { Source: string?, Columns: number?, Match: string?, Clear: boolean?
 local STAGE = "Stage"
 -- A SurfaceGui on a Top face runs its width along the part's Z, so the plate is built long in Z and turned.
 local LABEL_TURN = CFrame.Angles(0, -math.pi / 2, 0)
+local FACE_CAMERA = CFrame.Angles(0, math.pi, 0)
 
 local function resolve(path: string): Instance
 	local current: Instance = game
@@ -89,7 +90,7 @@ local function run(ctx: Ctx, args: Args?)
 		local spot = origin + Vector3.new((column + 0.5) * cellX, 0, row * cellZ + config.GapStuds / 2 + deepest / 2)
 		local clone = item:Clone()
 		if clone:IsA("PVInstance") then
-			clone:PivotTo(CFrame.new(spot))
+			clone:PivotTo(CFrame.new(spot) * FACE_CAMERA)
 		end
 		clone.Parent = stage
 
