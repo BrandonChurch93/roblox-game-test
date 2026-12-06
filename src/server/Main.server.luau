@@ -25,6 +25,7 @@ local ORDER = {
 	"GuardianService",
 	"PetService",
 	"IncubatorService",
+	"BotService",
 }
 
 Net.serverInit()
