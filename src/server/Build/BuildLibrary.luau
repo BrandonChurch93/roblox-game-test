@@ -126,11 +126,29 @@ local function partsOf(item: Instance): { BasePart }
 	return list
 end
 
-local function boundsOf(parts: { BasePart }): (Vector3, Vector3)
+-- The packs store every mesh turned about Y. The item's own frame is the yaw of its largest part,
+-- so a pivot in that frame lets PivotTo place the item square to the world.
+local function frameOf(parts: { BasePart }): CFrame
+	local main: BasePart? = nil
+	local volume = 0
+	for _, part in parts do
+		local size = part.Size
+		local own = size.X * size.Y * size.Z
+		if own > volume then
+			main, volume = part, own
+		end
+	end
+	if not main then
+		return CFrame.identity
+	end
+	return CFrame.Angles(0, math.rad(main.Orientation.Y), 0)
+end
+
+local function boundsOf(parts: { BasePart }, frame: CFrame): (Vector3, Vector3)
 	local low = Vector3.new(math.huge, math.huge, math.huge)
 	local high = -low
 	for _, part in parts do
-		local cf, half = part.CFrame, part.Size / 2
+		local cf, half = frame:ToObjectSpace(part.CFrame), part.Size / 2
 		local right, up, back = cf.XVector, cf.YVector, cf.ZVector
 		local reach = Vector3.new(
 			math.abs(right.X) * half.X + math.abs(up.X) * half.Y + math.abs(back.X) * half.Z,
@@ -248,7 +266,8 @@ local function run(ctx: Ctx)
 			used[`{category}/{name}`] = true
 
 			local parts = partsOf(item)
-			local low, high = boundsOf(parts)
+			local frame = frameOf(parts)
+			local low, high = boundsOf(parts, frame)
 			local extent = high - low
 			local largest = math.max(extent.X, extent.Y, extent.Z)
 			local flat = extent.Y <= limits.FlatMaxStuds
@@ -276,7 +295,7 @@ local function run(ctx: Ctx)
 				end
 			end
 
-			local pivot = CFrame.new((low.X + high.X) / 2, low.Y, (low.Z + high.Z) / 2)
+			local pivot = frame * CFrame.new((low.X + high.X) / 2, low.Y, (low.Z + high.Z) / 2)
 			if item:IsA("Model") then
 				item.WorldPivot = pivot
 			elseif item:IsA("BasePart") then

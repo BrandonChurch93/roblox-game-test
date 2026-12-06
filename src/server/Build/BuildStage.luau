@@ -3,6 +3,8 @@ type Ctx = { load: (ModuleScript) -> any }
 type Args = { Source: string?, Columns: number?, Match: string?, Clear: boolean? }
 
 local STAGE = "Stage"
+-- A SurfaceGui on a Top face runs its width along the part's Z, so the plate is built long in Z and turned.
+local LABEL_TURN = CFrame.Angles(0, -math.pi / 2, 0)
 
 local function resolve(path: string): Instance
 	local current: Instance = game
@@ -93,8 +95,10 @@ local function run(ctx: Ctx, args: Args?)
 
 		local plate = Kit.part({
 			Name = "Label",
-			Size = Vector3.new(cellX - config.GapStuds / 2, 0.2, labelHeight),
-			CFrame = CFrame.new(spot + Vector3.new(0, 0.1, deepest / 2 + config.GapStuds / 2 + labelHeight / 2)),
+			Size = Vector3.new(labelHeight, config.LabelThicknessStuds, cellX - config.GapStuds / 2),
+			CFrame = CFrame.new(
+				spot + Vector3.new(0, config.LabelThicknessStuds / 2, deepest / 2 + config.GapStuds / 2 + labelHeight / 2)
+			) * LABEL_TURN,
 			Color = Palette.SignBoard,
 			Decor = true,
 			CastShadow = false,
@@ -129,7 +133,11 @@ local function run(ctx: Ctx, args: Args?)
 		Cell = { cellX, cellZ },
 		Tallest = tallest,
 		Center = { center.X, center.Y, center.Z },
-		Camera = { center.X, back * config.CameraHeightShare + tallest, center.Z + depth / 2 + back * config.CameraBackShare },
+		Camera = {
+			center.X,
+			center.Y + back * config.CameraHeightShare + tallest,
+			center.Z + depth / 2 + back * config.CameraBackShare,
+		},
 		RowDepth = cellZ,
 		Width = width,
 		Depth = depth,

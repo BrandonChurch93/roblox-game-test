@@ -65,11 +65,12 @@ return {
 	},
 	Stage = {
 		Origin = { 0, 400, 5000 },
-		GapStuds = 6,
+		GapStuds = 8,
 		LabelDepthStuds = 6,
 		LabelMinStuds = 1.5,
 		LabelShare = 0.2,
 		LabelPixelsPerStud = 40,
+		LabelThicknessStuds = 0.2,
 		FloorThicknessStuds = 2,
 		ColumnsBias = 1.6,
 		YieldEvery = 40,
