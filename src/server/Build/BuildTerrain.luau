@@ -275,6 +275,14 @@ local function walls(m: any)
 		if entry.Floating or not (entry.Edge == "seawall" or sides) then
 			continue
 		end
+		local centerX, centerZ
+		if entry.Shape == "rect" then
+			centerX, centerZ = (entry.Rect[1] + entry.Rect[3]) / 2, (entry.Rect[2] + entry.Rect[4]) / 2
+		else
+			centerX, centerZ = entry.Circle[1], entry.Circle[2]
+		end
+		local zone = Zones.at(World.Zones, centerX, entry.Y, centerZ)
+		assert(zone, `BuildTerrain: the middle of {entry.Id} is in no zone`)
 		local points = perimeter(World, entry, Kit)
 		local count = #points
 		for index = 1, count do
@@ -289,8 +297,6 @@ local function walls(m: any)
 					continue
 				end
 			end
-			local zone = Zones.at(World.Zones, middle.X, entry.Y, middle.Z)
-			assert(zone, `BuildTerrain: the sea wall of {entry.Id} leaves every zone at {middle.X}, {middle.Z}`)
 			local key = `{zone}/{entry.Id}`
 			local model = models[key]
 			if not model then
