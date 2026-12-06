@@ -338,7 +338,13 @@ local function sync()
 	for index, g in guardians do
 		rows[index] = { g.Id, g.Position.X, g.Position.Y, g.Position.Z, g.Facing }
 	end
-	Net.fireAll("GuardianSync", ClockService.now(), rows)
+	local now = ClockService.now()
+	for _, actor in ActorService.all() do
+		local player = actor.Player
+		if player and StateService.isReplicating(actor) then
+			Net.fire("GuardianSync", player, now, rows)
+		end
+	end
 end
 
 local function tick(dt: number)
@@ -445,10 +451,14 @@ function GuardianService.init()
 	AdminService.register("guardians", function()
 		return GuardianService.list()
 	end)
-	AdminService.register("guardianHome", function()
+	AdminService.register("guardianHome", function(arguments)
 		for _, g in guardians do
 			g.Position = g.Post
 			g.Goal = nil
+			if type(arguments.Facing) == "number" then
+				g.Facing = math.rad(arguments.Facing)
+			end
+			g.PauseUntil = os.clock() + (tonumber(arguments.HoldSeconds) or 0)
 			setTarget(g, nil)
 			setState(g, "idle")
 		end
