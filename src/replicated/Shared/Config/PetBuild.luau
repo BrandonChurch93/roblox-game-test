@@ -433,7 +433,6 @@ return {
 		},
 		green_golden_goose = {
 			Material = "SmoothPlastic",
-			Reflectance = 0.25,
 			Tail = "stub",
 			RemoveExtras = { "crown" },
 			Pieces = {

@@ -28,6 +28,7 @@ local T = Text.EggsScreen
 local COMPONENT = Theme.Component
 local FILL = "Paper"
 local WELL = "Sand"
+local RING = "Teal"
 local TICK_SECONDS: number = COMPONENT.CountdownTickSeconds
 
 type Owned = { Destroy: (any) -> () }
@@ -136,9 +137,8 @@ local function build(context: { close: () -> (), args: any })
 		return frame, cell
 	end
 
-	local function eggPreview(parent: Instance, eggId: string, height: number, turning: boolean, width: number?): Frame
-		local size = if width then UDim2.fromOffset(width, height) else UDim2.new(1, 0, 0, height)
-		local well = Make.fill(WELL, { Name = "Preview", Size = size, LayoutOrder = 1 }, parent)
+	local function eggPreview(parent: Instance, eggId: string, height: number, turning: boolean): Frame
+		local well = Make.fill(WELL, { Name = "Preview", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 1 }, parent)
 		Make.corner(well, "Small")
 		keep(Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = turning, Parent = well }))
 		return well
@@ -246,10 +246,16 @@ local function build(context: { close: () -> (), args: any })
 			Make.label(T.EmptyIncubator, { Size = "Label", Font = "Heading", Text = "TextMuted", On = WELL }, { LayoutOrder = 2 }, tile)
 			return
 		end
-		local side: number = COMPONENT.IncubatorPreviewHeight
-		eggPreview(tile, entry.EggId, side, true, side)
-		local ring = keep(Ring.new({ Size = COMPONENT.RingSize.Medium, Color = "Teal", Track = WELL, Fill = FILL, Text = "", Parent = tile, LayoutOrder = 2 }))
-		local column = Make.frame({ Size = UDim2.fromScale(0, 1), LayoutOrder = 3 }, tile)
+		local ring = keep(Ring.new({ Size = COMPONENT.RingSize.Large, Color = RING, Track = WELL, Fill = WELL, Text = "", Parent = tile, LayoutOrder = 1 }))
+		local inner = Make.frame({
+			Name = "Egg",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(COMPONENT.IncubatorEggShare, COMPONENT.IncubatorEggShare),
+			ZIndex = 2,
+		}, ring.Instance)
+		keep(Viewport3D.new({ Model = Preview.egg(entry.EggId), Fallback = "egg", FallbackOn = WELL, Turning = true, Parent = inner }))
+		local column = Make.frame({ Size = UDim2.fromScale(0, 1), LayoutOrder = 2 }, tile)
 		Make.flex(column)
 		Make.list(column, "V", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		Make.label(Eggs.ById[entry.EggId].Name, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
@@ -261,11 +267,10 @@ local function build(context: { close: () -> (), args: any })
 		local status = Make.label("", { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, { Name = "Status", LayoutOrder = 2 }, column)
 		local record: Tile = { Ring = ring, Index = index, Hatch = nil, Status = status }
 		if StateController.get({ "Settings", "AutoHatch" }) == false then
-			status.Visible = false
 			record.Hatch = keep(Button.new({
 				Text = T.Hatch,
 				Size = "Small",
-				Parent = column,
+				Parent = tile,
 				LayoutOrder = 3,
 				Name = "Hatch",
 				OnActivated = function()
@@ -337,9 +342,7 @@ local function build(context: { close: () -> (), args: any })
 				local left = math.max(0, entry.StartedAt + entry.Duration - now)
 				local ready = left <= 0
 				tile.Ring:set(if entry.Duration > 0 then 1 - left / entry.Duration else 1)
-				tile.Ring:setColor(if ready then "Mint" else "Teal")
-				tile.Ring:setText(if ready then Text.Hatch.Ready else Format.clock(left))
-				tile.Status.Text = if ready then Text.Hatch.ReadyHint else Text.Hatch.Hatching
+				tile.Status.Text = if ready then Text.Hatch.ReadyHint else Copy.named(Text.Hatch.HatchingIn, { time = Format.clock(left) })
 				if tile.Hatch then
 					tile.Hatch:setDisabled(not ready)
 				end
@@ -378,7 +381,14 @@ local function build(context: { close: () -> (), args: any })
 			instanceOwned(line)
 		else
 			if not freeIncubator then
-				local note = Make.label(Text.Hatch.AllBusy, { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, { Name = "AllBusy", LayoutOrder = 4 }, body)
+				local now = StateController.serverNow()
+				local anyReady = false
+				for _, entry in incubators do
+					if type(entry) == "table" and entry.StartedAt + entry.Duration <= now then
+						anyReady = true
+					end
+				end
+				local note = Make.label(if anyReady then Text.Hatch.FreeOne else Text.Hatch.AllBusy, { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, { Name = "AllBusy", LayoutOrder = 4 }, body)
 				instanceOwned(note)
 			end
 			local restricted = StateController.get({ "Session", "Policy", "PaidRandomRestricted" }) == true
