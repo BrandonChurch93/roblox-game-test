@@ -116,7 +116,6 @@ local function fullCard(props: Props, root: Frame)
 	local finishWell = if props.Finish then COMPONENT.FinishWell[props.Finish] else nil
 	if finishWell then
 		blend(well, finishWell, COMPONENT.FinishWellMix)
-		Make.new("UIStroke", { Color = Theme.color(finishWell[1]), Thickness = Theme.Stroke.Regular, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, well)
 	elseif props.Rarity then
 		well.BackgroundColor3 = Theme.color(WELL):Lerp(Theme.rarityFill(props.Rarity), COMPONENT.WellRarityMix)
 	end

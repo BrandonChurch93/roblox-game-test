@@ -1,5 +1,6 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Copy = require(Shared.Copy)
@@ -20,6 +21,7 @@ local Chip = require(Components.Chip)
 local Panel = require(Components.Panel)
 local Segmented = require(Components.Segmented)
 local Viewport3D = require(Components.Viewport3D)
+local Glyph = require(UI.Glyph)
 local Controllers = UI.Parent.Controllers
 
 local T = Text.PetsScreen
@@ -30,6 +32,13 @@ local FINISH_FILL: { [string]: string } = Theme.Component.FinishChipFill
 local SIZE_FILL: string = Theme.Component.SizeChipFill
 local RAINBOW = "Rainbow"
 local SORTS = { "Income", "Rarity", "Newest" }
+local GHOST_FILL = "Sand"
+local GHOST_TEXT = "TextMuted"
+local GHOST_GLYPH = "paw"
+
+local function touchCopy(touchLine: string, clickLine: string): string
+	return if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then touchLine else clickLine
+end
 
 type Slot = { Kind: string, Index: number }
 type Owned = { Destroy: (any) -> () }
@@ -224,7 +233,7 @@ local function build(context: { close: () -> (), args: any })
 		keepPage(Chip.new({ Text = chip.Text, Fill = chip.Fill, Glyph = chip.Glyph, Size = "Small", Outline = true, Parent = row, LayoutOrder = 2 }))
 	end
 
-	local function slotRow(order: number, grid: boolean, cellWidth: number, cellHeight: number): Frame
+	local function slotRow(order: number, grid: boolean, cellWidth: number, cellHeight: number): (Frame, number)
 		local holder = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, body)
 		keepPage({ Destroy = function()
 			holder:Destroy()
@@ -238,10 +247,20 @@ local function build(context: { close: () -> (), args: any })
 				CellPadding = UDim2.fromOffset(Theme.Space.M, Theme.Space.M),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}, holder)
-		else
-			Make.list(holder, "H", Theme.Space.M)
+			return holder, columns
 		end
-		return holder
+		Make.list(holder, "H", Theme.Space.M)
+		return holder, 0
+	end
+
+	local function ghost(parent: Frame, order: number)
+		local cell = Make.fill(GHOST_FILL, { Name = "Free", LayoutOrder = order }, parent)
+		Make.corner(cell, "Medium")
+		Make.stroke(cell, "Thin", GHOST_TEXT)
+		local glyph = Glyph.new(GHOST_GLYPH, COMPONENT.GlyphSize.Huge, Theme.text(GHOST_TEXT, GHOST_FILL))
+		glyph.AnchorPoint = Vector2.new(0.5, 0.5)
+		glyph.Position = UDim2.fromScale(0.5, 0.5)
+		glyph.Parent = cell
 	end
 
 	local function chooseSlot(kind: string, index: number, uid: string?)
@@ -411,7 +430,12 @@ local function build(context: { close: () -> (), args: any })
 			end })
 			return
 		end
-		local grid = slotRow(2, true, COMPONENT.StorageCardWidth, COMPONENT.StorageCardHeight)
+		local grid, columns = slotRow(2, true, COMPONENT.StorageCardWidth, COMPONENT.StorageCardHeight)
+		local capacity = Balance.PetStorageBase + (StateController.get("PetStorageExtra") or 0)
+		local rows = math.max(COMPONENT.StorageGhostRows, math.ceil(#list / columns))
+		for order = #list + 1, math.min(capacity, rows * columns) do
+			ghost(grid, order)
+		end
 		for order, uid in list do
 			petCard(uid, pets[uid], {
 				Width = COMPONENT.StorageCardWidth,
@@ -496,7 +520,7 @@ local function build(context: { close: () -> (), args: any })
 					panel.Tabs:choose("Storage")
 				end })
 			else
-				hint.Text = T.Hint
+				hint.Text = touchCopy(T.Hint, T.HintClick)
 				button({ Text = T.OpenStorage, LayoutOrder = 2, Name = "OpenStorage", OnActivated = function()
 					panel.Tabs:choose("Storage")
 				end })
@@ -512,7 +536,7 @@ local function build(context: { close: () -> (), args: any })
 			return
 		end
 		local list = selectedList()
-		hint.Text = T.StorageHint
+		hint.Text = touchCopy(T.StorageHint, T.StorageHintClick)
 		if #list == 0 then
 			return
 		end
