@@ -42,7 +42,7 @@ return {
 	FloorHeight = 12,
 	BankSlope = 1,
 	ShoreSkirtStuds = 12,
-	ShoreSkirtDepthStuds = 3,
+	ShoreSkirtDepthStuds = 1,
 	ShoreShelfStuds = 36,
 	CurbCornerRadius = 10,
 	DeckSeamMaxStuds = 0.2,
@@ -352,9 +352,7 @@ return {
 			MarginStuds = 1,
 			VolcanoStepStuds = 10,
 			VolcanoShelfRoad = "ember_spiral",
-			Color = { hills_plateau = "Terrain.Grass", ember_cone = "Terrain.Basalt" },
-			Crater = { Color = "Terrain.CrackedLava", ThicknessStuds = 2 },
-		},
+			Color = { hills_plateau = "Terrain.Grass", ember_cone = "Terrain.Basalt" },		},
 		Shapes = {
 			bay_tower = {
 				{ "box", { 0, 0, 0 }, { 110, 24, 110 }, "Concrete" },
@@ -810,6 +808,7 @@ return {
 			CraterRadius = 120,
 			CraterY = 130,
 			Material = "Basalt",
+			CraterMaterial = "CrackedLava",
 		},
 		{
 			Id = "cloud_main",
