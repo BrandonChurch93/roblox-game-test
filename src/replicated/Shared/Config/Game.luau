@@ -13,6 +13,11 @@ return {
 	UseMockStoreInStudio = true,
 	DebugToolsInStudioOnly = true,
 	MaintenanceMessage = "",
+	Messages = {
+		DataLoadFailed = "Your save could not load. Nothing was lost. Please join again in a moment.",
+		SessionEnded = "Your save opened somewhere else. Please join again.",
+	},
+	Net = { DefaultRatePerSecond = 10, SensitiveRatePerSecond = 2, RateWindowSeconds = 1 },
 	Credits = { "Made in Roblox Studio.", "Music and sound from the Roblox Creator Store." },
 	LoadingTips = {
 		"Hold the grab button at a nest to take an egg.",

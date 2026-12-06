@@ -1,0 +1,28 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Lifecycle = require(Shared.Lifecycle)
+local Log = require(Shared.Log)
+local Net = require(Shared.Net)
+
+local TAG = "Server"
+
+local ORDER = {
+	"AnalyticsHub",
+	"ActorService",
+	"StateService",
+	"ClockService",
+	"PolicyFlags",
+	"ZoneService",
+	"EconomyService",
+	"SettingsService",
+	"AdminService",
+	"DataService",
+}
+
+Net.serverInit()
+local clean = Lifecycle.run(TAG, script.Parent:WaitForChild("Services"), ORDER)
+if clean then
+	Log.info(TAG, "Boot complete: %d services", #ORDER)
+end

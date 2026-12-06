@@ -1,0 +1,290 @@
+--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Log = require(Shared.Log)
+local Net = require(Shared.Net)
+local Types = require(Shared.Types)
+local Game = require(Shared.Config.Game) :: any
+local ActorService = require(script.Parent.ActorService)
+local ClockService = require(script.Parent.ClockService)
+local DataService = require(script.Parent.DataService)
+local EconomyService = require(script.Parent.EconomyService)
+local PolicyFlags = require(script.Parent.PolicyFlags)
+local StateService = require(script.Parent.StateService)
+local ZoneService = require(script.Parent.ZoneService)
+
+local AdminService = {}
+
+type Actor = Types.Actor
+export type Arguments = { [string]: any }
+export type Command = (arguments: Arguments, caller: Actor?) -> any
+type Entry = { run: Command, remote: boolean }
+
+local TAG = "AdminService"
+local TEST_BUS_NAME = "TestBus"
+local SIMULATED_SPAWN = Vector3.new(0, 10, 200)
+
+local commands: { [string]: Entry } = {}
+local testBus: BindableFunction? = nil
+
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, child in value do
+		copy[key] = deepCopy(child)
+	end
+	return copy
+end
+
+function AdminService.isAdmin(player: Player): boolean
+	return RunService:IsStudio() or table.find(Game.AdminUserIds, player.UserId) ~= nil
+end
+
+function AdminService.register(name: string, run: Command, remote: boolean?)
+	if commands[name] then
+		error("AdminService: command " .. name .. " is registered twice", 2)
+	end
+	commands[name] = { run = run, remote = remote == true }
+end
+
+function AdminService.target(arguments: Arguments, caller: Actor?): Actor
+	local reference = arguments.Target
+	local actor: Actor? = nil
+	if type(reference) == "number" then
+		actor = ActorService.byUserId(reference)
+	elseif type(reference) == "string" then
+		actor = ActorService.byName(reference)
+	else
+		actor = caller or ActorService.firstPlayer()
+	end
+	if not actor then
+		error("no such player: " .. tostring(reference), 0)
+	end
+	return actor
+end
+
+function AdminService.run(name: string, arguments: Arguments?, caller: Actor?): (boolean, any)
+	local entry = commands[name]
+	if not entry then
+		return false, "no command named " .. tostring(name)
+	end
+	local results = table.pack(xpcall(entry.run, debug.traceback, arguments or {}, caller))
+	if not results[1] then
+		return false, tostring(results[2])
+	end
+	return true, results[2]
+end
+
+local function vector(value: any): Vector3
+	if typeof(value) == "Vector3" then
+		return value
+	end
+	if type(value) == "table" and type(value[1]) == "number" and type(value[2]) == "number" and type(value[3]) == "number" then
+		return Vector3.new(value[1], value[2], value[3])
+	end
+	error("a position is three numbers", 0)
+end
+
+local function amountOf(arguments: Arguments): number
+	local amount = arguments.Amount
+	if type(amount) ~= "number" or amount ~= amount or amount < 0 then
+		error("Amount must be a number at or above zero", 0)
+	end
+	return amount
+end
+
+local function registerFirstCommands()
+	AdminService.register("ping", function()
+		return { Pong = true, Time = ClockService.now(), Players = #Players:GetPlayers(), Actors = #ActorService.all() }
+	end)
+
+	AdminService.register("runTests", function()
+		local Runner = require(Shared.Tests.Runner)
+		local summary = Runner.runAll({ Shared.Tests, ServerScriptService.Source.Tests })
+		return summary
+	end, true)
+
+	AdminService.register("listActors", function()
+		local list = {}
+		for _, actor in ActorService.all() do
+			table.insert(list, { UserId = actor.UserId, Name = actor.Name, Simulated = actor.Simulated })
+		end
+		return list
+	end)
+
+	AdminService.register("getState", function(arguments: Arguments, caller: Actor?)
+		local actor = AdminService.target(arguments, caller)
+		if arguments.Path == nil then
+			return deepCopy(StateService.snapshot(actor))
+		end
+		return deepCopy(StateService.get(actor, arguments.Path))
+	end)
+
+	AdminService.register("getPublic", function(arguments: Arguments, caller: Actor?)
+		return deepCopy(StateService.getPublic(AdminService.target(arguments, caller)))
+	end)
+
+	AdminService.register("getWorld", function(arguments: Arguments)
+		return deepCopy(StateService.getWorld(arguments.Path or {}))
+	end)
+
+	AdminService.register("giveCash", function(arguments: Arguments, caller: Actor?)
+		local actor = AdminService.target(arguments, caller)
+		EconomyService.add(actor, "Cash", amountOf(arguments), EconomyService.Kind.Admin)
+		return EconomyService.balance(actor, "Cash")
+	end, true)
+
+	AdminService.register("giveGems", function(arguments: Arguments, caller: Actor?)
+		local actor = AdminService.target(arguments, caller)
+		EconomyService.add(actor, "Gems", amountOf(arguments), EconomyService.Kind.Admin)
+		return EconomyService.balance(actor, "Gems")
+	end, true)
+
+	AdminService.register("giveTokens", function(arguments: Arguments, caller: Actor?)
+		local actor = AdminService.target(arguments, caller)
+		local currency = if arguments.Id == "festival" then "FestivalTokens" else "BossTokens"
+		EconomyService.add(actor, currency :: any, amountOf(arguments), EconomyService.Kind.Admin)
+		return EconomyService.balance(actor, currency :: any)
+	end, true)
+
+	AdminService.register("advanceTime", function(arguments: Arguments)
+		ClockService.advance(amountOf(arguments))
+		return { Now = ClockService.now(), ClockTime = ClockService.clockTime(), Night = ClockService.isNight() }
+	end, true)
+
+	AdminService.register("clock", function()
+		return {
+			Now = ClockService.now(),
+			ClockTime = ClockService.clockTime(),
+			Night = ClockService.isNight(),
+			SecondsUntilChange = ClockService.secondsUntilChange(),
+			DayKey = ClockService.dayKey(),
+		}
+	end)
+
+	AdminService.register("teleport", function(arguments: Arguments, caller: Actor?)
+		local actor = AdminService.target(arguments, caller)
+		local position = vector(arguments.Position)
+		local player = actor.Player
+		if not player then
+			ActorService.setSimulatedPosition(actor, position)
+		else
+			local ok, why = pcall(function()
+				player:RequestStreamAroundAsync(position)
+			end)
+			if not ok then
+				Log.info(TAG, "Stream request before a teleport failed: %s", tostring(why))
+			end
+			local character = player.Character
+			if not character then
+				error("the player has no character", 0)
+			end
+			character:PivotTo(CFrame.new(position))
+		end
+		ZoneService.refresh(actor)
+		return { Zone = ZoneService.zoneOf(actor) }
+	end)
+
+	AdminService.register("dataRoundTrip", function()
+		return DataService.roundTrip()
+	end)
+
+	AdminService.register("dataLoadFailure", function()
+		return DataService.loadFailureTest()
+	end)
+
+	AdminService.register("simulatePlayer", function(arguments: Arguments)
+		local name = if type(arguments.Name) == "string" then arguments.Name else "Sim"
+		local position = if arguments.Position then vector(arguments.Position) else SIMULATED_SPAWN
+		local actor = DataService.openSimulated(name, position)
+		if not actor then
+			error("the simulated player's data did not load", 0)
+		end
+		ZoneService.refresh(actor)
+		return { UserId = actor.UserId, Name = actor.Name, Zone = ZoneService.zoneOf(actor) }
+	end)
+
+	AdminService.register("removeSimulated", function(arguments: Arguments)
+		local actor = AdminService.target(arguments, nil)
+		if not actor.Simulated then
+			error("not a simulated player", 0)
+		end
+		DataService.release(actor)
+		return true
+	end)
+
+	AdminService.register("setPolicy", function(arguments: Arguments, caller: Actor?)
+		local actor = AdminService.target(arguments, caller)
+		PolicyFlags.setForTest(actor, arguments.Flags or {})
+		return PolicyFlags.get(actor)
+	end)
+
+	AdminService.register("netCounters", function(arguments: Arguments, caller: Actor?)
+		local actor = AdminService.target(arguments, caller)
+		if not actor.Player then
+			return { Dropped = {}, Rejected = {} }
+		end
+		return Net.counters(actor.Player)
+	end)
+
+	AdminService.register("economyLog", function()
+		return EconomyService.log()
+	end)
+end
+
+function AdminService.init()
+	registerFirstCommands()
+end
+
+function AdminService.start()
+	Net.on("AdminAction", function(player: Player, name: string, arguments: Arguments?)
+		if not AdminService.isAdmin(player) then
+			return false, Net.Reason.NotAllowed
+		end
+		local entry = commands[name]
+		if not entry or not entry.remote then
+			return false, Net.Reason.NotFound
+		end
+		local caller = ActorService.get(player)
+		if not caller then
+			return false, Net.Reason.NotReady
+		end
+		Log.info(TAG, "%s ran %s", player.Name, name)
+		local ok, result = AdminService.run(name, arguments, caller)
+		if not ok then
+			Log.warn(TAG, "%s failed for %s: %s", name, player.Name, tostring(result))
+			return false, Net.Reason.Failed
+		end
+		return true, result
+	end)
+
+	if RunService:IsStudio() then
+		local bus = Instance.new("BindableFunction")
+		bus.Name = TEST_BUS_NAME
+		bus.OnInvoke = function(name: string, arguments: Arguments?)
+			local ok, result = AdminService.run(name, arguments, nil)
+			if ok then
+				return { ok = true, result = result }
+			end
+			return { ok = false, error = result }
+		end
+		bus.Parent = ServerStorage
+		testBus = bus
+	end
+end
+
+function AdminService.stop()
+	if testBus then
+		testBus:Destroy()
+		testBus = nil
+	end
+end
+
+return AdminService

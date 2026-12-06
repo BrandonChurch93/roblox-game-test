@@ -75,5 +75,9 @@ return {
 	GoldenEggCrateChance = 0.1,
 	GlobalCashMultiplier = 1,
 	GlobalLuckBonus = 0,
+	ZoneCheckHz = 5,
+	PolicyRetrySeconds = 4,
+	PolicyRetryMax = 5,
+	EconomyLogMax = 200,
 	FirstSession = { EggInHandSeconds = 45, FirstPetEarningSeconds = 90, DrivingSeconds = 240, SecondDistrictSeconds = 480 },
 }

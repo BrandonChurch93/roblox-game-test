@@ -1,0 +1,414 @@
+--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = script.Parent:WaitForChild("Config")
+local Game = require(Config.Game) :: any
+local Settings = require(Config.Settings) :: any
+local Theme = require(Config.Theme) :: any
+local Log = require(script.Parent.Log)
+
+local Net = {}
+
+export type Validator = (value: any) -> (boolean, any)
+export type RemoteSpec = {
+	Kind: "Event" | "Function" | "Unreliable",
+	To: "Server" | "Client",
+	Args: { Validator }?,
+	Rate: number?,
+}
+export type Counters = { Dropped: { [string]: number }, Rejected: { [string]: number } }
+
+local TAG = "Net"
+local FOLDER_NAME = "Remotes"
+local DEFAULT_RATE: number = Game.Net.DefaultRatePerSecond
+local SENSITIVE_RATE: number = Game.Net.SensitiveRatePerSecond
+local WINDOW_SECONDS: number = Game.Net.RateWindowSeconds
+local ID_MAX_LENGTH = 64
+
+Net.Reason = {
+	Ok = "ok",
+	RateLimited = "rate_limited",
+	BadArguments = "bad_arguments",
+	NotReady = "not_ready",
+	NotAllowed = "not_allowed",
+	NotFound = "not_found",
+	TooFar = "too_far",
+	Busy = "busy",
+	CannotAfford = "cannot_afford",
+	Full = "full",
+	Failed = "failed",
+	Timeout = "timeout",
+}
+
+local t = {}
+Net.t = t
+
+function t.boolean(): Validator
+	return function(value: any)
+		return type(value) == "boolean", value
+	end
+end
+
+function t.number(min: number, max: number): Validator
+	return function(value: any)
+		return type(value) == "number" and value == value and value >= min and value <= max, value
+	end
+end
+
+function t.integer(min: number, max: number): Validator
+	return function(value: any)
+		return type(value) == "number" and value == value and value % 1 == 0 and value >= min and value <= max, value
+	end
+end
+
+function t.string(maxLength: number): Validator
+	return function(value: any)
+		return type(value) == "string" and #value <= maxLength, value
+	end
+end
+
+function t.id(): Validator
+	return function(value: any)
+		return type(value) == "string"
+			and #value > 0
+			and #value <= ID_MAX_LENGTH
+			and string.find(value, "^[%w_]+$") ~= nil,
+			value
+	end
+end
+
+function t.enum(values: { any }): Validator
+	return function(value: any)
+		return table.find(values, value) ~= nil, value
+	end
+end
+
+function t.optional(inner: Validator): Validator
+	return function(value: any)
+		if value == nil then
+			return true, nil
+		end
+		return inner(value)
+	end
+end
+
+function t.union(...: Validator): Validator
+	local options = { ... }
+	return function(value: any)
+		for _, option in options do
+			local ok, clean = option(value)
+			if ok then
+				return true, clean
+			end
+		end
+		return false, nil
+	end
+end
+
+function t.shape(fields: { [string]: Validator }): Validator
+	return function(value: any)
+		if type(value) ~= "table" then
+			return false, nil
+		end
+		local clean = {}
+		for name, validator in fields do
+			local ok, field = validator(value[name])
+			if not ok then
+				return false, nil
+			end
+			clean[name] = field
+		end
+		return true, clean
+	end
+end
+
+function t.array(inner: Validator, maxLength: number): Validator
+	return function(value: any)
+		if type(value) ~= "table" then
+			return false, nil
+		end
+		local length = #value
+		if length > maxLength then
+			return false, nil
+		end
+		local clean = table.create(length)
+		for index = 1, length do
+			local ok, item = inner(value[index])
+			if not ok then
+				return false, nil
+			end
+			clean[index] = item
+		end
+		return true, clean
+	end
+end
+
+function t.vector3(maxMagnitude: number): Validator
+	return function(value: any)
+		if typeof(value) ~= "Vector3" then
+			return false, nil
+		end
+		local magnitude = value.Magnitude
+		return magnitude == magnitude and magnitude <= maxMagnitude, value
+	end
+end
+
+local settingNames = {}
+for name in Settings.Defaults do
+	table.insert(settingNames, name)
+end
+table.sort(settingNames)
+
+local ADMIN_ARGUMENT_FIELDS = {
+	Target = t.optional(t.integer(-1e9, 1e15)),
+	Amount = t.optional(t.number(-1e30, 1e30)),
+	Id = t.optional(t.id()),
+	Flag = t.optional(t.boolean()),
+}
+
+Net.Remotes = {
+	StateReady = { Kind = "Event", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	StateSnapshot = { Kind = "Event", To = "Client" },
+	StatePatch = { Kind = "Event", To = "Client" },
+	PublicPatch = { Kind = "Event", To = "Client" },
+	WorldPatch = { Kind = "Event", To = "Client" },
+	SetSetting = {
+		Kind = "Event",
+		To = "Server",
+		Args = {
+			t.enum(settingNames),
+			t.union(t.boolean(), t.number(Settings.VolumeMin, Settings.VolumeMax), t.enum(Settings.TradeRequestModes)),
+		},
+	},
+	AdminAction = {
+		Kind = "Function",
+		To = "Server",
+		Args = { t.id(), t.optional(t.shape(ADMIN_ARGUMENT_FIELDS)) },
+		Rate = SENSITIVE_RATE,
+	},
+} :: { [string]: RemoteSpec }
+
+local instances: { [string]: Instance } = {}
+local limiter: { [Player]: { [string]: { times: { number }, index: number } } } = {}
+local counters: { [Player]: Counters } = {}
+
+local function spec(name: string, to: string): RemoteSpec
+	local found = Net.Remotes[name]
+	if not found then
+		error("Net: no remote named " .. name, 3)
+	end
+	if found.To ~= to then
+		error("Net: remote " .. name .. " does not go to the " .. to, 3)
+	end
+	return found
+end
+
+local function instance(name: string): Instance
+	local found = instances[name]
+	if not found then
+		found = ReplicatedStorage:WaitForChild(FOLDER_NAME):WaitForChild(name)
+		instances[name] = found
+	end
+	return found
+end
+
+local function allow(player: Player, name: string, rate: number): boolean
+	local perPlayer = limiter[player]
+	if not perPlayer then
+		perPlayer = {}
+		limiter[player] = perPlayer
+	end
+	local bucket = perPlayer[name]
+	if not bucket then
+		bucket = { times = table.create(rate, -math.huge), index = 1 }
+		perPlayer[name] = bucket
+	end
+	local now = os.clock()
+	if now - bucket.times[bucket.index] < WINDOW_SECONDS then
+		return false
+	end
+	bucket.times[bucket.index] = now
+	bucket.index = bucket.index % rate + 1
+	return true
+end
+
+local function count(player: Player, kind: "Dropped" | "Rejected", name: string)
+	local entry = counters[player]
+	if not entry then
+		entry = { Dropped = {}, Rejected = {} }
+		counters[player] = entry
+	end
+	local bucket = entry[kind]
+	bucket[name] = (bucket[name] or 0) + 1
+end
+
+local function validate(remote: RemoteSpec, packed: { [number]: any, n: number }): (boolean, { any }, number)
+	local schema = remote.Args or {}
+	if packed.n > #schema then
+		return false, {}, 0
+	end
+	local clean = table.create(#schema)
+	for index, validator in schema do
+		local ok, value = validator(packed[index])
+		if not ok then
+			return false, {}, 0
+		end
+		clean[index] = value
+	end
+	return true, clean, #schema
+end
+
+function Net.serverInit()
+	assert(RunService:IsServer(), "Net.serverInit runs on the server")
+	local folder = Instance.new("Folder")
+	folder.Name = FOLDER_NAME
+	for name, remote in Net.Remotes do
+		local created: Instance
+		if remote.Kind == "Function" then
+			local remoteFunction = Instance.new("RemoteFunction")
+			remoteFunction.OnServerInvoke = function()
+				return false, Net.Reason.NotReady
+			end
+			created = remoteFunction
+		elseif remote.Kind == "Unreliable" then
+			created = Instance.new("UnreliableRemoteEvent")
+		else
+			created = Instance.new("RemoteEvent")
+		end
+		created.Name = name
+		created.Parent = folder
+		instances[name] = created
+	end
+	folder.Parent = ReplicatedStorage
+	Players.PlayerRemoving:Connect(function(player)
+		limiter[player] = nil
+		counters[player] = nil
+	end)
+end
+
+function Net.on(name: string, handler: (player: Player, ...any) -> ...any)
+	local remote = spec(name, "Server")
+	local rate = remote.Rate or DEFAULT_RATE
+	local target = instance(name)
+
+	if remote.Kind == "Function" then
+		(target :: RemoteFunction).OnServerInvoke = function(player: Player, ...: any)
+			if not allow(player, name, rate) then
+				count(player, "Dropped", name)
+				return false, Net.Reason.RateLimited
+			end
+			local ok, clean, length = validate(remote, table.pack(...))
+			if not ok then
+				count(player, "Rejected", name)
+				return false, Net.Reason.BadArguments
+			end
+			local results = table.pack(xpcall(handler, debug.traceback, player, table.unpack(clean, 1, length)))
+			if not results[1] then
+				Log.error(TAG, "%s handler failed: %s", name, tostring(results[2]))
+				return false, Net.Reason.Failed
+			end
+			return table.unpack(results, 2, results.n)
+		end
+		return
+	end
+
+	(target :: RemoteEvent).OnServerEvent:Connect(function(player: Player, ...: any)
+		if not allow(player, name, rate) then
+			count(player, "Dropped", name)
+			return
+		end
+		local ok, clean, length = validate(remote, table.pack(...))
+		if not ok then
+			count(player, "Rejected", name)
+			return
+		end
+		handler(player, table.unpack(clean, 1, length))
+	end)
+end
+
+function Net.fire(name: string, player: Player, ...: any)
+	local remote = spec(name, "Client")
+	local target = instance(name)
+	if remote.Kind == "Unreliable" then
+		(target :: UnreliableRemoteEvent):FireClient(player, ...)
+	else
+		(target :: RemoteEvent):FireClient(player, ...)
+	end
+end
+
+function Net.fireAll(name: string, ...: any)
+	local remote = spec(name, "Client")
+	local target = instance(name)
+	if remote.Kind == "Unreliable" then
+		(target :: UnreliableRemoteEvent):FireAllClients(...)
+	else
+		(target :: RemoteEvent):FireAllClients(...)
+	end
+end
+
+function Net.reject(player: Player, name: string)
+	count(player, "Rejected", name)
+end
+
+function Net.counters(player: Player): Counters
+	local entry = counters[player]
+	if not entry then
+		return { Dropped = {}, Rejected = {} }
+	end
+	return { Dropped = table.clone(entry.Dropped), Rejected = table.clone(entry.Rejected) }
+end
+
+function Net.send(name: string, ...: any)
+	local remote = spec(name, "Server")
+	local target = instance(name)
+	if remote.Kind == "Unreliable" then
+		(target :: UnreliableRemoteEvent):FireServer(...)
+	else
+		(target :: RemoteEvent):FireServer(...)
+	end
+end
+
+function Net.request(name: string, ...: any): (boolean, any)
+	local remote = spec(name, "Server")
+	if remote.Kind ~= "Function" then
+		error("Net: remote " .. name .. " is not a function", 2)
+	end
+	local target = instance(name) :: RemoteFunction
+	local thread = coroutine.running()
+	local arguments = table.pack(...)
+	local settled = false
+	task.spawn(function()
+		local results = table.pack(pcall(function()
+			return target:InvokeServer(table.unpack(arguments, 1, arguments.n))
+		end))
+		if settled then
+			return
+		end
+		settled = true
+		if results[1] then
+			task.defer(thread, results[2], results[3])
+		else
+			task.defer(thread, false, Net.Reason.Failed)
+		end
+	end)
+	task.delay(Theme.RequestTimeoutSeconds, function()
+		if not settled then
+			settled = true
+			task.defer(thread, false, Net.Reason.Timeout)
+		end
+	end)
+	return coroutine.yield()
+end
+
+function Net.listen(name: string, handler: (...any) -> ()): RBXScriptConnection
+	local remote = spec(name, "Client")
+	local target = instance(name)
+	if remote.Kind == "Unreliable" then
+		return (target :: UnreliableRemoteEvent).OnClientEvent:Connect(handler)
+	end
+	return (target :: RemoteEvent).OnClientEvent:Connect(handler)
+end
+
+return Net
