@@ -137,7 +137,7 @@ return {
 		ButtonHeight = { Small = 44, Medium = 56, Large = 68 },
 		ButtonMinWidth = { Small = 96, Medium = 150, Large = 200 },
 		ButtonShineTransparency = 0.7,
-		ButtonShineHeight = 0.3,
+		ButtonShineHeight = 0.33,
 		ButtonShineInset = 6,
 		ButtonPressDrop = 2,
 		ButtonHoverLift = 3,

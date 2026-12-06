@@ -92,7 +92,7 @@ function Button.new(props: Props)
 		Name = "Shine",
 		BackgroundTransparency = COMPONENT.ButtonShineTransparency,
 		Position = UDim2.fromOffset(COMPONENT.ButtonShineInset * 2, COMPONENT.ButtonShineInset),
-		Size = UDim2.new(1, -COMPONENT.ButtonShineInset * 4, COMPONENT.ButtonShineHeight, 0),
+		Size = UDim2.new(1, -COMPONENT.ButtonShineInset * 4, COMPONENT.ButtonShineHeight, -COMPONENT.ButtonShineInset),
 	}, face)
 	Make.corner(shine, "Pill")
 

@@ -97,7 +97,7 @@ local GLYPHS: { [string]: { Prim } } = {
 		C(12, 8.6, 5.2, { 0, 0, 24, 6.69 }),
 		L(5.49, 10.93, 7.16, 6.69),
 		L(18.51, 10.93, 16.84, 6.69),
-		P({ 6.2, 9.4, 9, 11.4, 12, 9, 15, 11.4, 17.8, 9.4 }),
+		P({ 7.2, 9.6, 9.5, 11.4, 12, 9.2, 14.5, 11.4, 16.8, 9.6 }),
 	},
 	car = car(),
 	home = { P({ 3.5, 11.5, 12, 4, 20.5, 11.5 }), P({ 6, 10.5, 6, 19.5, 18, 19.5, 18, 10.5 }), R(10, 14, 4, 5.5, 1) },
@@ -142,7 +142,11 @@ local GLYPHS: { [string]: { Prim } } = {
 		L(20.5, 7.5, 20.5, 9.5),
 		D(10, 15.5, 1.7),
 	},
-	shield = { P({ 12, 3.5, 19, 6, 19, 11.5, 17.8, 15, 15.4, 18, 12, 20.5, 8.6, 18, 6.2, 15, 5, 11.5, 5, 6 }, true) },
+	shield = {
+		P({ 5, 11.5, 5, 6, 12, 3.5, 19, 6, 19, 11.5 }),
+		C(17.5, 9, 12.75, { 0, 11.5, 12, 12.5 }),
+		C(6.5, 9, 12.75, { 12, 11.5, 12, 12.5 }),
+	},
 	star = { star(12, 12.5, 9.5, 4.4, 5) },
 	bolt = { P({ 13.5, 3, 6.5, 13.5, 11.5, 13.5, 10, 21, 17.5, 10, 12.5, 10 }, true) },
 	heart = {
@@ -200,7 +204,8 @@ local GLYPHS: { [string]: { Prim } } = {
 	taxi = taxi(),
 	badge = { C(12, 8.5, 5.5), D(12, 8.5, 1.8), P({ 8.6, 13.4, 7, 21, 12, 18.2, 17, 21, 15.4, 13.4 }) },
 	mask = {
-		P({ 5, 4.5, 19, 4.5, 19, 11.5, 17.6, 15.6, 14.6, 19, 12, 20.5, 9.4, 19, 6.4, 15.6, 5, 11.5 }, true),
+		P({ 5, 13.5, 5, 4.5, 19, 4.5, 19, 13.5 }),
+		C(12, 13.5, 7, { 0, 13.5, 24, 10.5 }),
 		L(8.2, 9.5, 10, 9.5),
 		L(14, 9.5, 15.8, 9.5),
 		C(12, 12.6, 3.2, { 0, 13.6, 24, 4 }),
@@ -311,6 +316,10 @@ local function holder(root: Frame, clip: Clip?, unit: number): (Instance, number
 end
 
 local function line(root: Instance, x1: number, y1: number, x2: number, y2: number, weight: number, color: Color3)
+	-- A bar and its mirror image must turn by opposite angles, or pixel rounding puts a kink on one side of a symmetric shape.
+	if x2 < x1 or (x2 == x1 and y2 < y1) then
+		x1, y1, x2, y2 = x2, y2, x1, y1
+	end
 	local dx, dy = x2 - x1, y2 - y1
 	local bar = Make.new("Frame", {
 		AnchorPoint = Vector2.new(HALF, HALF),
