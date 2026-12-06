@@ -29,7 +29,8 @@ local LONG_ORDER: number = Rarities.ById[Balance.HatchRevealLongFromRarity].Orde
 local TAU = 2 * math.pi
 local GLOW_EGG_SHARE: number = COMPONENT.RevealGlowEggShare
 local RAY_SHARE: number = COMPONENT.RevealRayShare
-local CAMERA_LIFT: number = COMPONENT.RevealCameraLift
+local START_ANGLE = math.rad(COMPONENT.ViewportStartAngle)
+local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
 
 local queue: { Hatch } = {}
 local showing: { Hatch: Hatch, Root: Frame, Close: () -> (), StartedAt: number, Seconds: number }? = nil
@@ -46,7 +47,8 @@ local function stageModel(world: WorldModel, camera: Camera, model: Model): (CFr
 	local radius = extents.Magnitude / 2
 	local distance = radius * COMPONENT.ViewportFit / math.sin(math.rad(COMPONENT.ViewportFieldOfView / 2))
 	local center = pivot.Position
-	camera.CFrame = CFrame.lookAt(center + Vector3.new(0, radius * CAMERA_LIFT, distance), center)
+	local facing = model:GetPivot().Rotation
+	camera.CFrame = CFrame.new(center) * facing * CFrame.Angles(0, START_ANGLE, 0) * CFrame.Angles(TILT, 0, 0) * CFrame.new(0, 0, distance)
 	return model:GetPivot(), center.Y
 end
 
@@ -137,37 +139,33 @@ local function showNext()
 		ZIndex = 3,
 	}, column)
 	local cardScale = Make.scale(cardGroup, Theme.Motion.PopFrom)
-	Make.padding(cardGroup, Theme.Space.S, COMPONENT.RevealBannerHeight / 2 + Theme.Space.S, Theme.Space.S, Theme.Space.S + Theme.Shadow.OffsetY)
+	Make.padding(cardGroup, Theme.Space.S, Theme.Space.S, Theme.Space.S, Theme.Space.S + Theme.Shadow.OffsetY)
 	local card = Make.fill(FILL, { Name = "Face", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y }, cardGroup)
 	Make.corner(card, "Large")
 	Make.stroke(card, "Regular", "Ink")
 	Make.shadow(card)
-	Make.padding(card, Theme.Space.XL, COMPONENT.RevealBannerHeight / 2 + Theme.Space.L, Theme.Space.XL, Theme.Space.L)
+	Make.padding(card, Theme.Space.XL, Theme.Space.L, Theme.Space.XL, Theme.Space.L)
 	Make.list(card, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
+	local heading = Make.frame({ Name = "Heading", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 0 }, card)
+	Make.list(heading, "H", Theme.Space.S)
 	local banner = Make.new("Frame", {
 		Name = "Banner",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, COMPONENT.RevealBannerHeight / 2 + Theme.Space.S),
 		Size = UDim2.fromOffset(COMPONENT.RevealBannerWidth, COMPONENT.RevealBannerHeight),
 		BackgroundColor3 = rarityColor,
 		BorderSizePixel = 0,
-		ZIndex = 4,
-	}, cardGroup)
+		LayoutOrder = 1,
+	}, heading)
 	Make.corner(banner, "Pill")
 	Make.stroke(banner, "Regular", "Ink")
 	Make.label(string.upper(rarity), { Size = "Title", Font = "Display", Color = Theme.rarityTextOn(rarity) }, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		ZIndex = 5,
 	}, banner)
 
 	local chips: { any } = {}
 	if hatch.New then
-		local newChip = Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = cardGroup, Name = "New" })
-		newChip.Instance.Position = UDim2.fromOffset(Theme.Space.XL, COMPONENT.RevealBannerHeight / 2 + Theme.Space.L)
-		newChip.Instance.ZIndex = 4
-		table.insert(chips, newChip)
+		table.insert(chips, Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = heading, LayoutOrder = 2, Name = "New" }))
 	end
 	Make.label(Preview.petName(hatch.Pet), { Size = "Display", Font = "Display", Text = "Ink", On = FILL }, { Name = "PetName", LayoutOrder = 1 }, card)
 	local tags = Make.frame({ Name = "Tags", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, card)

@@ -27,7 +27,7 @@ local T = Text.EggsScreen
 local COMPONENT = Theme.Component
 local FILL = "Paper"
 local WELL = "Sand"
-local TICK_SECONDS = 0.25
+local TICK_SECONDS: number = COMPONENT.CountdownTickSeconds
 
 type Owned = { Destroy: (any) -> () }
 type Tile = { Ring: Ring.Ring, Index: number, Hatch: Button.Button? }
@@ -74,7 +74,7 @@ local function build(context: { close: () -> (), args: any })
 		OnClose = context.close,
 	})
 	local body = panel.Body
-	Make.list(body, "V", Theme.Space.L)
+	Make.list(body, "V", Theme.Space.M)
 
 	local settings = StateController.get("Settings") or {}
 	local toggles = {
@@ -135,13 +135,37 @@ local function build(context: { close: () -> (), args: any })
 		return frame
 	end
 
-	local function eggPreview(parent: Instance, eggId: string, height: number, turning: boolean)
-		local well = Make.fill(WELL, { Name = "Preview", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 1 }, parent)
+	local function eggPreview(parent: Instance, eggId: string, height: number, turning: boolean, width: number?)
+		local size = if width then UDim2.fromOffset(width, height) else UDim2.new(1, 0, 0, height)
+		local well = Make.fill(WELL, { Name = "Preview", Size = size, LayoutOrder = 1 }, parent)
 		Make.corner(well, "Small")
 		keep(Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = turning, Parent = well }))
 	end
 
-	local function openDetails(eggId: string)
+	local function sellPrice(eggId: string): number
+		local district = Districts.ById[Eggs.ById[eggId].District]
+		local order = if district then district.Order else (StateController.get("Reach") or 1)
+		return Formulas.eggSellPrice(order, StateController.get({ "Session", "Multiplier" }) or 1)
+	end
+
+	local function sellOne(eggId: string)
+		UIController.confirm({
+			Title = Eggs.ById[eggId].Name,
+			Body = Copy.named(T.SellFor, { price = Format.cash(sellPrice(eggId)) }),
+			Glyph = "coin",
+			ConfirmText = T.Sell,
+			OnConfirm = function()
+				local ok, reason = request("SellEggs", eggId, 1)
+				if ok then
+					UIController.closeSheet()
+				else
+					NotificationController.toast(Preview.reason(reason), "bad")
+				end
+			end,
+		})
+	end
+
+	local function openDetails(eggId: string, canSell: boolean)
 		local ok, details = request("EggDetails", eggId)
 		if not ok or type(details) ~= "table" then
 			NotificationController.toast(Preview.reason(details), "bad")
@@ -175,62 +199,56 @@ local function build(context: { close: () -> (), args: any })
 			Note = if details.PetOddsFixed then T.NoteFixed else nil,
 			Parent = sheet.Body,
 		})
-		local close = Button.new({ Text = Text.Common.Close, Variant = "ghost", Size = "Medium", Parent = sheet.Footer, Name = "CloseDetails", OnActivated = UIController.closeSheet })
+		local footerButtons: { Button.Button } = {}
+		if canSell then
+			table.insert(footerButtons, Button.new({
+				Text = Copy.named(T.SellFor, { price = Format.cash(sellPrice(eggId)) }),
+				Variant = "ghost",
+				Glyph = "coin",
+				Size = "Medium",
+				Parent = sheet.Footer,
+				LayoutOrder = 1,
+				Name = "Sell",
+				OnActivated = function()
+					sellOne(eggId)
+				end,
+			}))
+		end
+		table.insert(footerButtons, Button.new({ Text = Text.Common.Close, Variant = "ghost", Size = "Medium", Parent = sheet.Footer, LayoutOrder = 2, Name = "CloseDetails", OnActivated = UIController.closeSheet }))
 		UIController.openSheet(sheet, function()
 			task.delay(Theme.Motion.Slow, function()
 				odds:Destroy()
-				close:Destroy()
+				for _, button in footerButtons do
+					button:Destroy()
+				end
 			end)
 		end)
-	end
-
-	local function sellOne(eggId: string)
-		local egg = Eggs.ById[eggId]
-		local district = Districts.ById[egg.District]
-		local order = if district then district.Order else (StateController.get("Reach") or 1)
-		local price = Formulas.eggSellPrice(order, StateController.get({ "Session", "Multiplier" }) or 1)
-		UIController.confirm({
-			Title = egg.Name,
-			Body = Copy.named(T.SellFor, { price = Format.cash(price) }),
-			Glyph = "coin",
-			ConfirmText = T.Sell,
-			OnConfirm = function()
-				local ok, reason = request("SellEggs", eggId, 1)
-				if not ok then
-					NotificationController.toast(Preview.reason(reason), "bad")
-				end
-			end,
-		})
 	end
 
 	local function incubatorTile(parent: Instance, index: number, entry: any)
 		local tile = block(parent, index, COMPONENT.IncubatorTileWidth, COMPONENT.IncubatorTileHeight, if entry then FILL else WELL)
 		tile.Name = `Incubator{index}`
 		Make.padding(tile, Theme.Space.M)
-		Make.list(tile, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+		Make.list(tile, "H", Theme.Space.M, {
+			HorizontalAlignment = if entry then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center,
+		})
 		if not entry then
-			local column = Make.frame({ Size = UDim2.fromScale(1, 1) }, tile)
-			Make.list(column, "V", Theme.Space.S, {
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-			})
-			local glyph = Glyph.new("egg", COMPONENT.GlyphSize.Huge, Theme.text("TextMuted", WELL))
+			local glyph = Glyph.new("egg", COMPONENT.GlyphSize.Large, Theme.text("TextMuted", WELL))
 			glyph.LayoutOrder = 1
-			glyph.Parent = column
-			Make.label(T.EmptyIncubator, { Size = "Body", Font = "Heading", Text = "TextMuted", On = WELL }, { LayoutOrder = 2 }, column)
+			glyph.Parent = tile
+			Make.label(T.EmptyIncubator, { Size = "Label", Font = "Heading", Text = "TextMuted", On = WELL }, { LayoutOrder = 2 }, tile)
 			return
 		end
-		eggPreview(tile, entry.EggId, COMPONENT.IncubatorPreviewHeight, true)
-		local lower = Make.frame({ Size = UDim2.new(1, 0, 0, COMPONENT.RingSize.Small), LayoutOrder = 2 }, tile)
-		Make.list(lower, "H", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
-		local ring = keep(Ring.new({ Size = COMPONENT.RingSize.Small, Color = "Teal", Track = WELL, Fill = FILL, Text = "", Parent = lower, LayoutOrder = 1 }))
+		local side: number = COMPONENT.IncubatorPreviewHeight
+		eggPreview(tile, entry.EggId, side, true, side)
+		local ring = keep(Ring.new({ Size = COMPONENT.RingSize.Medium, Color = "Teal", Track = WELL, Fill = FILL, Text = "", Parent = tile, LayoutOrder = 2 }))
 		local record: Tile = { Ring = ring, Index = index, Hatch = nil }
 		if StateController.get({ "Settings", "AutoHatch" }) == false then
 			record.Hatch = keep(Button.new({
 				Text = T.Hatch,
 				Size = "Small",
-				Parent = lower,
-				LayoutOrder = 2,
+				Parent = tile,
+				LayoutOrder = 3,
 				Name = "Hatch",
 				OnActivated = function()
 					local ok, reason = request("HatchEgg", index)
@@ -261,35 +279,31 @@ local function build(context: { close: () -> (), args: any })
 		}, top)
 		Make.flex(name)
 		Make.label(Copy.named(T.Count, { count = tostring(total) }), { Size = "Label", Font = "Numbers", Text = "InkSoft", On = FILL }, { LayoutOrder = 2 }, top)
-		local buttons = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3 }, tile)
-		Make.list(buttons, "V", Theme.Space.S)
-		local width = COMPONENT.EggTileWidth - 2 * Theme.Space.M
-		keep(Button.new({ Text = T.Details, Variant = "ghost", Size = "Small", Width = width, Glyph = "info", Parent = buttons, LayoutOrder = 1, Name = "Details", OnActivated = function()
-			openDetails(eggId)
+		local small: number = COMPONENT.ButtonHeight.Small
+		local buttons = Make.frame({ Size = UDim2.new(1, 0, 0, small), LayoutOrder = 3 }, tile)
+		Make.list(buttons, "H", Theme.Space.S)
+		local rest = COMPONENT.EggTileWidth - 2 * Theme.Space.M - small - Theme.Space.S
+		keep(Button.new({ Variant = "ghost", Size = "Small", Width = small, Glyph = "info", Parent = buttons, LayoutOrder = 1, Name = "Details", OnActivated = function()
+			openDetails(eggId, count.Free > 0)
 		end }))
 		if locked then
-			local line = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, buttons)
-			Make.list(line, "H", Theme.Space.S)
+			local line = Make.frame({ Size = UDim2.new(0, rest, 1, 0), LayoutOrder = 2 }, buttons)
+			Make.list(line, "H", Theme.Space.XS)
 			local glyph = Glyph.new("lock", COMPONENT.GlyphSize.Small, Theme.text("InkSoft", FILL))
 			glyph.LayoutOrder = 1
 			glyph.Parent = line
 			Make.label(T.Locked, { Size = "Caption", Font = "Body", Text = "InkSoft", On = FILL }, {
-				AutomaticSize = Enum.AutomaticSize.Y,
-				Size = UDim2.new(1, -COMPONENT.GlyphSize.Small - Theme.Space.S, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.None,
+				Size = UDim2.new(1, -COMPONENT.GlyphSize.Small - Theme.Space.XS, 1, 0),
 				TextWrapped = true,
 				LayoutOrder = 2,
 			}, line)
 		else
-			keep(Button.new({ Text = T.Incubate, Size = "Small", Width = width, Disabled = not freeIncubator, Parent = buttons, LayoutOrder = 2, Name = "Incubate", OnActivated = function()
+			keep(Button.new({ Text = T.Incubate, Size = "Small", Width = rest, Disabled = not freeIncubator, Parent = buttons, LayoutOrder = 2, Name = "Incubate", OnActivated = function()
 				local ok, reason = request("IncubateEgg", eggId)
 				if not ok then
 					NotificationController.toast(Preview.reason(reason), "bad")
 				end
-			end }))
-		end
-		if count.Free > 0 then
-			keep(Button.new({ Text = T.Sell, Variant = "ghost", Size = "Small", Width = width, Glyph = "coin", Parent = buttons, LayoutOrder = 3, Name = "Sell", OnActivated = function()
-				sellOne(eggId)
 			end }))
 		end
 	end
