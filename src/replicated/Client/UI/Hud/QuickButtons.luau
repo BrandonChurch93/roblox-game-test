@@ -83,6 +83,12 @@ function QuickButtons.new(props: Props)
 			Visible = false,
 			ZIndex = 4,
 		}, holder)
+		-- The count sits over a dimmed glyph, so it carries its own edge.
+		Make.new("UIStroke", {
+			Thickness = Theme.Stroke.Thin,
+			Color = Theme.color(WASH_FILL),
+			LineJoinMode = Enum.LineJoinMode.Round,
+		}, seconds)
 		local hint = Make.fill(HINT_FILL, {
 			Name = "Hint",
 			AnchorPoint = Vector2.new(0.5, 0.5),

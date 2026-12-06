@@ -227,7 +227,7 @@ return {
 		QuickArcStartDegrees = 8,
 		KeyHintSize = 28,
 		CooldownRingWeight = 6,
-		CooldownWashTransparency = 0.35,
+		CooldownWashTransparency = 0.5,
 		TouchBottomLift = 16,
 		BoostMax = 4,
 		JumpFallback = { Size = 70, Right = 95, Bottom = 90 },

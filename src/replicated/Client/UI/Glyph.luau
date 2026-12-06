@@ -70,7 +70,7 @@ local function withTeeth(list: { Prim }, cx: number, cy: number, radius: number,
 		local degrees = index * FULL_TURN / count
 		local angle = math.rad(degrees)
 		local x, y = cx + radius * math.cos(angle), cy + radius * math.sin(angle)
-		table.insert(list, F(x - width / 2, y - height / 2, width, height, 0.5, degrees + FULL_TURN / 4))
+		table.insert(list, F(x - width / 2, y - height / 2, width, height, 0.8, degrees + FULL_TURN / 4))
 	end
 	return list
 end
@@ -136,7 +136,7 @@ local GLYPHS: { [string]: { Prim } } = {
 		C(7, 7.5, 3, { 0, 0, 7, 24 }),
 		C(17, 7.5, 3, { 17, 0, 7, 24 }),
 	},
-	gear = withTeeth({ C(12, 12, 5.2) }, 12, 12, 7.8, 8, 3.2, 3.4),
+	gear = withTeeth({ C(12, 12, 5.4) }, 12, 12, 7.9, 6, 4.6, 3.2),
 	gift = { R(3.5, 7, 17, 4, 1.5), R(5, 11, 14, 9.5, 2), L(12, 7, 12, 20.5), L(12, 7, 8.5, 3.5), L(12, 7, 15.5, 3.5) },
 	clock = { C(12, 12, 9), P({ 12, 7, 12, 12, 15.5, 14 }) },
 	lock = { R(5.5, 10.5, 13, 10, 2.5), R(8, 4, 8, 12, 4, 0, { 0, 0, 24, 10.5 }), D(12, 15.5, 1.7) },
