@@ -1,0 +1,352 @@
+--!strict
+local Make = require(script.Parent.Make)
+local Theme = require(script.Parent.Theme)
+
+local Glyph = {}
+
+type Clip = { number }
+type Prim = { any }
+
+local GRID: number = Theme.Component.GlyphGrid
+local WEIGHT: number = Theme.Component.GlyphWeight
+local FULL_TURN = 360
+local HALF = 0.5
+
+local function L(x1: number, y1: number, x2: number, y2: number): Prim
+	return { "L", x1, y1, x2, y2 }
+end
+
+local function C(cx: number, cy: number, r: number, clip: Clip?): Prim
+	return { "C", cx, cy, r, clip }
+end
+
+local function D(cx: number, cy: number, r: number, clip: Clip?): Prim
+	return { "D", cx, cy, r, clip }
+end
+
+local function R(x: number, y: number, w: number, h: number, radius: number, rotation: number?, clip: Clip?): Prim
+	return { "R", x, y, w, h, radius, rotation or 0, clip }
+end
+
+local function F(x: number, y: number, w: number, h: number, radius: number, rotation: number?): Prim
+	return { "F", x, y, w, h, radius, rotation or 0 }
+end
+
+local function P(points: { number }, closed: boolean?): Prim
+	return { "P", points, closed == true }
+end
+
+local function star(cx: number, cy: number, outer: number, inner: number, tips: number): Prim
+	local points = {}
+	for index = 0, tips * 2 - 1 do
+		local radius = if index % 2 == 0 then outer else inner
+		local angle = math.rad(index * FULL_TURN / (tips * 2) - FULL_TURN / 4)
+		table.insert(points, cx + radius * math.cos(angle))
+		table.insert(points, cy + radius * math.sin(angle))
+	end
+	return P(points, true)
+end
+
+local function rays(list: { Prim }, cx: number, cy: number, from: number, to: number, count: number)
+	for index = 0, count - 1 do
+		local angle = math.rad(index * FULL_TURN / count)
+		local cosine, sine = math.cos(angle), math.sin(angle)
+		table.insert(list, L(cx + from * cosine, cy + from * sine, cx + to * cosine, cy + to * sine))
+	end
+end
+
+local function withRays(list: { Prim }, cx: number, cy: number, from: number, to: number, count: number): { Prim }
+	rays(list, cx, cy, from, to, count)
+	return list
+end
+
+local function car(): { Prim }
+	return {
+		R(3, 10.5, 18, 6.5, 2.6),
+		P({ 6.5, 10.5, 8.5, 6, 15.5, 6, 17.5, 10.5 }),
+		D(7.5, 18.2, 2),
+		D(16.5, 18.2, 2),
+	}
+end
+
+local function taxi(): { Prim }
+	local list = car()
+	table.insert(list, F(10, 2.4, 4, 2.4, 0.8))
+	return list
+end
+
+local GLYPHS: { [string]: { Prim } } = {
+	coin = { C(12, 12, 9), L(12, 7.5, 12, 16.5), L(9.5, 10, 14.5, 10), L(9.5, 14, 14.5, 14) },
+	gem = { P({ 8, 5, 16, 5, 20.5, 10, 12, 20, 3.5, 10 }, true), L(3.5, 10, 20.5, 10) },
+	token = { C(12, 12, 9), F(9, 9, 6, 6, 1.2, 45) },
+	paw = { F(7, 12.5, 10, 7.5, 3.6), D(5.5, 10.5, 2), D(9.5, 6.5, 2.1), D(14.5, 6.5, 2.1), D(18.5, 10.5, 2) },
+	egg = { R(6, 3.5, 12, 17, 6), P({ 8.2, 11, 10.4, 13, 12.6, 10.8, 14.4, 12.6, 15.8, 11.4 }) },
+	car = car(),
+	home = { P({ 3.5, 11.5, 12, 4, 20.5, 11.5 }), P({ 6, 10.5, 6, 19.5, 18, 19.5, 18, 10.5 }), R(10, 14, 4, 5.5, 1) },
+	book = { R(4.5, 4, 15, 16, 2.5), L(9, 4, 9, 20), L(12.5, 9, 16, 9) },
+	scroll = { R(5, 3.5, 14, 17, 2.5), L(8.5, 8.5, 15.5, 8.5), L(8.5, 12, 15.5, 12), L(8.5, 15.5, 12.5, 15.5) },
+	cart = { P({ 2.5, 4.5, 5.5, 4.5, 8, 15, 18.5, 15, 20.5, 8, 6.5, 8 }), D(9.5, 19, 1.8), D(17, 19, 1.8) },
+	grid = { R(4.5, 4.5, 6, 6, 2), R(13.5, 4.5, 6, 6, 2), R(4.5, 13.5, 6, 6, 2), R(13.5, 13.5, 6, 6, 2) },
+	pin = { C(12, 10, 6.2, { 0, 0, 24, 13.6 }), D(12, 10, 2), L(6.95, 13.6, 12, 21), L(17.05, 13.6, 12, 21) },
+	swap = {
+		L(4, 8.5, 19.5, 8.5),
+		P({ 16, 5, 19.5, 8.5, 16, 12 }),
+		L(20, 15.5, 4.5, 15.5),
+		P({ 8, 12, 4.5, 15.5, 8, 19 }),
+	},
+	trophy = {
+		L(7, 4, 17, 4),
+		L(7, 4, 7, 9.5),
+		L(17, 4, 17, 9.5),
+		C(12, 9.5, 5, { 0, 9.5, 24, 14.5 }),
+		L(12, 14.5, 12, 18),
+		L(8, 20, 16, 20),
+		C(7, 7.5, 3, { 0, 0, 7, 24 }),
+		C(17, 7.5, 3, { 17, 0, 7, 24 }),
+	},
+	gear = withRays({ C(12, 12, 5.5), D(12, 12, 1.5) }, 12, 12, 6.5, 9, 8),
+	gift = { R(3.5, 7, 17, 4, 1.5), R(5, 11, 14, 9.5, 2), L(12, 7, 12, 20.5), L(12, 7, 8.5, 3.5), L(12, 7, 15.5, 3.5) },
+	clock = { C(12, 12, 9), P({ 12, 7, 12, 12, 15.5, 14 }) },
+	lock = { R(5.5, 10.5, 13, 10, 2.5), R(8, 4, 8, 12, 4, 0, { 0, 0, 24, 10.5 }), D(12, 15.5, 1.7) },
+	unlock = { R(5.5, 10.5, 13, 10, 2.5), C(12, 8, 4, { 0, 0, 24, 8 }), L(8, 8, 8, 10.5), D(12, 15.5, 1.7) },
+	shield = { P({ 5, 5.5, 19, 5.5, 19, 12, 12, 20.5, 5, 12 }, true) },
+	star = { star(12, 12.5, 9.5, 4.4, 5) },
+	bolt = { P({ 13.5, 3, 6.5, 13.5, 11.5, 13.5, 10, 21, 17.5, 10, 12.5, 10 }, true) },
+	heart = { D(8, 9.2, 4.8), D(16, 9.2, 4.8), F(7.2, 8, 9.6, 9.6, 1.4, 45) },
+	check = { P({ 5, 12.5, 10, 17.5, 19.5, 7 }) },
+	close = { L(6, 6, 18, 18), L(18, 6, 6, 18) },
+	plus = { L(12, 5, 12, 19), L(5, 12, 19, 12) },
+	minus = { L(5, 12, 19, 12) },
+	arrow_left = { L(19.5, 12, 5, 12), P({ 11, 6, 5, 12, 11, 18 }) },
+	arrow_right = { L(4.5, 12, 19, 12), P({ 13, 6, 19, 12, 13, 18 }) },
+	arrow_up = { L(12, 19.5, 12, 5), P({ 6, 11, 12, 5, 18, 11 }) },
+	arrow_down = { L(12, 4.5, 12, 19), P({ 6, 13, 12, 19, 18, 13 }) },
+	info = { C(12, 12, 9), D(12, 7.8, 1.4), L(12, 11.5, 12, 16.5) },
+	key = { C(8, 12, 4), L(12, 12, 20.5, 12), L(16.5, 12, 16.5, 15.5), L(20.5, 12, 20.5, 14.5) },
+	crown = { P({ 4, 18.5, 4, 8, 8.5, 12.5, 12, 6, 15.5, 12.5, 20, 8, 20, 18.5 }, true) },
+	flame = {
+		C(12, 14.5, 6, { 0, 14.5, 24, 9.5 }),
+		P({ 6, 14.5, 6.8, 10.5, 9.4, 12.2, 12.5, 3.5, 16.6, 9.2, 18, 14.5 }),
+	},
+	sparkle = { P({ 12, 3, 13.9, 10.1, 21, 12, 13.9, 13.9, 12, 21, 10.1, 13.9, 3, 12, 10.1, 10.1 }, true) },
+	gauge = { C(12, 13.5, 9, { 0, 0, 24, 17.5 }), L(12, 13.5, 16.2, 9.3), D(12, 13.5, 1.6) },
+	trunk = { R(3.5, 7, 17, 11, 3), L(3.5, 12, 20.5, 12), F(10.5, 10.4, 3, 3.4, 1) },
+	backpack = { R(5.5, 7.5, 13, 13.5, 4), C(12, 7.5, 3, { 0, 0, 24, 7.5 }), R(8.5, 13.5, 7, 4, 1.5) },
+	shoe = { P({ 3.5, 18.5, 3.5, 8.5, 8, 8.5, 10, 12.5, 17, 14, 20.5, 16.2, 20.5, 18.5 }, true) },
+	mallet = { F(9.25, 5, 10.5, 7, 1.6, 45), L(11.5, 11.5, 4.5, 18.5) },
+	camera = { R(3.5, 7.5, 17, 12, 3), C(12, 13.5, 3.2), P({ 8.5, 7.5, 10, 5, 14, 5, 15.5, 7.5 }) },
+	music = { L(10, 6, 10, 17), P({ 10, 6, 18, 4.5, 18, 15 }), D(7.8, 17, 2.7), D(15.8, 15, 2.7) },
+	speaker = {
+		P({ 4, 9.5, 8, 9.5, 13, 5, 13, 19, 8, 14.5, 4, 14.5 }, true),
+		C(13.5, 12, 4, { 15.5, 0, 8.5, 24 }),
+		C(13.5, 12, 7.5, { 18, 0, 6, 24 }),
+	},
+	bell = {
+		C(12, 10.5, 6, { 0, 0, 24, 10.5 }),
+		L(6, 10.5, 6, 15),
+		L(18, 10.5, 18, 15),
+		P({ 6, 15, 4, 17.5, 20, 17.5, 18, 15 }),
+		D(12, 20.3, 1.6),
+	},
+	flag = { L(6, 3.5, 6, 20.5), P({ 6, 4.5, 18.5, 4.5, 15.5, 8.5, 18.5, 12.5, 6, 12.5 }) },
+	parcel = { R(4, 5.5, 16, 14.5, 2.5), L(4, 11, 20, 11), L(12, 5.5, 12, 11) },
+	taxi = taxi(),
+	badge = { C(12, 9.5, 6), D(12, 9.5, 2), L(8.8, 14.8, 7.5, 20.5), L(15.2, 14.8, 16.5, 20.5) },
+	mask = { R(3, 8, 18, 8.5, 4.2), D(8.5, 12.2, 1.9), D(15.5, 12.2, 1.9) },
+	wrench = { C(17, 7, 3.4), L(14.4, 9.6, 7, 17), D(6, 18, 2.3) },
+	hanger = { C(12, 5.6, 2.2, { 12, 0, 12, 24 }), L(12, 7.8, 12, 10), P({ 3.5, 17.5, 12, 10, 20.5, 17.5 }, true) },
+	people = {
+		C(8.5, 8, 3),
+		C(8.5, 19.5, 6, { 0, 12, 24, 7.5 }),
+		C(17, 9.5, 2.4),
+		C(17, 19.5, 4.6, { 14.8, 13.5, 9.2, 6 }),
+	},
+	potion = {
+		L(9.5, 3.5, 14.5, 3.5),
+		L(10.5, 3.5, 10.5, 8.6),
+		L(13.5, 3.5, 13.5, 8.6),
+		C(12, 14.5, 6.2),
+		L(7.2, 15.5, 16.8, 15.5),
+	},
+	calendar = {
+		R(4, 5.5, 16, 15, 2.5),
+		L(4, 10, 20, 10),
+		L(8.5, 3.5, 8.5, 7),
+		L(15.5, 3.5, 15.5, 7),
+		D(8.5, 14.5, 1.3),
+		D(12, 14.5, 1.3),
+		D(15.5, 14.5, 1.3),
+	},
+	hourglass = { L(6.5, 4, 17.5, 4), L(6.5, 20, 17.5, 20), L(7.5, 4, 16.5, 20), L(16.5, 4, 7.5, 20) },
+	eye = { C(12, 17, 9.5, { 0, 0, 24, 12 }), C(12, 7, 9.5, { 0, 12, 24, 12 }), D(12, 12, 2.7) },
+	moon = {
+		C(12, 12, 8, { 0, 0, 12, 24 }),
+		C(12, 12, 8, { 12, 12, 12, 12 }),
+		C(16.5, 7.5, 5.7, { 9.5, 4, 10.5, 10.5 }),
+	},
+	sun = withRays({ C(12, 12, 4) }, 12, 12, 7.6, 9.6, 8),
+	rain = {
+		C(7.2, 10.2, 3.7, { 0, 0, 7.2, 24 }),
+		C(16.8, 10.2, 3.7, { 16.8, 0, 7.2, 24 }),
+		L(7.2, 13.9, 16.8, 13.9),
+		C(12, 8.2, 4.6, { 0, 0, 24, 6.6 }),
+		L(8.5, 17, 7.5, 20),
+		L(12.5, 17, 11.5, 20),
+		L(16.5, 17, 15.5, 20),
+	},
+	alert = { P({ 12, 4, 21, 19.5, 3, 19.5 }, true), L(12, 10, 12, 14), D(12, 17, 1.3) },
+	play = { P({ 8, 5, 19, 12, 8, 19 }, true) },
+	pause = { F(7, 5.5, 3.4, 13, 1.7), F(13.6, 5.5, 3.4, 13, 1.7) },
+	search = { C(10.5, 10.5, 6), L(15, 15, 20, 20) },
+	filter = { P({ 4, 5.5, 20, 5.5, 14, 12.5, 14, 19, 10, 17, 10, 12.5 }, true) },
+	sort = { L(5, 7, 19, 7), L(5, 12, 15, 12), L(5, 17, 11, 17) },
+	exit = { P({ 11, 4.5, 5.5, 4.5, 5.5, 19.5, 11, 19.5 }), L(10.5, 12, 20, 12), P({ 16, 8, 20, 12, 16, 16 }) },
+	wave = {
+		R(7, 10, 10, 10.5, 4.5),
+		L(8.6, 10, 8.6, 5.5),
+		L(11, 10, 11, 4.5),
+		L(13.5, 10, 13.5, 5),
+		L(15.9, 10.5, 15.9, 7),
+		L(7, 14.5, 4.6, 11.8),
+		C(17.5, 6, 3.6, { 18.5, 0, 5.5, 5.5 }),
+	},
+	laugh = {
+		C(12, 12, 9),
+		P({ 7.2, 10.6, 8.8, 9, 10.4, 10.6 }),
+		P({ 13.6, 10.6, 15.2, 9, 16.8, 10.6 }),
+		D(12, 13.2, 4.4, { 0, 13.2, 24, 10.8 }),
+	},
+	thumbs_up = { F(3.5, 11, 3.2, 9.5, 1.2), R(8.5, 10.5, 11.5, 9.5, 2.5), P({ 10.5, 10.5, 12.5, 4.5, 14.5, 5.5, 14, 10.5 }) },
+	question = { C(12, 9, 4, { 0, 0, 24, 9 }), C(12, 9, 4, { 12, 9, 12, 5 }), L(12, 13, 12, 14.5), D(12, 18.5, 1.4) },
+	sorry = { C(12, 12, 9), D(8.6, 10.3, 1.3), D(15.4, 10.3, 1.3), C(12, 18.6, 4, { 0, 0, 24, 16.2 }) },
+}
+
+local function holder(root: Frame, clip: Clip?, unit: number): (Instance, number, number)
+	if not clip then
+		return root, 0, 0
+	end
+	local frame = Make.frame({
+		Position = UDim2.fromOffset(clip[1] * unit, clip[2] * unit),
+		Size = UDim2.fromOffset(clip[3] * unit, clip[4] * unit),
+		ClipsDescendants = true,
+	}, root)
+	return frame, clip[1] * unit, clip[2] * unit
+end
+
+local function line(root: Instance, x1: number, y1: number, x2: number, y2: number, weight: number, color: Color3)
+	local dx, dy = x2 - x1, y2 - y1
+	local bar = Make.new("Frame", {
+		AnchorPoint = Vector2.new(HALF, HALF),
+		Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
+		Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + weight, weight),
+		Rotation = math.deg(math.atan2(dy, dx)),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+	}, root)
+	Make.corner(bar, "Full")
+end
+
+local function outline(parent: Instance, cx: number, cy: number, width: number, height: number, radius: UDim, rotation: number, weight: number, color: Color3)
+	local frame = Make.frame({
+		AnchorPoint = Vector2.new(HALF, HALF),
+		Position = UDim2.fromOffset(cx, cy),
+		Size = UDim2.fromOffset(width, height),
+		Rotation = rotation,
+	}, parent)
+	Make.new("UICorner", { CornerRadius = radius }, frame)
+	Make.new("UIStroke", {
+		Thickness = weight,
+		Color = color,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		BorderStrokePosition = Enum.BorderStrokePosition.Inner,
+	}, frame)
+end
+
+local function solid(parent: Instance, cx: number, cy: number, width: number, height: number, radius: UDim, rotation: number, color: Color3)
+	local frame = Make.new("Frame", {
+		AnchorPoint = Vector2.new(HALF, HALF),
+		Position = UDim2.fromOffset(cx, cy),
+		Size = UDim2.fromOffset(width, height),
+		Rotation = rotation,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+	}, parent)
+	Make.new("UICorner", { CornerRadius = radius }, frame)
+end
+
+local function draw(root: Frame, prim: Prim, unit: number, weight: number, color: Color3)
+	local kind = prim[1]
+	if kind == "L" then
+		line(root, prim[2] * unit, prim[3] * unit, prim[4] * unit, prim[5] * unit, weight, color)
+	elseif kind == "P" then
+		local points: { number } = prim[2]
+		local count = #points / 2
+		local last = if prim[3] then count else count - 1
+		for index = 1, last do
+			local nextIndex = index % count + 1
+			line(
+				root,
+				points[index * 2 - 1] * unit,
+				points[index * 2] * unit,
+				points[nextIndex * 2 - 1] * unit,
+				points[nextIndex * 2] * unit,
+				weight,
+				color
+			)
+		end
+	elseif kind == "C" then
+		local parent, ox, oy = holder(root, prim[5], unit)
+		local diameter = prim[4] * 2 * unit + weight
+		outline(parent, prim[2] * unit - ox, prim[3] * unit - oy, diameter, diameter, UDim.new(HALF, 0), 0, weight, color)
+	elseif kind == "D" then
+		local parent, ox, oy = holder(root, prim[5], unit)
+		local diameter = prim[4] * 2 * unit
+		solid(parent, prim[2] * unit - ox, prim[3] * unit - oy, diameter, diameter, UDim.new(HALF, 0), 0, color)
+	elseif kind == "R" then
+		local parent, ox, oy = holder(root, prim[8], unit)
+		local width, height = prim[4] * unit + weight, prim[5] * unit + weight
+		local cx, cy = (prim[2] + prim[4] / 2) * unit - ox, (prim[3] + prim[5] / 2) * unit - oy
+		outline(parent, cx, cy, width, height, UDim.new(0, prim[6] * unit + weight / 2), prim[7], weight, color)
+	elseif kind == "F" then
+		local cx, cy = (prim[2] + prim[4] / 2) * unit, (prim[3] + prim[5] / 2) * unit
+		solid(root, cx, cy, prim[4] * unit, prim[5] * unit, UDim.new(0, prim[6] * unit), prim[7], color)
+	end
+end
+
+function Glyph.has(name: string): boolean
+	return GLYPHS[name] ~= nil
+end
+
+function Glyph.names(): { string }
+	local names = {}
+	for name in GLYPHS do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	return names
+end
+
+function Glyph.new(name: string, size: number, color: Color3): Frame
+	local prims = GLYPHS[name]
+	if not prims then
+		error("Glyph: no glyph named " .. tostring(name), 2)
+	end
+	local unit = size / GRID
+	local root = Make.frame({ Name = "Glyph_" .. name, Size = UDim2.fromOffset(size, size) })
+	for _, prim in prims do
+		draw(root, prim, unit, WEIGHT * unit, color)
+	end
+	return root
+end
+
+function Glyph.recolor(glyph: Frame, color: Color3)
+	for _, item in glyph:GetDescendants() do
+		if item:IsA("UIStroke") then
+			item.Color = color
+		elseif item:IsA("Frame") and item.BackgroundTransparency < 1 then
+			item.BackgroundColor3 = color
+		end
+	end
+end
+
+return Glyph
