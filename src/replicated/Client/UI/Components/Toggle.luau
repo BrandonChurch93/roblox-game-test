@@ -30,12 +30,13 @@ function Toggle.new(props: Props)
 	local inset: number = COMPONENT.ToggleKnobInset
 	local knobSize = height - 2 * inset
 	local touch = Theme.Layout.TouchTargetMin
-	local root = Make.frame({
+	local root = Make.hit({
 		Name = props.Name or "Toggle",
 		Size = UDim2.fromOffset(0, touch),
 		AutomaticSize = Enum.AutomaticSize.X,
 		LayoutOrder = props.LayoutOrder or 0,
 	})
+	local hit = root
 	Make.list(root, "H", Theme.Space.M)
 	local track = Make.fill(TRACK_OFF, { Name = "Track", Size = UDim2.fromOffset(width, height), LayoutOrder = 1 }, root)
 	Make.corner(track, "Pill")
@@ -49,7 +50,6 @@ function Toggle.new(props: Props)
 	Make.corner(knob, "Pill")
 	Make.stroke(knob, "Thin", "Ink")
 	Make.label(props.Text, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, { LayoutOrder = 2 }, root)
-	local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 2 }, root)
 	Focus.attach(hit, "Pill")
 
 	local self = setmetatable({

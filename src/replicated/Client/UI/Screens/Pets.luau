@@ -103,7 +103,7 @@ local function build(context: { close: () -> (), args: any })
 		OnClose = context.close,
 	})
 	local body = panel.Body
-	Make.list(body, "V", Theme.Space.L)
+	Make.list(body, "V", Theme.Space.M)
 
 	local summary = Chip.new({ Glyph = "coin", Fill = SUMMARY_FILL, Size = "Medium", Outline = true, Parent = panel.Slot, Name = "Summary" })
 
@@ -158,10 +158,12 @@ local function build(context: { close: () -> (), args: any })
 	end
 
 	local function preview(card: Card.Card, record: any)
-		local model = Preview.pet(record.Id, record.Finish, record.Size)
-		if model then
-			keepPage(Viewport3D.new({ Model = model, Turning = false, Parent = card.Preview }))
-		end
+		keepPage(Viewport3D.new({
+			Model = Preview.pet(record.Id, record.Finish, record.Size),
+			Fallback = "paw",
+			Turning = false,
+			Parent = card.Preview,
+		}))
 	end
 
 	local function petCard(uid: string, record: any, props: { [string]: any }): Card.Card
@@ -374,7 +376,7 @@ local function build(context: { close: () -> (), args: any })
 			petCard(uid, pets[uid], {
 				Width = COMPONENT.StorageCardWidth,
 				Height = COMPONENT.StorageCardHeight,
-				PreviewHeight = COMPONENT.SlotPreviewHeight,
+				PreviewHeight = COMPONENT.StoragePreviewHeight,
 				Selected = selected[uid] == true,
 				Parent = grid,
 				LayoutOrder = order,

@@ -69,7 +69,14 @@ local function build(context: { close: () -> (), args: any })
 		local glyph = Glyph.new(tile.Glyph, COMPONENT.GlyphSize.Huge, Theme.text(if live then "Ink" else "TextMuted", fill))
 		glyph.LayoutOrder = 1
 		glyph.Parent = column
-		Make.label(T.Tiles[tile.Id], { Size = "Label", Font = "Heading", Text = if live then "Ink" else "TextMuted", On = fill }, { LayoutOrder = 2 }, column)
+		local name = Make.label(T.Tiles[tile.Id], { Size = "Label", Font = "Heading", Text = if live then "Ink" else "TextMuted", On = fill }, {
+			LayoutOrder = 2,
+			AutomaticSize = Enum.AutomaticSize.None,
+			Size = UDim2.new(1, -2 * Theme.Space.S, 0, Theme.Size.Label),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextScaled = true,
+		}, column)
+		Make.new("UITextSizeConstraint", { MaxTextSize = Theme.Size.Label }, name)
 		if not live then
 			Make.label(Text.Common.ComingSoon, { Size = "Caption", Font = "Body", Text = "TextMuted", On = fill }, { LayoutOrder = 3 }, column)
 		end

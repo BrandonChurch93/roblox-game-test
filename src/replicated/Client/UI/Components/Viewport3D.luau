@@ -2,6 +2,7 @@
 local RunService = game:GetService("RunService")
 
 local UI = script.Parent.Parent
+local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
@@ -14,6 +15,8 @@ export type Props = {
 	Size: UDim2?,
 	Turning: boolean?,
 	Angle: number?,
+	Fallback: string?,
+	FallbackOn: string?,
 	Parent: Instance?,
 	LayoutOrder: number?,
 }
@@ -32,6 +35,7 @@ export type Viewport3D = typeof(setmetatable({} :: {
 local COMPONENT = Theme.Component
 local LIGHT = "Paper"
 local AMBIENT = "Mist"
+local FALLBACK_ON = "Sand"
 local LIGHT_DIRECTION = Vector3.new(table.unpack(COMPONENT.ViewportLight))
 local START_ANGLE: number = COMPONENT.ViewportStartAngle
 local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
@@ -110,6 +114,12 @@ function Viewport3D.new(props: Props): Viewport3D
 	}, Viewport3D)
 	if props.Model then
 		self:setModel(props.Model)
+	elseif props.Fallback then
+		local glyph = Glyph.new(props.Fallback, COMPONENT.GlyphSize.Large, Theme.text("TextMuted", props.FallbackOn or FALLBACK_ON))
+		glyph.AnchorPoint = Vector2.new(0.5, 0.5)
+		glyph.Position = UDim2.fromScale(0.5, 0.5)
+		glyph.Name = "Fallback"
+		glyph.Parent = frame
 	end
 	frame.Parent = props.Parent
 	return self

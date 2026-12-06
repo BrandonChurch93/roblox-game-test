@@ -27,6 +27,9 @@ local COMPONENT = Theme.Component
 local FILL = "Paper"
 local LONG_ORDER: number = Rarities.ById[Balance.HatchRevealLongFromRarity].Order
 local TAU = 2 * math.pi
+local GLOW_EGG_SHARE: number = COMPONENT.RevealGlowEggShare
+local RAY_SHARE: number = COMPONENT.RevealRayShare
+local CAMERA_LIFT: number = COMPONENT.RevealCameraLift
 
 local queue: { Hatch } = {}
 local showing: { Hatch: Hatch, Root: Frame, Close: () -> (), StartedAt: number, Seconds: number }? = nil
@@ -43,7 +46,7 @@ local function stageModel(world: WorldModel, camera: Camera, model: Model): (CFr
 	local radius = extents.Magnitude / 2
 	local distance = radius * COMPONENT.ViewportFit / math.sin(math.rad(COMPONENT.ViewportFieldOfView / 2))
 	local center = pivot.Position
-	camera.CFrame = CFrame.lookAt(center + Vector3.new(0, radius * 0.15, distance), center)
+	camera.CFrame = CFrame.lookAt(center + Vector3.new(0, radius * CAMERA_LIFT, distance), center)
 	return model:GetPivot(), center.Y
 end
 
@@ -59,16 +62,24 @@ local function showNext()
 	shown += 1
 
 	local root = Make.frame({ Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 5 }, Layers.root("Overlays"))
+	local scrim = Make.fill("Scrim", { Name = "Scrim", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, root)
+	Motion.tween(scrim, Theme.Motion.Base, { BackgroundTransparency = Theme.ScrimTransparency })
 	local tap = Make.hit({ Name = "Tap", Size = UDim2.fromScale(1, 1), Selectable = false }, root)
 	local tappable = false
+	local column = Make.frame({
+		Name = "Column",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AutomaticSize = Enum.AutomaticSize.XY,
+	}, root)
+	Make.list(column, "V", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
 	local stageSize: number = COMPONENT.RevealModelSize
 	local stage = Make.frame({
 		Name = "Stage",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -(COMPONENT.RevealCardWidth * 0.33)),
 		Size = UDim2.fromOffset(COMPONENT.RevealGlowSize, COMPONENT.RevealGlowSize),
-	}, root)
+		LayoutOrder = 1,
+	}, column)
 	local stageScale = Make.scale(stage)
 	local glow = Make.new("Frame", {
 		Name = "Glow",
@@ -93,7 +104,7 @@ local function showNext()
 			local ray = Make.new("Frame", {
 				AnchorPoint = Vector2.new(0.5, if top then 0 else 1),
 				Position = UDim2.fromScale(0.5, if top then 0 else 1),
-				Size = UDim2.new(1, 0, 0.34, 0),
+				Size = UDim2.new(1, 0, RAY_SHARE, 0),
 				BackgroundColor3 = rarityColor,
 				BackgroundTransparency = COMPONENT.RevealRayTransparency,
 				BorderSizePixel = 0,
@@ -118,14 +129,14 @@ local function showNext()
 
 	local cardGroup: CanvasGroup = Make.new("CanvasGroup", {
 		Name = "Card",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -Theme.Space.XL),
 		Size = UDim2.fromOffset(COMPONENT.RevealCardWidth + 2 * Theme.Space.S, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		GroupTransparency = 1,
+		LayoutOrder = 2,
 		ZIndex = 3,
-	}, root)
+	}, column)
+	local cardScale = Make.scale(cardGroup, Theme.Motion.PopFrom)
 	Make.padding(cardGroup, Theme.Space.S, COMPONENT.RevealBannerHeight / 2 + Theme.Space.S, Theme.Space.S, Theme.Space.S + Theme.Shadow.OffsetY)
 	local card = Make.fill(FILL, { Name = "Face", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y }, cardGroup)
 	Make.corner(card, "Large")
@@ -205,6 +216,7 @@ local function showNext()
 		end
 		local fade = Motion.tween(cardGroup, Theme.Motion.Fast, { GroupTransparency = 1 })
 		Motion.tween(glow, Theme.Motion.Fast, { BackgroundTransparency = 1 })
+		Motion.tween(scrim, Theme.Motion.Fast, { BackgroundTransparency = 1 })
 		rays.Visible = false
 		viewport.Visible = false
 		fade.Completed:Once(function()
@@ -229,11 +241,10 @@ local function showNext()
 			petBase = stageModel(world, camera, model)
 		end
 		rays.Visible = true
-		glow.Size = UDim2.fromScale(0.5, 0.5)
 		Motion.tween(glow, Theme.Motion.Slow, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
 		Motion.pop(stageScale)
-		cardGroup.Position = UDim2.new(0.5, 0, 1, -Theme.Space.XL + COMPONENT.RevealLiftPixels)
-		Motion.tween(cardGroup, Theme.Motion.Slow, { GroupTransparency = 0, Position = UDim2.new(0.5, 0, 1, -Theme.Space.XL) }, Enum.EasingStyle.Back)
+		Motion.pop(cardScale)
+		Motion.tween(cardGroup, Theme.Motion.Base, { GroupTransparency = 0 })
 		UiSound.play("success")
 	end
 
@@ -245,7 +256,7 @@ local function showNext()
 				local swing = math.sin(elapsed * COMPONENT.RevealWobbleHz * TAU) * math.rad(COMPONENT.RevealWobbleDegrees) * share
 				eggModel:PivotTo(eggBase * CFrame.Angles(0, 0, swing))
 			end
-			glow.Size = UDim2.fromScale(share * 0.6, share * 0.6)
+			glow.Size = UDim2.fromScale(share * GLOW_EGG_SHARE, share * GLOW_EGG_SHARE)
 			if elapsed >= eggEnd then
 				burst()
 			end

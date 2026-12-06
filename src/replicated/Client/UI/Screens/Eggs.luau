@@ -138,10 +138,7 @@ local function build(context: { close: () -> (), args: any })
 	local function eggPreview(parent: Instance, eggId: string, height: number, turning: boolean)
 		local well = Make.fill(WELL, { Name = "Preview", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 1 }, parent)
 		Make.corner(well, "Small")
-		local model = Preview.egg(eggId)
-		if model then
-			keep(Viewport3D.new({ Model = model, Turning = turning, Parent = well }))
-		end
+		keep(Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = turning, Parent = well }))
 	end
 
 	local function openDetails(eggId: string)
