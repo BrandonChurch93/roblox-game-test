@@ -65,6 +65,7 @@ return {
 		ShallowKeepWaterBelow = 0.5,
 		FillStripStuds = 512,
 	},
+	SeaPlane = { WidthStuds = 6000, TileStuds = 2000, DropStuds = 0.6, ThicknessStuds = 2 },
 	SeaWall = {
 		ThicknessStuds = 8,
 		InsetStuds = 2,

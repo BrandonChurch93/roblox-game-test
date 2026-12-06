@@ -377,6 +377,51 @@ local function walls(m: any)
 	return report
 end
 
+-- Flat tiles around the terrain sea, so the water never ends in a straight edge seen from high up.
+local function sea(m: any)
+	local World, Kit, Palette = m.World, m.Kit, m.Palette
+	local config = World.SeaPlane
+	local kit = Kit.new("BuildTerrain:sea")
+	local removed = kit:clear()
+	local model = kit:model("SeaPlane", nil)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	local x0, z0, x1, z1 = span(World)
+	local margin = World.Sea.MarginStuds
+	x0, z0, x1, z1 = x0 - margin, z0 - margin, x1 + margin, z1 + margin
+	local width, tile = config.WidthStuds, config.TileStuds
+	local top = World.WaterY - config.DropStuds
+	local tiles = 0
+	local function fill(ax: number, az: number, bx: number, bz: number)
+		local countX, countZ = math.ceil((bx - ax) / tile), math.ceil((bz - az) / tile)
+		local stepX, stepZ = (bx - ax) / countX, (bz - az) / countZ
+		for i = 0, countX - 1 do
+			for j = 0, countZ - 1 do
+				Kit.part({
+					Name = "Sea",
+					Size = Vector3.new(stepX, config.ThicknessStuds, stepZ),
+					CFrame = CFrame.new(ax + (i + 0.5) * stepX, top - config.ThicknessStuds / 2, az + (j + 0.5) * stepZ),
+					Color = Palette.SeaFar,
+					CanCollide = false,
+					CanQuery = false,
+					CastShadow = false,
+					Parent = model,
+				})
+				tiles += 1
+			end
+		end
+	end
+	fill(x0 - width, z0 - width, x0, z1 + width)
+	fill(x1, z0 - width, x1 + width, z1 + width)
+	fill(x0, z0 - width, x1, z0)
+	fill(x0, z1, x1, z1 + width)
+	model.Parent = Kit.world()
+	local report = kit:report()
+	report.Step = "sea"
+	report.Removed = removed
+	report.Tiles = tiles
+	return report
+end
+
 local function check(m: any)
 	local World = m.World
 	local params = RaycastParams.new()
@@ -406,6 +451,7 @@ local function steps(ctx: Ctx): { Args }
 		table.insert(list, { Step = "block", Block = index })
 	end
 	table.insert(list, { Step = "walls" })
+	table.insert(list, { Step = "sea" })
 	return list
 end
 
@@ -418,6 +464,8 @@ local function run(ctx: Ctx, args: Args?)
 		return block(m, (args :: Args).Block :: number)
 	elseif step == "walls" then
 		return walls(m)
+	elseif step == "sea" then
+		return sea(m)
 	elseif step == "check" then
 		return check(m)
 	end
