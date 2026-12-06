@@ -412,7 +412,7 @@ return {
 			RemoveExtras = { "crown" },
 			Pieces = {
 				Body = { At = { 0, 1.05, 0.35 }, Size = { 2.15, 1.75, 2.6 } },
-				Belly = { Remove = true },
+				Belly = { At = { 0, 0.82, 0.2 }, Size = { 1.95, 1.2, 2.35 } },
 				Head = { At = { 0, 3.15, -0.95 }, Size = { 1.2, 1.12, 1.2 } },
 				Beak = { At = { 0, 2.95, -1.7 }, Size = { 0.55, 0.3, 0.8 } },
 				Wing = { At = { -1.02, 1.3, 0.45 }, Size = { 0.32, 1.05, 1.75 }, Turn = { 15, 0, -10 }, Role = "Accent" },
