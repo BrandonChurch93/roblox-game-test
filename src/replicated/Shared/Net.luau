@@ -25,7 +25,7 @@ local FOLDER_NAME = "Remotes"
 local DEFAULT_RATE: number = Game.Net.DefaultRatePerSecond
 local SENSITIVE_RATE: number = Game.Net.SensitiveRatePerSecond
 local WINDOW_SECONDS: number = Game.Net.RateWindowSeconds
-local ID_MAX_LENGTH = 64
+local ID_MAX_LENGTH = Game.Net.IdMaxLength
 
 Net.Reason = {
 	Ok = "ok",
@@ -162,8 +162,8 @@ end
 table.sort(settingNames)
 
 local ADMIN_ARGUMENT_FIELDS = {
-	Target = t.optional(t.integer(-1e9, 1e15)),
-	Amount = t.optional(t.number(-1e30, 1e30)),
+	Target = t.optional(t.integer(Game.Net.AdminTargetMin, Game.Net.AdminTargetMax)),
+	Amount = t.optional(t.number(-Game.Net.AdminAmountMax, Game.Net.AdminAmountMax)),
 	Id = t.optional(t.id()),
 	Flag = t.optional(t.boolean()),
 }

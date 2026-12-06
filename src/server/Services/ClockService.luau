@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Signal = require(Shared.Signal)
+local Balance = require(Shared.Config.Balance) :: any
 local Events = require(Shared.Config.Events) :: any
 local StateService = require(script.Parent.StateService)
 
@@ -13,8 +14,8 @@ local HOURS_PER_DAY = 24
 local DAY_SECONDS: number = Events.DayLengthMinutes * SECONDS_PER_MINUTE
 local NIGHT_SECONDS: number = Events.NightLengthMinutes * SECONDS_PER_MINUTE
 local CYCLE_SECONDS = DAY_SECONDS + NIGHT_SECONDS
-local MAX_CATCH_UP = 4
-local TIMER_SLACK = 0.05
+local MAX_CATCH_UP: number = Balance.ClockMaxCatchUpChanges
+local TIMER_SLACK: number = Balance.ClockTimerSlackSeconds
 
 local offset = 0
 local anchor = 0

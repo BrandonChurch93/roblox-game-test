@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Log = require(Shared.Log)
 local Types = require(Shared.Types)
+local Balance = require(Shared.Config.Balance) :: any
 
 local AnalyticsHub = {}
 
@@ -14,7 +15,7 @@ type Actor = Types.Actor
 export type Entry = { Kind: string, UserId: number, Name: string, Value: number, Detail: { [string]: any } }
 
 local TAG = "AnalyticsHub"
-local RECENT_MAX = 200
+local RECENT_MAX: number = Balance.AnalyticsRecentMax
 local ERROR_EVENT = "ServerError"
 
 local live = false

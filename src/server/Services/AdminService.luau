@@ -27,7 +27,7 @@ type Entry = { run: Command, remote: boolean }
 
 local TAG = "AdminService"
 local TEST_BUS_NAME = "TestBus"
-local SIMULATED_SPAWN = Vector3.new(0, 10, 200)
+local SIMULATED_SPAWN = Vector3.new(table.unpack(Game.Testing.SimulatedSpawn))
 
 local commands: { [string]: Entry } = {}
 local testBus: BindableFunction? = nil

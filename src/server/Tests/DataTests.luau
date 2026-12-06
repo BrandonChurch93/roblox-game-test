@@ -117,6 +117,23 @@ return function(t: Runner.Context)
 		end)
 	end)
 
+	t.describe("Data sessions", function()
+		t.test("a full save comes back field for field from the mock store", function()
+			local result = DataService.roundTrip()
+			t.expect(result.Differences).deepEqual({})
+			t.expect(result.Equal).truthy()
+			t.expect(result.Fields > 100).truthy()
+		end)
+
+		t.test("a load that fails kicks with the message, admits nobody and leaves the save alone", function()
+			local result = DataService.loadFailureTest()
+			t.expect(result.Kicked).truthy()
+			t.expect(result.Message).equal(Game.Messages.DataLoadFailed)
+			t.expect(result.Admitted).falsy()
+			t.expect(result.Saved).falsy()
+		end)
+	end)
+
 	t.describe("Data migrations", function()
 		t.test("runs every step in order up to the target", function()
 			local data = { SchemaVersion = 1, Trail = "" }

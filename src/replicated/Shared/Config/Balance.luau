@@ -79,5 +79,8 @@ return {
 	PolicyRetrySeconds = 4,
 	PolicyRetryMax = 5,
 	EconomyLogMax = 200,
+	AnalyticsRecentMax = 200,
+	ClockTimerSlackSeconds = 0.05,
+	ClockMaxCatchUpChanges = 4,
 	FirstSession = { EggInHandSeconds = 45, FirstPetEarningSeconds = 90, DrivingSeconds = 240, SecondDistrictSeconds = 480 },
 }
