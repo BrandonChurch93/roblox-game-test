@@ -164,19 +164,30 @@ function Panel.new(props: Props)
 		Selectable = false,
 	}, card)
 	Make.padding(body, side, Theme.Space.L, side, side)
+	local fades: { [boolean]: Frame } = {}
 	for _, atTop in { true, false } do
 		local fade = Make.fill(FILL, {
 			Name = if atTop then "FadeTop" else "FadeBottom",
 			AnchorPoint = Vector2.new(0, if atTop then 0 else 1),
 			Position = if atTop then UDim2.fromOffset(edge, top) else UDim2.new(0, edge, 1, -bottom),
-			Size = UDim2.new(1, -2 * edge - 2 * Theme.Space.S, 0, Theme.Space.L),
+			Size = UDim2.new(1, -2 * edge - 2 * Theme.Space.S, 0, COMPONENT.PanelFadeHeight),
 			ZIndex = 3,
 		}, card)
 		Make.new("UIGradient", {
 			Rotation = if atTop then 90 else -90,
 			Transparency = NumberSequence.new(0, 1),
 		}, fade)
+		fades[atTop] = fade
 	end
+	local function placeFades()
+		local hidden = body.AbsoluteCanvasSize.Y - body.AbsoluteWindowSize.Y
+		fades[true].Visible = body.CanvasPosition.Y > 0
+		fades[false].Visible = body.CanvasPosition.Y < hidden - 1
+	end
+	placeFades()
+	body:GetPropertyChangedSignal("CanvasPosition"):Connect(placeFades)
+	body:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(placeFades)
+	body:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(placeFades)
 
 	local self = setmetatable({
 		Instance = surface.Instance,

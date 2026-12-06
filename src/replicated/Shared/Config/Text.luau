@@ -34,6 +34,8 @@ return {
 		North = "N",
 		SpeedUnit = "MPH",
 		Exit = "Exit",
+		CarryHint = "Take your egg home",
+		CarryHintMany = "Take your eggs home",
 		Rail = { Menu = "Menu", Pets = "Pets", Garage = "Garage", Quests = "Quests", Shop = "Shop" },
 		Quick = { Bonk = "Bonk", Valet = "Valet", GoHome = "Go Home", GateLock = "Gate Lock" },
 		Drive = { Gas = "Gas", Brake = "Brake", Nitro = "Nitro", Handbrake = "Handbrake" },

@@ -96,7 +96,10 @@ local function fullCard(props: Props, root: Frame)
 	}, face)
 	Make.corner(well, "Small")
 	local chips: { Chip.Chip } = {}
+	local stage = well
 	if props.Tags and #props.Tags > 0 then
+		local band = COMPONENT.ChipHeight.Small + 2 * Theme.Space.XS
+		stage = Make.frame({ Name = "Stage", Position = UDim2.fromOffset(0, band), Size = UDim2.new(1, 0, 1, -band) }, well)
 		local row = Make.frame({
 			Name = "Tags",
 			Position = UDim2.fromOffset(Theme.Space.XS, Theme.Space.XS),
@@ -141,7 +144,7 @@ local function fullCard(props: Props, root: Frame)
 		LayoutOrder = 2,
 		Visible = props.Caption ~= nil,
 	}, lines)
-	return face, stroke, scale, name, well, stat, caption, chips
+	return face, stroke, scale, name, well, stat, caption, chips, stage
 end
 
 function Card.new(props: Props)
@@ -156,11 +159,12 @@ function Card.new(props: Props)
 	local face: Frame, stroke: UIStroke, scale: UIScale, name: TextLabel
 	local well: Frame, stat: TextLabel, caption: TextLabel
 	local tags: { Chip.Chip } = {}
+	local stage: Frame
 	if empty then
 		face, stroke, scale, name = emptyCard(props, root, width)
-		well, stat, caption = face, name, name
+		well, stat, caption, stage = face, name, name, face
 	else
-		face, stroke, scale, name, well, stat, caption, tags = fullCard(props, root)
+		face, stroke, scale, name, well, stat, caption, tags, stage = fullCard(props, root)
 	end
 
 	local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 2 }, root)
@@ -169,7 +173,8 @@ function Card.new(props: Props)
 	local self = setmetatable({
 		Instance = root,
 		Hit = hit,
-		Preview = well,
+		Preview = stage,
+		_well = well,
 		_empty = empty,
 		_stroke = stroke,
 		_scale = scale,
@@ -210,7 +215,7 @@ function Card.setState(self: Card, state: State?)
 			Glyph = STATE_GLYPH[state],
 			Fill = STATE_FILL[state],
 			Outline = true,
-			Parent = self.Preview,
+			Parent = self._well,
 			Name = "State",
 		})
 		badge.Instance.AnchorPoint = Vector2.new(1, 0)

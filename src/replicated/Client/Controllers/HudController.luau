@@ -57,8 +57,68 @@ local bottomLift = 0
 local promptAction: string? = nil
 local zoneNames: { [string]: string } = {}
 
+local MAP_CENTER = Vector2.new(World.LoopCenter[1], World.LoopCenter[2])
+local MAP_RANGE: number = World.RingRoadRadius / (HUD.MinimapLoopShare / 2)
+local HOME_DOT = "Coral"
+local HABITAT_DOT = "Teal"
+local hiddenBy: { [string]: boolean } = {}
+
 local function now(): number
 	return StateController.serverNow()
+end
+
+local function mapPoint(x: number, z: number): Vector2
+	return (Vector2.new(x, z) - MAP_CENTER) / MAP_RANGE
+end
+
+local dotsKey = ""
+
+local function refreshDots()
+	local reached: number = StateController.get("Reach") or 1
+	local plotIndex = StateController.getPublic(StateController.localKey(), "Plot")
+	local key = `{reached}/{plotIndex}`
+	if key == dotsKey then
+		return
+	end
+	dotsKey = key
+	local reach: number = HUD.MinimapDotReach
+	local dots: { Minimap.Dot } = {}
+	for index, habitat in World.Habitats do
+		if index <= reached then
+			local point = mapPoint(habitat.Center[1], habitat.Center[2]) / reach
+			table.insert(dots, { Fill = HABITAT_DOT, X = point.X, Y = point.Y })
+		end
+	end
+	local plot = if type(plotIndex) == "number" then World.Plots[plotIndex] else nil
+	if plot then
+		local point = mapPoint(plot.Center[1], plot.Center[2]) / reach
+		table.insert(dots, { Fill = HOME_DOT, X = point.X, Y = point.Y })
+	end
+	HudController.setMapDots(dots)
+end
+
+local function refreshMap()
+	local map = minimap
+	if not map then
+		return
+	end
+	local character = Players.LocalPlayer.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	if body and body:IsA("BasePart") then
+		local point = mapPoint(body.Position.X, body.Position.Z)
+		map:setPlayer(point.X, point.Y)
+	end
+	local camera = workspace.CurrentCamera
+	if camera then
+		local look = camera.CFrame.LookVector
+		map:setHeading(math.deg(math.atan2(look.X, -look.Z)))
+	end
+end
+
+local function refreshShown()
+	local hidden = UIController.current() ~= nil or next(hiddenBy) ~= nil
+	root.Visible = not hidden
+	GuiService.TouchControlsEnabled = UIController.current() == nil
 end
 
 local function jumpRect(): (Vector2, number)
@@ -195,6 +255,11 @@ end
 
 function HudController.setCarry(data: CarryStrip.Data?)
 	carry:set(data)
+end
+
+function HudController.setHidden(by: string, hidden: boolean)
+	hiddenBy[by] = if hidden then true else nil
+	refreshShown()
 end
 
 function HudController.setMapDots(dots: { Minimap.Dot }?)
@@ -387,11 +452,7 @@ function HudController.start()
 	InputController.DeviceChanged:Connect(layout)
 	bottom:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshToasts)
 	strip.Instance:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshBanner)
-	UIController.Changed:Connect(function()
-		local open = UIController.current() ~= nil
-		root.Visible = not open
-		GuiService.TouchControlsEnabled = not open
-	end)
+	UIController.Changed:Connect(refreshShown)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	playerGui.ChildAdded:Connect(function(child: Instance)
 		if child.Name == TOUCH_GUI then
@@ -434,7 +495,14 @@ function HudController.start()
 	task.spawn(function()
 		while running do
 			refreshClock()
+			refreshDots()
 			task.wait(HUD.ClockRefreshSeconds)
+		end
+	end)
+	task.spawn(function()
+		while running do
+			refreshMap()
+			task.wait(HUD.MinimapRefreshSeconds)
 		end
 	end)
 end

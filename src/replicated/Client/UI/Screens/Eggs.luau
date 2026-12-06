@@ -16,6 +16,7 @@ local Preview = require(UI.Preview)
 local Theme = require(UI.Theme)
 local Components = UI.Components
 local Button = require(Components.Button)
+local Chip = require(Components.Chip)
 local OddsTable = require(Components.OddsTable)
 local Panel = require(Components.Panel)
 local Ring = require(Components.Ring)
@@ -120,22 +121,27 @@ local function build(context: { close: () -> (), args: any })
 		instanceOwned(label)
 	end
 
-	local function grid(order: number, width: number, height: number): Frame
+	local function grid(order: number, width: number, height: number): (Frame, number)
 		local frame = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, body)
 		instanceOwned(frame)
+		local gap = Theme.Space.M
+		local room = panel:contentWidth()
+		local columns = math.max(1, math.floor((room + gap) / (width + gap)))
+		local cell = math.floor((room - (columns - 1) * gap) / columns)
 		Make.new("UIGridLayout", {
-			CellSize = UDim2.fromOffset(width, height),
-			CellPadding = UDim2.fromOffset(Theme.Space.M, Theme.Space.M),
+			CellSize = UDim2.fromOffset(cell, height),
+			CellPadding = UDim2.fromOffset(gap, gap),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}, frame)
-		return frame
+		return frame, cell
 	end
 
-	local function eggPreview(parent: Instance, eggId: string, height: number, turning: boolean, width: number?)
+	local function eggPreview(parent: Instance, eggId: string, height: number, turning: boolean, width: number?): Frame
 		local size = if width then UDim2.fromOffset(width, height) else UDim2.new(1, 0, 0, height)
 		local well = Make.fill(WELL, { Name = "Preview", Size = size, LayoutOrder = 1 }, parent)
 		Make.corner(well, "Small")
 		keep(Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = turning, Parent = well }))
+		return well
 	end
 
 	local function sellPrice(eggId: string): number
@@ -171,14 +177,19 @@ local function build(context: { close: () -> (), args: any })
 			Title = Copy.named(T.DetailsTitle, { egg = Eggs.ById[eggId].Name }),
 			Glyph = "info",
 			Name = "Details",
-			Footer = true,
+			Footer = canSell,
 			Width = COMPONENT.SheetWidth,
 			OnClose = UIController.closeSheet,
 		})
 		Make.list(sheet.Body, "V", Theme.Space.M)
 		local rows = {}
 		for _, entry in details.Rows do
-			table.insert(rows, { Name = Preview.petName(entry.Pet), Rarity = Preview.rarity(entry.Pet), Chance = percent(entry.Percent) })
+			table.insert(rows, {
+				Name = Preview.petName(entry.Pet),
+				Rarity = Preview.rarity(entry.Pet),
+				Chance = percent(entry.Percent),
+				Model = Preview.pet(entry.Pet, "Normal", "Regular"),
+			})
 		end
 		local finishes, sizes = {}, {}
 		for _, entry in details.Finish do
@@ -210,7 +221,6 @@ local function build(context: { close: () -> (), args: any })
 				end,
 			}))
 		end
-		table.insert(footerButtons, Button.new({ Text = Text.Common.Close, Variant = "ghost", Size = "Medium", Parent = sheet.Footer, LayoutOrder = 2, Name = "CloseDetails", OnActivated = UIController.closeSheet }))
 		UIController.openSheet(sheet, function()
 			task.delay(Theme.Motion.Slow, function()
 				odds:Destroy()
@@ -227,6 +237,7 @@ local function build(context: { close: () -> (), args: any })
 		Make.padding(tile, Theme.Space.M)
 		Make.list(tile, "H", Theme.Space.M, {
 			HorizontalAlignment = if entry then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
 		})
 		if not entry then
 			local glyph = Glyph.new("egg", COMPONENT.GlyphSize.Large, Theme.text("TextMuted", WELL))
@@ -253,9 +264,9 @@ local function build(context: { close: () -> (), args: any })
 			status.Visible = false
 			record.Hatch = keep(Button.new({
 				Text = T.Hatch,
-				Size = "Small",
-				Parent = column,
-				LayoutOrder = 3,
+				Size = "Medium",
+				Parent = tile,
+				LayoutOrder = 4,
 				Name = "Hatch",
 				OnActivated = function()
 					local ok, reason = request("HatchEgg", index)
@@ -268,30 +279,30 @@ local function build(context: { close: () -> (), args: any })
 		table.insert(tiles, record)
 	end
 
-	local function eggTile(parent: Instance, order: number, eggId: string, count: any, freeIncubator: boolean, restricted: boolean)
+	local function eggTile(parent: Instance, width: number, order: number, eggId: string, count: any, freeIncubator: boolean, restricted: boolean)
 		local total = count.Free + count.Paid
 		local locked = restricted and count.Free <= 0
-		local tile = block(parent, order, COMPONENT.EggTileWidth, COMPONENT.EggTileHeight, FILL)
+		local tile = block(parent, order, width, COMPONENT.EggTileHeight, FILL)
 		tile.Name = eggId
 		Make.padding(tile, Theme.Space.M)
 		Make.list(tile, "V", Theme.Space.S)
-		eggPreview(tile, eggId, COMPONENT.EggPreviewHeight, false)
-		local top = Make.frame({ Size = UDim2.new(1, 0, 0, Theme.Size.Label + Theme.Space.XS), LayoutOrder = 2 }, tile)
-		Make.list(top, "H", Theme.Space.S)
+		local well = eggPreview(tile, eggId, COMPONENT.EggPreviewHeight, false)
+		local badge = keep(Chip.new({ Text = Copy.named(T.Count, { count = tostring(total) }), Fill = FILL, Outline = true, Parent = well, Name = "Count" }))
+		badge.Instance.AnchorPoint = Vector2.new(1, 0)
+		badge.Instance.Position = UDim2.new(1, -Theme.Space.XS, 0, Theme.Space.XS)
+		badge.Instance.ZIndex = 2
 		local name = Make.label(Eggs.ById[eggId].Name, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
 			AutomaticSize = Enum.AutomaticSize.None,
-			Size = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, 0, 0, Theme.Size.Label + Theme.Space.XS),
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextScaled = true,
-			LayoutOrder = 1,
-		}, top)
+			LayoutOrder = 2,
+		}, tile)
 		Make.new("UITextSizeConstraint", { MinTextSize = Theme.Size.Caption, MaxTextSize = Theme.Size.Label }, name)
-		Make.flex(name)
-		Make.label(Copy.named(T.Count, { count = tostring(total) }), { Size = "Label", Font = "Numbers", Text = "InkSoft", On = FILL }, { LayoutOrder = 2 }, top)
 		local small: number = COMPONENT.ButtonHeight.Small
 		local buttons = Make.frame({ Size = UDim2.new(1, 0, 0, small), LayoutOrder = 3 }, tile)
 		Make.list(buttons, "H", Theme.Space.S)
-		local rest = COMPONENT.EggTileWidth - 2 * Theme.Space.M - small - Theme.Space.S
+		local rest = width - 2 * Theme.Space.M - small - Theme.Space.S
 		keep(Button.new({ Variant = "ghost", Size = "Small", Width = small, Glyph = "info", Parent = buttons, LayoutOrder = 1, Name = "Details", OnActivated = function()
 			openDetails(eggId, count.Free > 0)
 		end }))
@@ -366,10 +377,14 @@ local function build(context: { close: () -> (), args: any })
 			local line = Make.label(T.Empty, { Size = "Label", Font = "Body", Text = "InkSoft", On = FILL }, { LayoutOrder = 4 }, body)
 			instanceOwned(line)
 		else
+			if not freeIncubator then
+				local note = Make.label(Text.Hatch.AllBusy, { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, { Name = "AllBusy", LayoutOrder = 4 }, body)
+				instanceOwned(note)
+			end
 			local restricted = StateController.get({ "Session", "Policy", "PaidRandomRestricted" }) == true
-			local eggGrid = grid(4, COMPONENT.EggTileWidth, COMPONENT.EggTileHeight)
+			local eggGrid, cell = grid(5, COMPONENT.EggTileWidth, COMPONENT.EggTileHeight)
 			for order, eggId in ids do
-				eggTile(eggGrid, order, eggId, eggs[eggId], freeIncubator, restricted)
+				eggTile(eggGrid, cell, order, eggId, eggs[eggId], freeIncubator, restricted)
 			end
 		end
 		refreshRings()

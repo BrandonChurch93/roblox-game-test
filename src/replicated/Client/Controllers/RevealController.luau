@@ -18,6 +18,7 @@ local Theme = require(UI.Theme)
 local UiSound = require(UI.UiSound)
 local Chip = require(UI.Components.Chip)
 local ClientTestBus = require(script.Parent.ClientTestBus)
+local HudController = require(script.Parent.HudController)
 
 local RevealController = {}
 
@@ -31,7 +32,8 @@ local GLOW_EGG_SHARE: number = COMPONENT.RevealGlowEggShare
 local RAY_SHARE: number = COMPONENT.RevealRayShare
 local START_ANGLE = math.rad(COMPONENT.ViewportStartAngle)
 local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
-local TIERS: { { Rays: number, Glow: number, Rings: number, Sparks: number } } = COMPONENT.RevealTiers
+local TIERS: { { Rays: number, Glow: number, Rings: number, Sparks: number, Model: number, Rim: boolean } } = COMPONENT.RevealTiers
+local HUD_KEY = "Reveal"
 
 local queue: { Hatch } = {}
 local showing: { Hatch: Hatch, Root: Frame, Close: () -> (), StartedAt: number, Seconds: number }? = nil
@@ -66,7 +68,8 @@ local function showNext()
 
 	local root = Make.frame({ Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 5 }, Layers.root("Overlays"))
 	local scrim = Make.fill("Scrim", { Name = "Scrim", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, root)
-	Motion.tween(scrim, Theme.Motion.Base, { BackgroundTransparency = Theme.ScrimTransparency })
+	Motion.tween(scrim, Theme.Motion.Base, { BackgroundTransparency = COMPONENT.RevealScrimTransparency })
+	HudController.setHidden(HUD_KEY, true)
 	local tap = Make.hit({ Name = "Tap", Size = UDim2.fromScale(1, 1), Selectable = false }, root)
 	local tappable = false
 	local column = Make.frame({
@@ -77,7 +80,8 @@ local function showNext()
 	}, root)
 	Make.list(column, "V", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
-	local stageSize: number = COMPONENT.RevealModelSize
+	local tier = TIERS[math.clamp(Preview.rarityOrder(hatch.Pet), 1, #TIERS)]
+	local stageSize: number = COMPONENT.RevealModelSize * tier.Model
 	local stage = Make.frame({
 		Name = "Stage",
 		Size = UDim2.fromOffset(COMPONENT.RevealGlowSize, COMPONENT.RevealGlowSize),
@@ -95,7 +99,6 @@ local function showNext()
 	}, stage)
 	Make.corner(glow, "Full")
 	local rays = Make.frame({ Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Visible = false }, stage)
-	local tier = TIERS[math.clamp(Preview.rarityOrder(hatch.Pet), 1, #TIERS)]
 	local rayCount: number = tier.Rays
 	for index = 1, rayCount do
 		local holder = Make.frame({
@@ -144,7 +147,11 @@ local function showNext()
 	Make.padding(cardGroup, Theme.Space.S, Theme.Space.S, Theme.Space.S, Theme.Space.S + Theme.Shadow.OffsetY)
 	local card = Make.fill(FILL, { Name = "Face", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y }, cardGroup)
 	Make.corner(card, "Large")
-	Make.stroke(card, "Regular", "Ink")
+	local rim = Make.stroke(card, "Regular", "Ink")
+	if tier.Rim then
+		rim.Color = rarityColor
+		rim.Thickness = Theme.Stroke.Heavy
+	end
 	Make.shadow(card)
 	Make.padding(card, Theme.Space.XL, Theme.Space.L, Theme.Space.XL, Theme.Space.L)
 	Make.list(card, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
@@ -167,7 +174,11 @@ local function showNext()
 
 	local chips: { any } = {}
 	if hatch.New then
-		table.insert(chips, Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = heading, LayoutOrder = 2, Name = "New" }))
+		local new = Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = cardGroup, Name = "New" })
+		new.Instance.AnchorPoint = Vector2.new(0, 0.5)
+		new.Instance.Position = UDim2.fromOffset(Theme.Space.S + Theme.Space.XL, Theme.Space.S + Theme.Space.L + COMPONENT.RevealBannerHeight / 2)
+		new.Instance.ZIndex = 4
+		table.insert(chips, new)
 	end
 	Make.label(Preview.petName(hatch.Pet), { Size = "Display", Font = "Display", Text = "Ink", On = FILL }, { Name = "PetName", LayoutOrder = 1 }, card)
 	local tags = Make.frame({ Name = "Tags", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, card)
@@ -185,7 +196,7 @@ local function showNext()
 	coin.LayoutOrder = 1
 	coin.Parent = income
 	Make.label(Format.cashRate(hatch.Income), { Size = "Headline", Font = "Numbers", Text = "TextGood", On = FILL }, { LayoutOrder = 2 }, income)
-	local continueLine = Make.label(Text.Reveal.Continue, { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
+	local continueLine = Make.label(Text.Reveal.Continue, { Size = "Label", Font = "Body", Text = "InkSoft", On = FILL }, {
 		Name = "Continue",
 		LayoutOrder = 4,
 		TextTransparency = 1,
@@ -225,6 +236,9 @@ local function showNext()
 			end
 			root:Destroy()
 			showing = nil
+			if #queue == 0 then
+				HudController.setHidden(HUD_KEY, false)
+			end
 			showNext()
 		end)
 	end

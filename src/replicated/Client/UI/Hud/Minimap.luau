@@ -134,7 +134,7 @@ function Minimap.setClock(self: Minimap, cycleShare: number, dayShare: number)
 	end
 end
 
--- X and Y run from -1 to 1 across the map, north up. A dot past the rim rests on it.
+-- X and Y run from -1 to 1 across the map, north up, scaled by the dot reach. A dot past the rim rests on it.
 function Minimap.setDots(self: Minimap, dots: { Dot }?)
 	self._dots:ClearAllChildren()
 	local size: number = HUD.MinimapDot
@@ -153,6 +153,16 @@ function Minimap.setDots(self: Minimap, dots: { Dot }?)
 		Make.corner(mark, "Full")
 		Make.stroke(mark, "Thin", "Ink")
 	end
+end
+
+-- X and Y as for dots. Past the rim the marker rests on it.
+function Minimap.setPlayer(self: Minimap, x: number, y: number)
+	local reach: number = HUD.MinimapDotReach
+	local offset = Vector2.new(x, y)
+	if offset.Magnitude > reach then
+		offset = offset.Unit * reach
+	end
+	self.Marker.Position = UDim2.fromScale(0.5 + offset.X / 2, 0.5 + offset.Y / 2)
 end
 
 function Minimap.setHeading(self: Minimap, degrees: number)

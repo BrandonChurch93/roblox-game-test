@@ -8,11 +8,12 @@ local UI = script.Parent.Parent
 local Make = require(UI.Make)
 local Theme = require(UI.Theme)
 local Chip = require(script.Parent.Chip)
+local Viewport3D = require(script.Parent.Viewport3D)
 
 local OddsTable = {}
 OddsTable.__index = OddsTable
 
-export type Row = { Name: string, Rarity: string, Chance: string }
+export type Row = { Name: string, Rarity: string, Chance: string, Model: Model? }
 export type Entry = { Name: string, Chance: string }
 export type Props = {
 	Rows: { Row },
@@ -73,6 +74,8 @@ function OddsTable.new(props: Props)
 	Make.list(rows, "V", 0)
 	local rowHeight: number = COMPONENT.OddsRowHeight
 	local barWidth: number = COMPONENT.OddsBarWidth
+	local thumb = rowHeight - 2 * Theme.Space.XS
+	local viewports: { Viewport3D.Viewport3D } = {}
 	for index, row in props.Rows do
 		local banded = index % 2 == 1
 		local fill = if banded then BAND else FILL
@@ -93,7 +96,16 @@ function OddsTable.new(props: Props)
 			LayoutOrder = 1,
 		}, line)
 		Make.corner(bar, "Pill")
-		local names = Make.frame({ Size = UDim2.fromScale(0, 1), LayoutOrder = 2 }, line)
+		if row.Model then
+			table.insert(viewports, Viewport3D.new({
+				Model = row.Model,
+				Turning = false,
+				Size = UDim2.fromOffset(thumb, thumb),
+				LayoutOrder = 2,
+				Parent = line,
+			}))
+		end
+		local names = Make.frame({ Size = UDim2.fromScale(0, 1), LayoutOrder = 3 }, line)
 		Make.flex(names)
 		Make.list(names, "V", 0, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		Make.label(row.Name, { Size = "Label", Font = "Heading", Text = "Ink", On = fill }, {
@@ -102,10 +114,10 @@ function OddsTable.new(props: Props)
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			LayoutOrder = 1,
 		}, names)
-		Make.label(row.Rarity, { Size = "Caption", Font = "Body", Text = "InkSoft", On = fill }, { LayoutOrder = 2 }, names)
+		Make.label(row.Rarity, { Size = "Body", Font = "Body", Text = "InkSoft", On = fill }, { LayoutOrder = 2 }, names)
 		Make.label(row.Chance, { Size = "Title", Font = "Numbers", Text = "Ink", On = fill }, {
 			TextXAlignment = Enum.TextXAlignment.Right,
-			LayoutOrder = 3,
+			LayoutOrder = 4,
 		}, line)
 	end
 
@@ -127,7 +139,7 @@ function OddsTable.new(props: Props)
 	end
 	Make.label(Text.Odds.Rounded, { Size = "Caption", Font = "Body", Text = "TextMuted", On = FILL }, { LayoutOrder = 2 }, notes)
 
-	local self = setmetatable({ Instance = root }, OddsTable)
+	local self = setmetatable({ Instance = root, _viewports = viewports }, OddsTable)
 	root.Parent = props.Parent
 	return self
 end
@@ -135,6 +147,9 @@ end
 export type OddsTable = typeof(OddsTable.new({ Rows = {} }))
 
 function OddsTable.Destroy(self: OddsTable)
+	for _, viewport in self._viewports do
+		viewport:Destroy()
+	end
 	self.Instance:Destroy()
 end
 

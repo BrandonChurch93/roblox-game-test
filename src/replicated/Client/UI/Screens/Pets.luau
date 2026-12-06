@@ -25,7 +25,7 @@ local Controllers = UI.Parent.Controllers
 local T = Text.PetsScreen
 local COMPONENT = Theme.Component
 local FILL = "Paper"
-local SUMMARY_FILL = "Sand"
+local SUMMARY_FILL = "Mint"
 local FINISH_FILL = "Sun"
 local SIZE_FILL = "Sky"
 local SORTS = { "Income", "Rarity", "Newest" }
@@ -220,8 +220,11 @@ local function build(context: { close: () -> (), args: any })
 			holder:Destroy()
 		end })
 		if grid then
+			local gap = Theme.Space.M
+			local room = panel:contentWidth()
+			local columns = math.max(1, math.floor((room + gap) / (cellWidth + gap)))
 			Make.new("UIGridLayout", {
-				CellSize = UDim2.fromOffset(cellWidth, cellHeight),
+				CellSize = UDim2.fromOffset(math.floor((room - (columns - 1) * gap) / columns), cellHeight),
 				CellPadding = UDim2.fromOffset(Theme.Space.M, Theme.Space.M),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}, holder)

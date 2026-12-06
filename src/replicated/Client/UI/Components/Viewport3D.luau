@@ -28,6 +28,7 @@ export type Viewport3D = typeof(setmetatable({} :: {
 	_model: Model?,
 	_center: Vector3,
 	_extents: Vector3,
+	_box: CFrame,
 	_distance: number,
 	_angle: number,
 	_turning: boolean,
@@ -54,11 +55,29 @@ local function aim(self: Viewport3D)
 	self._camera.CFrame = CFrame.new(self._center) * turn * CFrame.new(0, 0, self._distance)
 end
 
--- Height and the turning footprint are fitted on their own axes, so a long low pet fills a wide well instead of sitting inside its bounding sphere.
+-- A turning model is fitted on height and its turning footprint, so a long low pet fills a wide well instead of sitting inside its bounding sphere.
+-- A still model is fitted on the eight corners of its box as the camera sees them, which is exact under perspective.
 local function fit(self: Viewport3D)
 	local size = self.Instance.AbsoluteSize
 	local aspect = if size.Y > 0 then size.X / size.Y else 1
 	local extents = self._extents
+	if not self._turning then
+		local view = CFrame.Angles(0, math.rad(self._angle), 0) * CFrame.Angles(TILT, 0, 0)
+		local distance = 0
+		for _, x in { -0.5, 0.5 } do
+			for _, y in { -0.5, 0.5 } do
+				for _, z in { -0.5, 0.5 } do
+					local corner = self._box * Vector3.new(x * extents.X, y * extents.Y, z * extents.Z)
+					local local3 = view:VectorToObjectSpace(corner - self._center)
+					local need = math.max(math.abs(local3.Y) / (TAN_HALF * FILL), math.abs(local3.X) / (TAN_HALF * aspect * FILL))
+					distance = math.max(distance, need + local3.Z)
+				end
+			end
+		end
+		self._distance = distance
+		aim(self)
+		return
+	end
 	local halfFoot = Vector2.new(extents.X, extents.Z).Magnitude / 2
 	local halfHeight = extents.Y / 2 * math.cos(TILT) + halfFoot * math.abs(math.sin(TILT))
 	local vertical = halfHeight / (TAN_HALF * FILL)
@@ -126,6 +145,7 @@ function Viewport3D.new(props: Props): Viewport3D
 		_model = nil :: Model?,
 		_center = Vector3.zero,
 		_extents = Vector3.one,
+		_box = CFrame.identity,
 		_distance = 1,
 		_angle = props.Angle or START_ANGLE,
 		_turning = props.Turning ~= false,
@@ -163,6 +183,7 @@ function Viewport3D.setModel(self: Viewport3D, model: Model?)
 	local pivot, extents = model:GetBoundingBox()
 	self._center = pivot.Position
 	self._extents = extents
+	self._box = pivot
 	fit(self)
 	setLive(self, self._turning)
 end
@@ -170,6 +191,9 @@ end
 function Viewport3D.setTurning(self: Viewport3D, turning: boolean)
 	self._turning = turning
 	setLive(self, turning and self._model ~= nil)
+	if self._model then
+		fit(self)
+	end
 end
 
 function Viewport3D.Destroy(self: Viewport3D)
