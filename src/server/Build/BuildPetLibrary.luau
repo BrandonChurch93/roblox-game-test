@@ -11,6 +11,7 @@ type Pet = {
 	Model: Model,
 	Roles: { [string]: string },
 	Glow: boolean,
+	Reflectance: number,
 	Named: { [string]: { Placed } },
 	Count: number,
 }
@@ -109,6 +110,7 @@ local function make(p: Pet, spec: any, name: string, cframe: CFrame, size: Vecto
 	part:SetAttribute("Role", resolved)
 	if tone then
 		part:SetAttribute("Tone", tone)
+		part.Reflectance = p.Reflectance
 	end
 	p.Count += 1
 	return part
@@ -344,6 +346,7 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		Model = model,
 		Roles = over.Roles or {},
 		Glow = m.Build.GlowVfx[row.Vfx] == true,
+		Reflectance = over.Reflectance or 0,
 		Named = {},
 		Count = 0,
 	}

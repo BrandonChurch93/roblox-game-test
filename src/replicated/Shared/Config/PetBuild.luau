@@ -36,7 +36,7 @@ return {
 			Eyes = { Spread = 0.36, Lift = 0.1 },
 			Pieces = {
 				{ Name = "Body", Shape = "ell", At = { 0, 0.95, 0.15 }, Size = { 1.5, 1.3, 1.8 }, Role = "Body" },
-				{ Name = "Belly", Shape = "ell", At = { 0, 0.85, -0.42 }, Size = { 1.0, 0.95, 0.7 }, Role = "Belly" },
+				{ Name = "Belly", Shape = "ell", At = { 0, 0.85, -0.5 }, Size = { 1.0, 0.95, 0.7 }, Role = "Belly" },
 				{ Name = "Head", Shape = "ell", At = { 0, 2.1, -0.45 }, Size = { 1.75, 1.65, 1.55 }, Role = "Body" },
 				{ Name = "Muzzle", Shape = "ell", At = { 0, 1.8, -1.08 }, Size = { 0.8, 0.55, 0.45 }, Role = "Belly" },
 				{ Name = "Nose", Shape = "ball", At = { 0, 1.97, -1.3 }, Size = { 0.22 }, Role = "Eye" },
@@ -56,7 +56,7 @@ return {
 			Eyes = { Spread = 0.4, Lift = 0.14 },
 			Pieces = {
 				{ Name = "Body", Shape = "ell", At = { 0, 0.92, 0.15 }, Size = { 1.7, 1.5, 1.9 }, Role = "Body" },
-				{ Name = "Belly", Shape = "ell", At = { 0, 0.82, -0.42 }, Size = { 1.2, 1.05, 0.75 }, Role = "Belly" },
+				{ Name = "Belly", Shape = "ell", At = { 0, 0.82, -0.5 }, Size = { 1.2, 1.05, 0.75 }, Role = "Belly" },
 				{ Name = "Head", Shape = "ell", At = { 0, 2.15, -0.3 }, Size = { 1.55, 1.5, 1.45 }, Role = "Body" },
 				{ Name = "Beak", Shape = "ell", At = { 0, 1.96, -1.04 }, Size = { 0.75, 0.28, 0.62 }, Role = "Accent" },
 				{ Name = "Wing", Shape = "ell", At = { -0.86, 1.0, 0.25 }, Size = { 0.26, 0.82, 1.25 }, Role = "Body", Turn = { 10, 0, -8 }, Mirror = true },
@@ -95,7 +95,7 @@ return {
 			Eyes = { Spread = 0.3, Lift = 0.5, Size = { 0.48, 0.56, 0.2 } },
 			Pieces = {
 				{ Name = "Body", Shape = "ell", At = { 0, 1.05, 0 }, Size = { 2.3, 2.0, 2.1 }, Role = "Body" },
-				{ Name = "Belly", Shape = "ell", At = { 0, 0.8, -0.58 }, Size = { 1.55, 1.25, 0.95 }, Role = "Belly" },
+				{ Name = "Belly", Shape = "ell", At = { 0, 0.8, -0.65 }, Size = { 1.55, 1.25, 0.95 }, Role = "Belly" },
 				{ Name = "Smile", Shape = "ell", At = { 0, 1.18, -1.03 }, Size = { 0.62, 0.08, 0.1 }, Role = "Eye" },
 				{ Name = "Foot", Shape = "ell", At = { -0.66, 0.1, -0.55 }, Size = { 0.62, 0.2, 0.52 }, Role = "Belly", Mirror = true },
 				{ Name = "Hand", Shape = "ell", At = { -1.0, 0.55, -0.4 }, Size = { 0.32, 0.4, 0.4 }, Role = "Body", Mirror = true },
@@ -134,11 +134,11 @@ return {
 			Eyes = { Spread = 0.38, Lift = 0.1 },
 			Pieces = {
 				{ Name = "Body", Shape = "ell", At = { 0, 1.0, 0.35 }, Size = { 1.5, 1.3, 2.0 }, Role = "Body" },
-				{ Name = "Belly", Shape = "ell", At = { 0, 0.88, -0.25 }, Size = { 1.0, 0.95, 0.85 }, Role = "Belly" },
+				{ Name = "Belly", Shape = "ell", At = { 0, 0.88, -0.33 }, Size = { 1.0, 0.95, 0.85 }, Role = "Belly" },
 				{ Name = "Neck", Shape = "ell", At = { 0, 1.7, -0.42 }, Size = { 0.72, 1.15, 0.72 }, Role = "Body", Turn = { -20, 0, 0 } },
 				{ Name = "Head", Shape = "ell", At = { 0, 2.35, -0.72 }, Size = { 1.45, 1.3, 1.4 }, Role = "Body" },
-				{ Name = "Snout", Shape = "ell", At = { 0, 2.12, -1.36 }, Size = { 0.82, 0.55, 0.62 }, Role = "Belly" },
-				{ Name = "Nostril", Shape = "ball", At = { -0.17, 2.24, -1.66 }, Size = { 0.12 }, Role = "Eye", Mirror = true },
+				{ Name = "Snout", Shape = "ell", At = { 0, 2.12, -1.3 }, Size = { 0.78, 0.52, 0.6 }, Role = "Body" },
+				{ Name = "Nostril", Shape = "ball", At = { -0.15, 2.25, -1.58 }, Size = { 0.09 }, Role = "Eye", Mirror = true },
 				{ Name = "FrontFoot", Shape = "ell", At = { -0.45, 0.2, -0.3 }, Size = { 0.45, 0.42, 0.5 }, Role = "Body", Mirror = true },
 				{ Name = "BackFoot", Shape = "ell", At = { -0.48, 0.2, 0.95 }, Size = { 0.48, 0.42, 0.55 }, Role = "Body", Mirror = true },
 			},
@@ -350,21 +350,24 @@ return {
 			Eyes = { Spread = 0.42, Lift = 0.1, Size = { 0.3, 0.38, 0.14 } },
 		},
 		green_golden_goose = {
+			Reflectance = 0.2,
 			Pieces = {
-				Body = { Size = { 1.8, 1.5, 2.0 } },
-				Head = { At = { 0, 2.28, -0.5 }, Size = { 1.4, 1.35, 1.35 } },
-				Beak = { At = { 0, 2.12, -1.18 }, Size = { 0.62, 0.32, 0.62 } },
-				Wing = { Role = "Accent" },
+				Body = { At = { 0, 0.95, 0.3 }, Size = { 1.9, 1.55, 2.25 } },
+				Belly = { At = { 0, 0.85, -0.52 }, Size = { 1.3, 1.1, 0.8 } },
+				Head = { At = { 0, 2.55, -0.78 }, Size = { 1.2, 1.15, 1.2 } },
+				Beak = { At = { 0, 2.36, -1.45 }, Size = { 0.6, 0.3, 0.62 } },
+				Wing = { At = { -0.9, 1.15, 0.4 }, Size = { 0.3, 0.95, 1.5 }, Turn = { 15, 0, -10 }, Role = "Accent" },
 			},
 			Add = {
-				{ Name = "Neck", Shape = "ell", At = { 0, 1.6, -0.45 }, Size = { 0.7, 1.0, 0.7 }, Role = "Body", Turn = { -15, 0, 0 } },
+				{ Name = "Neck", Shape = "ell", At = { 0, 1.8, -0.6 }, Size = { 0.62, 1.35, 0.62 }, Role = "Body", Turn = { -16, 0, 0 } },
 			},
-			Anchors = { Top = { 0, 2.95, -0.5 } },
+			Anchors = { Top = { 0, 3.12, -0.78 }, Neck = { 0, 1.9, -0.62 } },
+			Eyes = { Spread = 0.42, Lift = 0.1, Size = { 0.3, 0.38, 0.14 } },
 		},
 		green_night_heron = {
 			Pieces = {
 				Body = { At = { 0, 1.2, 0.2 }, Size = { 1.45, 1.25, 1.85 }, Turn = { -8, 0, 0 } },
-				Belly = { At = { 0, 1.1, -0.36 }, Size = { 1.0, 0.95, 0.7 } },
+				Belly = { At = { 0, 1.1, -0.48 }, Size = { 1.0, 0.95, 0.7 } },
 				Head = { At = { 0, 2.3, -0.3 }, Size = { 1.3, 1.25, 1.25 } },
 				Beak = { At = { 0, 2.18, -1.25 }, Size = { 0.3, 0.26, 1.05 }, Color = "#2A2E3D" },
 				Wing = { At = { -0.75, 1.3, 0.3 } },
