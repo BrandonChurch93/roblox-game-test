@@ -1,6 +1,6 @@
 # PROGRESS
 
-STATUS: NOT STARTED
+STATUS: BUILDING Phase 0
 
 This file is the Builder's memory. Read it first, every session. Update it after every step that changes the place, the repo or a decision. Write like a lab notebook: what you did, what you measured, what you decided, with dates. Newest entries go at the bottom of each section.
 
@@ -14,7 +14,7 @@ What a stop has to say goes here, newest first, each with its date: the list of 
 
 | Phase | Name | State | Gate passed on | Notes |
 |---|---|---|---|---|
-| 0 | Ground | todo | | |
+| 0 | Ground | doing | | Started 2026-12-06 |
 | 1 | Skeleton | todo | | |
 | 2 | Design system | todo | | |
 | 3 | The Loop | todo | | |
@@ -38,21 +38,21 @@ State is `todo`, `doing` or `done`.
 
 ## Current step
 
-Phase:
-Step:
-What is half done right now, and how to pick it up:
+Phase: 0
+Step: 4 (Studio). Steps 1 and 3 are done. Step 2 is done as far as the schemas go (see "Verified at build time").
+What is half done right now, and how to pick it up: `list_roblox_studios` returns an empty list. Retrying once a minute for 15 minutes from 00:31 MST on 2026-12-06 (`12-STUDIO-WORKFLOW.md` section 2). Steps 5 to 8, 10 and 11 all need Studio and have not started. Step 9 (calibration set) needs no Studio.
 
 ## Environment
 
-- Operating system, and which shell tool Claude Code has here (Bash or PowerShell):
-- `git` version:
-- Studio tool prefix:
-- `studio_id` (changes when the place is reopened; record the newest with its date):
-- Place name and place id:
-- Code sync mode: Script Sync or push mode
-- The write way and the read way for script sources (probe P2):
-- Captures: kept as files, or shown only (probe P7):
-- Repo path on this machine:
+- Operating system, and which shell tool Claude Code has here (Bash or PowerShell): macOS (`uname -sr` prints Darwin 24.6.0). The shell tool is Bash (zsh profile). The kit's kickoff notes assume a Windows PC; this build runs on a Mac, so the Git Bash and `powercfg` notes do not apply here. Recorded 2026-12-06 00:31 MST.
+- `git` version: git version 2.49.0
+- Studio tool prefix: `mcp__Roblox_Studio__` (as the kit expects)
+- `studio_id` (changes when the place is reopened; record the newest with its date): none yet. `list_roblox_studios` returned `{"studios":[]}` on 2026-12-06 at 00:31 and 00:32 MST.
+- Place name and place id: not known yet
+- Code sync mode: Script Sync or push mode: not decided yet (needs Studio)
+- The write way and the read way for script sources (probe P2): not probed yet
+- Captures: kept as files, or shown only (probe P7): not probed yet
+- Repo path on this machine: /Users/brandonchurch/Desktop/roblox-game (cloned from origin on 2026-12-06; the folder was empty before that)
 
 ## Probe results
 
@@ -87,6 +87,18 @@ What is half done right now, and how to pick it up:
 ## Verified at build time
 
 One line each: the fact, the doc page or the measurement, the date.
+
+- Studio tool schemas read from the live tool list, differences from `12-STUDIO-WORKFLOW.md` section 1. 2026-12-06.
+  - The `skill` tool is two tools: `list_roblox_skills` and `get_roblox_skill` (argument `skill_name`). Both take `studio_id`.
+  - Skills offered: `rbx-configs-experimentation`, `rbx-create-skill`, `rbx-debug`, `rbx-device-simulator-lua`, `rbx-docs-search`, `rbx-import-asset`, `rbx-instrument-analytics`, `rbx-network-simulator`, `rbx-open-cloud-usage`, `rbx-perf-profiling`, `rbx-permissions`, `rbx-scene-analysis`, `rbx-unit-test`. Four are new against the kit's list: `rbx-import-asset`, `rbx-network-simulator`, `rbx-open-cloud-usage`, `rbx-permissions`.
+  - There is no `generate_animation` tool and no `generate_avatar` tool. There is `auto_setup_avatar`. Extra tools the kit does not name: `video_capture`, `generate_scene`, `generate_texture`, `segment_mesh`, `create_skill`, `edit_skill`.
+  - `screen_capture` requires a `capture_id` string. `camera_position` and `look_at_position` are optional arrays of three numbers. Its description says "edit-time screen".
+  - `save_place` takes `notes` (not `note`). It returns a status: Saved, NotNeeded, NeedsUserAction, Busy or Failed. Notes pass text moderation and are ignored for local place files. Its description asks not to save after every edit: each save to Roblox makes a place version. The kit's rule (every gate, every 30 minutes of edits) stays.
+  - `execute_luau` takes `datamodel_type` of Edit, Client or Server. Code runs on Studio's main thread: heavy work must be split into chunks with one `task.wait()` per chunk, and big subtrees parented in small pieces. This backs the kit's 20 second and 20,000 instance rule for generators.
+  - `http_get` only fetches `create.roblox.com/docs` pages whose address ends in `.md` or `llms.txt` (and `github.com/Roblox/libmp`). It takes an optional `query` to return matching sections only.
+  - `wait_job_finished` waits at most 45 seconds per call for an outside client; call it again while the status is Running.
+  - `multi_edit` works in the Edit datamodel only. `character_navigation`, `user_keyboard_input`, `user_mouse_input` and `video_capture` work in the Client datamodel only.
+  - `video_capture` returns file paths (video, manifest, frame times), not inline media.
 
 ## Decisions made by the Builder
 
