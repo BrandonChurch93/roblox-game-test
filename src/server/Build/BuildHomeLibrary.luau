@@ -113,8 +113,8 @@ end
 local function point(part: BasePart, name: string, world: Vector3)
 	local attachment = Instance.new("Attachment")
 	attachment.Name = name
-	attachment.WorldPosition = world
 	attachment.Parent = part
+	attachment.WorldCFrame = CFrame.new(world)
 end
 
 local function lifted(openings: { { number } }, by: number): { { number } }

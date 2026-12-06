@@ -256,6 +256,25 @@ return function(t: Runner.Context)
 		end)
 	end)
 
+	t.describe("Home slots", function()
+		t.test("every pet point and egg point of every home template sits over its own base", function()
+			local homes = game:GetService("ServerStorage"):FindFirstChild("Assets")
+			homes = homes and homes:FindFirstChild("Homes")
+			t.expect(homes ~= nil).truthy()
+			local checked = 0
+			for _, item in (homes :: Instance):GetDescendants() do
+				if item:IsA("Attachment") and (item.Name == "PetPoint" or item.Name == "EggPoint") then
+					local base = item.Parent :: BasePart
+					local offset = item.WorldPosition - base.Position
+					t.expect(Vector3.new(offset.X, 0, offset.Z).Magnitude < 0.01).truthy()
+					t.expect(offset.Y >= 0 and offset.Y < 5).truthy()
+					checked += 1
+				end
+			end
+			t.expect(checked > 0).truthy()
+		end)
+	end)
+
 	t.describe("Pets", function()
 		t.test("a new pet takes the first free interior slot, then storage", function()
 			local actor = fakeActor()
