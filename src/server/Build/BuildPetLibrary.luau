@@ -12,6 +12,7 @@ type Pet = {
 	Roles: { [string]: string },
 	Glow: boolean,
 	Reflectance: number,
+	Material: Enum.Material?,
 	Named: { [string]: { Placed } },
 	Count: number,
 }
@@ -111,6 +112,9 @@ local function make(p: Pet, spec: any, name: string, cframe: CFrame, size: Vecto
 	if tone then
 		part:SetAttribute("Tone", tone)
 		part.Reflectance = p.Reflectance
+		if p.Material and part.Material ~= Enum.Material.Neon then
+			part.Material = p.Material
+		end
 	end
 	p.Count += 1
 	return part
@@ -176,25 +180,12 @@ local function place(p: Pet, spec: any, name: string, origin: Vector3, mirror: b
 	end
 end
 
--- A point on an ellipsoid piece given in its own frame, with the outward normal, both in model space.
-local function onSurface(placed: Placed, point: Vector3): (Vector3, Vector3)
-	local r = placed.Radii
-	local normal = Vector3.new(point.X / (r.X * r.X), point.Y / (r.Y * r.Y), point.Z / (r.Z * r.Z)).Unit
-	return placed.Frame * point, placed.Frame:VectorToWorldSpace(normal)
-end
-
-local function facing(point: Vector3, normal: Vector3, sink: number): CFrame
-	local up = if math.abs(normal.Y) > 0.95 then Vector3.zAxis else Vector3.yAxis
-	local center = point - normal * sink
-	return CFrame.lookAt(center, center + normal, up)
-end
-
 local function eye(p: Pet, placed: Placed, shareX: number, shareY: number, eyes: any)
 	local r = placed.Radii
 	local shareZ = -math.sqrt(math.max(0, 1 - shareX * shareX - shareY * shareY))
-	local point, normal = onSurface(placed, Vector3.new(shareX * r.X, shareY * r.Y, shareZ * r.Z))
+	local point, normal = p.m.Kit.ellipsoidPoint(placed.Frame, r, Vector3.new(shareX * r.X, shareY * r.Y, shareZ * r.Z))
 	local size = vec(eyes.Size)
-	local frame = facing(point, normal, p.Build.Eyes.Inset)
+	local frame = p.m.Kit.onSurface(point, normal, p.Build.Eyes.Inset)
 	make(p, { Role = "Eye" }, "Eye", frame, size, "ell")
 	local config = p.Build.Eyes
 	local ox, oy = config.ShineOffset[1], config.ShineOffset[2]
@@ -224,13 +215,8 @@ local function patch(p: Pet, spec: any, name: string)
 	local list = p.Named[surfaceName]
 	assert(list, `BuildPetLibrary: no surface piece {surfaceName}`)
 	local placed = list[1]
-	local yaw, pitch = math.rad(spec.Yaw), math.rad(spec.Pitch)
-	local direction = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
-	local r = placed.Radii
-	local reach = 1 / math.sqrt((direction.X / r.X) ^ 2 + (direction.Y / r.Y) ^ 2 + (direction.Z / r.Z) ^ 2)
-	local point, normal = onSurface(placed, direction * reach)
-	local size = vec(spec.Size)
-	make(p, spec, name, facing(point, normal, size.Z / 4), size, "ell")
+	local point, normal = p.m.Kit.onEllipsoid(placed.Frame, placed.Radii, spec.Yaw, spec.Pitch)
+	make(p, spec, name, p.m.Kit.onSurface(point, normal, 0), vec(spec.Size), "ell")
 end
 
 local function emitterColor(p: Pet, value: string?): ColorSequence
@@ -276,7 +262,7 @@ local function light(p: Pet, parent: Instance, color: Color3, range: number, bri
 	return glow
 end
 
-local function effects(p: Pet, root: BasePart)
+local function effects(p: Pet, root: BasePart, top: Vector3)
 	local config = p.Build.Vfx[p.Row.Vfx]
 	assert(config, `BuildPetLibrary: unknown effect {p.Row.Vfx}`)
 	local point = Instance.new("Attachment")
@@ -300,34 +286,75 @@ local function effects(p: Pet, root: BasePart)
 	local ground = Instance.new("Attachment")
 	ground.Name = "RarityFx"
 	ground.Parent = root
-	if marks.Ring then
-		local ring = p.Build.Ring
-		local extent = p.Model:GetExtentsSize()
-		local diameter = math.max(extent.X, extent.Z) * ring.DiameterShare
-		local part = p.m.Kit.part({
-			Name = "Ring",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(ring.ThicknessStuds, diameter, diameter),
-			CFrame = CFrame.new(0, ring.LiftStuds + ring.ThicknessStuds / 2, 0) * CYLINDER_UP,
-			Color = rarityHex,
-			Material = Enum.Material.Neon,
-			Transparency = ring.Transparency,
-			Decor = true,
-			CastShadow = false,
-			Parent = p.Model,
-		})
-		part:SetAttribute("Fx", "Ring")
+	local function mark(props: Props, kind: string): BasePart
+		props.Color = rarityHex
+		props.Material = Enum.Material.Neon
+		props.Decor = true
+		props.CastShadow = false
+		props.Parent = p.Model
+		local part = p.m.Kit.part(props)
+		part:SetAttribute("Fx", kind)
 		if marks.Rainbow then
 			part:SetAttribute("Rainbow", true)
 		end
+		return part
+	end
+	local extent = p.Model:GetExtentsSize()
+	local reach = math.max(extent.X, extent.Z) / 2
+	if marks.Ring then
+		local ring = p.Build.Ring
+		local radius = reach * ring.DiameterShare
+		local y = ring.LiftStuds + ring.BarStuds / 2
+		local piece = 2 * math.pi * radius / ring.Segments
+		for index = 1, ring.Segments do
+			local angle = (index - 0.5) * 2 * math.pi / ring.Segments
+			mark({
+				Name = "Ring",
+				Size = Vector3.new(ring.BarStuds, ring.BarStuds, piece * ring.OverlapShare),
+				CFrame = CFrame.Angles(0, angle, 0) * CFrame.new(radius, y, 0),
+			}, "Ring")
+		end
+		local fill = mark({
+			Name = "RingFill",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(ring.FillStuds, radius * 2, radius * 2),
+			CFrame = CFrame.new(0, ring.LiftStuds / 2, 0) * CYLINDER_UP,
+			Transparency = ring.FillTransparency,
+		}, "Ring")
+		fill.Material = Enum.Material.SmoothPlastic
 	end
 	if marks.Sparkles then
 		local rising = emitter(p, p.Build.Sparkles, ground, ColorSequence.new(rarityColor), "Sparkles")
 		rising.EmissionDirection = Enum.NormalId.Top
 	end
-	if marks.Pulse then
-		local pulse = light(p, ground, rarityColor, p.Build.Pulse.Range, p.Build.Pulse.Brightness, "Pulse")
-		pulse:SetAttribute("Pulse", true)
+	if marks.Light then
+		local glow = light(p, point, rarityColor, p.Build.Light.Range, p.Build.Light.Brightness, "RarityLight")
+		glow:SetAttribute("Pulse", marks.Pulse == true)
+	end
+	if marks.Motes then
+		local motes = p.Build.Motes
+		for index = 1, motes.Count do
+			local angle = (index - 1) * 2 * math.pi / motes.Count
+			mark({
+				Name = "Mote",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * motes.Studs,
+				CFrame = CFrame.Angles(0, angle, 0) * CFrame.new(reach * motes.RadiusShare + motes.Studs, p.Build.HeightStuds * motes.HeightShare, 0),
+			}, "Mote")
+		end
+	end
+	if marks.Halo then
+		local halo = p.Build.Halo
+		local center = top + Vector3.new(0, halo.LiftStuds, 0)
+		for index = 1, halo.Count do
+			local angle = (index - 1) * 2 * math.pi / halo.Count
+			mark({
+				Name = "Halo",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * halo.Studs,
+				CFrame = CFrame.new(center + Vector3.new(halo.Radius * math.sin(angle), 0, halo.Radius * math.cos(angle))),
+			}, "Halo")
+		end
 	end
 end
 
@@ -347,6 +374,7 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		Roles = over.Roles or {},
 		Glow = m.Build.GlowVfx[row.Vfx] == true,
 		Reflectance = over.Reflectance or 0,
+		Material = if over.Material then (Enum.Material :: any)[over.Material] else nil,
 		Named = {},
 		Count = 0,
 	}
@@ -392,7 +420,11 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	for _, piece in tail do
 		place(p, piece, "Tail", anchor("Tail"), false)
 	end
-	for _, kind in row.Extras do
+	local extras = table.clone(row.Extras)
+	for _, kind in over.Extras or {} do
+		table.insert(extras, kind)
+	end
+	for _, kind in extras do
 		local extra = m.Build.ExtraKinds[kind]
 		assert(extra, `BuildPetLibrary: unknown extra {kind} on {id}`)
 		for _, piece in extra do
@@ -412,7 +444,7 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	local extent = model:GetExtentsSize()
 	local box = model:GetBoundingBox()
 	local top = box.Position.Y + extent.Y / 2
-	effects(p, root)
+	effects(p, root, anchor("Top"))
 
 	model:SetAttribute("PetId", id)
 	model:SetAttribute("Rig", row.Rig)

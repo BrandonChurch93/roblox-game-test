@@ -11,19 +11,31 @@ return {
 	Districts = { "green" },
 	HeightStuds = 3,
 	FinishLooks = {
-		Gold = { Body = "#F2B632", Accent = "#C98A1A", Belly = "#FFE08A", Reflectance = 0.25 },
-		Diamond = { Body = "#BFE6FF", Accent = "#8CCBFF", Belly = "#E6F6FF", Material = "Glass", Transparency = 0.12, Sparkle = "#E6F6FF", SparkleSpread = 180 },
-		Rainbow = { CycleSeconds = 4, Saturation = 0.55, Value = 1, AccentShift = 0.33, BellyShift = 0.66, Trail = { Lifetime = 0.5, WidthStuds = 0.6 } },
+		Gold = { Body = "#FFC21A", Accent = "#D98A0B", Belly = "#FFE48A", Material = "Foil", Reflectance = 0.2, Sparkle = "#FFF1B0", SparkleSpread = 180 },
+		Diamond = { Body = "#9FD8FF", Accent = "#6FC1FF", Belly = "#DDF3FF", Material = "Ice", Reflectance = 0.2, Transparency = 0.1, Sparkle = "#E6F6FF", SparkleSpread = 180 },
+		Rainbow = {
+			CycleSeconds = 4,
+			Spread = 0.6,
+			Saturation = 0.6,
+			BellySaturation = 0.3,
+			Value = 1,
+			Material = "SmoothPlastic",
+			Reflectance = 0.1,
+			Sparkle = "Paper",
+			SparkleSpread = 180,
+			Trail = { Lifetime = 0.5, WidthStuds = 0.6 },
+		},
 	},
 	ThemeRoles = { Eye = "Shade", Shine = "Paper", Paper = "Paper" },
 	GlowVfx = { glow = true, neon = true },
 	Colors = {
 		Gold = "#FFCB3D",
 		Leaf = "#4FBF6A",
-		Glass = "#DDEFFF",
+		Glass = "#BFE8FF",
+		Silver = "#9AA6B8",
 		Legs = "#E8C547",
 	},
-	GlassTransparency = 0.35,
+	GlassTransparency = 0.2,
 	Eyes = {
 		Size = { 0.36, 0.46, 0.16 },
 		ShineStuds = 0.13,
@@ -79,8 +91,8 @@ return {
 				{ Name = "Face", Shape = "ell", At = { 0, 1.55, -0.62 }, Size = { 1.2, 1.2, 1.1 }, Role = "Body" },
 				{ Name = "Belly", Shape = "ell", At = { 0, 1.22, -0.2 }, Size = { 0.9, 0.75, 1.5 }, Role = "Belly" },
 				{ Name = "Lip", Shape = "ell", At = { 0, 1.38, -1.15 }, Size = { 0.42, 0.24, 0.16 }, Role = "Accent" },
-				{ Name = "Fin", Shape = "ell", At = { -0.66, 1.18, -0.05 }, Size = { 0.12, 0.45, 0.72 }, Role = "Accent", Turn = { 0, 0, -35 }, Mirror = true },
-				{ Name = "Dorsal", Shape = "ell", At = { 0, 2.22, 0.2 }, Size = { 0.12, 0.62, 0.95 }, Role = "Accent", Turn = { -12, 0, 0 } },
+				{ Name = "Fin", Shape = "ell", At = { -0.7, 1.15, 0 }, Size = { 0.12, 0.62, 0.95 }, Role = "Accent", Turn = { 0, 0, -38 }, Mirror = true },
+				{ Name = "Dorsal", Shape = "ell", At = { 0, 2.25, 0.25 }, Size = { 0.12, 0.75, 1.15 }, Role = "Accent", Turn = { -12, 0, 0 } },
 			},
 			Anchors = {
 				Ear = { -0.4, 2.1, -0.6 },
@@ -157,7 +169,7 @@ return {
 			Pieces = {
 				{ Name = "Body", Shape = "ell", At = { 0, 1.5, 0.3 }, Size = { 1.1, 1.0, 1.3 }, Role = "Body" },
 				{ Name = "Belly", Shape = "ell", At = { 0, 1.3, 0.1 }, Size = { 0.85, 0.72, 0.9 }, Role = "Belly" },
-				{ Name = "Glowtail", Shape = "ell", At = { 0, 1.0, 0.8 }, Size = { 1.15, 1.05, 1.3 }, Role = "Accent", Turn = { -25, 0, 0 }, Glow = true },
+				{ Name = "Glowtail", Shape = "ell", At = { 0, 0.98, 0.82 }, Size = { 1.3, 1.2, 1.45 }, Role = "Accent", Turn = { -25, 0, 0 }, Glow = true },
 				{ Name = "Head", Shape = "ell", At = { 0, 2.0, -0.42 }, Size = { 1.45, 1.4, 1.3 }, Role = "Body" },
 			},
 			Anchors = {
@@ -218,9 +230,9 @@ return {
 			{ Shape = "ell", At = { 0, 0.12, 0.08 }, Size = { 0.5, 0.42, 0.5 }, Role = "Body", Turn = { -25, 0, 0 } },
 		},
 		bushy = {
-			{ Shape = "ell", At = { 0, 0.55, 0.4 }, Size = { 0.95, 1.5, 0.9 }, Role = "Body", Turn = { 15, 0, 0 } },
-			{ Shape = "ell", At = { 0, 1.7, 0.4 }, Size = { 1.1, 1.2, 1.0 }, Role = "Body" },
-			{ Shape = "ell", At = { 0, 2.35, 0.08 }, Size = { 0.85, 0.65, 0.85 }, Role = "Accent", Turn = { -20, 0, 0 } },
+			{ Shape = "ell", At = { 0, 0.75, 0.45 }, Size = { 1.05, 1.9, 1.0 }, Role = "Body", Turn = { 12, 0, 0 } },
+			{ Shape = "ell", At = { 0, 1.95, 0.3 }, Size = { 1.15, 1.15, 1.1 }, Role = "Body" },
+			{ Shape = "ell", At = { 0, 2.42, 0.02 }, Size = { 0.72, 0.55, 0.72 }, Role = "Accent", Turn = { -25, 0, 0 } },
 		},
 		long = {
 			{ Shape = "ell", At = { 0, 0.02, 0.4 }, Size = { 0.48, 0.42, 0.85 }, Role = "Body", Turn = { 10, 0, 0 } },
@@ -235,8 +247,8 @@ return {
 			{ Shape = "ell", At = { 0, 0.25, 0.3 }, Size = { 0.12, 0.9, 0.7 }, Role = "Accent", Turn = { 20, 0, 0 } },
 		},
 		fan = {
-			{ Shape = "ell", At = { 0, 0.32, 0.38 }, Size = { 0.12, 0.85, 0.72 }, Role = "Accent", Turn = { 15, 0, 28 } },
-			{ Shape = "ell", At = { 0, 0.32, 0.38 }, Size = { 0.12, 0.85, 0.72 }, Role = "Accent", Turn = { 15, 0, -28 } },
+			{ Shape = "ell", At = { 0, 0.38, 0.5 }, Size = { 0.14, 1.15, 0.95 }, Role = "Accent", Turn = { 15, 0, 28 } },
+			{ Shape = "ell", At = { 0, 0.38, 0.5 }, Size = { 0.14, 1.15, 0.95 }, Role = "Accent", Turn = { 15, 0, -28 } },
 		},
 		flame = {
 			{ Shape = "ell", At = { 0, 0.35, 0.35 }, Size = { 0.5, 0.95, 0.5 }, Role = "Accent", Turn = { 20, 0, 0 }, Glow = true },
@@ -264,11 +276,14 @@ return {
 			{ Shape = "ball", Anchor = "Top", At = { -0.5, 0.66, -0.3 }, Size = { 0.24 }, Role = "Accent", Glow = true, Mirror = true },
 		},
 		wings = {
-			{ Shape = "ell", Anchor = "Back", At = { -0.52, 0.32, 0.05 }, Size = { 0.1, 0.95, 1.4 }, Role = "Wing", Turn = { -10, 0, 38 }, Mirror = true },
+			{ Shape = "ell", Anchor = "Back", At = { -0.62, 0.42, 0.1 }, Size = { 0.1, 1.25, 1.75 }, Role = "Wing", Turn = { -10, 0, 48 }, Mirror = true },
 		},
 		lantern = {
-			{ Shape = "rod", Anchor = "Top", From = { 0, -0.05, 0 }, To = { 0, 0.5, -0.5 }, Size = { 0.07 }, Role = "Eye" },
-			{ Shape = "box", Anchor = "Top", At = { 0, 0.55, -0.62 }, Size = { 0.36, 0.42, 0.36 }, Role = "Accent", Glow = true },
+			{ Shape = "rod", Anchor = "Top", From = { 0, -0.05, 0 }, To = { 0, 0.6, -0.42 }, Size = { 0.08 }, Role = "Eye" },
+			{ Shape = "rod", Anchor = "Top", From = { 0, 0.6, -0.42 }, To = { 0, 0.5, -0.9 }, Size = { 0.08 }, Role = "Eye" },
+			{ Shape = "ell", Anchor = "Top", At = { 0, 0.08, -0.9 }, Size = { 0.55, 0.66, 0.55 }, Role = "Accent", Glow = true },
+			{ Shape = "disc", Anchor = "Top", At = { 0, 0.43, -0.9 }, Size = { 0.32, 0.1 }, Role = "Eye" },
+			{ Shape = "disc", Anchor = "Top", At = { 0, -0.27, -0.9 }, Size = { 0.32, 0.1 }, Role = "Eye" },
 		},
 		leaf = {
 			{ Shape = "ell", Anchor = "Top", At = { 0.22, 0.14, 0.1 }, Size = { 0.46, 0.08, 0.88 }, Role = "Leaf", Turn = { -20, 32, 0 } },
@@ -282,11 +297,13 @@ return {
 			{ Shape = "patch", Yaw = -100, Pitch = 50, Size = { 0.42, 0.42, 0.1 }, Role = "Accent", Glow = true },
 		},
 		stripes = {
-			{ Shape = "patch", Yaw = 0, Pitch = 30, Size = { 0.24, 1.05, 0.1 }, Role = "Accent" },
-			{ Shape = "patch", Yaw = 90, Pitch = 30, Size = { 0.24, 1.05, 0.1 }, Role = "Accent" },
-			{ Shape = "patch", Yaw = 180, Pitch = 30, Size = { 0.24, 1.05, 0.1 }, Role = "Accent" },
-			{ Shape = "patch", Yaw = -90, Pitch = 30, Size = { 0.24, 1.05, 0.1 }, Role = "Accent" },
-			{ Shape = "patch", Yaw = 0, Pitch = 88, Size = { 0.5, 0.5, 0.1 }, Role = "Accent" },
+			{ Shape = "patch", Yaw = 0, Pitch = 32, Size = { 0.28, 1.0, 0.26 }, Role = "Accent" },
+			{ Shape = "patch", Yaw = 60, Pitch = 32, Size = { 0.28, 1.0, 0.26 }, Role = "Accent" },
+			{ Shape = "patch", Yaw = 120, Pitch = 32, Size = { 0.28, 1.0, 0.26 }, Role = "Accent" },
+			{ Shape = "patch", Yaw = 180, Pitch = 32, Size = { 0.28, 1.0, 0.26 }, Role = "Accent" },
+			{ Shape = "patch", Yaw = -120, Pitch = 32, Size = { 0.28, 1.0, 0.26 }, Role = "Accent" },
+			{ Shape = "patch", Yaw = -60, Pitch = 32, Size = { 0.28, 1.0, 0.26 }, Role = "Accent" },
+			{ Shape = "patch", Yaw = 0, Pitch = 88, Size = { 0.6, 0.6, 0.26 }, Role = "Accent" },
 		},
 	},
 	-- Spots and stripes lie on this piece of the rig when the rig names no Surface.
@@ -309,18 +326,21 @@ return {
 	ParticleLightEmission = 0.6,
 	RainbowKeys = 6,
 	ShadowMinStuds = 1,
-	-- Rarity marks: a soft ground ring from Epic, rising sparkles from Legendary, a slow light pulse from Mythic, a rainbow rim at Secret.
+	-- Rarity marks: a glowing ground ring from Epic, rising sparkles and a light from Legendary, orbiting motes and a slow pulse from Mythic, a halo and a rainbow ring at Secret.
 	RarityFx = {
 		Epic = { Ring = true },
-		Legendary = { Ring = true, Sparkles = true },
-		Mythic = { Ring = true, Sparkles = true, Pulse = true },
-		Secret = { Ring = true, Sparkles = true, Pulse = true, Rainbow = true },
+		Legendary = { Ring = true, Sparkles = true, Light = true },
+		Mythic = { Ring = true, Sparkles = true, Light = true, Pulse = true, Motes = true },
+		Secret = { Ring = true, Sparkles = true, Light = true, Pulse = true, Motes = true, Halo = true, Rainbow = true },
 	},
-	Ring = { DiameterShare = 1.0, ThicknessStuds = 0.05, LiftStuds = 0.04, Transparency = 0.45 },
+	Ring = { DiameterShare = 1.05, Segments = 24, OverlapShare = 1.05, BarStuds = 0.14, LiftStuds = 0.05, FillStuds = 0.04, FillTransparency = 0.78 },
+	Motes = { Count = 3, RadiusShare = 0.62, HeightShare = 0.6, Studs = 0.24 },
+	Halo = { LiftStuds = 0.85, Radius = 0.42, Count = 12, Studs = 0.13 },
 	Sparkles = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 5, Lifetime = { 1.2, 1.8 }, Speed = { 1, 1.6 }, Size = { 0.3, 0 }, Spread = 25 },
-	Pulse = { Range = 8, Brightness = 1.2 },
+	Light = { Range = 9, Brightness = 1.2 },
 	SecretRimRole = "Paper",
-	-- Per pet: Pieces replaces fields of a rig piece by Name (Remove = true drops it), Add adds pieces, Eyes replaces eye fields, Roles maps Wing.
+	-- Per pet: Pieces replaces fields of a rig piece by Name (Remove = true drops it), Add adds pieces, Eyes replaces eye fields, Roles maps Wing,
+	-- Extras adds extra kinds to the ones in Config/Pets, Material and Reflectance go on every body colored part.
 	Pets = {
 		green_duckling = {
 			Pieces = {
@@ -338,45 +358,54 @@ return {
 		green_silver_swan = {
 			Pieces = {
 				Body = { At = { 0, 0.95, 0.3 }, Size = { 1.75, 1.45, 2.2 } },
-				Head = { At = { 0, 2.42, -0.92 }, Size = { 1.15, 1.08, 1.2 } },
-				Beak = { At = { 0, 2.3, -1.6 }, Size = { 0.42, 0.24, 0.55 }, Color = "#FF9A2E" },
+				Head = { At = { 0, 2.72, -1.02 }, Size = { 1.05, 1.0, 1.12 } },
+				Beak = { At = { 0, 2.6, -1.66 }, Size = { 0.4, 0.24, 0.6 }, Color = "#FF9A2E" },
 				Wing = { At = { -0.82, 1.22, 0.4 }, Size = { 0.3, 0.95, 1.55 }, Turn = { 18, 0, -12 }, Role = "Accent" },
 				Foot = { Color = "#3A3F52" },
 			},
 			Add = {
-				{ Name = "Neck", Shape = "ell", At = { 0, 1.7, -0.62 }, Size = { 0.52, 1.35, 0.52 }, Role = "Body", Turn = { -18, 0, 0 } },
+				{ Name = "Neck", Shape = "ell", At = { 0, 1.62, -0.6 }, Size = { 0.5, 1.2, 0.5 }, Role = "Body", Turn = { 22, 0, 0 } },
+				{ Name = "Neck", Shape = "ell", At = { 0, 2.22, -0.88 }, Size = { 0.46, 0.95, 0.46 }, Role = "Body", Turn = { -18, 0, 0 } },
+				{ Name = "WingTip", Shape = "ell", At = { -0.86, 1.42, 1.05 }, Size = { 0.28, 0.5, 0.62 }, Role = "Silver", Turn = { 30, 0, -12 }, Mirror = true },
 			},
-			Anchors = { Top = { 0, 2.95, -0.92 }, Neck = { 0, 1.8, -0.62 } },
-			Eyes = { Spread = 0.42, Lift = 0.1, Size = { 0.3, 0.38, 0.14 } },
+			Anchors = { Top = { 0, 3.2, -1.02 }, Neck = { 0, 1.75, -0.62 } },
+			Eyes = { Spread = 0.44, Lift = 0.1, Size = { 0.28, 0.36, 0.13 } },
 		},
 		green_golden_goose = {
+			Material = "Foil",
 			Reflectance = 0.2,
 			Pieces = {
 				Body = { At = { 0, 0.95, 0.3 }, Size = { 1.9, 1.55, 2.25 } },
 				Belly = { At = { 0, 0.85, -0.52 }, Size = { 1.3, 1.1, 0.8 } },
-				Head = { At = { 0, 2.55, -0.78 }, Size = { 1.2, 1.15, 1.2 } },
-				Beak = { At = { 0, 2.36, -1.45 }, Size = { 0.6, 0.3, 0.62 } },
+				Head = { At = { 0, 2.8, -0.88 }, Size = { 1.15, 1.1, 1.15 } },
+				Beak = { At = { 0, 2.6, -1.6 }, Size = { 0.55, 0.3, 0.78 } },
 				Wing = { At = { -0.9, 1.15, 0.4 }, Size = { 0.3, 0.95, 1.5 }, Turn = { 15, 0, -10 }, Role = "Accent" },
 			},
 			Add = {
-				{ Name = "Neck", Shape = "ell", At = { 0, 1.8, -0.6 }, Size = { 0.62, 1.35, 0.62 }, Role = "Body", Turn = { -16, 0, 0 } },
+				{ Name = "Neck", Shape = "ell", At = { 0, 1.95, -0.66 }, Size = { 0.6, 1.7, 0.6 }, Role = "Body", Turn = { -14, 0, 0 } },
 			},
-			Anchors = { Top = { 0, 3.12, -0.78 }, Neck = { 0, 1.9, -0.62 } },
-			Eyes = { Spread = 0.42, Lift = 0.1, Size = { 0.3, 0.38, 0.14 } },
+			Anchors = { Top = { 0, 3.35, -0.88 }, Neck = { 0, 1.95, -0.66 } },
+			Eyes = { Spread = 0.44, Lift = 0.1, Size = { 0.28, 0.36, 0.13 } },
 		},
 		green_night_heron = {
 			Pieces = {
 				Body = { At = { 0, 1.2, 0.2 }, Size = { 1.45, 1.25, 1.85 }, Turn = { -8, 0, 0 } },
 				Belly = { At = { 0, 1.1, -0.48 }, Size = { 1.0, 0.95, 0.7 } },
-				Head = { At = { 0, 2.3, -0.3 }, Size = { 1.3, 1.25, 1.25 } },
-				Beak = { At = { 0, 2.18, -1.25 }, Size = { 0.3, 0.26, 1.05 }, Color = "#2A2E3D" },
+				Head = { At = { 0, 2.62, -0.4 }, Size = { 1.15, 1.1, 1.15 } },
+				Beak = { At = { 0, 2.48, -1.42 }, Size = { 0.24, 0.22, 1.4 }, Color = "Legs" },
 				Wing = { At = { -0.75, 1.3, 0.3 } },
 				Foot = { Color = "Legs" },
 			},
 			Add = {
 				{ Name = "Leg", Shape = "rod", From = { -0.32, 0.1, -0.25 }, To = { -0.3, 0.75, 0.05 }, Size = { 0.15 }, Role = "Legs", Mirror = true },
+				{ Name = "Neck", Shape = "ell", At = { 0, 1.9, -0.34 }, Size = { 0.55, 1.0, 0.55 }, Role = "Body", Turn = { -10, 0, 0 } },
+				{ Name = "Plume", Shape = "ell", At = { 0, 3.05, 0.25 }, Size = { 0.12, 0.2, 0.95 }, Role = "Paper", Turn = { 25, 0, 0 } },
 			},
-			Anchors = { Top = { 0, 2.92, -0.25 }, Tail = { 0, 1.3, 1.08 } },
+			Anchors = { Top = { 0, 3.15, -0.38 }, Tail = { 0, 1.3, 1.08 } },
+			Eyes = { Spread = 0.42, Lift = 0.12, Size = { 0.3, 0.38, 0.14 } },
+		},
+		green_lantern_koi = {
+			Extras = { "spots" },
 		},
 		green_gosling_supreme = {
 			Pieces = {

@@ -200,6 +200,29 @@ function Kit.triangle(apex: Vector3, foot: Vector3, halfWidth: number, thickness
 	return made
 end
 
+-- The point of an ellipsoid at a yaw (0 toward +z, 90 toward +x) and pitch (up from level), with its outward normal, in the frame's space.
+function Kit.onEllipsoid(frame: CFrame, radii: Vector3, yawDeg: number, pitchDeg: number): (Vector3, Vector3)
+	local yaw, pitch = math.rad(yawDeg), math.rad(pitchDeg)
+	local direction = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+	local reach = 1 / math.sqrt((direction.X / radii.X) ^ 2 + (direction.Y / radii.Y) ^ 2 + (direction.Z / radii.Z) ^ 2)
+	return Kit.ellipsoidPoint(frame, radii, direction * reach)
+end
+
+function Kit.ellipsoidPoint(frame: CFrame, radii: Vector3, point: Vector3): (Vector3, Vector3)
+	local normal = Vector3.new(point.X / (radii.X * radii.X), point.Y / (radii.Y * radii.Y), point.Z / (radii.Z * radii.Z)).Unit
+	return frame * point, frame:VectorToWorldSpace(normal)
+end
+
+-- A frame lying on a surface: its -Z looks out along the normal, sunk into the surface by sink.
+function Kit.onSurface(point: Vector3, normal: Vector3, sink: number, up: Vector3?): CFrame
+	local along = up or Vector3.yAxis
+	if math.abs(normal:Dot(along.Unit)) > 0.95 then
+		along = if math.abs(normal.Z) < 0.95 then Vector3.zAxis else Vector3.xAxis
+	end
+	local center = point - normal * sink
+	return CFrame.lookAt(center, center + normal, along)
+end
+
 function Kit.report(self: Kit, roots: { Instance }?): { [string]: any }
 	local byZone: { [string]: { Parts: number, Models: number } } = {}
 	local tags: { [string]: number } = {}
