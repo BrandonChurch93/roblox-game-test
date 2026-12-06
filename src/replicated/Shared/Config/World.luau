@@ -322,6 +322,7 @@ return {
 		Folder = "Proxies",
 		Terrain = {
 			BottomY = -20,
+			MarginStuds = 1,
 			VolcanoStepStuds = 10,
 			VolcanoShelfRoad = "ember_spiral",
 			Color = { hills_plateau = "Terrain.Grass", ember_cone = "Terrain.Basalt" },

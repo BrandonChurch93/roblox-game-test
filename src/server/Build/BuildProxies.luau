@@ -88,7 +88,7 @@ end
 -- Ground proxies sit at least ProxyInsetStuds inside the finished ground everywhere, so the real terrain always covers them.
 local function hills(m: any, model: Model, color: string)
 	local World, Kit = m.World, m.Kit
-	local inset = World.ProxyInsetStuds
+	local inset = World.ProxyInsetStuds + World.ProxyBuild.Terrain.MarginStuds
 	local bottom = World.ProxyBuild.Terrain.BottomY
 	local plateau = find(World.Land, "Id", "hills_plateau")
 	local r = plateau.Rect
@@ -133,19 +133,19 @@ local function volcano(m: any, model: Model, color: string)
 	local config = World.ProxyBuild.Terrain
 	local cone = find(World.Land, "Id", "ember_cone")
 	local road = find(World.Roads, "Id", config.VolcanoShelfRoad)
-	local inset = World.ProxyInsetStuds
+	local inset = World.ProxyInsetStuds + config.MarginStuds
 	local flankInset = road.Width / 2 + inset + 2
 	local c = cone.Circle
 	local radius = c[3]
 	local ceiling = cone.CraterY - inset
 	local bottom = config.BottomY
 	local top = cone.Y
-	while top <= ceiling + 0.001 do
+	while bottom < ceiling do
 		local flank = radius * (1 - (top - cone.Y) / (cone.PeakY - cone.Y))
 		local r = math.min(flank, radius) - flankInset
 		Kit.disc(c[1], c[2], r, top, top - bottom, look(m, color, false, model))
 		bottom = top
-		top += config.VolcanoStepStuds
+		top = math.min(top + config.VolcanoStepStuds, ceiling)
 	end
 end
 
