@@ -29,6 +29,7 @@ local function modules(ctx: Ctx)
 		Homes = ctx.load(Shared.Config.Homes),
 		HomeBuild = ctx.load(Shared.Config.HomeBuild),
 		HomePalette = ctx.load(Shared.Config.HomePalette),
+		HomePaint = ctx.load(Shared.HomePaint),
 		Palette = ctx.load(Shared.Config.WorldPalette),
 		Balance = ctx.load(Shared.Config.Balance),
 		Monetization = ctx.load(Shared.Config.Monetization),
@@ -861,21 +862,7 @@ local function garden(h: Home)
 end
 
 local function colorsFor(m: any, tier: number): { [string]: string }
-	local choice = m.HomePalette.TierDefaults[tier]
-	local colors: { [string]: string } = {}
-	for _, row in m.HomePalette.Walls do
-		if row.Id == choice.Wall then
-			colors.Wall = row.Hex
-		end
-	end
-	for _, row in m.HomePalette.Trims do
-		if row.Id == choice.Trim then
-			colors.Trim = row.Hex
-			colors.Roof = row.Roof
-		end
-	end
-	assert(colors.Wall and colors.Trim, `BuildHomeLibrary: tier {tier} has no default paint`)
-	return colors
+	return m.HomePaint.forTier(m.HomePalette, tier)
 end
 
 local function folder(m: any): Instance

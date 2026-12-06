@@ -8,6 +8,10 @@ local Ground = require(script.Parent.Parent.Build.Ground)
 local RoadLayout = require(script.Parent.Parent.Build.RoadLayout)
 local Plan = require(script.Parent.Parent.Build.Plan) :: any
 local PlotFrame = require(Shared.PlotFrame)
+local HomePaint = require(Shared.HomePaint)
+local HomePalette = require(Shared.Config.HomePalette) :: any
+local Showcase = require(Shared.Config.Showcase) :: any
+local PlotService = require(script.Parent.Parent.Services.PlotService)
 
 local FAR = 100000
 local SAMPLE_STEP = 350
@@ -222,6 +226,63 @@ return function(t: Runner.Context)
 			local point = frame * Vector3.new(12, 0, -30)
 			t.expect(math.abs(point.X - x) < 0.001).truthy()
 			t.expect(math.abs(point.Z - z) < 0.001).truthy()
+		end)
+
+		t.test("the spawn point faces the park", function()
+			for index, plot in World.Plots do
+				local frame = PlotService.spawnFrame(index)
+				t.expect(frame ~= nil).truthy()
+				local spawn = (frame :: CFrame).Position
+				local toPark = (Vector3.new(World.LoopCenter[1], spawn.Y, World.LoopCenter[2]) - spawn).Unit
+				t.expect((frame :: CFrame).LookVector:Dot(toPark) > 0.9).truthy()
+				local x, z = PlotFrame.toLocal(plot, spawn.X, spawn.Z)
+				t.expect(x).near(World.PlotLayout.SpawnPoint[1])
+				t.expect(z).near(World.PlotLayout.SpawnPoint[2])
+			end
+		end)
+	end)
+
+	t.describe("Home paint", function()
+		t.test("palette ids give their colors and the roof follows the trim", function()
+			local wall, trim = HomePalette.Walls[3], HomePalette.Trims[2]
+			local colors = HomePaint.colors(HomePalette, wall.Id, trim.Id)
+			t.expect(colors ~= nil).truthy()
+			t.expect((colors :: any).Wall).equal(wall.Hex)
+			t.expect((colors :: any).Trim).equal(trim.Hex)
+			t.expect((colors :: any).Roof).equal(trim.Roof)
+		end)
+
+		t.test("unknown or empty ids fall back to the tier default", function()
+			for tier, choice in HomePalette.TierDefaults do
+				local fallback = HomePaint.forTier(HomePalette, tier, "", "")
+				local default = HomePaint.colors(HomePalette, choice.Wall, choice.Trim)
+				t.expect(fallback.Wall).equal((default :: any).Wall)
+				t.expect(fallback.Trim).equal((default :: any).Trim)
+			end
+			t.expect(HomePaint.colors(HomePalette, "no_such_wall", HomePalette.Trims[1].Id)).equal(nil)
+		end)
+
+		t.test("every resident has a paint that exists", function()
+			for _, row in Showcase.Residents do
+				local paint = HomePalette.Residents[row.Name]
+				t.expect(paint ~= nil).truthy()
+				t.expect(HomePaint.colors(HomePalette, paint.Wall, paint.Trim) ~= nil).truthy()
+			end
+		end)
+
+		t.test("apply paints only parts marked for paint", function()
+			local model = Instance.new("Model")
+			local painted = Instance.new("Part")
+			painted:SetAttribute("Paint", "Trim")
+			painted.Parent = model
+			local plain = Instance.new("Part")
+			plain.Color = Color3.fromHex(HomePalette.Shared.Door)
+			plain.Parent = model
+			local colors = HomePaint.forTier(HomePalette, 1)
+			t.expect(HomePaint.apply(model, colors)).equal(1)
+			t.expect(painted.Color:ToHex():upper()).equal(colors.Trim:sub(2):upper())
+			t.expect(plain.Color:ToHex():upper()).equal(HomePalette.Shared.Door:sub(2):upper())
+			model:Destroy()
 		end)
 	end)
 end

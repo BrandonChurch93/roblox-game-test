@@ -1,0 +1,53 @@
+--!strict
+-- Home paint: palette ids to colors, and painting a home model's `Paint` parts. Takes the palette from the caller.
+local HomePaint = {}
+
+export type Colors = { Wall: string, Trim: string, Roof: string }
+
+function HomePaint.colors(palette: any, wallId: string, trimId: string): Colors?
+	local wall: string?, trim: string?, roof: string? = nil, nil, nil
+	for _, row in palette.Walls do
+		if row.Id == wallId then
+			wall = row.Hex
+		end
+	end
+	for _, row in palette.Trims do
+		if row.Id == trimId then
+			trim = row.Hex
+			roof = row.Roof
+		end
+	end
+	if wall and trim and roof then
+		return { Wall = wall, Trim = trim, Roof = roof }
+	end
+	return nil
+end
+
+-- The owner's chosen paint when both ids are valid, otherwise the tier's default.
+function HomePaint.forTier(palette: any, tier: number, wallId: string?, trimId: string?): Colors
+	local chosen = if wallId and trimId then HomePaint.colors(palette, wallId, trimId) else nil
+	if chosen then
+		return chosen
+	end
+	local default = palette.TierDefaults[tier] or palette.TierDefaults[1]
+	local colors = HomePaint.colors(palette, default.Wall, default.Trim)
+	assert(colors, `HomePaint: tier {tier} has no default paint`)
+	return colors
+end
+
+function HomePaint.apply(model: Instance, colors: Colors): number
+	local painted = 0
+	for _, part in model:GetDescendants() do
+		local slot = part:GetAttribute("Paint")
+		if slot and part:IsA("BasePart") then
+			local hex = (colors :: any)[slot]
+			if hex then
+				part.Color = Color3.fromHex(hex)
+				painted += 1
+			end
+		end
+	end
+	return painted
+end
+
+return HomePaint

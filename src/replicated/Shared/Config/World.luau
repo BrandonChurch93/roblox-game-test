@@ -318,6 +318,15 @@ return {
 			EntranceWidthStuds = 10,
 		},
 	},
+	Runtime = {
+		Root = "Runtime",
+		Folders = { "Vehicles", "Eggs", "Guardians", "Residents", "Events", "Homes" },
+		Homes = "Homes",
+		HomeName = "Plot%02d",
+		NamePlatePixelsPerStud = 40,
+		NamePlateTextShare = 0.72,
+		CharacterWaitSeconds = 10,
+	},
 	ProxyBuild = {
 		Folder = "Proxies",
 		Terrain = {
