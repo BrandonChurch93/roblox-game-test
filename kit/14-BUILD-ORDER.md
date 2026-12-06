@@ -9,7 +9,8 @@ Nineteen phases, 0 to 18. Work them in order. Each has **Read first** files, **S
 - Gate: run every line. Paste or summarize the evidence under "Gate evidence" for the phase: test counts, measured numbers, shot names with verdicts and scores. A line with no evidence is not passed.
 - A failing gate line is fixed and rerun. It is never skipped, reworded or weakened. If a measured line still fails after five different approaches, each logged with its evidence and with the docs read, that is a blocker: stop as `BLOCKED` (`CLAUDE.md`, Stops) with the line and the five approaches. Only Brandon may change a gate, through an addendum.
 - After the gate: `save_place` with the note "Phase N gate", commit, `git push`, set the phase to done in the phase table, add one line to the session log.
-- Quality minimum at a gate: 7 on every new surface (`13-QUALITY-BAR.md`), except Phase 2 and Phase 6, which need 8. Scores are the lower of yours and a critic's. A surface that is still under its minimum after the rounds `13-QUALITY-BAR.md` section 12 allows is carried to the quality loop in writing; the gate line passes with that note. This is the only way a quality line passes below its number, and it never applies to a line about something measured.
+- If `save_place` fails, at this point or any other (in Phase 0 it first causes the Studio Setup Stop, once; this rule is for every time after that): log it, make "save the place: File > Save to Roblox" the first item of `kit/FOR-BRANDON.md` section 1 with the phase it started in, record the save as "`save_place` unavailable since Phase N", and go on. Try it again at every gate. It never holds a phase: the place can always be rebuilt from the repo.
+- Quality minimum at a gate: 7 on every new surface (`13-QUALITY-BAR.md`), except Phase 2 and Phase 6, which need 8. Scores are the lower of yours and a critic's. A surface that is still under its minimum after the rounds `13-QUALITY-BAR.md` section 12 allows is carried to the quality loop in writing; the score part of the gate line passes with that note, and every other part of the line still needs its own evidence. This is the only way a score passes below its number, and it never applies to anything measured.
 - Later phases reuse earlier work. If a later phase shows an earlier system is wrong, fix the system and rerun that earlier gate line. Log it.
 - Fallbacks the kit allows (use only when the probe or the docs say the first choice is not available, and log it under "Decisions made by the Builder"):
 
@@ -61,7 +62,7 @@ Nothing else may be cut or swapped.
 - G0.2 A commit exists and the push result is recorded.
 - G0.3 The place skeleton exists (list the instances found).
 - G0.4 The settings table has one line for every row of `11-ARCHITECTURE.md` section 14: the read back value; or "cannot be read by script"; or the value read with "cannot be set by script" and the error. The last two name where the human step is written (`kit/FOR-BRANDON.md` section 2). Neither fails this line.
-- G0.5 The sync check passed and `save_place` worked. If either did not, this is the Studio Setup Stop below. After that stop has happened once, this line also passes with "push mode" in place of the sync check, and with "`save_place` unavailable, first item of `kit/FOR-BRANDON.md` section 1" in place of the save.
+- G0.5 The sync check passed and `save_place` worked. If either did not, this is the Studio Setup Stop below. After that stop has happened once, this line also passes with "push mode" in place of the sync check, and with "`save_place` unavailable since Phase 0" in place of the save, once that is the first item of `kit/FOR-BRANDON.md` section 1.
 
 ### The Studio Setup Stop (the one planned stop)
 
@@ -95,7 +96,7 @@ On resume:
 - Run the sync check and `save_place` again.
 - If the sync check passes: go on to "Then, in every case" below.
 - If the message was "Continue without Script Sync", or the sync check still fails: use push mode for the whole build and log it. Do not stop a second time.
-- If `save_place` still fails: log it, add the save to `kit/FOR-BRANDON.md` as the first item, and keep building. Retry `save_place` at every gate. While it fails, every "after the gate" save is recorded as "`save_place` unavailable" and does not hold a phase: the place can always be rebuilt from the repo.
+- If `save_place` still fails: follow the `save_place` rule in "Rules for every phase" and keep building.
 - If Script Sync breaks later in the build, switch to push mode by yourself and log it.
 - Then, in every case: write the evidence for G0.5 as it now stands, close Phase 0 the way every phase closes (save, commit, push, set it to done), and start Phase 1, which sets the `STATUS:` line to `BUILDING Phase 1`.
 
@@ -568,4 +569,4 @@ If a session ends between steps 5 and 7, the status already reads `BUILD COMPLET
 - G18.1 Every gauntlet item is pass with evidence.
 - G18.2 `marketing/SHOTS.md` lists every listing shot with its `stageShot` name, your verdict and score. A shot under 8 after its rounds is also named in `kit/FOR-BRANDON.md` section 7. Image files are there too only if probe P7 showed captures can be kept.
 - G18.3 `kit/FOR-BRANDON.md` is complete: every section filled, section 7 included.
-- G18.4 The place is saved, `git status` shows a clean tree, and your final message states whether the last push succeeded. A failed push does not undo BUILD COMPLETE: say so and name the one command Brandon runs (`git push`). If `save_place` has been unavailable since Phase 0, say that too, with the click path from `kit/FOR-BRANDON.md` section 1.
+- G18.4 The place is saved, `git status` shows a clean tree, and your final message states whether the last push succeeded. A failed push does not undo BUILD COMPLETE: say so and name the one command Brandon runs (`git push`). If `save_place` is unavailable, the line passes with "`save_place` unavailable since Phase N" in place of the save: say that in the final message too, with the click path from `kit/FOR-BRANDON.md` section 1.

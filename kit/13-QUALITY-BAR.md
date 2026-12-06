@@ -177,7 +177,7 @@ Add shots when a checklist item cannot be judged from these. Player eye level vi
 After every feature is built and working, quality gets its own time.
 
 - **Time limit: 36 hours of active work**, plus any hours Brandon adds after a hold. Log the limit and the start in PROGRESS under "Quality loop limit".
-- **Keeping time.** A session can end without warning, so never rely on logging its end. Write a time stamp (run `date`; with no Bash tool, take the time of your last commit from `git log -1`) in the Quality loop log when a session of the loop starts, after every change you make, and at the end of every pass. The time a session used is its last stamp minus its first. The time used is the sum over sessions.
+- **Keeping time.** A session can end without warning, so never rely on logging its end. Write a time stamp (run `date`; with no Bash tool, make a commit first and take that commit's time from `git log -1`) in the Quality loop log when a session of the loop starts, after every change you make, and at the end of every pass. The time a session used is its last stamp minus its first. The time used is the sum over sessions.
 - Each pass:
   1. Recapture every surface in section 2 and rescore, with critics.
   2. Sort surfaces by score, lowest first. Surfaces listed under "Carried to the quality loop" in PROGRESS (section 12) go to the front of the first pass.
