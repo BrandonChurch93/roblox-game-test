@@ -115,6 +115,7 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 			CFrame = frame * CFrame.Angles(0, 0, math.pi / 2),
 			Color = belt.ColorHex,
 			Material = Enum.Material.SmoothPlastic,
+			CastShadow = false,
 		})
 	end
 	for _, band in look.Bands or {} do
