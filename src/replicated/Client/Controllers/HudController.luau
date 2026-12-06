@@ -39,6 +39,7 @@ local JUMP_BUTTON = "JumpButton"
 local root: Frame
 local left: Frame
 local bottom: Frame
+local upperList: UIListLayout
 local wallet: Wallet.Wallet
 local goal: NextGoal.NextGoal
 local strip: EventStrip.EventStrip
@@ -116,6 +117,8 @@ local function layout()
 	local mapTop = railHeight + Theme.Space.M
 	left.Position = if sheet then UDim2.fromOffset(0, mapTop) else UDim2.fromScale(0, HUD.WalletTopShare)
 	tracker:setSheet(sheet)
+	-- A phone is too short for three rows over the character: the tracker and the carry strip share one.
+	upperList.FillDirection = if sheet then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
 	if wanted ~= minimapSize then
 		if minimap then
 			minimap:Destroy()
@@ -349,8 +352,13 @@ function HudController.init()
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Bottom,
 	})
-	tracker = Tracker.new({ Parent = bottom, LayoutOrder = 1, Now = now })
-	carry = CarryStrip.new({ Parent = bottom, LayoutOrder = 2 })
+	local upper = Make.frame({ Name = "Upper", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 1 }, bottom)
+	upperList = Make.list(upper, "V", Theme.Space.S, {
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+	})
+	tracker = Tracker.new({ Parent = upper, LayoutOrder = 1, Now = now })
+	carry = CarryStrip.new({ Parent = upper, LayoutOrder = 2 })
 	prompt = Prompt.new({
 		Parent = bottom,
 		LayoutOrder = 3,

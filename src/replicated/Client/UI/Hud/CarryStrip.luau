@@ -19,6 +19,8 @@ local HUD = Theme.Hud
 local STRIP = "Shade"
 local HELD = "Sun"
 local EMPTY = "TextOnDark"
+-- At strip size the cracked egg's zigzag turns into a face; a solid shell reads as an egg and a faint one as a free hand.
+local SLOT_GLYPH = "egg_full"
 local EMPTY_TRANSPARENCY: number = HUD.CarryEmptyTransparency
 
 function CarryStrip.new(props: Props)
@@ -61,7 +63,7 @@ function CarryStrip.set(self: CarryStrip, data: Data?)
 		Make.list(self._eggs, "H", Theme.Space.S)
 		for index = 1, data.HandCapacity do
 			local held = index <= data.InHand
-			local glyph = Glyph.new("egg", Theme.Component.GlyphSize.Medium, Theme.text(if held then HELD else EMPTY, STRIP))
+			local glyph = Glyph.new(SLOT_GLYPH, Theme.Component.GlyphSize.Medium, Theme.text(if held then HELD else EMPTY, STRIP))
 			glyph.LayoutOrder = index
 			if not held then
 				local fade: CanvasGroup = Make.new("CanvasGroup", {

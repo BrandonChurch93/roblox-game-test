@@ -50,6 +50,10 @@ local GLYPH_SIZE = { Small = "Small", Medium = "Medium", Large = "Medium" }
 local PAD = { Small = Theme.Space.L, Medium = Theme.Space.XL, Large = Theme.Space.XXL }
 local DOTS: number = COMPONENT.BusyDots
 local HOLD_RING_WEIGHT: number = COMPONENT.HoldRingWeight
+-- A ring in the button's own colors cannot be read on its gradient, so it sits on a light disc.
+local HOLD_RING_FILL = "Paper"
+local HOLD_RING_TRACK = "Sand"
+local HOLD_RING_MARK = "Ink"
 
 local function content(parent: Instance): Frame
 	local frame = Make.frame({
@@ -105,8 +109,9 @@ function Button.new(props: Props)
 		ring = Ring.new({
 			Size = glyphSize,
 			Weight = HOLD_RING_WEIGHT,
-			Color = Theme.textOnRole(FILL[variant]),
-			Track = Theme.deepRole(FILL[variant]),
+			Color = HOLD_RING_MARK,
+			Track = HOLD_RING_TRACK,
+			Fill = HOLD_RING_FILL,
 			Parent = inner,
 			LayoutOrder = 1,
 		})

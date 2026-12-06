@@ -19,16 +19,34 @@ export type Data = {
 	Write: ((clock: string) -> string)?,
 }
 
+type Look = { Width: number, Glyph: number, PadX: number, PadY: number, Gap: number, Detail: boolean }
+
 local HUD = Theme.Hud
 local FILL = "Paper"
 local MARK = "TealDeep"
+local CARD: Look = {
+	Width = HUD.TrackerWidth.Card,
+	Glyph = Theme.Component.GlyphSize.Large,
+	PadX = Theme.Space.L,
+	PadY = Theme.Space.M,
+	Gap = Theme.Space.S,
+	Detail = true,
+}
+-- A phone has a third of the height: one line, and the detail waits for a larger screen.
+local SHEET: Look = {
+	Width = HUD.TrackerWidth.Sheet,
+	Glyph = Theme.Component.GlyphSize.Medium,
+	PadX = Theme.Space.M,
+	PadY = Theme.Space.S,
+	Gap = Theme.Space.XS,
+	Detail = false,
+}
 
 function Tracker.new(props: Props)
-	local pad = Theme.Space.M
-	local glyphSize: number = Theme.Component.GlyphSize.Large
+	local look = CARD
 	local root = Make.fill(FILL, {
 		Name = "Tracker",
-		Size = UDim2.fromOffset(HUD.TrackerWidth.Card, 0),
+		Size = UDim2.fromOffset(look.Width, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = props.LayoutOrder or 0,
 		Visible = false,
@@ -36,11 +54,11 @@ function Tracker.new(props: Props)
 	Make.corner(root, "Medium")
 	Make.stroke(root, "Regular", "Ink")
 	Make.shadow(root)
-	Make.padding(root, Theme.Space.L, pad)
-	Make.list(root, "V", Theme.Space.S)
+	local padding = Make.padding(root, look.PadX, look.PadY)
+	local list = Make.list(root, "V", look.Gap)
 	local top = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, root)
 	Make.list(top, "H", Theme.Space.M)
-	local holder = Make.frame({ Name = "Glyph", Size = UDim2.fromOffset(glyphSize, glyphSize), LayoutOrder = 1 }, top)
+	local holder = Make.frame({ Name = "Glyph", Size = UDim2.fromOffset(look.Glyph, look.Glyph), LayoutOrder = 1 }, top)
 	local lines = Make.frame({ Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, top)
 	Make.flex(lines)
 	Make.list(lines, "V", 0)
@@ -57,7 +75,7 @@ function Tracker.new(props: Props)
 		LayoutOrder = 2,
 	}, lines)
 	local clock = Make.label("", { Size = "Title", Font = "Numbers", Text = "Ink", On = FILL }, {
-		Size = UDim2.fromOffset(0, glyphSize),
+		Size = UDim2.fromOffset(0, look.Glyph),
 		AutomaticSize = Enum.AutomaticSize.X,
 		LayoutOrder = 3,
 		Visible = false,
@@ -67,6 +85,9 @@ function Tracker.new(props: Props)
 	local self = setmetatable({
 		Instance = root,
 		_now = props.Now,
+		_look = look,
+		_padding = padding,
+		_list = list,
 		_holder = holder,
 		_glyph = nil :: Frame?,
 		_glyphName = "",
@@ -74,6 +95,7 @@ function Tracker.new(props: Props)
 		_detail = detail,
 		_clock = clock,
 		_bar = bar,
+		_data = nil :: Data?,
 		_countdown = nil :: Countdown.Countdown?,
 	}, Tracker)
 	root.Parent = props.Parent
@@ -83,8 +105,23 @@ end
 export type Tracker = typeof(Tracker.new({}))
 
 function Tracker.setSheet(self: Tracker, sheet: boolean)
-	local width: number = if sheet then HUD.TrackerWidth.Sheet else HUD.TrackerWidth.Card
-	self.Instance.Size = UDim2.fromOffset(width, 0)
+	local look = if sheet then SHEET else CARD
+	if look == self._look then
+		return
+	end
+	self._look = look
+	self.Instance.Size = UDim2.fromOffset(look.Width, 0)
+	self._padding.PaddingLeft = UDim.new(0, look.PadX)
+	self._padding.PaddingRight = UDim.new(0, look.PadX)
+	self._padding.PaddingTop = UDim.new(0, look.PadY)
+	self._padding.PaddingBottom = UDim.new(0, look.PadY)
+	self._list.Padding = UDim.new(0, look.Gap)
+	self._holder.Size = UDim2.fromOffset(look.Glyph, look.Glyph)
+	self._clock.Size = UDim2.fromOffset(0, look.Glyph)
+	self._glyphName = ""
+	if self._data then
+		self:set(self._data)
+	end
 end
 
 function Tracker.set(self: Tracker, data: Data?)
@@ -92,21 +129,23 @@ function Tracker.set(self: Tracker, data: Data?)
 		self._countdown:Destroy()
 		self._countdown = nil
 	end
+	self._data = data
 	if not data then
 		self.Instance.Visible = false
 		return
 	end
+	local look = self._look
 	if data.Glyph ~= self._glyphName then
 		if self._glyph then
 			self._glyph:Destroy()
 		end
-		local glyph = Glyph.new(data.Glyph, Theme.Component.GlyphSize.Large, Theme.color(MARK))
+		local glyph = Glyph.new(data.Glyph, look.Glyph, Theme.color(MARK))
 		glyph.Parent = self._holder
 		self._glyph = glyph
 		self._glyphName = data.Glyph
 	end
 	self._title.Text = data.Title
-	self._detail.Visible = data.Detail ~= nil
+	self._detail.Visible = look.Detail and data.Detail ~= nil
 	self._detail.Text = data.Detail or ""
 	self._clock.Visible = data.EndsAt ~= nil
 	if data.EndsAt then

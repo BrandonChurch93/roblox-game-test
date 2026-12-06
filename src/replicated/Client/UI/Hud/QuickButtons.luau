@@ -22,7 +22,6 @@ type Entry = {
 	Button: IconButton.IconButton,
 	Ring: Ring.Ring,
 	Wash: Frame,
-	Timer: Frame,
 	Seconds: TextLabel,
 	Hint: Frame,
 	HintLabel: TextLabel,
@@ -40,8 +39,8 @@ local ITEMS = {
 	{ Name = "GateLock", Glyph = "lock", Fill = "Paper" },
 }
 local HINT_FILL = "Ink"
-local TIMER_FILL = "Shade"
-local WASH_FILL = "Mist"
+local WASH_FILL = "Shade"
+local RING = "Paper"
 
 function QuickButtons.new(props: Props)
 	local size: number = HUD.QuickSize
@@ -72,28 +71,18 @@ function QuickButtons.new(props: Props)
 			ZIndex = 2,
 		}, holder)
 		Make.corner(wash, "Full")
-		local ring = Ring.new({ Size = size, Weight = HUD.CooldownRingWeight, Color = "Teal", NoTrack = true, Parent = holder })
+		local ring = Ring.new({ Size = size, Weight = HUD.CooldownRingWeight, Color = RING, NoTrack = true, Parent = holder })
 		ring.Instance.Visible = false
 		ring.Instance.ZIndex = 3
 		local hintSize: number = HUD.KeyHintSize
-		local timer = Make.fill(TIMER_FILL, {
-			Name = "Timer",
+		local seconds = Make.label("", { Size = "Title", Font = "Numbers", Text = Theme.textOnRole(WASH_FILL), On = WASH_FILL }, {
+			Name = "Seconds",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 1),
-			Size = UDim2.fromOffset(hintSize, hintSize),
-			AutomaticSize = Enum.AutomaticSize.X,
+			Position = UDim2.fromScale(0.5, 0.5),
+			TextXAlignment = Enum.TextXAlignment.Center,
 			Visible = false,
 			ZIndex = 4,
 		}, holder)
-		Make.corner(timer, "Pill")
-		Make.padding(timer, Theme.Space.S, 0)
-		local seconds = Make.label("", { Size = "Caption", Font = "Numbers", Text = Theme.textOnRole(TIMER_FILL), On = TIMER_FILL }, {
-			Name = "Seconds",
-			Size = UDim2.fromScale(0, 1),
-			AutomaticSize = Enum.AutomaticSize.X,
-			TextXAlignment = Enum.TextXAlignment.Center,
-		}, timer)
-		Make.new("UISizeConstraint", { MinSize = Vector2.new(hintSize - 2 * Theme.Space.S, 0) }, seconds)
 		local hint = Make.fill(HINT_FILL, {
 			Name = "Hint",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -118,7 +107,6 @@ function QuickButtons.new(props: Props)
 			Button = button,
 			Ring = ring,
 			Wash = wash,
-			Timer = timer,
 			Seconds = seconds,
 			Hint = hint,
 			HintLabel = hintLabel,
@@ -163,7 +151,7 @@ end
 function QuickButtons.setHint(self: QuickButtons, name: string, hint: string?)
 	local entry = self:_entry(name)
 	entry.Hinted = hint ~= nil
-	entry.Hint.Visible = entry.Hinted and not entry.Timer.Visible
+	entry.Hint.Visible = entry.Hinted
 	entry.HintLabel.Text = hint or ""
 end
 
@@ -177,8 +165,7 @@ function QuickButtons.setCooldown(self: QuickButtons, name: string, endsAt: numb
 		entry.Button:setBlocked(false)
 		entry.Wash.Visible = false
 		entry.Ring.Instance.Visible = false
-		entry.Timer.Visible = false
-		entry.Hint.Visible = entry.Hinted
+		entry.Seconds.Visible = false
 	end
 	if not endsAt or not seconds or seconds <= 0 then
 		clear()
@@ -187,8 +174,7 @@ function QuickButtons.setCooldown(self: QuickButtons, name: string, endsAt: numb
 	entry.Button:setBlocked(true)
 	entry.Wash.Visible = true
 	entry.Ring.Instance.Visible = true
-	entry.Timer.Visible = true
-	entry.Hint.Visible = false
+	entry.Seconds.Visible = true
 	entry.Countdown = Countdown.new({
 		Label = entry.Seconds,
 		EndsAt = endsAt,
