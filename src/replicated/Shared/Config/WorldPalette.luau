@@ -36,4 +36,6 @@ return {
 	LampOff = "#D9D4C7",
 	SignBoard = "#1D2233",
 	SignText = "#FFF9EF",
+	SoftFall = "#9BD7C9",
+	Court = "#5AA9E0",
 }
