@@ -56,9 +56,9 @@ return function(t: Runner.Context)
 
 		t.test("a rounded corner cuts the land back", function()
 			local west = land("main_west")
-			t.expect(Ground.heightAt(World, west.Rect[1] + 1, west.Rect[2] + 1)).equal(nil)
+			t.expect(Ground.heightAt(World, west.Rect[3] - 1, west.Rect[2] + 1)).equal(nil)
 			local inset = west.CornerRadius
-			t.expect(Ground.heightAt(World, west.Rect[1] + inset, west.Rect[2] + inset)).equal(west.Y)
+			t.expect(Ground.heightAt(World, west.Rect[3] - inset, west.Rect[2] + inset)).equal(west.Y)
 		end)
 
 		t.test("a shore skirt reaches its depth and a sea wall side has none", function()
