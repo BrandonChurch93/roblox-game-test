@@ -58,7 +58,16 @@ local function sparkle(model: Model, look: any, scale: number)
 	local particles = Instance.new("ParticleEmitter")
 	particles.Name = FINISH_FX
 	particles.Texture = config.Texture
-	particles.Color = ColorSequence.new(hex(look.Sparkle))
+	if look.Sparkle == "Rainbow" then
+		local keys = {}
+		local count = PetBuild.RainbowKeys
+		for index = 0, count - 1 do
+			table.insert(keys, ColorSequenceKeypoint.new(index / (count - 1), Color3.fromHSV(index / count, look.Saturation, look.Value)))
+		end
+		particles.Color = ColorSequence.new(keys)
+	else
+		particles.Color = ColorSequence.new(hex(look.Sparkle))
+	end
 	particles.Rate = look.SparkleRate or config.Rate
 	particles.Lifetime = NumberRange.new(config.Lifetime[1], config.Lifetime[2])
 	particles.Speed = NumberRange.new(config.Speed[1], config.Speed[2])
