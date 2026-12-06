@@ -46,7 +46,7 @@ local TRACK = "Sand"
 
 local function refreshHint(entry: Entry)
 	entry.HintLabel.Visible = entry.Hinted
-	entry.HintGlyph.Visible = entry.Cooling and not entry.Hinted
+	entry.HintGlyph.Visible = entry.Cooling
 	entry.Hint.Visible = entry.Hinted or entry.Cooling
 end
 
@@ -102,8 +102,8 @@ function QuickButtons.new(props: Props)
 		}, holder)
 		Make.corner(hint, "Small")
 		Make.padding(hint, Theme.Space.XS, 0)
-		Make.list(hint, "H", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
-		-- With no key to show, a cooling button names itself here: its face holds the seconds.
+		Make.list(hint, "H", Theme.Space.XS, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+		-- A cooling button names itself here: its face holds the seconds.
 		local hintGlyph = Glyph.new(item.Glyph, Theme.Component.GlyphSize.Small, Theme.textOn(HINT_FILL))
 		hintGlyph.Visible = false
 		hintGlyph.LayoutOrder = 1

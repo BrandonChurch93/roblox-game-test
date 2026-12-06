@@ -52,7 +52,7 @@ local DOTS: number = COMPONENT.BusyDots
 local HOLD_RING_WEIGHT: number = COMPONENT.HoldRingWeight
 -- A ring in the button's own colors cannot be read on its gradient, so it sits on a dark disc, as the prompt's hold ring does.
 local HOLD_RING_FILL = "Ink"
-local HOLD_RING_TRACK = "TextMuted"
+local HOLD_RING_TRACK = "Sand"
 local HOLD_RING_MARK = "Teal"
 
 local function content(parent: Instance): Frame
