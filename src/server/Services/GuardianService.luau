@@ -364,6 +364,41 @@ local function tick(dt: number)
 	end
 end
 
+local function newGuardian(id: string, district: string, index: number, center: Vector3, radius: number, post: Vector3, root: BasePart): Guardian
+	local row = Districts.ById[district]
+	return {
+		Id = id,
+		Kind = GuardianBuild.ByDistrict[district],
+		District = district,
+		Index = index,
+		Center = center,
+		Radius = radius,
+		Speed = row.GuardianSpeed,
+		Lunges = row.Order >= Balance.GuardianLungeFromDistrictOrder,
+		Post = post,
+		Position = post,
+		Facing = 0,
+		State = "idle",
+		Target = nil,
+		ChaseStart = 0,
+		RestUntil = 0,
+		Goal = nil,
+		PauseUntil = 0,
+		Until = 0,
+		NextLunge = 0,
+		LungeDirection = Vector3.zAxis,
+		Root = root,
+	}
+end
+
+function GuardianService.testGuardian(district: string, center: Vector3, radius: number): any
+	return newGuardian("test_" .. district, district, 0, center, radius, center, Instance.new("Part"))
+end
+
+function GuardianService.testStep(g: any, actors: { Actor }, dt: number)
+	step(g, actors, dt)
+end
+
 local function spawnGuardians()
 	local folder = runtimeFolder()
 	for _, child in folder:GetChildren() do
@@ -388,6 +423,7 @@ local function spawnGuardians()
 		if not (row and kind and habitat and type(index) == "number" and post:IsA("BasePart")) then
 			continue
 		end
+		local districtId = district :: string
 		local id = `{district}_{index}`
 		local start = groundAt((post :: BasePart).Position)
 		local root = Instance.new("Part")
@@ -406,29 +442,8 @@ local function spawnGuardians()
 		root:SetAttribute("Target", 0)
 		root:AddTag(ROOT_TAG)
 		root.Parent = folder
-		table.insert(guardians, {
-			Id = id,
-			Kind = kind,
-			District = district,
-			Index = index,
-			Center = Vector3.new(habitat.Center[1], start.Y, habitat.Center[2]),
-			Radius = habitat.Radius,
-			Speed = row.GuardianSpeed,
-			Lunges = row.Order >= Balance.GuardianLungeFromDistrictOrder,
-			Post = start,
-			Position = start,
-			Facing = 0,
-			State = "idle",
-			Target = nil,
-			ChaseStart = 0,
-			RestUntil = 0,
-			Goal = nil,
-			PauseUntil = 0,
-			Until = 0,
-			NextLunge = 0,
-			LungeDirection = Vector3.zAxis,
-			Root = root,
-		})
+		local center = Vector3.new(habitat.Center[1], start.Y, habitat.Center[2])
+		table.insert(guardians, newGuardian(id, districtId, index :: number, center, habitat.Radius, start, root))
 	end
 end
 

@@ -23,6 +23,7 @@ local NOTICE_TONES: { [string]: Toast.Tone } = {
 	["Eggs.Sold"] = "cash",
 	["Eggs.Returned"] = "bad",
 	["Guardian.Bonked"] = "bad",
+	["Sprint.LevelUp"] = "good",
 }
 
 local stack: Frame? = nil

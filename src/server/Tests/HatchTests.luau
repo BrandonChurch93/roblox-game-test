@@ -178,6 +178,28 @@ return function(t: Runner.Context)
 			t.expect(bought > 0).truthy()
 		end)
 
+		t.test("the Details table sums to 100 for every egg, at base luck and with luck", function()
+			local actor = fakeActor()
+			for _, rank in { 0, 3 } do
+				data(actor).Rank = rank
+				for eggId, egg in Eggs.ById do
+					local details = IncubatorService.details(actor, eggId) :: any
+					local sum = 0
+					for _, row in details.Rows do
+						sum += row.Percent
+						t.expect(Pets.ById[row.Pet].District).equal(egg.District)
+					end
+					t.expect(sum).near(100, 1e-6)
+					local finishes = 0
+					for _, row in details.Finish do
+						finishes += row.Percent
+					end
+					t.expect(finishes <= 100).truthy()
+				end
+			end
+			t.expect(IncubatorService.details(actor, "no_egg")).equal(nil)
+		end)
+
 		t.test("a reveal creates the pet, fills the Index, counts the stats and frees the incubator", function()
 			local actor = fakeActor()
 			giveEggs(actor, "green_egg_night", 1, 0)

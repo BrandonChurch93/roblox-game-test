@@ -62,6 +62,9 @@ return {
 		ReadyHint = "Ready to hatch",
 		Announce = "{player} hatched a {rarity} {pet}.",
 	},
+	Sprint = {
+		LevelUp = "Sprint {level}. You run faster.",
+	},
 	Pets = {
 		Sold = "{count} pets sold for {price}.",
 		SoldOne = "{pet} sold for {price}.",
