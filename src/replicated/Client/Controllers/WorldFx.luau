@@ -208,6 +208,11 @@ local function refreshLights()
 		end
 	end
 	for light in keep do
+		if not lit[light] then
+			light.Range = Config.Lamp.Range
+			light.Brightness = Config.Lamp.Brightness
+			light.Color = LAMP_COLOR
+		end
 		light.Enabled = true
 	end
 	lit = keep
