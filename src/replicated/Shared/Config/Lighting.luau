@@ -91,7 +91,7 @@ return {
 		{ Clock = 20.5, Look = "Night" },
 	},
 	SunRays = { Intensity = 0.06, Spread = 0.6 },
-	Sky = { SunAngularSize = 14, MoonAngularSize = 9, StarCount = 2200 },
+	Sky = { SunAngularSize = 14, MoonAngularSize = 9, StarCount = 2200, DayStarCount = 0 },
 	Clouds = { Cover = 0.55, Density = 0.6, Color = "#FFF9EF" },
 	Water = { Color = "#2FC4D6", Transparency = 0.55, Reflectance = 0.25, WaveSize = 0.12, WaveSpeed = 8 },
 	Lamp = { Range = 28, Brightness = 1.4, Color = "#FFE2A0" },

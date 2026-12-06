@@ -69,6 +69,10 @@ local function refresh()
 	local nowNight = DayCycle.isNight(clock, Events.DayStartClock, Events.NightStartClock)
 	if nowNight ~= night then
 		night = nowNight
+		local sky = Lighting:FindFirstChildOfClass("Sky")
+		if sky then
+			sky.StarCount = if nowNight then Config.Sky.StarCount else Config.Sky.DayStarCount
+		end
 		WorldFx.NightChanged:Fire(nowNight)
 	end
 end

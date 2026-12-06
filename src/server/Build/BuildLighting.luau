@@ -5,10 +5,15 @@ type Ctx = { load: (ModuleScript) -> any }
 
 local OWNED_CLASSES = { "Sky", "Atmosphere", "PostEffect" }
 
-local function run(ctx: Ctx)
+local function run(ctx: Ctx, args: { Look: string? }?)
 	local Shared = game.ReplicatedStorage.Source.Shared
 	local Config = ctx.load(Shared.Config.Lighting)
+	local Events = ctx.load(Shared.Config.Events)
 	local DayCycle = ctx.load(Shared.DayCycle)
+	local lookName = if args and args.Look then args.Look else Config.EditLook
+	local look = Config.Looks[lookName]
+	assert(look, "BuildLighting: no look named " .. tostring(lookName))
+	local night = DayCycle.isNight(look.ClockTime, Events.DayStartClock, Events.NightStartClock)
 
 	local removed = 0
 	for _, child in Lighting:GetChildren() do
@@ -37,7 +42,7 @@ local function run(ctx: Ctx)
 	sky.Name = "Sky"
 	sky.SunAngularSize = Config.Sky.SunAngularSize
 	sky.MoonAngularSize = Config.Sky.MoonAngularSize
-	sky.StarCount = Config.Sky.StarCount
+	sky.StarCount = if night then Config.Sky.StarCount else Config.Sky.DayStarCount
 	sky.Parent = Lighting
 
 	local atmosphere = Instance.new("Atmosphere")
@@ -58,7 +63,6 @@ local function run(ctx: Ctx)
 	rays.Spread = Config.SunRays.Spread
 	rays.Parent = Lighting
 
-	local look = Config.Looks[Config.EditLook]
 	Lighting.ClockTime = look.ClockTime
 	DayCycle.apply(DayCycle.blend(DayCycle.prepare(Config), look.ClockTime), {
 		Lighting = Lighting,
@@ -90,7 +94,8 @@ local function run(ctx: Ctx)
 	return {
 		Removed = removed,
 		Made = 6,
-		Look = Config.EditLook,
+		Look = lookName,
+		Stars = sky.StarCount,
 		ClockTime = Lighting.ClockTime,
 		Brightness = Lighting.Brightness,
 		Style = Lighting.LightingStyle.Name,
