@@ -91,6 +91,8 @@ end
 -- Carried eggs ride on the torso through welds, so they follow the character's own animation with no per frame cost.
 local function attach(model: Model, joint: BasePart, offset: CFrame)
 	local root = model.PrimaryPart :: BasePart
+	-- Outside the DataModel a WeldConstraint does not carry its parts along, so the whole model moves first.
+	model:PivotTo(joint.CFrame * offset * root.CFrame:ToObjectSpace(model:GetPivot()))
 	for _, item in model:GetDescendants() do
 		if item:IsA("BasePart") and item.Name ~= SHAFT_HUB then
 			item.Anchored = false
@@ -103,7 +105,6 @@ local function attach(model: Model, joint: BasePart, offset: CFrame)
 			end
 		end
 	end
-	root.CFrame = joint.CFrame * offset
 	local weld = Instance.new("Weld")
 	weld.Part0 = joint
 	weld.Part1 = root

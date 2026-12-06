@@ -21,7 +21,7 @@ return {
 		WobbleHz = { 0.8, 3 },
 		ReadyHopStuds = 0.3,
 		ReadyHopHz = 1.4,
-		Ring = { SizePx = 54, PadPx = 6, LiftStuds = 2.6, MaxDistanceStuds = 70, Color = "Teal", ReadyColor = "Mint", Fill = "Paper", Track = "Sand" },
+		Ring = { SizePx = 62, PadPx = 6, LiftStuds = 2.1, MaxDistanceStuds = 70, Color = "Teal", ReadyColor = "Mint", Fill = "Paper", Track = "Sand" },
 	},
 	Shine = { Yaw = 200, Pitch = 38, Size = { 0.42, 0.66, 0.08 }, Transparency = 0.3, Role = "Paper" },
 	Speckles = { Count = 11, YawStep = 137.5, PitchMin = -4, PitchMax = 64, Size = { 0.46, 0.4, 0.1 }, Shrink = 0.45, SinkStuds = 0.02 },
