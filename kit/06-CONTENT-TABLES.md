@@ -418,7 +418,7 @@ XP to the next level is `40 + 12 x level`. Walk speed is `18 + 0.5 x level` stud
 | Coast Run | boardwalk | 1 | 2200 | 44.0 s | 35.5 s | 29.7 s |
 | Harbor Dash | harbor | 1 | 3120 | 62.4 s | 50.3 s | 42.2 s |
 | Hill Climb | hills | 1 | 1470 | 29.4 s | 23.7 s | 19.9 s |
-| Bridge Blitz | skyport | 1 | 2180 | 43.6 s | 35.2 s | 29.5 s |
+| Bridge Blitz | skyport | 1 | 2300 | 46.0 s | 37.1 s | 31.1 s |
 
 A medal time is `length / (pace x the car's top speed)`. Pace values are in `Config/Races.MedalPace`.
 
@@ -595,7 +595,7 @@ Names and descriptions are shown here with their placeholders filled in from Con
 | Festival Egg | 79 | egg | Festival pets earn at your furthest district. Also earned with Festival Tokens. Check Details for the chances. | yes | no |
 | Festival Egg x3 | 199 | egg | Festival pets earn at your furthest district. Also earned with Festival Tokens. Check Details for the chances. | yes | no |
 | Festival Egg x10 | 649 | egg | Festival pets earn at your furthest district. Also earned with Festival Tokens. Check Details for the chances. | yes | no |
-| Lucky Hour | 149 | server_luck | Everyone here gets 100 percent more luck for 15 minutes. Runs on this server. | yes | no |
+| Lucky Hour | 149 | server_luck | Players on this server get 100 percent more luck for 15 minutes, wherever luck boosts are allowed. | yes | no |
 | Luck Boost | 79 | personal_luck | 100 percent more luck for 30 minutes of play. | yes | no |
 | Cash Boost | 79 | personal_cash | Earn 2 times the cash for 30 minutes of play. | no | no |
 | Party Cash | 129 | server_cash | Everyone here earns 2 times the cash for 15 minutes. Runs on this server. | no | no |
@@ -609,7 +609,7 @@ Names and descriptions are shown here with their placeholders filled in from Con
 | Pet Storage +5 | 99 | pet_storage | Room for 5 more pets in storage. Yours for good. | no | no |
 | Starter Pack | 149 | starter_pack | The Lucky Hatchling pet, 9 Sprint levels, 2 times the cash for 60 minutes and Metallic paint. | no | no |
 | Bay Pass | 449 | season_premium | Unlocks the premium track of this season's Bay Pass. | no | no |
-| Bay Pass +10 Tiers | 199 | season_tiers | Skips 10 Bay Pass tiers. | no | no |
+| Bay Pass +10 Tiers | 199 | season_tiers | Adds 10 Bay Pass tiers. Festival Tokens on those tiers still need their XP. | no | no |
 | Gift: VIP | 599 | gift_pass | Gives VIP to a player in your server. | no | yes |
 | Gift: Double Cash | 399 | gift_pass | Gives Double Cash to a player in your server. | no | yes |
 | Gift: Fast Hatch | 349 | gift_pass | Gives Fast Hatch to a player in your server. | no | yes |

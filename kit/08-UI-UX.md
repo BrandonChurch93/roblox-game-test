@@ -30,8 +30,8 @@ What the boards are not: the font is a stand in, the backdrop is a flat sketch o
 All in `Config/Theme`. Never use a raw color, size or font in UI code.
 
 - **Color roles**: `Paper` panel fill, `Sand` inset fill, `Mist` disabled fill, `Ink` text and outlines, `Shade` deepest tone, `Teal` primary action, `Coral` alerts and close, `Sun` cash, `Violet` gems and premium, `Mint` success and affordable, `Sky` info, `Warn` for warning fills, `Danger` for error marks and outlines (no text sits on it). `Teal`, `Coral`, `Sun`, `Violet` and `Mint` each have a `Deep` variant for the pressed state and the lower half of button gradients. Rarity colors come from `Config/Rarities`.
-- **Text colors**: `Theme.TextOn[fill]` names the label color for each fill: `Ink` on the light fills and on the bright action fills, `TextOnDark` on the dark fills and on Violet. Other text colors on light fills: `InkSoft` for secondary text, `TextMuted` for captions and inactive tabs, `TextGood` for gains and affordable prices, `TextBad` for errors and "Need {amount} more". On a rarity color use that rarity's `TextOn`; to write a rarity's name on a dark fill use its `NameOnDark`. `Theme.TextPairs` lists every text and fill pair the UI may use. The theme module hands out text colors only through these, so a pair that is not listed cannot be built by accident.
-- **Panels**: fill `Paper`, `UICorner` `Radius.Large`, outline `Stroke.Regular` in `Ink`, a drop of `Shadow.OffsetY` in `Shade` at `Shadow.Transparency` (use the native `UIShadow` if it exists in this engine version, verified at build time; otherwise a second frame behind).
+- **Text colors**: `Theme.TextOn[fill]` names the label color for each fill: `Ink` on the light fills and on the bright action fills, `TextOnDark` on the dark fills and on Violet. Other text colors on light fills: `InkSoft` for secondary text, `TextMuted` for captions and inactive tabs, `TextGood` for gains and affordable prices, `TextBad` for errors and "Need {amount} more". On a rarity color use that rarity's `TextOn`. To write a rarity's name in its own color use its `NameOnDark`, and only on an opaque `Ink` or `Shade` fill: those two are the dark fills it was checked on. It is never used on `InkSoft`, on Violet or on a see-through strip; there the name is written in the fill's `TextOn` beside a bar of the rarity color. `Theme.TextPairs` lists every text and fill pair the UI may use. The theme module hands out text colors only through three lookups, so a pair that was not checked cannot be built by accident: the pair lookup for `TextPairs`, a rarity's `TextOn` for its own fill, and a rarity's `NameOnDark` for `Ink` or `Shade`. `Scrim` is the dimmer behind a panel and never carries text.
+- **Panels**: behind an open panel the world is dimmed by one full screen fill of `Scrim` at `Theme.ScrimTransparency`. The panel itself: fill `Paper`, `UICorner` `Radius.Large`, outline `Stroke.Regular` in `Ink`, a drop of `Shadow.OffsetY` in `Shade` at `Shadow.Transparency` (use the native `UIShadow` if it exists in this engine version, verified at build time; otherwise a second frame behind).
 - **Buttons**: pill or `Radius.Medium`, fill the action color with a top to bottom gradient to its `Deep` variant, `Ink` outline, label in `Theme.TextOn` of the action color, Bold or ExtraBold at `Label` size or larger. Disabled: `Mist` fill, `TextMuted` label, no shadow. Chips and tags that carry small text use a flat fill, never a gradient, and use `VioletDeep` where a button would use Violet.
 - **Type**: `Font.Family` (verify it loads with `Font.fromName`; use `Font.Fallback` if not; both are font family names). Display and numbers in ExtraBold or Bold, body in Medium. Sizes from `Theme.TextSize`. Text never scales below `Caption`. No text stroke except on world labels over 3D.
 - **Spacing**: only the values in `Theme.Space`.
@@ -103,8 +103,9 @@ Check at build time where the Roblox top bar buttons, the default touch thumbsti
 **World UI**:
 
 - Nameplates: name, role glyph and color, title, a small crown for VIP, a key for members. Residents show "Resident".
-- Over showcase stands: pet name, rarity color bar, income per second, a lock glyph when safe. Over incubators: a ring and time left. Over nests: nothing; the egg is the signal.
-- District signs at habitat entrances: district name, egg picture, "Sprint {n} recommended", your Sprint level in green or coral.
+- Over showcase stands: pet name, the rarity's name beside a bar of its color, income per second, a lock glyph when safe. Over incubators: a ring and time left. Over nests: nothing; the egg is the signal.
+- District signs at habitat entrances: a `Paper` panel with the district name, egg picture, "Sprint {n} recommended", and your Sprint level in `TextGood` when it is enough and `TextBad` when it is not.
+- A label that floats over the world with no panel of its own sits on a `Shade` strip (section 10).
 - Speed Gate sign: "Needs a {speed} MPH car" and Rank if any, then "Your best: {speed} MPH", then a pointer to Bayline Motors.
 - Prefer `SurfaceGui` on parts for world labels. Use `BillboardGui` only for nameplates and floating numbers.
 
@@ -127,16 +128,16 @@ Every screen is a `Panel`. Opening one closes any other. Escape, B on a pad and 
 9. **Gym** (at the desk). Treadmill tiers as rows with XP per second and price. Your Sprint level, walk speed, progress to the next level, and the Sprint each district recommends.
 10. **Index**. District pages as tabs with a count; a grid of pets, discovered ones in color with name and rarity, others as silhouettes with the rarity bar. A milestone track along the top with claim buttons. A Specials page.
 11. **Quests** (J). Daily and Weekly tabs, each quest a row with progress and Claim; time to reset from the server clock.
-12. **Bay Pass**. A horizontal track of tiers, free row above, premium row below, your XP bar, Claim buttons, the premium unlock button. A countdown only if the season has a real end.
+12. **Bay Pass**. A horizontal track of tiers, free row above, premium row below, your XP bar, Claim buttons, the premium unlock button. A countdown only if the season has a real end. A `tokens` reward on a tier that was added by the tier skip waits for its XP and says "Earn {xp} more XP to collect" (`09-MONETIZATION.md` section 5).
 13. **Shop** (P). Tabs: Featured, Passes, Boosts, Eggs, Cash, Membership. Rules in `09-MONETIZATION.md`. Cards show a picture, a one line description from Config, and a price button. Paid eggs always show Details before purchase.
 14. **Rewards**. Daily ladder (seven tiles, today highlighted, Claim), playtime gifts (a row of chests with times), codes entry.
-15. **Rank**. Your Rank and title, the next Rank's gains, two columns "You keep" and "You release" with counts and the gems you will get, the cost, a hold to confirm button.
+15. **Rank**. Your Rank and title, the next Rank's gains, two columns "You keep" and "You release" with counts and the gems you will get, the cost, a hold to confirm button. The luck gain is one of the lines; a restricted player is not shown it, because `Rank.LuckIsPaidRandomModifier` is set (`09-MONETIZATION.md` section 4).
 16. **Roles**. Seven role cards with perk line, vehicle, mastery progress and pet. Select, with the cooldown shown.
 17. **Jobs**. The four jobs with pay per task at your Reach, your streak, Start or Quit.
 18. **Map** (M). The full city with districts, lock states and requirements, stations (tap to fast travel if owned), race starts with your medal, job points, your home, markers. Tap anywhere to set a marker.
 19. **Trade**. A request sheet (player list with status), then the trade window: two columns, your storage below, Ready, the countdown, Cancel. Reasons a pet cannot be added are shown on the card.
 20. **Leaderboards**. The boards in `Config/Stats.Leaderboards`. Server and global tabs.
-21. **Settings**. Music, effects, Reduce Motion, camera shake, Auto incubate, Auto hatch, trade requests (everyone, friends, off), snatch alerts, show other players' followers, left handed touch layout, title picker, tutorial guide on or off, graphics hint, controls list, credits, codes.
+21. **Settings**. Music, effects, Reduce Motion, camera shake, Auto incubate, Auto hatch, trade requests (everyone, friends, off), snatch alerts, show other players' followers, left handed touch layout, title picker, tutorial guide on or off, graphics hint, controls list, credits, codes, and for admins an Admin button that opens screen 23. Credits shows the lines of `Game.Credits` and nothing else: never a track title or an asset name from `Config/Audio`, which the copy audit does not read.
 22. **Outfits** (at Thread). Categories from the Roblox catalog, try on, buy through the Roblox prompt, five saved outfit slots. Verify the catalog and purchase APIs at build time; if the catalog search is not available in this place, ship saved outfits only and log it.
 23. **Admin** (admins only, F8). `10-LIVE-OPS.md`.
 
@@ -205,8 +206,9 @@ Nitro is on Left Shift, so the engine's Shift Lock is switched off (`StarterPlay
   - Small text, which is anything below `Label` size or lighter than Bold: at least `Theme.ContrastMinSmall` to 1 against its fill.
   - Large text, which is Bold or ExtraBold at `Label` size and up: at least `Theme.ContrastMinLarge` to 1.
   - Over a gradient, both ends count. That is why button labels are large and bold, and why small text never sits on a gradient.
-  - Text over the 3D world sits on a `Shade` strip no more transparent than `Theme.ScrimTransparency`, and counts as text on `Shade`.
-  - Every pair in `Theme.TextPairs` meets its minimum (`Small = true` pairs the small one). Disabled controls are exempt. A script checks all of it (`14-BUILD-ORDER.md` Phase 16).
+  - Text over the 3D world sits on a `Shade` strip no more transparent than `Theme.TextStripTransparency`. It uses only the text colors `Theme.TextPairs` lists on `Shade`. Its contrast is measured at the worst case: against the strip at that transparency blended over `Paper` (`blend` in the test vectors), where it must still meet the small text minimum.
+  - No text sits on the scrim. `Theme.ScrimTransparency` is for the dimmer behind a panel only.
+  - Every pair in `Theme.TextPairs` meets its minimum (`Small = true` pairs the small one), and so does every rarity's `NameOnDark` on `Ink` and on `Shade`. Disabled controls are exempt. A script checks all of it (`14-BUILD-ORDER.md` Phase 16).
 - Rarity is never shown by color alone: every rarity also shows its name.
 - Reduce Motion and camera shake settings. No flashing faster than three times a second.
 - Subtitles are not needed: nothing is spoken.

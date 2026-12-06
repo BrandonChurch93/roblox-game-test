@@ -74,6 +74,7 @@ Each addendum has:
 Rules for addenda:
 
 - Every constant appears once, in Config. Never write a number into prose that Config holds.
+- The unit tests compare formulas with the reference results in `src/replicated/Shared/Tests/Vectors.luau` (the same values as `kit/data/test-vectors.json`; `kit/07-ECONOMY.md` section 10 says what each group holds). A change to a formula, or to a Config value those results were computed from, makes some of them wrong. Name every group the change touches and give the replacement rows in the addendum, worked out from the new rule, so the Builder can copy them in. The Builder may not change the vectors any other way.
 - Config ids never change once players have saved data. After launch, removing content needs a migration step in the addendum.
 - Everything belongs in the version being built. No "later" list.
 - No timelines.

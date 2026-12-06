@@ -9,7 +9,7 @@ Nineteen phases, 0 to 18. Work them in order. Each has **Read first** files, **S
 - Gate: run every line. Paste or summarize the evidence under "Gate evidence" for the phase: test counts, measured numbers, shot names with verdicts and scores. A line with no evidence is not passed.
 - A failing gate line is fixed and rerun. It is never skipped, reworded or weakened.
 - After the gate: `save_place` with the note "Phase N gate", commit, `git push`, set the phase to done in the phase table, add one line to the session log.
-- Quality minimum at a gate: 7 on every new surface (`13-QUALITY-BAR.md`), except Phase 2 and Phase 6, which need 8. Scores are the lower of yours and a critic's.
+- Quality minimum at a gate: 7 on every new surface (`13-QUALITY-BAR.md`), except Phase 2 and Phase 6, which need 8. Scores are the lower of yours and a critic's. A surface that is still under its minimum after the rounds `13-QUALITY-BAR.md` section 12 allows is carried to the quality loop in writing; the gate line passes with that note. This is the only way a quality line passes below its number, and it never applies to a line about something measured.
 - Later phases reuse earlier work. If a later phase shows an earlier system is wrong, fix the system and rerun that earlier gate line. Log it.
 - Fallbacks the kit allows (use only when the probe or the docs say the first choice is not available, and log it under "Decisions made by the Builder"):
 
@@ -43,7 +43,7 @@ Nothing else may be cut or swapped.
 
 **Steps**
 
-1. Environment. Record in PROGRESS: operating system and shell (which shell tool your tool list has: Bash or PowerShell), `git --version`, `node --version`, `python --version`, the date. One command per call. A missing `node` or `python` is recorded, not a problem: use whichever exists for small scripts.
+1. Environment. Record in PROGRESS: operating system and shell (which shell tool your tool list has: Bash or PowerShell), `git --version`, `node --version`, `python --version`, the date. One command per call. A missing `node` or `python` is recorded and is not a problem: nothing in the kit needs either. If your tool list has PowerShell and no Bash, Git Bash was not found on this PC: follow the PowerShell line in `CLAUDE.md` (Shell and permissions) and add the Git for Windows step to `kit/FOR-BRANDON.md` section 1 as its first item.
 2. Tools. Confirm the Roblox Studio tools are in your tool list. Record the exact prefix. If it is not `mcp__Roblox_Studio__`, use the real one everywhere and note it. Read the schema of every Studio tool and record anything that differs from `12-STUDIO-WORKFLOW.md` section 1.
 3. Git. `git status`, `git remote -v` (expect the URL in `CLAUDE.md`), `git pull` if the tree is clean. If git has no user identity, set one for this repo only: name `Brandon Church`, email `BrandonChurch93@users.noreply.github.com`. Make one commit to prove commits work, then `git push` once to prove pushes work. A failed push is logged, not a blocker.
 4. Studio. `list_roblox_studios`, record `studio_id`, place name and place id. `get_studio_state`. If no Studio is listed, follow the blocker rule.
@@ -57,17 +57,17 @@ Nothing else may be cut or swapped.
 
 **Gate**
 
-- G0.1 The probe table is complete: every probe has works, fails with the error, or needs a human.
+- G0.1 The probe table is complete: every probe has works, fails with the error, or needs a human. P18 is the one exception: it is marked "deferred to Phase 6", where it runs.
 - G0.2 A commit exists and the push result is recorded.
 - G0.3 The place skeleton exists (list the instances found).
-- G0.4 The settings table has one line for every row of `11-ARCHITECTURE.md` section 14: the read back value, or "cannot be read by script" with where the human step is written.
+- G0.4 The settings table has one line for every row of `11-ARCHITECTURE.md` section 14: the read back value; or "cannot be read by script"; or the value read with "cannot be set by script" and the error. The last two name where the human step is written (`kit/FOR-BRANDON.md` section 2). Neither fails this line.
 - G0.5 The sync check passed and `save_place` worked. If either did not, this is the Studio Setup Stop below.
 
 ### The Studio Setup Stop (the one planned stop)
 
-Skip this stop when G0.5 passes. Items 6 and 7 never cause a stop by themselves: they ride along only when the stop is already happening, and otherwise go to `kit/FOR-BRANDON.md` while the build uses its fallback.
+Skip this stop when G0.5 passes. Items 6, 7 and 8 never cause a stop by themselves: they ride along only when the stop is already happening, and otherwise go to `kit/FOR-BRANDON.md` while the build uses its fallback.
 
-When it does not, finish everything else in Phase 0, commit and push, write `STUDIO SETUP STOP` at the top of PROGRESS with the list, and end your turn with exactly this message, keeping only the numbered items that apply:
+When it does not, finish everything else in Phase 0, commit and push, set the `STATUS:` line of PROGRESS to `STUDIO SETUP STOP`, write the list under "Stop notes", and end your turn with exactly this message, keeping only the numbered items that apply:
 
 ```
 STUDIO SETUP STOP
@@ -79,8 +79,9 @@ Phase 0 is done. Roblox Studio needs these one time clicks from you. After this 
 3. Right click ReplicatedStorage > Source, choose Script Sync > Sync with Directory, and pick this folder: <absolute path of src/replicated>
 4. If Studio asks which side to keep, keep the files on disk.
 5. File > Studio Settings, search for "sync". Set the Script Sync file extension to .luau, and set "Resume conflicted sync on place open" to the option that keeps disk.
-6. <any property from 11-ARCHITECTURE.md section 14 that only a person can set, with its exact name and value>
+6. <any property from 11-ARCHITECTURE.md section 14 that only a person can set and that does not read back right, with its exact name and value>
 7. <only if probe P5 showed that inserting a model needs a person: Open the Toolbox, search the Creator Store for model id 6933556508, then 6933438443, and insert each once anywhere in Workspace>
+8. <only if your tool list has no Bash tool: Install Git for Windows from https://git-scm.com/download/win with the default options, then close VS Code and open it again. The build's pre-approved commands need Git Bash>
 
 Then paste this:
 BUILD MODE. Continue from kit/PROGRESS.md.
@@ -92,7 +93,7 @@ BUILD MODE. Continue without Script Sync.
 On resume:
 
 - Run the sync check and `save_place` again.
-- If the sync check passes: remove the stop line from PROGRESS and go to Phase 1.
+- If the sync check passes: set the `STATUS:` line back to `BUILDING` and go to Phase 1.
 - If the message was "Continue without Script Sync", or the sync check still fails: use push mode for the whole build, log it, and go to Phase 1. Do not stop a second time.
 - If `save_place` still fails: log it, add the save to `kit/FOR-BRANDON.md` as the first item, and keep building. Retry `save_place` at every gate.
 - If Script Sync breaks later in the build, switch to push mode by yourself and log it.
@@ -106,7 +107,7 @@ On resume:
 **Steps**
 
 1. Shared modules: `Types`, `Signal`, `Trove`, `Spring`, `Log`, `Format` (the number format and the rate format), `Formulas` (pet income, player multiplier, free and bought luck, luck adjusted odds, finish and size chances, the rolls, sprint, job pay, race medal times, cash minutes, Welcome Back, sell prices, the contrast ratio), `Copy`, `Zones`.
-2. `Shared/Tests/Vectors.luau`: convert `kit/data/test-vectors.json` with a small script so no value is typed by hand. Commit the script under `kit/tools/`.
+2. `Shared/Tests/Vectors.luau` is already in the repo: the same values as `kit/data/test-vectors.json`, as a Luau table. Require it in the tests. Never edit it by hand.
 3. The test runner and the first suites: Format, Formulas (one suite per vector group), Copy, Zones (a point inside and outside every zone; `green` winning over `loop`; `hills` winning over `downtown` at the foot of the slope; a point on North Boulevard keeping the last zone), Config integrity, Copy integrity and the theme contrast check (`07-ECONOMY.md` section 9).
 4. Boot: `Main.server.luau`, `Main.client.luau`, the service and controller lifecycle, loud failures in Studio.
 5. `Net` with schemas, validation helpers, reason codes and rate limits. `StateService` and `StateController` with private, public and world state.
@@ -165,20 +166,20 @@ On resume:
 6. `BuildPlots`: the twelve anchors and the fixed plot dressing.
 7. `BuildHomeLibrary` for tiers 1 and 2, with interiors, stands, incubators, mailbox and sign as parts of the home model.
 8. `BuildHabitats` for `green`: the Lily Pond, nests, guardian post, rim wall, vehicle barrier. `BuildProps` and `BuildNature` for The Green and the Loop: paths, bandstand, benches, flower beds, the four corner lots, Loop Station, the sewer grates.
-9. `BuildProxies` for every entry in `World.Proxies`, so the far skyline exists from the first day. Terrain streams like everything else, so the hills and the volcano need their proxies too.
+9. `BuildProxies` for every entry in `World.Proxies`, so the far skyline exists from the first day. Terrain streams like everything else, so the hills and the volcano need their proxies too: those two are built inside the real ground and never hidden (`04-WORLD.md` section 9).
 10. `PlotService`: assign the lowest free plot on join, place the home for the player's tier, spawn the player at the plot's spawn point with the area streamed in. Free plots get a tier 1 home in a resident palette (behavior comes in Phase 10).
 11. Night switching for lamps, lit windows and signs on the client.
-12. `BuildAll` prints counts by zone. Remove the Baseplate and the default spawn.
+12. `BuildAll` (the list of steps, `04-WORLD.md` section 12), run step by step, gives the counts by zone. Remove the Baseplate and the default spawn.
 
 **Gate**
 
 - G3.1 A script compares the place with Config: one plot anchor per entry of `World.Plots`, each within 0.1 studs; the nest count and guardian posts of `green`; one grate per entry of `World.SewerGrates`; the tags in `04-WORLD.md` section 11 that apply so far. Record the table.
 - G3.7 Terrain heights: a script raycasts down onto Terrain at every point of `World.HeightChecks`. Record each measured height beside its `Y`. All within `World.HeightCheckToleranceStuds`.
-- G3.2 Delete `Workspace.World` contents, run `BuildAll`, and get the same counts. Record both runs.
-- G3.3 Shots W01 to W04, W31 and W33 at their listed times, judged against `13-QUALITY-BAR.md` section 4. Each 7 or more. W33 matches the map for everything built so far.
+- G3.2 Delete `Workspace.World` contents, run every step of `BuildAll`, and get the same counts. Record both runs.
+- G3.3 Shots W01 to W04 and W33 at their listed times, judged against `13-QUALITY-BAR.md` section 4. Each 7 or more. W33 matches the map for everything built so far.
 - G3.4 A playtest: the player spawns on plot 1 facing the park, walks to the pond and back with `character_navigation`, never stuck, never falling. Three eye level captures by day and three at night. Console clean.
 - G3.5 Counts are inside `Config/Budgets` for what exists. Record client frame time standing on the Loop.
-- G3.6 The streaming properties read back as `11-ARCHITECTURE.md` section 14 lists them. A property that probe P6 showed a script cannot read is listed with where its human step is written instead; it does not fail this line.
+- G3.6 The streaming properties read back as `11-ARCHITECTURE.md` section 14 lists them. A property that probe P6 showed a script cannot read, or cannot set when it reads back wrong, is listed with its value and where its human step is written (`kit/FOR-BRANDON.md` section 2) instead; it does not fail this line.
 
 ---
 
@@ -272,24 +273,24 @@ One small piece of the game, finished to the standard of the whole. Everything a
 **Steps**
 
 1. The rest of the main island roads in `World.Roads` (every road whose points lie on the main island, and the pier), with markings, intersections and street furniture.
-2. Downtown: every service building with its interior, counter and sign; Trading Plaza; Bay Tower with the lift; Skyline Garden Tower with the ramp, the lift pad and the roof habitat; City Hall; Foothill Woods; the filler blocks from at least 14 distinct buildings.
-3. Boardwalk Beach: the beach, the promenade and kiosks, the pier, the Bay Eye that players can ride, the Raccoon Hideout, the Tide Pools habitat.
+2. Downtown: every service building with its interior, counter and sign; Trading Plaza; Bay Tower with the lift; Skyline Garden Tower with its ramps, the lift pad and the roof habitat inside its walkway; City Hall; Foothill Woods; the filler blocks from at least 14 distinct buildings.
+3. Boardwalk Beach: the beach, the promenade and kiosks, the pier with its ramp and raised deck on piles, the Bay Eye on the pier head that players can ride, the Raccoon Hideout on the sand under the deck, the Tide Pools habitat.
 4. Harbor Docks: Dock 9, the cranes, warehouses, the diner, the fuel depot, the ferry terminal, the lighthouse and its beam, North Shore Park.
 5. Westside: the market, Bay Academy, Kickoff Park, the apartments, the marina.
 6. Stations for the main island zones. The `hills` Speed Gate with the flat piece of `hill_rd` that leads to it (its first two points), barrier up. Trees on the hills slope and on its south bank, so the view from North Boulevard is finished. The other four gates stand on bridges and the runway and are built in Phase 12.
 7. Job points: door points, taxi stands, stray spots, tagged. Race starts and checkpoint spots for `loop_sprint`, `downtown_circuit`, `coast_run`, `harbor_dash`.
 8. At least `World.FunShortcutsMin` jumps and shortcuts.
 9. `MinimapController` and the Map screen with districts, stations and markers.
-10. Night dressing for everything new. Proxies hide when their landmark has streamed in.
+10. Night dressing for everything new. Proxies of landmarks hide while their landmark is streamed in (`04-WORLD.md` section 9).
 
 **Gate**
 
 - G7.1 The tag audit against Config: `ServicePoint` one per `World.ServicePoints`, `Station` for five zones, `TaxiStand` equal to `Jobs.taxi.Stands`, `DoorPoint` at least `Jobs.delivery.MinDoorPoints`, `StraySpot` at least `Jobs.rescue.MinStraySpots` with all five challenge kinds, nests and guardian posts for districts 1 to 4, every landmark of the five main island zones present with its `LandmarkId`. Record the table.
-- G7.2 A bot drives every road end to end in the Bean and in `gull_gt`: never stuck, never through the ground, no bump over `World.DeckSeamMaxStuds` on the pier or at intersections (read the chassis height each step).
+- G7.2 A bot drives every road built so far end to end in the Bean and in `gull_gt`, the pier's ramp and deck included: never stuck, never through the ground, no bump over `World.DeckSeamMaxStuds` on the pier or at intersections (read the chassis height each step). On `hill_rd` the drive ends at the gate: the barrier is up and the bot has nothing unlocked. `character_navigation` walks from the beach to the Raccoon Hideout under the pier and back.
 - G7.3 `character_navigation` reaches every service counter from the street, and every habitat entrance.
 - G7.4 Shots W05 to W17, W31 to W33 at their times, and three eye level playtest captures per zone by day and at night. Each zone 7 or more. W33 matches the map.
 - G7.5 Counts by zone and the whole world inside `Config/Budgets`. Client frame time driving through Downtown at graphics level 3.
-- G7.6 The rebuild test: counts match after a full `BuildAll`.
+- G7.6 The rebuild test: counts match after every step of `BuildAll` is run again.
 
 ---
 
@@ -363,7 +364,7 @@ Run each as a scripted scenario with a simulated player and residents. Record pa
 - G10.2 Bonked by the resident on the way: the pet is back on its stand.
 - G10.3 A simulated player snatches from the test player: alarm and alert fire; the test player bonks them; the pet returns and is safe for its time.
 - G10.4 The Gate Lock refuses a new snatch and cancels a running channel. The cooldown and both upgrades change the timers as Config says.
-- G10.5 Not snatchable: Bonded pets, `Paid = "egg"` pets, pets in safe time, pets of a protected new player. Bay Patrol cannot snatch (set the role flag through the bus).
+- G10.5 Not snatchable: Bonded pets, `Paid = "egg"` pets, pets in safe time, pets of a protected new player. Bay Patrol cannot snatch (set the role flag through the bus). A `Paid = "luck"` pet: snatchable when both policy flags allow paid item trading, refused when the owner's is false, refused when the snatcher's is false (`setPolicy`).
 - G10.6 A carrier cannot enter a car, fast travel or Go Home. Leaving the Loop zone sends the pet home. Either player leaving sends the pet home.
 - G10.7 The Bonker does nothing to a player who is not a carrier.
 - G10.8 A Golden nest appears in each habitat at dawn (advance the clock), is announced only to players who have that district, and its egg is hot: a bonk drops it, the rules for who may pick it up hold, it returns after its time.
@@ -402,9 +403,9 @@ Run each as a scripted scenario with a simulated player and residents. Record pa
 
 **Steps**
 
-1. Land: the ground of the far districts exists since Phase 3. Now finish it: the road ledges and bends on the hills and the volcano, the crater floor and the stair path from the notch, lava, the Cloud Garden main island and islets with their rainbow bridges, and the net under them.
-2. Roads: `hill_rd`, `neon_causeway`, `neon_ring`, `skyport_bridge`, `terminal_rd`, `runway`, `runway_link`, `ember_bridge`, `ember_spiral`, `cloud_rail`.
-3. Every landmark of `hills`, `neon`, `skyport`, `ember` and `cloud`, each on its pad. The woods and the vineyard on the slope. Stations. The Speed Gates for `neon`, `skyport`, `ember` and `cloud`. The Sky Launch and the Cloud Slide.
+1. Land: the ground of the far districts exists since Phase 3. Now finish it: the road ledge and bends on the hills, the shelf of Caldera Road between its basalt walls, the crater floor and the stair path from the notch, lava, the Cloud Garden main island and islets with their rainbow bridges, and the net under them.
+2. Roads: `hill_rd`, `neon_causeway`, `neon_ring`, `skyport_bridge`, `terminal_rd`, `runway`, `runway_link`, `ember_bridge`, `ember_landing`, `ember_spiral`, `cloud_rail`. After this step every entry of `World.Roads` is built: check the list.
+3. Every landmark of `hills`, `neon`, `skyport`, `ember` and `cloud`, each on its pad or following the ground. The woods and the vineyard on the slope. Stations. The Speed Gates for `neon`, `skyport`, `ember` and `cloud`. The Sky Launch cradle, fenced so the cloud gate is its only opening, and the Cloud Slide.
 4. Habitats 5 to 9 with nests, posts, walls and barriers.
 5. Districts 5 to 9: their pets, eggs, and the guardians Old Grizzly, Lucky Cat Mech, Storm Eagle, Magma Rex and the Sky Whale with their extra guardians, including the lunge.
 6. Zone grading for Neon Arcade, Ember Isle and Cloud Garden. Lava that bounces.
@@ -415,11 +416,11 @@ Run each as a scripted scenario with a simulated player and residents. Record pa
 
 - G12.1 The full tag audit against Config: every district's nests and posts, one `Station` per entry of `World.Stations`, one `SpeedGate` per entry of `World.Gates`, a start and checkpoints for every route in `Races.Routes`. The `World.HeightChecks` raycast of G3.7 passes again with the roads built.
 - G12.2 With every district unlocked through the bus, a bot drives every new road both ways in `halo_gt`: no stuck, no fall, no bump over `World.DeckSeamMaxStuds` on bridges. Redwood Road and Caldera Road are drivable up and down, bends included. The Sky Launch carries the car up in `Balance.SkyLaunchSeconds` and the Cloud Slide brings it back.
-- G12.3 Guardians 5 to 9: the windup shows for its time, a sidestep dodges the lunge, a straight run does not. The in world Speed Gate test of G9.3 passes at the `neon`, `skyport`, `ember` and `cloud` gates, with Rank set through the bus for the last two.
+- G12.3 Guardians 5 to 9: the windup shows for its time, a sidestep dodges the lunge, a straight run does not. The in world Speed Gate test of G9.3 passes at the `neon`, `skyport` and `ember` gates, with Rank set through the bus where `Districts[id].MinRank` asks for one. At the `cloud` gate the lock is the cradle (`03-GAME-DESIGN.md` section 13): a locked player who walks into the cradle, and one who drives in, is set back in front of the gate with nothing launched; no path reaches the cradle except through the gate (walk the fence line with `character_navigation`); an unlocked player is launched. A player with `skyport` unlocked and `cloud` locked finishes `bridge_blitz` without meeting a barrier.
 - G12.4 Shots W18 to W30, W32, W34 and W35 at their times, W33 for the whole map, and three eye level captures per district by day and night. Each 7 or more.
 - G12.5 Pet sheets and guardians for districts 5 to 9. Each 7 or more.
 - G12.6 The whole world against `Config/Budgets`: total instances, and client memory after driving through four districts.
-- G12.7 The rebuild test for the whole world.
+- G12.7 The rebuild test for the whole world: every step of `BuildAll`, counts match.
 
 ---
 
@@ -465,7 +466,7 @@ Run each as a scripted scenario with a simulated player and residents. Record pa
 
 - G14.1 Rank up: a data diff before and after matches `Rank.Keeps` and `Rank.Resets` line by line; favorites are kept up to the limit; gems equal the sum of `ReleaseGemsByRarity`; the new title is held.
 - G14.2 Quests: draws have no repeats, the tier follows `Quests.TierByReach`, `Requires` is respected, progress comes only from the named stat, daily and weekly resets happen at their times (advance the clock), a claim pays once.
-- G14.3 Bay Pass: playtime XP stops at the daily cap, tiers follow `XpPerTier`, both tracks pay each reward kind in `03-GAME-DESIGN.md` section 20, turning premium on pays the premium rewards already reached.
+- G14.3 Bay Pass: playtime XP stops at the daily cap, tiers follow `XpPerTier`, both tracks pay each reward kind in `03-GAME-DESIGN.md` section 20, turning premium on pays the premium rewards already reached. The `seasonTier` vectors pass. With tiers added through the bus as the tier skip adds them: every reward on the added tiers is paid except `tokens`; each waiting `tokens` reward is paid when XP alone reaches its tier; the skip is not offered when fewer tiers than its `Payload` remain.
 - G14.4 Daily ladder with the clock advanced: seven days, the grace rule, the loop, the day seven pet once and gems after.
 - G14.5 Trading with a simulated player: the Ready reset on any change, the countdown, cancel, the atomic swap, both profiles saved, the log entry; Bonded, favorite and slotted pets refused; a pet with `Paid` other than `"none"` refused when either side's policy flag is false.
 - G14.6 One test per title unlock kind and per badge trigger kind. Each stat in `Config/Stats` has a test that it counts when its row says and not otherwise.
@@ -491,9 +492,9 @@ Run each as a scripted scenario with a simulated player and residents. Record pa
 **Gate**
 
 - G15.1 A table with one row for every pass and every product in `Config/Monetization` and one for the membership: the expected effect from `09-MONETIZATION.md` section 5 and the measured effect after a test bus grant.
-- G15.2 Receipts: the same purchase id twice grants once; a receipt with no profile answers not processed; a save that fails (forced) answers not processed and grants nothing; `Purchases.ReceiptIds` never grows past `Balance.ReceiptHistoryMax`.
-- G15.3 A restricted player (`setPolicy`), against `09-MONETIZATION.md` section 4. Absent from the client's state and refused by the server: every product with `IsPaidRandom`, every pass and upgrade with `IsPaidRandomModifier`, buying a Luck Potion with gems. With Lucky Charm levels owned, a potion running, Lucky Hatcher granted and another player's Lucky Hour active, this player's total luck equals free luck (the `totalLuck` vectors with `restricted`), the Details table shows the same, and hatches are marked `"none"`. A `potion_luck` reward pays gems instead. Cash packs, cash boosts, passes without the flag, the Bay Pass and the membership are still offered.
-- G15.4 `Paid` marks for a player who is not restricted: an egg bought with Robux hatches `"egg"`; a free egg hatched with any bought luck above zero (a Lucky Charm level, a potion, Lucky Hatcher, a Luck Boost or a Lucky Hour) hatches `"luck"`; a free egg with only free luck hatches `"none"`; a Festival Egg bought with tokens follows the same rule as a free egg.
+- G15.2 Receipts: the same purchase id twice grants once; a receipt with no profile answers not processed yet; with a save that never finishes (the fake profile of `09-MONETIZATION.md` section 7) the call answers not processed yet, the retry after the save lands answers granted, and the item was granted exactly once in total; `Purchases.ReceiptIds` never grows past `Balance.ReceiptHistoryMax`.
+- G15.3 A restricted player (`setPolicy`), against `09-MONETIZATION.md` section 4. Absent from the client's state and refused by the server: every product with `IsPaidRandom`, every pass and upgrade with `IsPaidRandomModifier`, buying a Luck Potion with gems. With a Rank above zero, Lucky Charm levels owned, a potion running, Lucky Hatcher granted and another player's Lucky Hour active, this player's total luck equals free luck (the `totalLuck` vectors with `restricted`), the Details table shows the same, and hatches are marked `"none"`. The Rank screen shows them no luck line, and they are shown no Lucky Hour strip. Buying the tier skip gives them no tokens for the added tiers. A `potion_luck` reward pays gems instead. Cash packs, cash boosts, passes without the flag, the Bay Pass and the membership are still offered.
+- G15.4 `Paid` marks for a player who is not restricted: an egg bought with Robux hatches `"egg"`; a free egg hatched with any bought luck above zero (a Rank above zero, a Lucky Charm level, a potion, Lucky Hatcher, a Luck Boost or a Lucky Hour, each tested alone) hatches `"luck"`; a free egg with only free luck (Rank zero, Index luck and a live bonus) hatches `"none"`; a Festival Egg bought with tokens follows the same rule as a free egg.
 - G15.5 The membership lapse: ongoing benefits end, the car, pet and title stay.
 - G15.6 With `Monetization.Enabled` false: every buy button reads "Coming soon" and the server refuses to open any prompt. A bot that joins and idles for two minutes sees no prompt and no offer.
 - G15.7 The copy audit of Phase 16 step 8, run now over what exists. Zero findings.
@@ -511,11 +512,11 @@ Run each as a scripted scenario with a simulated player and residents. Record pa
 2. Performance: profile with `rbx-perf-profiling` and `rbx-scene-analysis`, fix the hot spots, hold every budget in `11-ARCHITECTURE.md` section 12.
 3. Streaming: far moves (Go Home, stations, the Sky Launch, respawn) never show a hole or drop a player.
 4. Devices: every screen and HUD state at the three sizes; the touch controls; gamepad focus through every screen; the left handed layout.
-5. Accessibility: a script computes the contrast ratio of every pair in `Theme.TextPairs` and of every rarity's `TextOn` color on its `Color` (`08-UI-UX.md` section 10) and compares it with the pair's minimum; UI code takes text colors only through the theme module's pair lookup; Reduce Motion; no fast flashing.
+5. Accessibility: a script computes the contrast ratio of every pair in `Theme.TextPairs`, of every rarity's `TextOn` color on its `Color`, of every rarity's `NameOnDark` on `Ink` and on `Shade`, and of every text color allowed on `Shade` against the worst case world strip (`08-UI-UX.md` section 10), and compares each with its minimum; UI code takes text colors only through the theme module's three lookups (`08-UI-UX.md` section 2); a search of the client finds no text placed on the scrim; Reduce Motion; no fast flashing.
 6. Analytics wired as `10-LIVE-OPS.md` section 9 lists. `LiveConfig`. The restart banner and save.
 7. Data: a migration test (a profile saved at schema 1 loads under a test schema 2 with a new field); the autosave timer; a live data store test only if probe P17 showed the service works.
 8. Audits by script:
-   - **Copy.** Player facing text is every string value in every Config module except the paths in `Game.CopyRules.NotPlayerFacing`, plus every string literal in `src/replicated/Client` that is shown as text. None may hold a character in `BannedCharacters`, a word in `BannedWords` or a phrase in `BannedPhrases`. Words match whole and without case ("better" does not match "bet"): in Luau, lower the text and use the frontier pattern `%f[%a]word%f[%A]`. Typed digits are checked only in the Copy from Config fields (`07-ECONOMY.md` section 9): place and pet names such as a dock number are fine.
+   - **Copy.** Player facing text is every string value in every Config module except the paths in `Game.CopyRules.NotPlayerFacing`, plus every string literal in `src/replicated/Client` that is shown as text. An entry of `NotPlayerFacing` is a path that starts with the module name, split on dots; `*` stands for any one key or list position; the entry skips the value at that path and everything under it. None may hold a character in `BannedCharacters`, a word in `BannedWords` or a phrase in `BannedPhrases`. Words match whole and without case ("better" does not match "bet"): in Luau, lower the text and use the frontier pattern `%f[%a]word%f[%A]`. Typed digits are checked only in the Copy from Config fields (`07-ECONOMY.md` section 9): place and pet names such as a dock number are fine.
    - **Color.** No BasePart, light or UI element whose own color is pure black or pure white. A part that carries a texture, a `SurfaceAppearance` or a `Decal` is skipped: its color comes from the image, and it is judged by eye.
    - Deprecated calls (`CLAUDE.md`), every `while true do` listed with its owner, R15 only.
 9. The soak: 30 minutes with the test player's bot playing every system, simulated players filling the server to `Game.MaxPlayers`, and residents on the plots they leave free in turn.
@@ -551,17 +552,17 @@ Run the loop in `13-QUALITY-BAR.md` section 11 exactly as written, with its time
 
 **Steps**
 
-1. Run every item in `15-QA-GAUNTLET.md` and record the evidence.
-2. The listing shots (`05-ART-DIRECTION.md` section 14): stage each one, capture it, judge it, and list it in `marketing/SHOTS.md` with its `stageShot` name.
-3. Finish `kit/FOR-BRANDON.md`: every human step with its click path, the catalog sheet, the settings he must set, how to export the listing shots, the questionnaire answers the content supports, the launch checklist.
-4. A last `BuildAll` rebuild test.
-5. Write `BUILD COMPLETE` at the top of PROGRESS with the date, the final score table, the test totals and the list of anything Brandon should look at first. Remove nothing else.
+1. The listing shots (`05-ART-DIRECTION.md` section 14): stage each one, capture it, judge it, and list it in `marketing/SHOTS.md` with its `stageShot` name.
+2. Finish `kit/FOR-BRANDON.md`: every human step with its click path, the catalog sheet, the settings he must set, how to export the listing shots, the questionnaire answers the content supports, the balance notes, the launch checklist, and section 7, the five things most worth his eyes. Nothing in that file is left for later.
+3. Run every item in `15-QA-GAUNTLET.md` and record the evidence. Steps 1 and 2 come first because the gauntlet checks their results.
+4. A last rebuild test: every step of `BuildAll`, counts match.
+5. In PROGRESS: write the evidence for G18.1 to G18.3 under "Gate evidence", set Phase 18 to done in the phase table, set the `STATUS:` line to `BUILD COMPLETE`, and under "Stop notes" write the date, the final score table, the test totals and the list of anything Brandon should look at first. Remove nothing else. G18.4 is the one gate line whose evidence is not written in PROGRESS: it is your final message.
 6. `save_place` with the note "BUILD COMPLETE".
-7. `git add -A`, commit, `git push`. This is the last thing you do. Do not write the push result into a file: say it in your final message.
+7. `git add -A`, commit, `git push`. This is the last thing you do, and it replaces the usual "after the gate" save, commit and push. Do not write the push result into a file: say it in your final message.
 
 **Gate**
 
 - G18.1 Every gauntlet item is pass with evidence.
 - G18.2 `marketing/SHOTS.md` lists every listing shot with its `stageShot` name, your verdict and score. Image files are there too only if probe P7 showed captures can be kept.
-- G18.3 `kit/FOR-BRANDON.md` is complete.
+- G18.3 `kit/FOR-BRANDON.md` is complete: every section filled, section 7 included.
 - G18.4 The place is saved, `git status` shows a clean tree, and your final message states whether the last push succeeded. A failed push does not undo BUILD COMPLETE: say so and name the one command Brandon runs (`git push`).

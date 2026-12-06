@@ -129,7 +129,8 @@ Role, RoleStats = { [metric] = count }, RoleMasteryClaimed = { [roleId] = true }
 Index = { [petId] = true }, IndexClaimed = { [count] = true }
 Stats = { [statId] = number }             the lifetime counters listed in Config/Stats
 Quests = { DailyKey, Daily = { { Id, Tier, Progress, Claimed } }, WeeklyKey, Weekly = { ... } }
-Seasons = { [seasonId] = { Xp, Premium, ClaimedFree = {}, ClaimedPremium = {}, Tokens, XpDayKey, XpToday } }
+Seasons = { [seasonId] = { Xp, BoughtTiers, Premium, ClaimedFree = {}, ClaimedPremium = {}, Tokens, XpDayKey, XpToday } }
+    Xp is earned only. BoughtTiers counts tiers added by the tier skip (09-MONETIZATION.md section 5)
 Daily = { Streak, LastClaimAt, VipLastClaimAt }, MemberChestDayKey, PlaytimeSeconds, DaysPlayed, LastDayKey
 Races = { [routeId] = { BestTime, Medal } }
 Boosts = { [kind] = secondsLeft }, Potions = { luck = count }, BossTokens
@@ -237,7 +238,7 @@ Also:
 ## 13. Tests
 
 - **Unit tests** for every pure module (`Formulas`, `Format`, `Copy`, `Zones`, odds, rolls, quest progress, trade validation, receipt handling with a fake profile, rank release rules, config integrity). Use the harness of the `rbx-unit-test` skill if it is available (verify at build time), otherwise a small in repo runner: each test module returns a list of named functions; `Tests.runAll()` runs them and prints a summary line `TESTS passed=N failed=M`. Run them in a playtest on the server and read the console.
-- **Vectors**: `kit/data/test-vectors.json` is copied into a `Shared/Tests/Vectors.luau` module by you, value for value, and the tests compare against it.
+- **Vectors**: `src/replicated/Shared/Tests/Vectors.luau` ships in the repo. It holds the same values as `kit/data/test-vectors.json` as a Luau table, and the tests compare against it. Never change a value in it on your own, and never make a failing test pass by editing it. The one allowed edit: an addendum that changes a formula, or a Config value the vectors use, lists the rows to replace; copy those rows in exactly as the addendum gives them, in both files, and log it.
 - **The test bus** (`AdminService`, Studio only): a `BindableFunction` named `TestBus` in `ServerStorage`. `execute_luau` on the Server datamodel invokes it with a command name and arguments, and gets a result table back. Verify at build time that a bindable can be invoked from `execute_luau` into the running game; if it cannot, use a folder of StringValues as a mailbox that `AdminService` watches. Commands cover everything the admin panel can do (unlocking a district and setting Rank included) plus `getState(player)`, `teleport(player, position)`, `simulatePlayer(name)` (creates a fake player record with a plot for showcase tests), `advanceTime(seconds)` for timers that support it, `runBot(script)`, `printCatalog()` (`09-MONETIZATION.md` section 8) and `stageShot(name)` (`05-ART-DIRECTION.md` section 14). The game cannot write files: a command returns its result as a table and you write any file with your own tools.
 - **The client test bus** (Studio only): `Main.client` creates a `BindableFunction` named `ClientTestBus` under the local player's `PlayerScripts`. `execute_luau` on the Client datamodel invokes it. Commands: `getState(path)` (the client's mirror of state), `getScreen()` (the open screen and overlay names), `getHud()` (which HUD parts are visible and their text), `openScreen(name)`, `closeAll()`, `act(actionName)` (runs an input action as if pressed), `setReduceMotion(bool)`, `getFps()`. Use it to prove that what the server did reached the screen.
 - **Simulated players**: `simulatePlayer(name)` makes a server side stand in with its own profile from the mock store, a plot, pets, a position and simple scripted behavior (walk to a point, snatch from a stand, carry home, offer a trade, press Ready). Systems must accept a stand in anywhere they accept a player for these flows: write them against a small `Actor` interface (user id, name, position, profile) instead of reaching into `Player` directly.
@@ -246,19 +247,19 @@ Also:
 
 ## 14. Studio settings to set or confirm
 
-Probe P6 tries every row from `execute_luau` in the Edit datamodel. Set what a script can set and read it back. What a script cannot set is a human step: `16-KICKOFF.md` asks Brandon for the two known ones before the build, and anything else goes into `kit/FOR-BRANDON.md` section 2. None of these ever stops the build.
+Probe P6 tries every row from `execute_luau` in the Edit datamodel. Set what a script can set and read it back. What a script cannot set is a human step: `16-KICKOFF.md` asks Brandon to set the Workspace and Lighting rows marked "Brandon" before the build, and anything that still reads back wrong goes into `kit/FOR-BRANDON.md` section 2. None of these ever stops the build.
 
 | Where | Property | Value | Who sets it |
 |---|---|---|---|
 | Workspace | `StreamingEnabled` | true | Script; if refused, Brandon |
-| Workspace | `StreamingMinRadius` / `StreamingTargetRadius` | 64 / 1024 | Script |
-| Workspace | `StreamOutBehavior` | Opportunistic | Script |
-| Workspace | `StreamingIntegrityMode` | PauseOutsideLoadedArea | Script |
+| Workspace | `StreamingMinRadius` / `StreamingTargetRadius` | 64 / 1024 | These are the defaults. A script confirms, and sets them if they differ and it can |
+| Workspace | `StreamOutBehavior` | Opportunistic | Brandon before the build; a script confirms, and sets it if it can |
+| Workspace | `StreamingIntegrityMode` | PauseOutsideLoadedArea | Brandon before the build; a script confirms, and sets it if it can |
 | Workspace | `ModelStreamingBehavior` | Improved | Brandon. Closed to scripts: it can be neither read nor set |
 | Workspace | `SignalBehavior` | Deferred | Brandon. Closed to scripts |
 | Workspace | `AuthorityMode` | Leave at default, record it if it can be read | Nobody |
 | Workspace | `GlobalWind` | A light breeze, about (4, 0, 2) | Script |
-| Lighting | `LightingStyle`, `PrioritizeLightingQuality` | Realistic, true | Script |
+| Lighting | `LightingStyle`, `PrioritizeLightingQuality` | Realistic, true | Brandon before the build; a script confirms, and sets them if it can |
 | Players | `CharacterAutoLoads` | true | Script |
 | StarterPlayer | `CameraMaxZoomDistance` | 48 | Script |
 | StarterPlayer | `EnableMouseLockOption` | false (Shift is the nitro key) | Script |
@@ -267,7 +268,7 @@ Probe P6 tries every row from `execute_luau` in the Edit datamodel. Set what a s
 | Game Settings | Max players | `Game.MaxPlayers` | Brandon, in `FOR-BRANDON.md` |
 | Game Settings | Enable Studio Access to API Services | On, only for the live data test | Brandon, in `FOR-BRANDON.md` |
 
-Because two of these cannot be confirmed by a script, write code that is right under either value:
+Because two of these cannot be confirmed by a script, and others may not be settable by one, write code that is right under any value of the streaming rows:
 
 - **Signals.** Never rely on a connected function running at once inside the call that fired the signal. After firing or changing something, do not read state that a listener was meant to set in the same step. Do not connect and expect to catch an event fired earlier in the same frame. This is correct under Deferred and under Immediate.
 - **Model streaming.** Treat every model as able to stream out and back in at any time: set `ModelStreamingMode` yourself on every model that needs a guarantee (Atomic for homes, landmarks and cars, Persistent for proxies), and on the client reach instances only through tags and `WaitForChild` on atomic roots.

@@ -1294,26 +1294,26 @@
   {
    "route": "bridge_blitz",
    "car": "bean",
-   "length": 2180,
-   "Bronze": 87.2,
-   "Silver": 70.3225806451613,
-   "Gold": 58.91891891891892
+   "length": 2300,
+   "Bronze": 92.0,
+   "Silver": 74.19354838709677,
+   "Gold": 62.16216216216216
   },
   {
    "route": "bridge_blitz",
    "car": "gull_gt",
-   "length": 2180,
-   "Bronze": 44.48979591836735,
-   "Silver": 35.8788676761027,
-   "Gold": 30.060672917815776
+   "length": 2300,
+   "Bronze": 46.93877551020408,
+   "Silver": 37.85385121790652,
+   "Gold": 31.715388858246
   },
   {
    "route": "bridge_blitz",
    "car": "bay_legend",
-   "length": 2180,
-   "Bronze": 18.166666666666668,
-   "Silver": 14.6505376344086,
-   "Gold": 12.274774774774775
+   "length": 2300,
+   "Bronze": 19.166666666666668,
+   "Silver": 15.456989247311826,
+   "Gold": 12.95045045045045
   }
  ],
  "offlineEarnings": [
@@ -1414,15 +1414,15 @@
     "server_boost": true
    },
    "luck": 5.3,
-   "boughtLuck": 3.25
+   "boughtLuck": 4.25
   },
   {
    "args": {
     "charm_percent": 15,
     "rank": 3
    },
-   "luck": 1.2999999999999998,
-   "boughtLuck": 0.15
+   "luck": 1.3,
+   "boughtLuck": 0.30000000000000004
   },
   {
    "args": {
@@ -1443,7 +1443,7 @@
     "server_boost": true,
     "restricted": true
    },
-   "luck": 2.05,
+   "luck": 1.05,
    "boughtLuck": 0.0
   },
   {
@@ -1452,8 +1452,8 @@
     "rank": 2,
     "global_bonus": 0.5
    },
-   "luck": 1.7000000000000002,
-   "boughtLuck": 0.1
+   "luck": 1.7,
+   "boughtLuck": 0.2
   },
   {
    "args": {
@@ -1462,7 +1462,29 @@
     "global_bonus": 0.25,
     "restricted": true
    },
-   "luck": 1.35,
+   "luck": 1.3,
+   "boughtLuck": 0.0
+  },
+  {
+   "args": {
+    "rank": 4
+   },
+   "luck": 1.2,
+   "boughtLuck": 0.2
+  },
+  {
+   "args": {
+    "rank": 4,
+    "restricted": true
+   },
+   "luck": 1.0,
+   "boughtLuck": 0.0
+  },
+  {
+   "args": {
+    "index_percent": 5
+   },
+   "luck": 1.05,
    "boughtLuck": 0.0
   }
  ],
@@ -1538,6 +1560,10 @@
   {
    "n": 2.5e+40,
    "text": "25000000Dc"
+  },
+  {
+   "n": -5,
+   "text": "0"
   }
  ],
  "formatRate": [
@@ -1588,6 +1614,10 @@
   {
    "n": 18400,
    "text": "18.4K"
+  },
+  {
+   "n": -0.5,
+   "text": "0"
   }
  ],
  "contrastRatio": [
@@ -1775,6 +1805,200 @@
    "text": "#1D2233",
    "on": "#1D2233",
    "ratio": 1.0
+  },
+  {
+   "text": "#AEB8C4",
+   "on": "#1D2233",
+   "ratio": 7.866188102363198
+  },
+  {
+   "text": "#AEB8C4",
+   "on": "#141826",
+   "ratio": 8.795991229337329
+  },
+  {
+   "text": "#4FD67B",
+   "on": "#1D2233",
+   "ratio": 8.456212298753613
+  },
+  {
+   "text": "#4FD67B",
+   "on": "#141826",
+   "ratio": 9.455757762887135
+  },
+  {
+   "text": "#3FA0FF",
+   "on": "#1D2233",
+   "ratio": 5.782170710122592
+  },
+  {
+   "text": "#3FA0FF",
+   "on": "#141826",
+   "ratio": 6.465637763924044
+  },
+  {
+   "text": "#A866FF",
+   "on": "#1D2233",
+   "ratio": 4.522320541095356
+  },
+  {
+   "text": "#A866FF",
+   "on": "#141826",
+   "ratio": 5.056870150839185
+  },
+  {
+   "text": "#FFAE1A",
+   "on": "#1D2233",
+   "ratio": 8.519608978115974
+  },
+  {
+   "text": "#FFAE1A",
+   "on": "#141826",
+   "ratio": 9.526648088465912
+  },
+  {
+   "text": "#FF4470",
+   "on": "#1D2233",
+   "ratio": 4.75056540058712
+  },
+  {
+   "text": "#FF4470",
+   "on": "#141826",
+   "ratio": 5.312094124141799
+  },
+  {
+   "text": "#FFF9EF",
+   "on": "#1D2233",
+   "ratio": 15.087161818842484
+  },
+  {
+   "text": "#FFF9EF",
+   "on": "#141826",
+   "ratio": 16.870502117062667
+  },
+  {
+   "text": "#FFF9EF",
+   "on": "#373A44",
+   "ratio": 10.830455038613376
+  },
+  {
+   "text": "#FFD23F",
+   "on": "#373A44",
+   "ratio": 7.855929780834881
+  },
+  {
+   "text": "#4FD67B",
+   "on": "#373A44",
+   "ratio": 6.070368184441401
+  }
+ ],
+ "blend": [
+  {
+   "over": "#141826",
+   "under": "#FFF9EF",
+   "transparency": 0.15,
+   "color": "#373A44"
+  },
+  {
+   "over": "#141826",
+   "under": "#FFF9EF",
+   "transparency": 0.45,
+   "color": "#7E7D80"
+  },
+  {
+   "over": "#000000",
+   "under": "#FFFFFF",
+   "transparency": 0.5,
+   "color": "#808080"
+  },
+  {
+   "over": "#1FB5AC",
+   "under": "#FFD23F",
+   "transparency": 0.25,
+   "color": "#57BC91"
+  }
+ ],
+ "seasonTier": [
+  {
+   "xp": 0,
+   "boughtTiers": 0,
+   "earnedTier": 0,
+   "tier": 0,
+   "tokenTiers": []
+  },
+  {
+   "xp": 950,
+   "boughtTiers": 0,
+   "earnedTier": 3,
+   "tier": 3,
+   "tokenTiers": [
+    3
+   ]
+  },
+  {
+   "xp": 950,
+   "boughtTiers": 10,
+   "earnedTier": 3,
+   "tier": 13,
+   "tokenTiers": [
+    3
+   ]
+  },
+  {
+   "xp": 3300,
+   "boughtTiers": 10,
+   "earnedTier": 11,
+   "tier": 21,
+   "tokenTiers": [
+    3,
+    7,
+    11
+   ]
+  },
+  {
+   "xp": 6000,
+   "boughtTiers": 20,
+   "earnedTier": 20,
+   "tier": 30,
+   "tokenTiers": [
+    3,
+    7,
+    11,
+    16,
+    19
+   ]
+  },
+  {
+   "xp": 9000,
+   "boughtTiers": 10,
+   "earnedTier": 30,
+   "tier": 30,
+   "tokenTiers": [
+    3,
+    7,
+    11,
+    16,
+    19,
+    23,
+    27,
+    29
+   ]
+  },
+  {
+   "xp": 12000,
+   "boughtTiers": 0,
+   "earnedTier": 30,
+   "tier": 30,
+   "tokenTiers": [
+    3,
+    7,
+    11,
+    16,
+    19,
+    23,
+    27,
+    29
+   ]
   }
  ],
  "copyFill": [
@@ -1991,8 +2215,8 @@
    "row": "lucky_hour",
    "field": "Description",
    "index": 0,
-   "template": "Everyone here gets {luck} percent more luck for {minutes} minutes. Runs on this server.",
-   "text": "Everyone here gets 100 percent more luck for 15 minutes. Runs on this server."
+   "template": "Players on this server get {luck} percent more luck for {minutes} minutes, wherever luck boosts are allowed.",
+   "text": "Players on this server get 100 percent more luck for 15 minutes, wherever luck boosts are allowed."
   },
   {
    "module": "Monetization.Products",
@@ -2119,8 +2343,8 @@
    "row": "bay_pass_tiers",
    "field": "Description",
    "index": 0,
-   "template": "Skips {tiers} Bay Pass tiers.",
-   "text": "Skips 10 Bay Pass tiers."
+   "template": "Adds {tiers} Bay Pass tiers. Festival Tokens on those tiers still need their XP.",
+   "text": "Adds 10 Bay Pass tiers. Festival Tokens on those tiers still need their XP."
   },
   {
    "module": "Monetization.Subscription",

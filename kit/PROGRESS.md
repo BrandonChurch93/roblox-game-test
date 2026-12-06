@@ -4,7 +4,11 @@ STATUS: NOT STARTED
 
 This file is the Builder's memory. Read it first, every session. Update it after every step that changes the place, the repo or a decision. Write like a lab notebook: what you did, what you measured, what you decided, with dates. Newest entries go at the bottom of each section.
 
-The first line after the title is the status. It is one of: `NOT STARTED`, `BUILDING Phase N step S`, `STUDIO SETUP STOP`, `QUALITY HOLD`, `BLOCKED`, `BUILD COMPLETE`.
+The `STATUS:` line above is the status. It holds exactly one of: `NOT STARTED`, `BUILDING Phase N step S`, `STUDIO SETUP STOP`, `QUALITY HOLD`, `BLOCKED`, `BUILD COMPLETE`. To change the status, replace that one line. Never add a second status line anywhere. When the kit says to set, write or remove a status, this line is what it means.
+
+## Stop notes
+
+What a stop has to say goes here, newest first, each with its date: the list of the Studio Setup Stop, the score table of a QUALITY HOLD, the evidence of a BLOCKED, the summary of BUILD COMPLETE. Leave old notes in place when the build goes on.
 
 ## Phase table
 
@@ -41,7 +45,7 @@ What is half done right now, and how to pick it up:
 ## Environment
 
 - Operating system, and which shell tool Claude Code has here (Bash or PowerShell):
-- `git`, `node`, `python` versions:
+- `git` version, and whether `node` and `python` exist (neither is needed):
 - Studio tool prefix:
 - `studio_id` (changes when the place is reopened; record the newest with its date):
 - Place name and place id:
@@ -110,6 +114,10 @@ One subsection per phase. Under each, one line per gate id with its evidence.
 |---|---|---|---|---|---|---|
 
 Final is the lower of the two scores, or `Accepted by Brandon` with the date after a quality hold.
+
+## Carried to the quality loop
+
+A surface that was still under its gate's minimum after the rounds `13-QUALITY-BAR.md` section 12 allows. One entry each: the surface, the gate, its score, what each round tried, the critic's three changes. The quality loop works these first and strikes each one through when it reaches 7.
 
 ## Capture verdicts
 

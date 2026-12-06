@@ -270,6 +270,8 @@ RANK_COSTS = [5_000_000, 60_000_000, 600_000_000, 6_000_000_000, 50_000_000_000,
 RANK_TITLE_NAMES = ["Newcomer", "Local", "Regular", "Neighbor", "Bay Native", "Collector", "Big Shot", "Tycoon", "Mogul", "Icon",
                     "Champion I", "Champion II", "Champion III", "Champion IV", "Champion V", "Legend I", "Legend II", "Legend III", "Legend IV", "Legend V", "Bay Royalty"]
 RANK = {
+    # Rank is bought with cash, and cash can be bought, so the luck a Rank gives counts as bought luck (07-ECONOMY.md section 4).
+    "LuckIsPaidRandomModifier": True,
     "FavoriteSlotsBase": 2,
     "FavoriteSlotsPerRank": 1,
     "FavoriteSlotsMax": 12,
@@ -553,7 +555,7 @@ PRODUCTS = [
     ("festival_egg_3", "Festival Egg x{count}", 199, "egg", {"Egg": "festival_egg", "Count": 3}, True, False, _FEST, _EGGN),
     ("festival_egg_10", "Festival Egg x{count}", 649, "egg", {"Egg": "festival_egg", "Count": 10}, True, False, _FEST, _EGGN),
     ("lucky_hour", "Lucky Hour", 149, "server_luck", {"Minutes": 15, "LuckBonus": 1.0}, True, False,
-     "Everyone here gets {luck} percent more luck for {minutes} minutes. Runs on this server.", {"luck": _self("Payload.LuckBonus", "percent"), "minutes": _self("Payload.Minutes")}),
+     "Players on this server get {luck} percent more luck for {minutes} minutes, wherever luck boosts are allowed.", {"luck": _self("Payload.LuckBonus", "percent"), "minutes": _self("Payload.Minutes")}),
     ("luck_boost", "Luck Boost", 79, "personal_luck", {"Minutes": 30, "LuckBonus": 1.0}, True, False,
      "{luck} percent more luck for {minutes} minutes of play.", {"luck": _self("Payload.LuckBonus", "percent"), "minutes": _self("Payload.Minutes")}),
     ("cash_boost", "Cash Boost", 79, "personal_cash", {"Minutes": 30, "Multiplier": 2}, False, False,
@@ -575,7 +577,7 @@ PRODUCTS = [
      "The Lucky Hatchling pet, {levels} Sprint levels, {times} times the cash for {minutes} minutes and Metallic paint.",
      {"levels": _self("Payload.SprintLevels"), "times": _self("Payload.CashBoostMultiplier"), "minutes": _self("Payload.CashBoostMinutes")}),
     ("bay_pass", "Bay Pass", 449, "season_premium", "s1_grand_opening", False, False, "Unlocks the premium track of this season's Bay Pass.", {}),
-    ("bay_pass_tiers", "Bay Pass +{tiers} Tiers", 199, "season_tiers", 10, False, False, "Skips {tiers} Bay Pass tiers.", {"tiers": _self("Payload")}),
+    ("bay_pass_tiers", "Bay Pass +{tiers} Tiers", 199, "season_tiers", 10, False, False, "Adds {tiers} Bay Pass tiers. Festival Tokens on those tiers still need their XP.", {"tiers": _self("Payload")}),
     ("gift_vip", "Gift: VIP", 599, "gift_pass", "vip", False, True, "Gives VIP to a player in your server.", {}),
     ("gift_cash_x2", "Gift: Double Cash", 399, "gift_pass", "cash_x2", False, True, "Gives Double Cash to a player in your server.", {}),
     ("gift_fast_hatch", "Gift: Fast Hatch", 349, "gift_pass", "fast_hatch", False, True, "Gives Fast Hatch to a player in your server.", {}),
@@ -688,7 +690,7 @@ THEME = {
     },
     # The label color for text that sits on each fill. Rarity fills have their own TextOn in Config/Rarities.
     "TextOn": {
-        "Paper": "Ink", "Sand": "Ink", "Mist": "Ink", "Ink": "TextOnDark", "InkSoft": "TextOnDark", "Shade": "TextOnDark", "Scrim": "TextOnDark",
+        "Paper": "Ink", "Sand": "Ink", "Mist": "Ink", "Ink": "TextOnDark", "InkSoft": "TextOnDark", "Shade": "TextOnDark",
         "Teal": "Ink", "Coral": "Ink", "Sun": "Ink", "Mint": "Ink", "Sky": "Ink", "Warn": "Ink", "Violet": "TextOnDark", "VioletDeep": "TextOnDark",
     },
     # Every text and fill pair the UI may use. Small pairs may carry any text. The others carry only Bold or ExtraBold text at Label size and up.
@@ -713,7 +715,10 @@ THEME = {
     "ToastSeconds": 3,
     "ToastMaxVisible": 3,
     "RequestTimeoutSeconds": 3,
+    # The scrim dims the world behind a panel and never carries text.
     "ScrimTransparency": 0.45,
+    # A Shade strip behind text that floats over the 3D world may be this see-through and no more (08-UI-UX.md section 10).
+    "TextStripTransparency": 0.15,
     "Radius": {"Small": 8, "Medium": 14, "Large": 20, "Pill": 999},
     "Stroke": {"Thin": 2, "Regular": 3, "Heavy": 4},
     "Space": {"XS": 4, "S": 8, "M": 12, "L": 16, "XL": 24, "XXL": 32},

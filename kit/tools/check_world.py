@@ -38,7 +38,8 @@ def entry_height(e, x, z):
         if d == 0:
             return top
         if e.get("Edge") == "bank":
-            return top - BANK * d
+            h = top - BANK * d
+            return h if h > W.WORLD["SeaFloorY"] else None
         return None
     x, z0 = x, z
     cx, cz, r = e["Circle"]
@@ -62,7 +63,6 @@ def entry_height(e, x, z):
 
 def ground(x, z):
     hs = [h for h in (entry_height(e, x, z) for e in W.LAND) if h is not None]
-    hs = [h for h in hs if h > W.WORLD["WaterY"]] or hs
     return max(hs) if hs else None
 
 
@@ -158,7 +158,7 @@ def height_checks():
         x, z, _ = spiral_point(sp, f)
         out.append((name, round(x, 1), round(z, 1)))
     out += [("hills slope middle", -1080, -900), ("hills south bank", -1100, -600), ("beach middle", 0, 675), ("volcano rim", 1700 + 130, 1150)]
-    return [{"Name": n, "At": [x, z], "Y": round(ground(x, z), 1)} for n, x, z in out]
+    return [{"Name": n, "At": [x, z], "Y": round(ground(x, z), 3)} for n, x, z in out]
 
 
 def problems():
@@ -244,7 +244,7 @@ def problems():
                 if seg_dist(p, a, b) <= r["Width"] / 2 + 0.5:
                     return True
         return False
-    dead_end_ok = {("hill_rd", 1), ("pier", 1), ("runway", 0), ("ember_spiral", 1), ("cloud_rail", 0), ("cloud_rail", 1)}
+    dead_end_ok = {("hill_rd", 1), ("pier", 1), ("runway", 0), ("runway", 1), ("ember_spiral", 1), ("cloud_rail", 0), ("cloud_rail", 1)}
     for r in W.ROADS:
         if r["Kind"] == "ring":
             continue
@@ -343,6 +343,151 @@ def problems():
         m = e["Y"] / BANK + 10 if e.get("Edge") == "bank" else 0
         if x0 - m < b["MinX"] or x1 + m > b["MaxX"] or z0 - m < b["MinZ"] or z1 + m > b["MaxZ"]:
             problems.append(f"land {e['Id']} reaches outside the world bounds")
+
+    # 11. the full width of every flat road, sidewalks included, lies on land at street level
+    side = W.WORLD["SidewalkWidth"]
+    for r in W.ROADS:
+        if r["Kind"] not in ("street", "boulevard", "link", "runway", "ring"):
+            continue
+        reach = r["Width"] / 2 + (side if r["Kind"] in ("street", "boulevard") else 0)
+        pts = road_polyline(r)
+        bad = None
+        for a, b in zip(pts, pts[1:]):
+            length = math.hypot(b[0] - a[0], b[1] - a[1])
+            if length == 0:
+                continue
+            ux, uz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+            n = max(1, int(length // 8))
+            for k in range(n + 1):
+                cx, cz = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+                for sgn in (-1, 1):
+                    ex, ez = cx - uz * reach * sgn, cz + ux * reach * sgn
+                    g = ground(ex, ez)
+                    if g is None or abs(g) > 0.5:
+                        bad = (ex, ez, g)
+            if bad:
+                break
+        if bad:
+            problems.append(f"road {r['Id']} edge ({bad[0]:.0f},{bad[1]:.0f}) is not on street level land (ground {bad[2]})")
+
+    # 12. land that belongs to one district is never read as another zone
+    owner = {"neon_isle": "neon", "skyport_isle": "skyport", "ember_isle": "ember", "ember_cone": "ember", "hills_plateau": "hills", "hills_slope": "hills",
+             "observatory_knoll": "hills", "beach": "boardwalk", "tide_pool_spit": "boardwalk", "lighthouse_rock": "harbor"}
+    for e in W.LAND:
+        if e["Id"] not in owner:
+            continue
+        if e["Shape"] == "rect":
+            x0, z0, x1, z1 = e["Rect"]
+        else:
+            cx, cz, rad = e["Circle"]
+            x0, z0, x1, z1 = cx - rad, cz - rad, cx + rad, cz + rad
+        wrong = None
+        x = x0
+        while x <= x1 and not wrong:
+            z = z0
+            while z <= z1:
+                if entry_height(dict(e, Edge="none"), x, z) is not None and zone_at(x, z) not in (owner[e["Id"]], None):
+                    wrong = (x, z, zone_at(x, z))
+                    break
+                z += 20
+            x += 20
+        if wrong:
+            problems.append(f"land {e['Id']} at ({wrong[0]:.0f},{wrong[1]:.0f}) is read as zone {wrong[2]}, not {owner[e['Id']]}")
+
+    # 13. a gate's arch stands clear of every road but its own
+    for g in W.GATES:
+        b = math.radians(g["FacingDeg"])
+        px, pz = math.cos(b), math.sin(b)  # unit vector across the road
+        for off in (-g["Width"] / 2, 0, g["Width"] / 2):
+            q = (g["Position"][0] + px * off, g["Position"][1] + pz * off)
+            for r in W.ROADS:
+                if r["Id"] == g["Road"] or r["Kind"] == "rail":
+                    continue
+                pts = road_polyline(r)
+                if min(seg_dist(q, a, c) for a, c in zip(pts, pts[1:])) < r["Width"] / 2:
+                    problems.append(f"gate {g['District']} stands in road {r['Id']}")
+
+    # 14. only the roads that belong there touch a launcher, the arch, the wheel or the hideout
+    may_touch = {"sky_launch": {"runway", "cloud_rail"}, "cloud_slide": {"cloud_rail"}, "obsidian_arch": {"ember_spiral"}, "bay_eye": {"pier"}, "raccoon_hideout": {"pier"}}
+    for l in W.LANDMARKS:
+        if l["Id"] not in may_touch:
+            continue
+        poly = corners(l)
+        for r in W.ROADS:
+            if r["Id"] in may_touch[l["Id"]]:
+                continue
+            pts = road_polyline(r)
+            half = r["Width"] / 2
+            hit = False
+            for a, c in zip(pts, pts[1:]):
+                n = max(1, int(math.hypot(c[0] - a[0], c[1] - a[1]) // 4))
+                for k in range(n + 1):
+                    qx, qz = a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n
+                    inside = sat_overlap(poly, [(qx - 0.01, qz - 0.01), (qx + 0.01, qz - 0.01), (qx + 0.01, qz + 0.01), (qx - 0.01, qz + 0.01)])
+                    d = 0 if inside else min(seg_dist((qx, qz), poly[m], poly[(m + 1) % 4]) for m in range(4))
+                    if d < half:
+                        hit = True
+            if hit:
+                problems.append(f"road {r['Id']} runs into {l['Id']}")
+
+    # 15. a race never passes the gate of a district other than its own
+    for race in W.RACES:
+        if "Ring" in race:
+            continue
+        pts = race["Points"]
+        for g in W.GATES:
+            if g["District"] == race["Zone"]:
+                continue
+            road = [q for q in W.ROADS if q["Id"] == g["Road"]][0]
+            if min(seg_dist(g["Position"], a, c) for a, c in zip(pts, pts[1:])) <= road["Width"] / 2:
+                problems.append(f"race {race['Id']} passes the {g['District']} gate")
+
+    # 16. a roof habitat fits on its roof with room for the wall and a walkway
+    for h in W.HABITATS:
+        for lid in own.get(h["District"], set()) if h["District"] == "downtown" else ():
+            l = [q for q in W.LANDMARKS if q["Id"] == lid][0]
+            if h["Radius"] + W.WORLD["HabitatWallHeight"] + 4 > min(l["Size"]) / 2:
+                problems.append(f"habitat {h['District']} radius {h['Radius']} does not fit the roof of {lid}")
+            if l["Floors"] * W.WORLD["FloorHeight"] != h["Y"]:
+                problems.append(f"habitat {h['District']} Y {h['Y']} is not the roof of {lid}")
+
+    # 17. a landmark that is padded flat stands where a pad makes sense: its Y is the ground under its center,
+    #     and the ground under its corners is within a pad's reach. Anything else needs FollowsTerrain.
+    roof_or_deck = over_water_ok | {"sky_temple", "cloud_slide"}
+    for l in W.LANDMARKS:
+        if l["FollowsTerrain"] or l["Zone"] == "cloud" or l["Id"] in roof_or_deck:
+            continue
+        g = ground(*l["Position"])
+        if g is None or abs(g - l["Y"]) > 1.0:
+            problems.append(f"landmark {l['Id']} Y {l['Y']} but the ground under its center is {g}")
+            continue
+        spread = [ground(cx, cz) for cx, cz in corners(l)]
+        spread = [q for q in spread if q is not None]
+        if spread and max(abs(q - l["Y"]) for q in spread) > 1.0 and l["Id"] not in ("observatory",):
+            problems.append(f"landmark {l['Id']} stands on sloping ground (corners {min(spread):.1f} to {max(spread):.1f}, Y {l['Y']}): give it FollowsTerrain")
+
+    # 18. the pier starts on land at street level, and the hideout fits under its raised deck
+    pier = [r for r in W.ROADS if r["Id"] == "pier"][0]
+    p0 = pier["Points"][0]
+    if ground(p0[0], p0[1]) is None or abs(ground(p0[0], p0[1]) - p0[2]) > 0.5:
+        problems.append("the pier does not start on land at its height")
+    hide = [q for q in W.LANDMARKS if q["Id"] == "raccoon_hideout"][0]
+    if hide["Size"][0] > pier["Width"]:
+        problems.append("the raccoon hideout is wider than the pier")
+
+    def pier_y(z):
+        pts = pier["Points"]
+        for a, c in zip(pts, pts[1:]):
+            if a[1] <= z <= c[1]:
+                return a[2] + (c[2] - a[2]) * (z - a[1]) / (c[1] - a[1])
+        return None
+    for dz in (-hide["Size"][1] / 2, 0, hide["Size"][1] / 2):
+        deck = pier_y(hide["Position"][1] + dz)
+        if deck is None or deck - hide["Y"] < 10:
+            problems.append(f"under the pier at z {hide['Position'][1] + dz:.0f} there is less than 10 studs between the hideout floor and the deck")
+    eye = [q for q in W.LANDMARKS if q["Id"] == "bay_eye"][0]
+    if pier_y(min(eye["Position"][1], pier["Points"][-1][1])) != eye["Y"]:
+        problems.append("the Bay Eye does not stand at the pier deck height")
 
     return problems
 

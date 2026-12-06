@@ -404,7 +404,7 @@ def event_strip(b, cx, y, chip_label="Egg Rush in 0:42", lines=("A Golden Tide E
     for i, ln in enumerate(lines):
         ww = u(len(ln) * 9.4 + 36)
         yy = y + u(50) + i * u(34)
-        b.rect(cx - ww / 2, yy, ww, u(28), u(14), fill=COL["Shade"], op=0.62)
+        b.rect(cx - ww / 2, yy, ww, u(28), u(14), fill=COL["Shade"], op=1 - T["TextStripTransparency"])
         b.text(cx, yy + u(20), ln, u(16), 600, COL["TextOnDark"], "middle")
 
 
@@ -425,7 +425,7 @@ def prompt(b, cx, y, key="E", verb="Grab egg", ring=0.6, touch=False):
 def carry_strip(b, cx, y, eggs=2, cap=3, trunk="3/6"):
     u = b.u
     w = u(250)
-    b.rect(cx - w / 2, y, w, u(44), u(22), fill=COL["Shade"], op=0.62)
+    b.rect(cx - w / 2, y, w, u(44), u(22), fill=COL["Shade"], op=1 - T["TextStripTransparency"])
     for i in range(cap):
         ex = cx - w / 2 + u(30) + i * u(34)
         b.glyph("egg", ex, y + u(22), u(26), COL["Sun"] if i < eggs else COL["Mist"])
@@ -636,7 +636,7 @@ def board_pets():
     W, H = 1920, 1080
     b = Board(W, H, 1.0)
     backdrop(b)
-    b.rect(0, 0, W, H, fill=COL["Scrim"], op=T["ScrimTransparency"])
+    b.rect(0, 0, W, H, fill=COL["Scrim"], op=1 - T["ScrimTransparency"])
     pw, ph = T["Layout"]["PanelMaxWidth"], T["Layout"]["PanelMaxHeight"]
     x, y = (W - pw) / 2, (H - ph) / 2
     b.panel(x, y, pw, ph)
@@ -704,7 +704,7 @@ def board_shop():
     W, H = 1920, 1080
     b = Board(W, H, 1.0)
     backdrop(b, night=True)
-    b.rect(0, 0, W, H, fill=COL["Scrim"], op=T["ScrimTransparency"])
+    b.rect(0, 0, W, H, fill=COL["Scrim"], op=1 - T["ScrimTransparency"])
     pw, ph = T["Layout"]["PanelMaxWidth"], T["Layout"]["PanelMaxHeight"]
     x, y = (W - pw) / 2 - 190, (H - ph) / 2
     b.panel(x, y, pw, ph)

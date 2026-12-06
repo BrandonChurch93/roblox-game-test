@@ -51,7 +51,7 @@ World neutrals (use for all roads and shared surfaces; create them once in a `Co
 
 Create `Config/Lighting` with these starting values, tune them by capture, and treat that module as the truth afterwards.
 
-- `Lighting.LightingStyle = Realistic` and `Lighting.PrioritizeLightingQuality = true`. Both can be set from `execute_luau` in the Edit datamodel. Set them in `BuildLighting` and read them back (probe P6).
+- `Lighting.LightingStyle = Realistic` and `Lighting.PrioritizeLightingQuality = true`. Brandon sets both before the build (`16-KICKOFF.md`). Probe P6 records whether a script can set them. If it can, `BuildLighting` sets them and reads them back. If it cannot, `BuildLighting` leaves them alone, and a value that reads back wrong goes to `kit/FOR-BRANDON.md` section 2.
 - `GlobalShadows = true`, `ShadowSoftness = 0.3`, `EnvironmentDiffuseScale = 1`, `EnvironmentSpecularScale = 1`, `GeographicLatitude = 28`.
 
 | Key frame | ClockTime | Brightness | OutdoorAmbient | ColorShift_Top | Atmosphere Color / Decay | Density, Haze, Glare |

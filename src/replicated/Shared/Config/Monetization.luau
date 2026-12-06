@@ -227,7 +227,7 @@ return {
 			Payload = { Minutes = 15, LuckBonus = 1 },
 			IsPaidRandom = true,
 			Giftable = false,
-			Description = "Everyone here gets {luck} percent more luck for {minutes} minutes. Runs on this server.",
+			Description = "Players on this server get {luck} percent more luck for {minutes} minutes, wherever luck boosts are allowed.",
 			Fill = {
 				luck = { From = "Self.Payload.LuckBonus", As = "percent" },
 				minutes = { From = "Self.Payload.Minutes", As = "number" },
@@ -417,7 +417,7 @@ return {
 			Payload = 10,
 			IsPaidRandom = false,
 			Giftable = false,
-			Description = "Skips {tiers} Bay Pass tiers.",
+			Description = "Adds {tiers} Bay Pass tiers. Festival Tokens on those tiers still need their XP.",
 			Fill = { tiers = { From = "Self.Payload", As = "number" } },
 			ProductId = 0,
 		},

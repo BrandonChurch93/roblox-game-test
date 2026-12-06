@@ -12,30 +12,43 @@ All of this happens on the Windows PC that runs the build.
 2. Open **Terminal > New Terminal** and paste:
 
 ```
+git --version
+```
+
+3. The answer should have the word `windows` in it, like `git version 2.47.1.windows.1`. That means Git for Windows is installed, and with it Git Bash, the shell the Builder's pre-approved commands run in. If the word is missing, install Git for Windows from https://git-scm.com/download/win with the default options and reopen VS Code.
+4. In the same terminal paste:
+
+```
 git push
 ```
 
-3. If a GitHub sign in window opens, finish it. The command should end with "Everything up-to-date". This is so the Builder can push without anyone signing in later.
+5. If a GitHub sign in window opens, finish it. The command should end with "Everything up-to-date". This is so the Builder can push without anyone signing in later.
 
 **Roblox Studio**
 
 1. Open Studio and start a new **Baseplate** place.
 2. **File > Save to Roblox**. Any name works. The Builder can only save a place that a person saved once.
 3. Assistant panel > the three dots > **Manage MCP Servers**. Make sure **Enable Studio as MCP server** is on, and under **Quick connect** that **Claude Code** is on.
-4. In the **Explorer** click **Workspace**. In the **Properties** panel set **ModelStreamingBehavior** to `Improved` and **SignalBehavior** to `Deferred`. A script cannot set these two.
-5. **File > Studio Settings**, search for `sync`. Set the Script Sync file extension to `.luau`. Set **Resume conflicted sync on place open** to the option that keeps the files on disk.
-6. In the **Explorer**: right click **ServerScriptService** > Insert Object > **Folder**, and rename it `Source`. Do the same under **ReplicatedStorage**.
-7. Right click `ServerScriptService > Source` > **Script Sync > Sync with Directory**, and pick the repo folder `src\server`.
-8. Right click `ReplicatedStorage > Source` > **Script Sync > Sync with Directory**, and pick the repo folder `src\replicated`.
-9. When Studio asks which side to keep, keep the files on disk.
-10. Leave Studio open on that place, not minimized. The Builder looks through its viewport.
+4. In the **Explorer** click **Workspace**. In the **Properties** panel set these four. A script cannot set the first two and may not be allowed to set the others:
+   - **ModelStreamingBehavior**: `Improved`
+   - **SignalBehavior**: `Deferred`
+   - **StreamOutBehavior**: `Opportunistic`
+   - **StreamingIntegrityMode**: `PauseOutsideLoadedArea`
+5. In the **Explorer** click **Lighting**. In **Properties** set **LightingStyle** to `Realistic` and turn on **PrioritizeLightingQuality**.
+6. **File > Studio Settings**, search for `sync`. Set the Script Sync file extension to `.luau`. Set **Resume conflicted sync on place open** to the option that keeps the files on disk.
+7. In the **Explorer**: right click **ServerScriptService** > Insert Object > **Folder**, and rename it `Source`. Do the same under **ReplicatedStorage**.
+8. Right click `ServerScriptService > Source` > **Script Sync > Sync with Directory**, and pick the repo folder `src\server`.
+9. Right click `ReplicatedStorage > Source` > **Script Sync > Sync with Directory**, and pick the repo folder `src\replicated`.
+10. When Studio asks which side to keep, keep the files on disk.
+11. Leave Studio open on that place, not minimized. The Builder looks through its viewport.
 
 **VS Code**
 
 1. Close and reopen the Claude Code panel so it loads `CLAUDE.md` and `.claude/settings.json` from the repo.
 2. When it asks **Trust this folder in Claude Code?**, accept. The pre-approved commands in the repo only apply after that.
 3. In the Claude Code panel: `/model opus`, effort high.
-4. In the mode selector at the bottom of the panel, pick **Auto**. If Auto is not listed, pick **Accept edits**.
+4. In the mode selector at the bottom of the panel, pick **Auto**. If Auto is not listed, pick **Accept edits**. VS Code remembers this pick for new conversations.
+5. Stay for the first two minutes after you paste the kickoff prompt. If the panel asks to approve a Roblox Studio tool or a git command, choose the answer that says not to ask again. After Phase 0 nothing new should ask.
 
 **Keep the PC awake and the screen on**
 
@@ -75,14 +88,17 @@ Any time the session ends, the PC restarts, or the Builder stopped and you have 
 BUILD MODE. Continue from kit/PROGRESS.md.
 ```
 
+Before you paste it, look at the mode selector at the bottom of the panel. It should still say **Auto** (or **Accept edits** if that is what you picked). Pick it again if it does not. Studio must be open on the place, not minimized.
+
 ## 4. What to expect
 
 - **Phase 0 takes a few minutes.** With the Studio steps above done, the Builder goes straight on. If its sync check fails, it stops once with a short list of clicks (the Studio Setup Stop) and the prompt to paste afterward.
 - **Then it runs by itself**, through nineteen phases. It writes code on disk, builds the world with generator scripts, playtests in Studio, takes captures, scores them, and fixes what scores low.
 - **If it stops because a usage limit was reached**, paste the resume prompt when the limit resets. It picks up from the log.
-- **You can watch from anywhere.** After every phase gate it pushes. Open `kit/PROGRESS.md` on GitHub: the top line is the status, then the phase table, the scores and the session log.
+- **You can watch from anywhere.** After every phase gate it pushes. Open `kit/PROGRESS.md` on GitHub: the `STATUS:` line at the top, then the phase table, the scores and the session log.
+- **If GitHub shows no new commits after the first hours**, pushes are failing. The build does not stop for that: it commits on the PC and keeps going. Run `git push` in the VS Code terminal when you are back.
 - **Studio will start and stop playtests on its own.** Leave it alone while the build runs. If you want to look around the place, do it between phases, and do not save over the Builder's work with changes of your own.
-- **It ends in one of three ways**, written on the first line of `kit/PROGRESS.md`:
+- **It ends in one of three ways**, written on the `STATUS:` line of `kit/PROGRESS.md`:
   - `BUILD COMPLETE`: everything passed.
   - `QUALITY HOLD`: the quality loop used its time limit and something is still under 7. Its message lists what, and gives you two prompts to choose from: keep going for more hours, or accept the scores and finish.
   - `BLOCKED`: Studio could not be reached or its captures were unusable for 15 minutes, the place was lost, or the repo could not be written. Fix that, then paste the resume prompt.
@@ -111,7 +127,8 @@ BUILD MODE. Apply kit/addenda/<number>-<name>.md, then continue from kit/PROGRES
 | Reference prices in Robux | `Config/Monetization` `ReferencePrice` | They are planning numbers. The live price is whatever you set in Creator Hub |
 | Membership at 2.99 US dollars a month | `Monetization.Subscription` | `PriceKind`, `ReferencePrice`, `RobuxAlternative` |
 | Gems are never sold directly | `07-ECONOMY.md` section 1 | A design rule. Changing it needs an addendum |
-| Where paid random items are restricted, players get free luck only and cannot buy eggs or luck | `09-MONETIZATION.md` section 4 | A platform rule. The flags are `IsPaidRandom` and `IsPaidRandomModifier` in Config |
+| Where paid random items are restricted, players get free luck only and cannot buy eggs or luck. Luck from Rank counts as bought, because Rank costs cash and cash is sold | `09-MONETIZATION.md` section 4 | A platform rule. The flags are `IsPaidRandom`, `IsPaidRandomModifier` and `Rank.LuckIsPaidRandomModifier` in Config |
+| The Bay Pass tier skip never pays Festival Tokens. Tokens always need the XP | `09-MONETIZATION.md` section 5 | Keeps token eggs a free reward. Changing it makes them paid random items |
 | The look: low poly Synty style, golden hour | `05-ART-DIRECTION.md` | An addendum |
 | No player typed text, no bedrooms, no clubs | `03-GAME-DESIGN.md` section 25 | These keep the content rating Mild or lower. Changing them changes who can play |
 | The quality loop's time limit | `13-QUALITY-BAR.md` section 11 | Edit the number before kickoff, or add hours when it holds |

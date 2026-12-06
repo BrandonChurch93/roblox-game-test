@@ -74,7 +74,7 @@ For the user ids in `Game.AdminUserIds`, and for everyone inside Studio. Opened 
 ## 6. Season and events calendar
 
 - The first season is `Season.Id` ("Grand Opening"). It has no end until Brandon sets `EndUtc`. Until then there is no countdown anywhere.
-- Festival Tokens come from the free track of the Bay Pass and buy Festival Eggs at City Hall for `Events.Rewards.FestivalEggTokenPrice`. No paid item may ever give tokens (`07-ECONOMY.md` section 1).
+- Festival Tokens come from the free track of the Bay Pass, on tiers reached with XP, and buy Festival Eggs at City Hall for `Events.Rewards.FestivalEggTokenPrice`. No paid item may ever give tokens, the tier skip included (`07-ECONOMY.md` section 1, `09-MONETIZATION.md` section 5). A later season keeps this rule.
 - To add a later season: a new season id, a new rewards table, a new token name, new seasonal eggs and pets. Player data keeps one record per season id. Nothing in code may assume there is only one season.
 - A suggested rhythm after launch, for Brandon: a small update every week (one new car or pet set, one new code), a themed event every month (a limited egg earnable with tokens and also sold, a decoration pass over one district, a new city event variant), a new season every two to three months. This is advice for later, not something to build now.
 

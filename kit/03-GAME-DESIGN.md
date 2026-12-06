@@ -89,13 +89,13 @@ Golden eggs, Meteor eggs and Egg Rush crate eggs are worth fighting over.
 ## 8. Luck
 
 - Luck comes in two groups. The formula is in `07-ECONOMY.md` section 4.
-  - **Free luck**: Index milestones, Rank, and a live bonus if one is set (`10-LIVE-OPS.md` section 5). It can only be earned by playing.
-  - **Bought luck**: the Lucky Charm upgrade, a Luck Potion, the Lucky Hatcher pass, a Luck Boost and a Lucky Hour. Each is bought with Robux, or with cash or gems, and paid items can add cash and gems. The platform treats every one of them as a paid change to odds, so the game does too. In Config they carry `IsPaidRandom` or `IsPaidRandomModifier`.
+  - **Free luck**: Index milestones, and a live bonus if one is set (`10-LIVE-OPS.md` section 5). Nothing that can be bought adds to it.
+  - **Bought luck**: Rank, the Lucky Charm upgrade, a Luck Potion, the Lucky Hatcher pass, a Luck Boost and a Lucky Hour. Each is bought with Robux, or with cash or gems, and paid items can add cash and gems. The platform treats every one of them as a paid change to odds, so the game does too. In Config they carry `IsPaidRandom` or `IsPaidRandomModifier` (Rank carries `Rank.LuckIsPaidRandomModifier`).
 - Total luck is `1 + free luck + bought luck`.
 - Luck multiplies the weight of every outcome of rarity order `Balance.LuckAppliesFromRarityOrder` (Rare) and above, then all weights are scaled to sum to 100 percent. Finish and size chances are multiplied by total luck and capped (`Finishes.VariantChanceCapPercent` in total for the non default outcomes).
 - The exact algorithm and reference results are in `07-ECONOMY.md` and `data/test-vectors.json`.
 - **The odds the player sees are always the live, luck adjusted odds**, for every egg, behind a button labeled "Details". This is a platform rule and a pillar.
-- **Restricted players.** A player whom `PolicyService` flags as restricted from paid random items rolls with free luck only. Bought luck is always zero for them, whoever paid for it: their own Lucky Charm levels, a potion, a pass, another player's Lucky Hour. They cannot buy or use anything flagged `IsPaidRandom` or `IsPaidRandomModifier` and do not see it. A Luck Potion they would receive as a reward is paid as `Rewards.PotionLuck.GemPrice` gems instead. Everything else in the game and in the Shop is the same for them (`09-MONETIZATION.md` section 4).
+- **Restricted players.** A player whom `PolicyService` flags as restricted from paid random items rolls with free luck only. Bought luck is always zero for them, whoever paid for it: their own Rank and Lucky Charm levels, a potion, a pass, another player's Lucky Hour. They cannot buy or use anything flagged `IsPaidRandom` or `IsPaidRandomModifier` and do not see it. They can still Rank up: they get everything a Rank gives except its luck, and the Rank screen does not show them a luck line. A Luck Potion they would receive as a reward is paid as `Rewards.PotionLuck.GemPrice` gems instead. Everything else in the game and in the Shop is the same for them (`09-MONETIZATION.md` section 4).
 
 ## 9. Pets
 
@@ -111,7 +111,7 @@ Golden eggs, Meteor eggs and Egg Rush crate eggs are worth fighting over.
 - **Selling.** `Balance.PetSellSecondsOfIncome` times the pet's income times the player multiplier. Bonded pets cannot be sold.
 - **Favorites.** The player marks favorites. Favorites survive Rank up (up to the limit) and cannot be sold or fused until unmarked.
 - **Followers.** Up to `Balance.FollowerSlotsBase` owned pets follow the player around the city, plus `Balance.PassExtraFollowers` with the Entourage pass, plus `Monetization.Subscription.ExtraFollowers` for members. Followers are for show. A following pet can also sit in a slot and earn; what follows is its double. Followers hide while their owner drives.
-- **Bonded** pets cannot be snatched, traded or sold. Pets with `Paid = "egg"` cannot be snatched.
+- **Bonded** pets cannot be snatched, traded or sold. Pets with `Paid = "egg"` cannot be snatched. A pet with `Paid = "luck"` changes hands, by trade or by snatch, only between two players who are both allowed to trade paid items (section 11, section 22).
 
 ## 10. Homes
 
@@ -130,6 +130,7 @@ All rule values are in `Config/Showcase.Rules`.
 
 - **Snatch.** Stand at a showcase stand that holds a snatchable pet and hold interact for `SnatchChannelSeconds` (shorter for Rascals, `RevengeChannelSeconds` on a revenge). Moving away, being bonked or the gate locking cancels it.
   - Not snatchable: Bonded pets, pets with `Paid = "egg"`, pets in their safe time, anything behind an active Gate Lock, pets of a player still inside new player protection (`NewPlayerProtectionMinutes` of total playtime), your own pets.
+  - A pet with `Paid = "luck"` can be snatched only when `PolicyService` allows both its owner and the snatcher to trade paid items. A snatch moves a pet between players, so it follows the trading rule (`09-MONETIZATION.md` section 4). For anyone else the stand shows the same "cannot be snatched" lock as a Bonded pet. Residents and raccoons are not players and are not limited by this.
   - Bay Patrol cannot snatch.
 - **Alarm.** The moment a snatch starts, the stand flashes, the plot alarm sounds, the owner gets a HUD alert with a direction arrow. If the pet's rarity is at least `SnatchAnnounceMinRarity`, the server feed announces it.
 - **Carry.** The snatcher is now a carrier: the pet rides above their head, speed times `Balance.CarryPetSpeedFactor`, no vehicles, no fast travel, no Go Home. Rascal carriers show on everyone's minimap. Leaving the Sunset Loop zone drops the pet back home.
@@ -166,7 +167,7 @@ Plots without a player are never empty.
 - **Seats.** Friends may ride as passengers. Only the owner drives.
 - **Recovery.** Upside down for `Balance.VehicleAutoFlipSeconds`: auto flip. In deep water or out of bounds: respawn on the nearest road. A Reset button does the same.
 - **Speed Gates.** Each far district has a gate (`Config/World.Gates`) and a requirement (`Districts[id].MinCarSpeed`, `MinRank`). The first time a player owns a car with `TopSpeed` at or above the requirement and has the Rank, the district unlocks for good, with a celebration. At the gate, a locked player sees the barrier up and a sign with what they need and their best car's speed. The server keeps locked players out of the district zone by returning them to the gate.
-- **Cloud Garden** is reached by the Sky Launch at the runway end: a guided launch along a rail lasting `Balance.SkyLaunchSeconds`, camera pulled back. The Cloud Slide returns the same way.
+- **Cloud Garden** is reached by the Sky Launch at the runway end: a guided launch along a rail lasting `Balance.SkyLaunchSeconds`, camera pulled back. The Cloud Slide returns the same way. The Cloud Garden zone is in the sky, so its lock is the cradle itself: the server launches only a player who has Cloud Garden unlocked. A locked player who enters the cradle, on foot or in a car, is set back in front of the cloud gate and sees its sign.
 - **Customizing.** At the Tune Shop: paint color (free), finish, rims, underglow, horn, nitro trail (gems, `Config/VehicleCosmetics`). Saved per car.
 - **Traffic and pedestrians** are ambient, client side, and cannot be driven or hurt. Traffic brakes for players. Honking makes pedestrians wave.
 
@@ -234,14 +235,14 @@ Plots without a player are never empty.
 - Rank up at City Hall's Rank desk or the Rank screen when you have the cash for the next cost.
 - **You give up:** all cash, the egg inventory, incubating eggs, trunk eggs, and every pet that is not a favorite (up to your favorite limit), Bonded, or from a paid egg. Each released pet pays gems by rarity (`Rank.ReleaseGemsByRarity`).
 - **You keep:** everything in `Rank.Keeps`.
-- **You gain:** one Rank: more cash multiplier, more luck, one more favorite slot, the Rank title (the title in `Config/Titles` whose unlock is that Rank), and access to anything gated by that Rank (`Districts[id].MinRank`, `Homes.Tiers[i].MinRank`).
+- **You gain:** one Rank: more cash multiplier, more luck (`Balance.RankLuckBonusPerRank`, which is bought luck: section 8), one more favorite slot, the Rank title (the title in `Config/Titles` whose unlock is that Rank), and access to anything gated by that Rank (`Districts[id].MinRank`, `Homes.Tiers[i].MinRank`).
 - The screen shows exactly what will be kept and released before the player confirms, with a hold to confirm button.
 
 ## 20. Index, quests, Bay Pass, rewards
 
 - **Index.** One page per district plus a Specials page. Undiscovered pets show as silhouettes with their rarity color. Milestones by number of district pets discovered: `Rewards.IndexMilestones`. Cash and luck bonuses from milestones are permanent and additive.
 - **Quests.** `Quests.DailyCount` daily and `Quests.WeeklyCount` weekly quests, drawn from the pools without repeats, each with a difficulty tier chosen by the player's Reach through `Quests.TierByReach`. A quest with a `Requires` field is drawn only while that condition holds (`friend_in_server`: at least one friend is in the server at the draw). Daily reset at `DailyResetHourUtc`, weekly at that hour on `WeeklyResetWeekdayUtc`, which uses Lua's `wday` numbering (1 is Sunday, 2 is Monday). Rewards: gems and Bay Pass XP.
-- **Bay Pass.** `Config/Season`. XP from quests and from playtime (`PlaytimeXpPer10Minutes`, up to `PlaytimeXpDailyCap` a day). A free track for everyone and a premium track. If `StartUtc` and `EndUtc` are zero the season has no end date and the UI shows no countdown. A countdown is shown only for a real end date.
+- **Bay Pass.** `Config/Season`. XP from quests and from playtime (`PlaytimeXpPer10Minutes`, up to `PlaytimeXpDailyCap` a day). A free track for everyone and a premium track. The tier a player stands on, and what the tier skip does and does not pay, are in `09-MONETIZATION.md` section 5. If `StartUtc` and `EndUtc` are zero the season has no end date and the UI shows no countdown. A countdown is shown only for a real end date.
 - **Daily reward.** A ladder of days at the mailbox and in the menu (`Rewards.Daily`). Missing more than `DailyStreakGraceHours` restarts at day one. After the last day it loops; the pet on the last day is given once, then gems.
 - **Playtime gifts.** Per session, at the minutes in `Rewards.Playtime`. A gift button shows the time to the next one.
 - **Codes.** A text box in Settings redeems the codes in `Rewards.Codes`, once per account. This is the only text field in the game and nothing typed is shown to other players.
@@ -265,7 +266,7 @@ Reward kinds used across these tables:
 | `egg_best_district`, `gems_and_egg` | One day egg of the player's Reach district (plus gems) |
 | `cash_bonus_percent`, `luck_bonus_percent` | Permanent Index bonuses |
 | `title` | A nameplate title (`Config/Titles`) |
-| `tokens` | Season tokens. Only the free track and gameplay give them, never a paid item, so an egg bought with tokens is a free reward for everyone |
+| `tokens` | Season tokens. Only the free track gives them, and only on a tier the player reached with XP: a tier added by the tier skip pays its tokens once the XP alone reaches it (`09-MONETIZATION.md` section 5). No paid item gives them, so an egg bought with tokens is a free reward for everyone |
 | `paint_finish`, `rims`, `underglow`, `horn`, `nitro_trail`, `decor_theme`, `vehicle` | Unlocks the named cosmetic or car |
 
 ## 21. Time, weather and city events

@@ -23,6 +23,7 @@ The city of Hatch Bay. Every position, size and count is in `Config/World`. `ref
   - `AngleDeg` of a plot is the bearing of the plot's center from the Loop center.
   - `RotationDeg` of a landmark turns its footprint clockwise seen from above. At 0 the first number of `Size` runs east to west and the second runs north to south. At rotation `r` the first number runs along bearing `90 + r`.
 - `Landmarks[i].Y` is the ground height the landmark stands on. A landmark with `FollowsTerrain = true` has no single height: place each of its pieces on the ground under it.
+- In `Config/World`, a `Rect` is `{ minX, minZ, maxX, maxZ }` and a `Circle` is `{ x, z, radius }`. A `Position`, a `Center` and an `At` are `{ x, z }`. A road point is `{ x, z }` or `{ x, z, y }`.
 
 ## 3. Layout at a glance
 
@@ -40,15 +41,15 @@ The city of Hatch Bay. Every position, size and count is in `Config/World`. `ref
 | `ember` | Ember Isle | Volcano island, southeast | District 8 in the crater |
 | `cloud` | Cloud Garden | Floating islands past the runway | District 9 |
 
-Zones are in `World.Zones` as a rectangle or circle with a Y range. The server uses them to know where a player is (district music, access checks, quests).
+Zones are in `World.Zones` as a rectangle or circle with a Y range. The server uses them to know where a player is (district music, access checks, quests). The table above is in reading order. The order that matters to code is the order of the `World.Zones` list.
 
-- Test the zones in list order. The first one that holds the point wins. The list is ordered so that this is right where zones overlap: `green` sits inside `loop`, and the foot of the hills overlaps `downtown`.
+- Test the zones in list order. The first one that holds the point wins. The list is ordered so that this is right where zones overlap: `green` sits inside `loop`, the foot of the hills overlaps `downtown`, and the east edge of Neon Isle lies inside the `boardwalk` rectangle, so `neon` comes before `boardwalk`.
 - A point in no zone (the boulevards between zones, the bridges, open water) keeps the zone the player was in before. A player who has no zone yet is in `loop`.
 - A Speed Gate stands on its road before the district's zone begins. The stretch between the gate and the zone edge is open to everyone.
 
 ## 4. Terrain and water
 
-**Ground height.** `World.Land` defines the ground. The height at a point is the highest value any entry gives there. If no entry gives a value, the point is sea. Write this as one function, `Build/Ground.heightAt(x, z)`, and build the terrain from it. Entries with `Floating = true` are not ground (see Cloud Garden below).
+**Ground height.** `World.Land` defines the ground. The height at a point is the highest value any entry gives there. If no entry gives a value, the point is sea. Write this as one function, `Build/Ground.heightAt(world, x, z)`, where `world` is the `Config/World` table the caller passes in (`Ground` requires nothing itself, `12-STUDIO-WORKFLOW.md` section 5). It returns the height, or nil for sea. Build the terrain from it. Entries with `Floating = true` are not ground (see Cloud Garden below).
 
 | Shape | Height it gives |
 |---|---|
@@ -60,24 +61,25 @@ Zones are in `World.Zones` as a rectangle or circle with a Y range. The server u
 
 **Edges.** `Edge` says how an entry ends:
 
-- `shore`: a skirt `World.ShoreSkirtStuds` wide slopes from the land into the water, Sand or Rock, so no shore is a cliff. Sides named in `SeaWallSides` get a straight sea wall instead.
+- `shore`: a skirt slopes from the land into the water, Sand or Rock, so no shore is a cliff. The skirt lies outside the footprint: over `World.ShoreSkirtStuds` it falls from the height at the edge to `World.ShoreSkirtDepthStuds` below `World.WaterY`, and from there the sea bed drops away under the water. Sides named in `SeaWallSides` get a straight sea wall instead.
 - `seawall`: a straight wall down into the water with a rail on top.
-- `bank`: outside the entry's footprint the height keeps falling, from the height at the nearest point of its edge, by `World.BankSlope` for each stud of distance. The bank ends where it meets other ground or the sea bed. Banks are Rock with grass on top.
+- `bank`: outside the entry's footprint the height keeps falling, from the height at the nearest point of its edge, by `World.BankSlope` for each stud of distance. The bank ends where it meets other ground, or where it has fallen to `World.SeaFloorY`: from there on the entry gives no value. Banks are Rock with grass on top.
+- `heightAt` includes banks and does not include skirts or sea walls: outside a `shore` or `seawall` footprint the entry gives no value. Where a skirt or a bank overlaps other land, the higher ground wins, as everywhere.
 
 **Materials.** Build land with Roblox Terrain: Grass for parks, yards and the hills, Sand for the beach, Rock for the tide spit, the lighthouse rock and banks, Basalt and CrackedLava for Ember Isle, Pavement under paved districts. Roads and buildings are parts and meshes on top.
 
-**Pads.** A building needs level ground. Under every landmark and habitat that stands on the ground, flatten the ground to its `Y` across its footprint plus `World.PadMarginStuds`, then let it meet the land around it with a bank of `World.BankSlope`. Not padded: a landmark with `FollowsTerrain`; Skyline Garden, which is a roof; and what stands over water on its own deck or piles (the marina jetties, the ferry dock, the Bay Eye on the pier head).
+**Pads.** A building needs level ground. Under every landmark and habitat that stands on the ground, flatten the ground to its `Y` across its footprint plus `World.PadMarginStuds`, then let it meet the land around it with a bank of `World.BankSlope`. Not padded: a landmark with `FollowsTerrain` (the vineyard, the lifeguard towers and the volleyball court on the sloping sand, the Obsidian Arch on the flank); Skyline Garden, which is a roof; and what stands over water or on a deck (the marina jetties, the ferry dock, the Bay Eye on the pier head). The Raccoon Hideout is padded: a level patch of sand under the pier.
 
 **The places that are not flat:**
 
 - **The beach** slopes from street level at its north side down under the water at its south side.
 - **The hills.** `hills_slope` is one even ramp that rises from street level along its east side to `hills_plateau.Y` along its west side, where it meets the plateau. Redwood Road zigzags up it. `observatory_knoll` is a mound on the plateau. The plateau and the slope end in banks: steep wooded bluffs on the south side above North Boulevard, cliffs into the sea on the north and west.
-- **Ember Isle.** A flat shore ring of Basalt around a cone. Caldera Road winds up the flank on a ledge and ends at a notch in the rim. Inside the rim the crater floor holds the habitat, reached on foot down a stair path from the notch. Lava is Neon parts with a slow scrolling glow, never a damage zone: touching lava bounces the player with a puff.
+- **Ember Isle.** A flat shore ring of Basalt around a cone. Caldera Road winds up the flank on a shelf between basalt walls (section 5) and ends at a notch in the rim. Inside the rim the crater floor holds the habitat, reached on foot down a stair path from the notch. Lava is Neon parts with a slow scrolling glow, never a damage zone: touching lava bounces the player with a puff.
 - **Cloud Garden.** Floating entries: a main island and five islets of soft white rounded parts, each with its top at its own `Y`, joined to the main island by short rainbow bridges. The Sky Launch rail arcs over the west edge of the main island and lands on it. An invisible floor net under all of it returns anyone who falls to the Temple Station.
 
 **Water** is Terrain water filling the sea to `World.WaterY` over a sea bed at `World.SeaFloorY`. Water settings are in `05-ART-DIRECTION.md`. Swimming is allowed near shore; `World.Bounds` stops players leaving.
 
-**Check your terrain.** `World.HeightChecks` lists named points with the ground height the rule above gives there. After `BuildTerrain`, raycast straight down onto Terrain at every point: each must be within `World.HeightCheckToleranceStuds` of its `Y`. A unit test checks `Ground.heightAt` against the same list exactly.
+**Check your terrain.** `World.HeightChecks` lists named points with the ground height the rule above gives there. After `BuildTerrain`, raycast straight down onto Terrain at every point: each must be within `World.HeightCheckToleranceStuds` of its `Y`. A unit test checks `Ground.heightAt` against the same list: each within `World.HeightCheckMathToleranceStuds`.
 
 Verify at build time that Terrain can be written from the Edit datamodel through `execute_luau` (`FillBlock`, `FillBall`, `FillWedge`, `WriteVoxels`). If it cannot, build land from large parts with the same materials and the same heights, and log it.
 
@@ -86,15 +88,16 @@ Verify at build time that Terrain can be written from the Edit datamodel through
 All roads are in `World.Roads`.
 
 - A road's `Width` is its paved width. Points are `[x, z]` on flat ground or `[x, z, y]` where the road has a height.
+- **Lots and sidewalks.** A landmark's `Size` is its lot, and lots reach to the road decks. The sidewalk belongs to the street and is always built: it runs along the street side of every lot, inside the lot, and the building stands behind it. Plazas and parks are open ground that the sidewalk simply joins.
 - **Cross section of a street** (`Kind = "street"`): two lanes of `LaneWidth`, a shoulder of `ShoulderWidth` each side for parked cars, then a curb `CurbHeight` high and a sidewalk `SidewalkWidth` wide outside the road width.
 - **Boulevards** (`Kind = "boulevard"`): two lanes of `LaneWidth`, a planted median `MedianWidth` wide with palms, broken at intersections, and a shoulder of `BoulevardShoulderWidth` each side. Curb and sidewalk as on a street.
 - **Every other kind**: two lanes of `LaneWidth` in the middle; what is left of `Width` is split into two equal verges that carry the guard rail. No sidewalk.
 - **The ring roads** (`Kind = "ring"`): build from short straight segments (at most `RingSegmentMaxDeg` degrees each) so cars feel a smooth curve.
 - **Bridges** (`Kind = "bridge"`): points have a Y. The deck runs straight between its points: ramps at both ends, a level span between. Guard rails, lamp posts, and round piers into the water or the sand. The deck is drivable at any speed without bumps: no seam higher than `DeckSeamMaxStuds`.
 - **Redwood Road** (`Kind = "hill"`): its points lie on the ground of the hills, so it needs no bridge work. The deck follows the points, level across its width: cut the uphill side into the slope and fill the downhill side, to `RoadCutMarginStuds` beyond the deck, with banks no steeper than `BankSlope`. Round each bend with a centerline radius of at least `HillBendRadius` and bank it gently. A guard rail on the downhill side. Where it crosses the plateau it is a plain road.
-- **Caldera Road** (`Kind = "spiral"`): starts at radius `StartRadius` on bearing `StartBearingDeg` from its `Center`, and winds `Turns` times toward `EndRadius`, clockwise when `Clockwise` is true. Radius and height both change evenly with the angle turned, from `StartY` to `EndY`. Its line lies on the cone's flank: build it as a ledge like Redwood Road. It ends at the notch in the rim. `ember_landing` joins it to the bridge.
-- **The runway** is drivable. The Sky Launch cradle sits at its east end.
-- **The pier** is drivable planks with railings, the Bay Eye at its head.
+- **Caldera Road** (`Kind = "spiral"`): starts at radius `StartRadius` on bearing `StartBearingDeg` from its `Center`, and winds `Turns` times toward `EndRadius`, clockwise when `Clockwise` is true. Radius and height both change evenly with the angle turned, from `StartY` to `EndY`. Its line lies on the cone's flank. Build it as a shelf: the deck level across its width, a basalt retaining wall on the uphill side as tall as the cut, and a basalt wall on the downhill side down to the flank, with a guard rail on top. No banks here: the turns of the spiral are too close together for a bank of `BankSlope` to fit between them. It ends at the notch in the rim. `ember_landing` joins it to the bridge.
+- **The runway** is drivable. The Sky Launch cradle sits at its east end, behind the cloud gate. The taxiway joins the runway west of the gate, so the only way into the cradle is through the gate.
+- **The pier** (`Kind = "pier"`) is drivable planks with railings on piles, the Bay Eye at its head. Its points have a Y like a bridge's: it crosses the promenade at street level, ramps up, and runs level above the sand and the water. The space under the raised deck is open and walkable from the beach; the Raccoon Hideout is there.
 - **Markings**: dashed center line, solid edge lines, stop bars and zebra crossings at every intersection, turn arrows on boulevards. Thin decals are not available, so markings are parts `MarkingThicknessStuds` thick sunk flush into the surface.
 - **Intersections**: flat, with rounded curb corners of radius `CurbCornerRadius`.
 - **Furniture**: a street lamp every `BlockLampSpacing` along both sidewalks, a tree every `TreeSpacing` on boulevards and around the Loop, benches, bins, hydrants, bike racks, bus shelters at stations.
@@ -149,14 +152,14 @@ Each zone lists its mood, what must exist, and its habitat. Sizes and positions 
   - **City Hall**: steps, columns, a clock tower. Inside: the Rank desk and the Hall of Pets (a gallery wall that shows the Index). On the lawn: the leaderboards.
 - **Trading Plaza**: an open square with trade kiosks, a fountain and a small stage. Guardian Rampage happens here.
 - **Bay Tower**: the tallest building. A lift at the lobby takes VIP players to the rooftop lounge.
-- **Skyline Garden** (district 4): the roof of Skyline Garden Tower at the habitat's `Y`. Reach it by an exterior ramp that wraps the tower and by a lift pad in the lobby. Planter boxes, a pergola, a water tank, pigeon lofts. Big Tom the alley cat prowls. The roof has a parapet; falling off puts the player back on the street unharmed, without their eggs.
+- **Skyline Garden** (district 4): the roof of Skyline Garden Tower at the habitat's `Y`. The habitat circle sits in the middle of the roof with a walkway around it. Reach it by switchback ramps set into the tower's east face and by a lift pad at the door, both inside the tower's lot. Planter boxes, a pergola, a water tank, pigeon lofts. Big Tom the alley cat prowls. The roof has a parapet; falling off puts the player back on the street unharmed, without their eggs.
 - **Foothill Woods**: oak woods on the flat ground west of West Avenue, with a picnic clearing and a footpath. Redwood Road runs along its west side to the Hills gate. Its trees hide the foot of the hills from the city.
 - Filler: Harborview Apartments, Bay Museum.
 
 ### Boardwalk Beach (district 2)
 - Mood: holiday. Sand, striped umbrellas, a wooden promenade with kiosks, the pier.
 - **Tide Pools**: a rock shelf at the west end with shallow pools, shells, driftwood and a wrecked rowboat. Boss Crab scuttles sideways.
-- **Bay Pier and the Bay Eye**: a slow ferris wheel players can ride. The Raccoon Hideout is under the deck: crates, a lantern, stolen trinkets, the stash cage.
+- **Bay Pier and the Bay Eye**: a slow ferris wheel players can ride, standing on the pier head. The pier deck is raised on piles, and the Raccoon Hideout is on the sand under it, between the piles, reached on foot from the beach: crates, a lantern, stolen trinkets, the stash cage.
 - Lifeguard towers, a volleyball court, beach parking.
 
 ### Harbor Docks (district 3)
@@ -188,11 +191,11 @@ Each zone lists its mood, what must exist, and its habitat. Sizes and positions 
 ### Skyport (district 7)
 - Mood: bright aviation field. White and orange, wind socks, painted taxi lines.
 - **Hangar Nest**: two open hangars and the yard between them, a parked biplane, crates, catwalks. Storm Eagle and a second eagle swoop low.
-- The terminal, the control tower, the runway and the Sky Launch.
+- The terminal, the control tower, the runway and the Sky Launch. Terminal Road ends at the taxiway, which turns south to the runway.
 
 ### Ember Isle (district 8)
 - Mood: dramatic but friendly. Black rock, orange glow, warm light, steam vents.
-- **The Caldera**: the crater floor inside the rim cliff, with lava pools, basalt columns and ember vents. Magma Rex and two more. Players park at the notch and walk down.
+- **The Caldera**: the crater floor inside the rim cliff, with lava pools, basalt columns and ember vents. Magma Rex and two more. Players park at the notch and walk down. Caldera Road is a shelf between basalt walls (section 5).
 - Ember Village on the shore ring beside the bridge landing, with Village Station. The obsidian arch spans Caldera Road on its first turn.
 
 ### Cloud Garden (district 9)
@@ -203,16 +206,19 @@ Each zone lists its mood, what must exist, and its habitat. Sizes and positions 
 
 ## 8. Gates, stations, service points
 
-- **Speed Gates** (`World.Gates`): an arch `Width` studs wide across `Road` at `Position`, entered along `FacingDeg`, with a scanner bar, a big sign showing the needed top speed and Rank, and a barrier. Each client shows the barrier down for itself only when its player has the district unlocked. The server enforces access by zone (`03-GAME-DESIGN.md` section 13). The Cloud Garden gate is the entrance to the Sky Launch cradle on the runway, not an arch over the whole runway.
+- **Speed Gates** (`World.Gates`): an arch `Width` studs wide across `Road` at `Position`, entered along `FacingDeg`, with a scanner bar, a big sign showing the needed top speed and Rank, and a barrier. Each client shows the barrier down for itself only when its player has the district unlocked. The server enforces access by zone (`03-GAME-DESIGN.md` section 13). The Cloud Garden gate is the entrance to the Sky Launch cradle on the runway, not an arch over the whole runway: low fences run from its posts around the cradle, so the gate is the cradle's only opening. Its zone is in the sky, so there the server's lock is the cradle: it launches only players who have Cloud Garden unlocked and sets anyone else back in front of the gate.
 - **Stations** (`World.Stations`): one for every zone except The Green, a small canopy with a map board. A station's height is its `Y`, or street level when it has none. Fast Travel pass holders travel between unlocked stations. Everyone respawns at the last station they passed in a far district.
-- **Race starts**: at the first point of each route in `Config/Races`, a start arch on the right side of the road.
+- **Race starts**: at the first point of each route in `Config/Races`, a start arch on the right side of the road. A route may start outside its own district: Bridge Blitz starts on Shoreline Drive and runs through the Skyport gate. No route passes the gate of a district other than its own.
 - **Door points**: every landmark and filler building has at least one tagged `DoorPoint` on its street side. The city needs at least `Jobs.delivery.MinDoorPoints`.
 - **Taxi stands**: `Jobs.taxi.Stands` stands, tagged `TaxiStand`, spread over the main island.
 - **Stray spots**: at least `Jobs.rescue.MinStraySpots` tagged `StraySpot` with attribute `Challenge` (roof, tree, boat, fence, skittish).
 
 ## 9. Skyline proxies
 
-`World.Proxies`: for each listed landmark or land mass, a second model with at most `MaxParts` parts, simple shapes in the landmark's main colors, placed at the same spot, with `ModelStreamingMode = Persistent` so every client always has it. When the real landmark streams in, the client hides the proxy. Proxies have no collisions.
+`World.Proxies`: for each listed landmark or land mass, a second model with at most `MaxParts` parts, simple shapes in the landmark's main colors, placed at the same spot, with `ModelStreamingMode = Persistent` so every client always has it. Proxies have no collisions.
+
+- **A proxy for a landmark or for Cloud Garden**, which are models: when the real model streams in, the client hides the proxy, and shows it again when the model streams out.
+- **A proxy for ground built from Terrain** (`hills_plateau`, `ember_cone`): Terrain has no instance to watch, so this proxy is never hidden. Build it at least `World.ProxyInsetStuds` inside the real surface everywhere, so the real ground always covers it once it has streamed in.
 
 ## 10. Life
 
@@ -258,10 +264,11 @@ Workspace
 
 The world is built by ModuleScripts in `src/server/Build`, run in the Edit datamodel through the loader in `12-STUDIO-WORKFLOW.md` section 5. Each is idempotent: it clears its own folder under `Workspace.World` and rebuilds from `Config/World`. Suggested split:
 
-- `Ground` (the height rule of section 4, shared by every generator that places things on land), `BuildTerrain`, `BuildRoads`, `BuildPlots`, `BuildHabitats`, `BuildLandmarks` (one function per landmark kind or id), `BuildFiller`, `BuildProps`, `BuildNature`, `BuildGates`, `BuildStations`, `BuildProxies`, `BuildLighting`, and `BuildAll` which runs them in order and prints counts.
+- `Ground` (the height rule of section 4, shared by every generator that places things on land), `BuildTerrain`, `BuildRoads`, `BuildPlots`, `BuildHabitats`, `BuildLandmarks` (one function per landmark kind or id), `BuildFiller`, `BuildProps`, `BuildNature`, `BuildGates`, `BuildStations`, `BuildProxies`, `BuildLighting`, and `BuildAll`.
+- `BuildAll` is a list, not one long call: `Build/BuildAll.luau` returns the ordered steps, each a generator and, where a generator is split, the zone or block it builds. To "run `BuildAll`", run every step in order, one `execute_luau` call each through the loader, and add up the counts each returns into one table by zone. Every call stays inside the limits of `12-STUDIO-WORKFLOW.md` section 5.
 - Asset builders write to `ReplicatedStorage.Assets` and `ServerStorage.Assets`: `BuildPetLibrary`, `BuildVehicleLibrary`, `BuildHomeLibrary`, `BuildGuardianLibrary`, `BuildPropLibrary`.
 - A generator never guesses a position. If something has no entry in `Config/World`, add one there first.
 
 ## 13. Budgets
 
-Part, instance and frame targets for the world are in `11-ARCHITECTURE.md` section 12. `BuildAll` prints the counts per zone so they can be checked at every gate.
+Part, instance and frame targets for the world are in `11-ARCHITECTURE.md` section 12. A `BuildAll` run gives the counts per zone so they can be checked at every gate.

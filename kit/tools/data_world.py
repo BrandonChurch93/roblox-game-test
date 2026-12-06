@@ -29,6 +29,7 @@ WORLD = {
     "FloorHeight": 12,
     "BankSlope": 1.0,
     "ShoreSkirtStuds": 12,
+    "ShoreSkirtDepthStuds": 3,
     "CurbCornerRadius": 10,
     "DeckSeamMaxStuds": 0.2,
     "RoadCutMarginStuds": 6,
@@ -39,6 +40,8 @@ WORLD = {
     "FunShortcutsMin": 6,
     "DealershipTurntables": 6,
     "HeightCheckToleranceStuds": 3,
+    "HeightCheckMathToleranceStuds": 0.01,
+    "ProxyInsetStuds": 6,
 }
 
 # Plot local frame: origin at the plot's FrontCenter on the ground, +X to the right when you face the home from the street,
@@ -92,10 +95,10 @@ ZONES = [
     {"Id": "loop", "Name": "Sunset Loop", "Shape": "rect", "Rect": [-456, -456, 456, 456], "MinY": -20, "MaxY": 200},
     {"Id": "hills", "Name": "Uptown Hills", "Shape": "rect", "Rect": [-2100, -1700, -800, -640], "MinY": -40, "MaxY": 420},
     {"Id": "downtown", "Name": "Downtown", "Shape": "rect", "Rect": [-830, -1200, 504, -504], "MinY": -20, "MaxY": 500},
+    {"Id": "neon", "Name": "Neon Arcade", "Shape": "circle", "Circle": [-1500, 1200, 420], "MinY": -40, "MaxY": 400},
     {"Id": "boardwalk", "Name": "Boardwalk Beach", "Shape": "rect", "Rect": [-1180, 504, 1180, 1120], "MinY": -40, "MaxY": 200},
     {"Id": "harbor", "Name": "Harbor Docks", "Shape": "rect", "Rect": [504, -750, 1270, 504], "MinY": -40, "MaxY": 300},
     {"Id": "westside", "Name": "Westside", "Shape": "rect", "Rect": [-1240, -504, -504, 504], "MinY": -40, "MaxY": 300},
-    {"Id": "neon", "Name": "Neon Arcade", "Shape": "circle", "Circle": [-1500, 1200, 420], "MinY": -40, "MaxY": 400},
     {"Id": "skyport", "Name": "Skyport", "Shape": "rect", "Rect": [1040, -1480, 1980, -920], "MinY": -40, "MaxY": 300},
     {"Id": "ember", "Name": "Ember Isle", "Shape": "circle", "Circle": [1700, 1150, 500], "MinY": -40, "MaxY": 500},
     {"Id": "cloud", "Name": "Cloud Garden", "Shape": "circle", "Circle": [2400, -1320, 340], "MinY": 560, "MaxY": 900},
@@ -108,7 +111,7 @@ ZONES = [
 # Edge says how the land ends: shore (a skirt into the water), seawall (a straight wall), bank (falls away at World.BankSlope).
 # Floating entries are not ground: they are built from parts at Y.
 LAND = [
-    {"Id": "main_west", "Shape": "rect", "Rect": [-1200, -1190, 560, 560], "Y": 0, "CornerRadius": 100, "Edge": "shore", "Material": "Grass"},
+    {"Id": "main_west", "Shape": "rect", "Rect": [-1200, -1190, 560, 560], "Y": 0, "CornerRadius": 60, "Edge": "shore", "Material": "Grass"},
     {"Id": "main_east", "Shape": "rect", "Rect": [440, -620, 1200, 560], "Y": 0, "CornerRadius": 100, "Edge": "shore", "SeaWallSides": ["east"], "Material": "Grass"},
     {"Id": "beach", "Shape": "rect", "Rect": [-1200, 560, 1200, 790], "Y": 0, "SlopeToY": -6, "SlopeLowSide": "south", "Edge": "shore", "Material": "Sand"},
     {"Id": "tide_pool_spit", "Shape": "circle", "Circle": [-620, 720, 120], "Y": -1, "Edge": "shore", "Material": "Rock"},
@@ -159,15 +162,15 @@ ROADS = [
     {"Id": "neon_ring", "Name": "Arcade Loop", "Kind": "ring", "Center": [-1500, 1200], "Radius": 230, "Width": 40},
     {"Id": "skyport_bridge", "Name": "Skyport Bridge", "Kind": "bridge", "Width": 44,
      "Points": [[540, -1140, 0], [700, -1140, 18], [960, -1140, 18], [1080, -1140, 0]]},
-    {"Id": "terminal_rd", "Name": "Terminal Road", "Kind": "street", "Points": [[1080, -1140], [1900, -1140]], "Width": 44},
+    {"Id": "terminal_rd", "Name": "Terminal Road", "Kind": "street", "Points": [[1080, -1140], [1780, -1140]], "Width": 44},
     {"Id": "runway", "Name": "Runway 9", "Kind": "runway", "Points": [[1120, -1320], [1900, -1320]], "Width": 90},
-    {"Id": "runway_link", "Name": "Taxiway", "Kind": "street", "Points": [[1880, -1140], [1880, -1320]], "Width": 44},
+    {"Id": "runway_link", "Name": "Taxiway", "Kind": "street", "Points": [[1780, -1140], [1780, -1320]], "Width": 44},
     {"Id": "ember_bridge", "Name": "Ember Bridge", "Kind": "bridge", "Width": 40,
      "Points": [[1100, 504, 0], [1157, 569, 14], [1360, 802, 14], [1417, 867, 0]]},
     {"Id": "ember_landing", "Name": "Landing Road", "Kind": "link", "Points": [[1417, 867], [1445, 895]], "Width": 40},
     {"Id": "ember_spiral", "Name": "Caldera Road", "Kind": "spiral", "Center": [1700, 1150], "StartRadius": 360, "EndRadius": 140, "Turns": 1.75,
      "StartBearingDeg": 315, "Clockwise": True, "StartY": 0, "EndY": 150, "Width": 36},
-    {"Id": "pier", "Name": "Bay Pier", "Kind": "pier", "Points": [[0, 504], [0, 1060]], "Width": 44},
+    {"Id": "pier", "Name": "Bay Pier", "Kind": "pier", "Points": [[0, 504, 0], [0, 566, 0], [0, 650, 10], [0, 1060, 10]], "Width": 44},
     {"Id": "cloud_rail", "Name": "Sky Launch", "Kind": "rail", "Points": [[1900, -1320, 0], [2030, -1320, 160], [2130, -1320, 560], [2180, -1320, 680], [2215, -1320, 650]], "Width": 30},
 ]
 
@@ -176,7 +179,7 @@ HABITATS = [
     {"District": "green", "Name": "Lily Pond", "Center": [0, 0], "Y": 0, "Radius": 70, "Nests": 8, "Look": "round pond, lily pads, reeds, stepping stones, a small island with the nest tree"},
     {"District": "boardwalk", "Name": "Tide Pools", "Center": [-620, 720], "Y": -1, "Radius": 90, "Nests": 8, "Look": "rock shelf with shallow pools, shells, driftwood, a wrecked rowboat"},
     {"District": "harbor", "Name": "Dock 9", "Center": [940, 180], "Y": 0, "Radius": 100, "Nests": 8, "Look": "container maze two high, pallets, nets, buoys, a forklift"},
-    {"District": "downtown", "Name": "Skyline Garden", "Center": [-360, -810], "Y": 96, "Radius": 80, "Nests": 8, "Look": "rooftop garden, planter boxes, pergola, water tank, pigeon lofts"},
+    {"District": "downtown", "Name": "Skyline Garden", "Center": [-360, -810], "Y": 96, "Radius": 64, "Nests": 8, "Look": "rooftop garden, planter boxes, pergola, water tank, pigeon lofts"},
     {"District": "hills", "Name": "Redwood Grove", "Center": [-1620, -1300], "Y": 140, "Radius": 110, "Nests": 10, "Look": "giant redwoods, ferns, fallen log bridge, a creek"},
     {"District": "neon", "Name": "Glow Alley", "Center": [-1585, 1300], "Y": 0, "Radius": 75, "Nests": 10, "Look": "narrow neon alleys, vending machines, arcade cabinets, hanging lanterns"},
     {"District": "skyport", "Name": "Hangar Nest", "Center": [1785, -1030], "Y": 0, "Radius": 78, "Nests": 10, "Look": "two open hangars and the yard between them, parked biplane, crates, a wind sock, catwalks"},
@@ -207,7 +210,7 @@ LANDMARKS = [
     L("egg_lab", "Egg Lab", "downtown", -68, -590, 86, 150, "shop", 2, notes="white lab with a giant egg sign, upgrade counter, egg sell hatch"),
     L("dealership", "Bayline Motors", "downtown", 120, -590, 180, 150, "showroom", 1, notes="glass showroom, a row of turntables, test drive ramp to Main Street"),
     L("job_center", "Job Center", "downtown", 360, -590, 180, 150, "depot", 1, notes="ZipDrop loading dock, BayCab stand, job board wall"),
-    L("skyline_tower", "Skyline Garden Tower", "downtown", -360, -810, 120, 120, "tower", 8, notes="roof garden habitat at Y 96, exterior ramp and a lift pad"),
+    L("skyline_tower", "Skyline Garden Tower", "downtown", -360, -810, 150, 150, "tower", 8, notes="roof garden habitat at Y 96 with a walkway around it; a lift pad at the door and switchback ramps set into the east face, all inside the lot"),
     L("trading_plaza", "Trading Plaza", "downtown", -120, -810, 190, 170, "plaza", 0, notes="open plaza, trade kiosks, event stage, fountain"),
     L("bay_tower", "Bay Tower", "downtown", 120, -810, 110, 110, "tower", 22, notes="tallest building, VIP lounge on the roof, VIP lift"),
     L("patrol_hq", "Bay Patrol HQ", "downtown", 312, -810, 86, 150, "shop", 2, notes="blue and white station, cruiser bay"),
@@ -223,11 +226,11 @@ LANDMARKS = [
     # Boardwalk
     L("scoops", "Scoops", "boardwalk", -170, 532, 70, 40, "kiosk", 1, notes="ice cream stand with a giant cone"),
     L("surf_shack", "Surf Shack", "boardwalk", 170, 532, 70, 40, "kiosk", 1, notes="surfboards on a rack"),
-    L("bay_eye", "Bay Eye", "boardwalk", 0, 1000, 130, 130, "wheel", 0, notes="ferris wheel on the pier head, slow rotation, rideable gondolas"),
-    L("raccoon_hideout", "Raccoon Hideout", "boardwalk", 0, 700, 60, 60, "hideout", 0, y=-4, notes="under the pier deck, crates and stolen trinkets"),
-    L("lifeguard_w", "Lifeguard Tower", "boardwalk", -300, 680, 20, 20, "prop", 1),
-    L("lifeguard_e", "Lifeguard Tower", "boardwalk", 300, 680, 20, 20, "prop", 1),
-    L("volleyball", "Volleyball Court", "boardwalk", 230, 640, 70, 40, "park", 0),
+    L("bay_eye", "Bay Eye", "boardwalk", 0, 1000, 130, 130, "wheel", 0, y=10, notes="ferris wheel on the pier head, standing on the pier deck, slow rotation, rideable gondolas"),
+    L("raccoon_hideout", "Raccoon Hideout", "boardwalk", 0, 700, 40, 60, "hideout", 0, y=-4, notes="on the sand under the raised pier deck, between its piles, crates and stolen trinkets; reached on foot from the beach"),
+    L("lifeguard_w", "Lifeguard Tower", "boardwalk", -300, 680, 20, 20, "prop", 1, follows=True, notes="on stilts in the sloping sand"),
+    L("lifeguard_e", "Lifeguard Tower", "boardwalk", 300, 680, 20, 20, "prop", 1, follows=True, notes="on stilts in the sloping sand"),
+    L("volleyball", "Volleyball Court", "boardwalk", 230, 640, 70, 40, "park", 0, follows=True, notes="a net and rope lines laid on the sloping sand"),
     # Harbor
     L("warehouse_a", "Warehouse A", "harbor", 640, -330, 150, 100, "filler", 2),
     L("warehouse_b", "Warehouse B", "harbor", 640, -180, 150, 100, "filler", 2),
@@ -264,7 +267,7 @@ LANDMARKS = [
     L("sky_launch", "Sky Launch", "skyport", 1900, -1320, 60, 60, "launcher", 0, notes="launch cradle at the runway end, the rail to Cloud Garden"),
     # Ember Isle
     L("ember_village", "Ember Village", "ember", 1330, 962, 140, 80, "filler", 1, rot=117, notes="stone huts with ember lanterns on the shore ring beside the bridge landing"),
-    L("obsidian_arch", "Obsidian Arch", "ember", 1950, 940, 80, 40, "prop", 0, rot=140, y=23, notes="natural arch that spans Caldera Road on its first turn; the road passes under it"),
+    L("obsidian_arch", "Obsidian Arch", "ember", 1950, 940, 80, 40, "prop", 0, rot=140, y=23, follows=True, notes="natural arch that spans Caldera Road on its first turn; its feet stand on the flank each side of the road and the road passes under it"),
     # Cloud Garden
     L("sky_temple", "Sky Temple", "cloud", 2400, -1485, 80, 50, "civic", 1, y=650, notes="white gazebo with gold trim and a star lantern"),
     L("cloud_slide", "Cloud Slide", "cloud", 2225, -1320, 36, 36, "launcher", 0, y=650, notes="where the Sky Launch rail lands; the guided return glide to the runway starts here"),
@@ -309,7 +312,7 @@ RACES = [
      "Points": [[520, 0], [1100, 0], [1100, 480], [800, 480], [800, -480], [480, -480], [480, 0]]},
     {"Id": "hill_climb", "Name": "Hill Climb", "Zone": "hills", "Laps": 1,
      "Points": [[-800, -640], [-1080, -1080], [-1360, -800], [-1500, -1000], [-1700, -1100], [-1640, -1160]]},
-    {"Id": "bridge_blitz", "Name": "Bridge Blitz", "Zone": "skyport", "Laps": 1, "Points": [[620, -1140], [1880, -1140], [1880, -1320], [1140, -1320]]},
+    {"Id": "bridge_blitz", "Name": "Bridge Blitz", "Zone": "skyport", "Laps": 1, "Points": [[300, -1140], [1780, -1140], [1780, -1320], [1140, -1320]]},
 ]
 
 SERVICE_POINTS = [

@@ -54,12 +54,12 @@ Capture in Edit mode with `screen_capture` from the camera position toward the t
 | W09 city_hall | 0, 20, -930 | 0, 40, -1040 | golden |
 | W10 pier | -80, 26, 560 | 0, 60, 1000 | golden, night |
 | W11 tide_pools | -540, 18, 640 | -620, 2, 720 | golden |
-| W12 promenade | -300, 12, 540 | 200, 10, 540 | golden |
+| W12 promenade | -320, 14, 556 | 200, 8, 556 | golden |
 | W13 dock_9 | 840, 40, 60 | 940, 8, 180 | golden, night |
 | W14 quay_cranes | 1000, 30, -40 | 1160, 50, 0 | golden |
 | W15 lighthouse | 1040, 30, -520 | 1190, 50, -670 | night |
 | W16 westside_market | -520, 22, -130 | -640, 8, -250 | golden |
-| W17 marina | -1040, 24, 200 | -1190, 6, 60 | golden |
+| W17 marina | -1130, 24, 200 | -1190, 6, 60 | golden |
 | W18 hills_gate | -800, 12, -530 | -800, 14, -600 | golden |
 | W19 lookout_view | -1415, 150, -750 | 0, 20, -300 | golden, night |
 | W20 redwood_grove | -1560, 160, -1220 | -1620, 146, -1300 | golden |
@@ -67,7 +67,7 @@ Capture in Edit mode with `screen_capture` from the camera position toward the t
 | W22 glow_alley | -1530, 14, 1250 | -1585, 8, 1300 | night |
 | W23 pixel_plaza | -1500, 18, 980 | -1500, 6, 1060 | night |
 | W24 skyport_bridge | 620, 30, -1100 | 1400, 20, -1100 | golden |
-| W25 hangar_nest | 1700, 20, -1120 | 1785, 14, -1030 | golden |
+| W25 hangar_nest | 1785, 20, -1125 | 1785, 14, -1030 | golden |
 | W26 sky_launch | 1500, 16, -1320 | 2030, 160, -1320 | golden |
 | W27 ember_approach | 1180, 30, 600 | 1700, 200, 1150 | golden, night |
 | W28 caldera | 1790, 178, 1250 | 1700, 132, 1150 | night |
@@ -163,7 +163,7 @@ Add shots when a checklist item cannot be judged from these. Player eye level vi
 1. Take the captures for the surface.
 2. Look at each. Write what you see first, then go down the checklist marking pass or fail with a reason.
 3. Give the score. List the two weakest things.
-4. Fix the weakest things. Capture again. Repeat until the score holds at the gate's minimum or better.
+4. Fix the weakest things. Capture again. Repeat until the score holds at the gate's minimum or better, or until the rounds that section 12 allows at a gate are used.
 5. **Critics.** For every gate that names a quality minimum, and throughout the quality loop, start a fresh subagent on Opus with only: the capture, the matching checklist from this file, and the scale. No intent, no history. Ask for a score, the failures, and the three changes that would raise the score most. Use the lower of your score and the critic's.
 6. How a critic sees the capture. Probe P7 says which case you are in.
    - **The capture tool gives you a file.** Save it under `kit/captures/` and give the critic the path. It reads the file and touches nothing else.
@@ -179,13 +179,13 @@ After every feature is built and working, quality gets its own time.
 - **Time limit: 36 hours of active work**, plus any hours Brandon adds after a hold. Log the limit and the start in PROGRESS under "Quality loop limit". Log the start and end of every working session of the loop; the sum is the time used.
 - Each pass:
   1. Recapture every surface in section 2 and rescore, with critics.
-  2. Sort surfaces by score, lowest first.
+  2. Sort surfaces by score, lowest first. Surfaces listed under "Carried to the quality loop" in PROGRESS (section 12) go to the front of the first pass.
   3. Work the lowest surface until it gains at least one point or three honest attempts fail. Log what changed.
   4. Rerun the tests and the affected gauntlet items after each change.
 - **Stop when** every surface is at 9 or better, or the time limit is used.
 - At the limit:
   - If every surface is at 7 or better: write the final scores and continue to the gauntlet.
-  - If any surface is below 7: do not call the build finished. Write `QUALITY HOLD` at the top of PROGRESS with the score table, what was tried, and what you would do next. Commit, push, and end your turn with exactly this message:
+  - If any surface is below 7: do not call the build finished. Set the `STATUS:` line of PROGRESS to `QUALITY HOLD`, and under "Stop notes" write the score table, what was tried, and what you would do next. Commit, push, and end your turn with exactly this message:
 
 ```
 QUALITY HOLD
@@ -199,8 +199,8 @@ BUILD MODE. Quality hold: accept the scores and finish.
 ```
 
 - **Resuming from a QUALITY HOLD.** Read the message that resumed you:
-  - "keep going for N more hours" (any number): add N to the limit, write the new limit beside "Quality loop limit" in PROGRESS, remove the `QUALITY HOLD` line, and go back into the loop. Work only the surfaces under 7 first.
-  - "accept the scores and finish": in the score table mark every surface under 7 as `Accepted by Brandon` with the date. Remove the `QUALITY HOLD` line and go to Phase 18. An accepted surface counts as passing wherever a gate or the gauntlet asks for 7 or more.
+  - "keep going for N more hours" (any number): add N to the limit, write the new limit beside "Quality loop limit" in PROGRESS, set the `STATUS:` line back to `BUILDING Phase 17`, and go back into the loop. Work only the surfaces under 7 first.
+  - "accept the scores and finish": in the score table mark every surface under 7 as `Accepted by Brandon` with the date. Set the `STATUS:` line back to `BUILDING Phase 17`. Then close Phase 17 the way every phase closes: record the evidence for G17.1 to G17.3, `save_place`, commit, `git push`, set the phase to done. Only then go to Phase 18. An accepted surface counts as passing wherever a gate or the gauntlet asks for 7 or more.
   - Anything else, including a plain "Continue from kit/PROGRESS.md": treat it as "keep going for 12 more hours".
   - The hold may happen again at the new limit. It never loops without Brandon: each hold ends your turn.
 - This is the only stop besides the Studio Setup Stop, a true blocker and BUILD COMPLETE.
@@ -210,8 +210,15 @@ BUILD MODE. Quality hold: accept the scores and finish.
 
 `14-BUILD-ORDER.md` names these at its gates.
 
-| Gate | Minimum |
-|---|---|
-| The golden slice (Phase 6) and the design system (Phase 2) | 8 on every surface they contain |
-| Each later content phase | 7 on every new surface before moving on |
-| End of the quality loop | 9 target, 7 floor, as above |
+| Gate | Minimum | Rounds before a surface is carried |
+|---|---|---|
+| The golden slice (Phase 6) and the design system (Phase 2) | 8 on every surface they contain | 8 |
+| Each later content phase | 7 on every new surface before moving on | 5 |
+| End of the quality loop | 9 target, 7 floor, as above | The loop's own time limit |
+
+**Rounds, and carrying a surface.** A gate must never loop without end on one stubborn surface, and a surface must never be waved through either.
+
+- One round is: fix the two weakest things, capture again, score again with a critic. Log every round in PROGRESS with what changed and both scores.
+- A surface that reaches its minimum passes. A surface still under its minimum after the rounds in the table is **carried**: write it under "Carried to the quality loop" in PROGRESS with its score, what each round tried, and the critic's three changes. The gate line then counts as passed, with the words "carried: <surface>" in its evidence.
+- Carrying is not finishing. The quality loop works carried surfaces first, and a surface still under 7 when the loop's time is used stops the build with a QUALITY HOLD (section 11).
+- A surface is carried only for its score. A gate line about something measured (a test, a count, a budget, a behavior) is never carried: it is fixed.

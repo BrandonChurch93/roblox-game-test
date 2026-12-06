@@ -22,8 +22,9 @@ You will lose context many times during this build. Assume you remember nothing.
 
 - There is one planned stop: the **Studio Setup Stop** at the end of Phase 0, spelled out in `kit/14-BUILD-ORDER.md`. Skip it if its check already passes.
 - There is one quality stop: **QUALITY HOLD**, only at the end of the quality loop's time limit and only if a surface is still under 7. `kit/13-QUALITY-BAR.md` section 11 has the exact message and what each reply from Brandon means. When the status line says `QUALITY HOLD`, read that section before anything else: a resume never just stops again.
-- Stop for a true blocker only: Studio unreachable or its captures unusable for 15 minutes of retries, the place lost, or the repo unwritable. Write `BLOCKED` with the evidence at the top of PROGRESS, then stop.
-- Everything else you decide yourself and log under "Decisions made by the Builder". Never ask a question and wait. Never leave a phase at good enough.
+- Stop for a true blocker only: Studio unreachable or its captures unusable for 15 minutes of retries, the place lost, or the repo unwritable. Set the `STATUS:` line of PROGRESS to `BLOCKED`, write the evidence under "Stop notes", then stop.
+- The status is one line, `STATUS:`, at the top of `kit/PROGRESS.md`. Every stop replaces that line and writes its details under "Stop notes". Never add a second status line.
+- Everything else you decide yourself and log under "Decisions made by the Builder". Never ask a question and wait. Never leave a phase at good enough: a surface under its minimum gets the rounds `kit/13-QUALITY-BAR.md` section 12 allows, and is then carried to the quality loop in writing, never dropped and never looped on without end.
 - Things only a human can do (publishing, Game Settings, creating passes, the content questionnaire) go in `kit/FOR-BRANDON.md` as exact click paths. They never block the build.
 
 ## Quality rule
@@ -85,13 +86,13 @@ You will lose context many times during this build. Assume you remember nothing.
 ## Shell and permissions (so an unattended run never waits on a prompt)
 
 - A command that needs approval stops the build until a person answers. `.claude/settings.json` pre-approves a fixed set of Bash commands. Stay inside that set.
-- On Windows the shell tool is Bash (Git Bash). If your tool list has PowerShell and no Bash, use the same plain git, `node` and `python` commands there, one per call, and expect nothing else to be approved.
-- Use the file tools (Read, Write, Edit, Glob, Grep) for all file work. Use the shell only for git, for running `node` or `python` scripts, for `curl` downloads the kit asks for, and for the few basics the settings list.
+- On Windows the shell tool is Bash (Git Bash). The pre-approved commands are Bash rules and apply only there. If your tool list has PowerShell and no Bash, Git Bash was not found on this PC and nothing is pre-approved: run only the plain git commands this file lists, one per call, write `Git Bash missing` under "Decisions made by the Builder", and make "install Git for Windows, then restart VS Code" the first item of `kit/FOR-BRANDON.md` section 1.
+- Use the file tools (Read, Write, Edit, Glob, Grep) for all file work. Use the shell only for git, for `cksum`, for `curl` downloads the kit asks for, and for the few basics the settings list. Nothing in the kit needs `node` or `python`; if one exists you may run small scripts with it.
 - One simple command per call. No `git -C`, no pipes or chains that mix in anything unlisted, no `bash -c` or `powershell -Command` wrappers, no script blocks that hide other commands.
 - Git commands exactly as written here: `git status`, `git add -A`, `git commit -m "..."`, `git push`, `git pull`, `git log`, `git diff`.
 - Deleting a file is rarely needed. When it is: `git rm <path>` for a tracked file, `rm <path>` for an untracked one, one file per call, with a path that starts with `src/`, `kit/` or `marketing/`. Never a wildcard, never `-r`.
 - Never write inside `.claude/`, `.git/` or `.vscode/`, and never create `.mcp.json`. Those paths always ask a person.
-- If a command or a tool call is refused or would prompt, never try it again in another spelling. In Auto mode a few refusals in a row switch every later action back to asking a person, which stops the build. Find a way with the file tools or a listed command, and log it.
+- If a command or a tool call is refused or would prompt, never try it again in another spelling. In Auto mode, three blocked actions in a row, or twenty in one session, switch every later action back to asking a person, which stops the build. Listed commands, the file tools and the Studio tools are approved before anything can block them, so stay with those. When something is blocked, find a way with the file tools or a listed command, and log it.
 
 ## Map of the repo
 
@@ -103,7 +104,7 @@ You will lose context many times during this build. Assume you remember nothing.
 - `kit/tools/` the scripts that generated the first Config, tables, vectors, map and boards. Reference only: never run the generator, it would overwrite Config. `check_world.py` shows the ground height rule in code
 - `docs/partner.md` the Partner role
 - `kit/PROGRESS.md` the build log and memory
-- `kit/data/test-vectors.json` reference results your unit tests must reproduce
+- `kit/data/test-vectors.json` reference results your unit tests must reproduce. `src/replicated/Shared/Tests/Vectors.luau` holds the same values as a Luau table
 - `kit/reference/` the world map and UI references
 - `kit/research/` the research reports behind the kit
 - `kit/addenda/` numbered addenda the Partner writes after v1

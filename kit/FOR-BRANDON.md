@@ -18,9 +18,11 @@ Builder: confirm each and replace the note with what you found.
 | Avatar type | R15 only | Game Settings > Avatar | to do |
 | Studio access to API services | On | Game Settings > Security | only needed to test real saving in Studio |
 | Model streaming and signals | `ModelStreamingBehavior = Improved`, `SignalBehavior = Deferred` | Explorer > Workspace, then the Properties panel | asked for in `16-KICKOFF.md` before the build; a script cannot read or set these two, so the Builder cannot confirm them |
+| Streaming and lighting | `StreamOutBehavior = Opportunistic`, `StreamingIntegrityMode = PauseOutsideLoadedArea` on Workspace; `LightingStyle = Realistic`, `PrioritizeLightingQuality` on, on Lighting | Explorer > Workspace or Lighting, then the Properties panel | asked for in `16-KICKOFF.md` before the build; the Builder writes here what it read back |
 | Script Sync file extension | `.luau` | File > Studio Settings, search "sync" | asked for in `16-KICKOFF.md`; the Builder notes it here if Studio writes `.lua` files |
 | Admin user ids | Your Roblox user id | `src/replicated/Shared/Config/Game.luau` `AdminUserIds` | to do |
 | Group | Your group id, if the group owns the game | `Config/Game.GroupId` | optional |
+| Credits | A line with your name or studio, if you want one | `src/replicated/Shared/Config/Game.luau` `Credits` | optional |
 
 ## 3. Launch checklist
 
@@ -61,7 +63,7 @@ Builder: confirm each line against the finished game and correct it.
 - Crude humor, language: none. No player typed text is shown to others.
 - Romance, alcohol, gambling: none. No bars, clubs, casinos, slot machines or card tables. No wagering of any kind.
 - Social: Roblox's own chat only, emotes and icon reactions, pet trading between players, no private spaces, no bedrooms or bathrooms.
-- Paid random items: yes. Royal Eggs and Festival Eggs bought with Robux, and luck that can be bought with Robux, cash or gems. Odds are shown before purchase behind a Details button, they update live, and the game checks PolicyService for each player: a restricted player cannot buy or use any of it.
+- Paid random items: yes. Royal Eggs and Festival Eggs bought with Robux, and luck that can be bought with Robux, cash or gems (luck boosts, the Lucky Hatcher pass, the Lucky Charm, Luck Potions, and the luck a Rank gives). Odds are shown before purchase behind a Details button, they update live, and the game checks PolicyService for each player: a restricted player cannot buy or use any of it, and a pet hatched with bought luck is traded or snatched only between players who are allowed to trade paid items.
 - Real money trading and off platform links: none.
 - Free form creation by players: none.
 
@@ -78,7 +80,7 @@ Builder fills this at BUILD COMPLETE: the five things most worth your eyes, best
 The Builder stages the icon and thumbnail views and lists them in `marketing/SHOTS.md`. The game cannot save pictures, so you export them:
 
 1. In Studio press **Play**.
-2. Press **F8** to open the admin panel and choose **Listing shots**.
+2. Open the menu (**Tab**), choose **Settings**, then **Admin**, and choose **Listing shots**. F8 opens the same panel when Studio does not take the key for itself.
 3. Pick a shot. The HUD hides and the camera moves into place.
 4. Take the picture: **View > Screen Shot** in Studio, or **Win + Shift + S** on Windows.
 5. Choose **Clear** in the same group, then pick the next shot.

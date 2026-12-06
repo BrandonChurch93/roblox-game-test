@@ -2,6 +2,7 @@
 -- Constants for Rank. Each value lives here once; read it from this module, never retype it.
 -- Nonstrict on purpose: rows differ in shape, so strict inference would flag valid data.
 return {
+	LuckIsPaidRandomModifier = true,
 	FavoriteSlotsBase = 2,
 	FavoriteSlotsPerRank = 1,
 	FavoriteSlotsMax = 12,

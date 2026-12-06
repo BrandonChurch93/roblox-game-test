@@ -35,7 +35,7 @@ The full set:
 | `15-QA-GAUNTLET.md` | Numbered acceptance items with required evidence |
 | `16-KICKOFF.md` | For Brandon: setup, prompts, review, launch steps |
 | `PROGRESS.md` | The build log. Your memory |
-| `data/test-vectors.json` | Reference results your unit tests must reproduce |
+| `data/test-vectors.json` | Reference results your unit tests must reproduce. The same values are in `src/replicated/Shared/Tests/Vectors.luau` for the tests to require |
 | `reference/world-map.jpg` | The city layout, drawn from `Config/World` |
 | `reference/ui/` | UI reference boards |
 | `research/` | The five research reports behind this kit |
@@ -65,9 +65,9 @@ Config modules are generated once from the design. From now on they are hand mai
 1. Read PROGRESS. Find the current phase and step.
 2. Read that phase's "Read first" files from disk.
 3. Do the next step. Small steps. After each: test it, look at it, log it.
-4. At the end of a phase, run its gate exactly as written. Record evidence in PROGRESS. If the gate fails, fix and rerun. Never skip a gate. Never weaken a gate.
+4. At the end of a phase, run its gate exactly as written. Record evidence in PROGRESS. If the gate fails, fix and rerun. Never skip a gate. Never weaken a gate. The one written exception is a quality score that is carried to the quality loop after its rounds (`13-QUALITY-BAR.md` section 12).
 5. `save_place` with a note, commit, push, mark the phase done, move on.
-6. When every phase is done and `15-QA-GAUNTLET.md` passes, write `BUILD COMPLETE` at the top of PROGRESS and finish `kit/FOR-BRANDON.md`.
+6. The last phase, Phase 18, finishes `kit/FOR-BRANDON.md`, runs `15-QA-GAUNTLET.md`, and only then sets the `STATUS:` line of PROGRESS to `BUILD COMPLETE`. Follow its steps in their order.
 
 Rules that keep an unattended build honest:
 

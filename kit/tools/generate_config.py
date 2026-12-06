@@ -539,7 +539,16 @@ def emit_all():
         assert ratio >= need, ("text pair is below its contrast minimum", pair, round(ratio, 2))
         theme["TextPairs"].append(dict(pair))
     for fill, text in S.THEME["TextOn"].items():
-        assert any(q["Text"] == text and q["On"] == fill for q in S.THEME["TextPairs"]) or fill == "Scrim", ("TextOn pair is not in TextPairs", fill, text)
+        assert any(q["Text"] == text and q["On"] == fill for q in S.THEME["TextPairs"]), ("TextOn pair is not in TextPairs", fill, text)
+    # Text over the 3D world: every text color allowed on Shade must still read on the most see-through strip over the brightest scene.
+    strip_worst = blend(col["Shade"], col["Paper"], S.THEME["TextStripTransparency"])
+    for pair in S.THEME["TextPairs"]:
+        if pair["On"] == "Shade":
+            assert contrast_ratio(col[pair["Text"]], strip_worst) >= S.THEME["ContrastMinSmall"], ("text on a world strip is below the minimum", pair, strip_worst)
+    # A rarity's name on a dark fill: only Ink and Shade count as dark fills for it.
+    for name, row in WRITTEN["Rarities"]["ById"].items():
+        for fill in ("Ink", "Shade"):
+            assert contrast_ratio(row["NameOnDark"], col[fill]) >= S.THEME["ContrastMinSmall"], ("rarity name on dark is below the minimum", name, fill)
     for name, value in col.items():
         assert value.upper() not in ("#000000", "#FFFFFF"), name
     write_cfg("Theme", theme)
@@ -644,7 +653,7 @@ SUFFIX = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"]
 
 
 def fmt_number(n):
-    n = float(n)
+    n = max(float(n), 0.0)
     if n < 1000:
         return str(int(math.floor(n)))
     exp = min(int(math.floor(math.log10(n) / 3)), len(SUFFIX) - 1)
@@ -663,7 +672,7 @@ def fmt_number(n):
 
 def fmt_rate(n):
     """Per second values. Below 1000 they keep up to three significant digits, cut not rounded. From 1000 up they follow fmt_number."""
-    n = float(n)
+    n = max(float(n), 0.0)
     if n >= 1000:
         return fmt_number(n)
     if n >= 100:
@@ -687,10 +696,26 @@ def job_pay(job, reach, speed_bonus=0.0, streak_bonus=0.0, role_bonus=0.0, mult=
 PRODUCT_PAYLOAD = {p[0]: p[4] for p in S.PRODUCTS}
 
 
+def blend(over, under, transparency):
+    """The color seen when a fill of color `over` with this transparency lies on `under`. Each channel is rounded half up."""
+    o = [int(over[i:i + 2], 16) for i in (1, 3, 5)]
+    u = [int(under[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#%02X%02X%02X" % tuple(int(math.floor(o[i] * (1 - transparency) + u[i] * transparency + 0.5)) for i in range(3))
+
+
+def season_state(xp, bought_tiers):
+    """Bay Pass position. Tiers bought with the tier skip never pay tokens: those wait for the XP (09-MONETIZATION.md section 5)."""
+    tiers, per = S.SEASON["Tiers"], S.SEASON["XpPerTier"]
+    earned = min(tiers, int(xp // per))
+    tier = min(tiers, earned + bought_tiers)
+    token_tiers = [t for t, free, premium in S.SEASON_REWARDS if free[0] == "tokens" and t <= earned]
+    return earned, tier, token_tiers
+
+
 def luck_parts(charm_percent=0, index_percent=0, rank=0, lucky_hatcher=False, potion=False, personal_boost=False, server_boost=False, global_bonus=None, restricted=False):
     """Returns (free luck, bought luck). Bought luck is zero for a restricted player."""
-    free = index_percent / 100 + S.BALANCE["RankLuckBonusPerRank"] * rank + (S.BALANCE["GlobalLuckBonus"] if global_bonus is None else global_bonus)
-    bought = (charm_percent / 100 + (S.BALANCE["LuckyHatcherLuckBonus"] if lucky_hatcher else 0) + (S.POTION_LUCK["LuckBonus"] if potion else 0)
+    free = index_percent / 100 + (S.BALANCE["GlobalLuckBonus"] if global_bonus is None else global_bonus)
+    bought = (S.BALANCE["RankLuckBonusPerRank"] * rank + charm_percent / 100 + (S.BALANCE["LuckyHatcherLuckBonus"] if lucky_hatcher else 0) + (S.POTION_LUCK["LuckBonus"] if potion else 0)
               + (PRODUCT_PAYLOAD["luck_boost"]["LuckBonus"] if personal_boost else 0) + (PRODUCT_PAYLOAD["lucky_hour"]["LuckBonus"] if server_boost else 0))
     return free, (0.0 if restricted else bought)
 
@@ -748,20 +773,64 @@ def emit_vectors():
                    {"job": "patrol", "reach": 3, "speedBonus": 0, "streakBonus": 0, "roleBonus": 0, "playerMult": 1.5, "cash": job_pay("patrol", 3, 0, 0, 0, 1.5)}]
     lk = [dict(), dict(charm_percent=50, index_percent=5, rank=20, lucky_hatcher=True, potion=True, personal_boost=True, server_boost=True), dict(charm_percent=15, rank=3), dict(potion=True, server_boost=True),
           dict(charm_percent=50, index_percent=5, rank=20, lucky_hatcher=True, potion=True, personal_boost=True, server_boost=True, restricted=True),
-          dict(charm_percent=10, rank=2, global_bonus=0.5), dict(index_percent=5, rank=1, global_bonus=0.25, restricted=True)]
+          dict(charm_percent=10, rank=2, global_bonus=0.5), dict(index_percent=5, rank=1, global_bonus=0.25, restricted=True),
+          dict(rank=4), dict(rank=4, restricted=True), dict(index_percent=5)]
     v["totalLuck"] = [{"args": a, "luck": total_luck(**a), "boughtLuck": luck_parts(**a)[1]} for a in lk]
-    v["formatNumber"] = [{"n": n, "text": fmt_number(n)} for n in [0, 7, 999, 999.99, 1000, 1234, 12345, 123456, 999999, 1000000, 1500000000, 2.5e12, 4e15, 1.6e22, 9.99e35, 123456789, 1.5e36, 2.5e40]]
-    v["formatRate"] = [{"n": n, "text": fmt_rate(n)} for n in [0, 1, 1.5, 2.25, 7.129, 12.345, 99.99, 123.9, 999.99, 1000, 1234.5, 18400]]
+    v["formatNumber"] = [{"n": n, "text": fmt_number(n)} for n in [0, 7, 999, 999.99, 1000, 1234, 12345, 123456, 999999, 1000000, 1500000000, 2.5e12, 4e15, 1.6e22, 9.99e35, 123456789, 1.5e36, 2.5e40, -5]]
+    v["formatRate"] = [{"n": n, "text": fmt_rate(n)} for n in [0, 1, 1.5, 2.25, 7.129, 12.345, 99.99, 123.9, 999.99, 1000, 1234.5, 18400, -0.5]]
     col = S.THEME["Color"]
     v["contrastRatio"] = [{"text": col[p["Text"]], "on": col[p["On"]], "ratio": contrast_ratio(col[p["Text"]], col[p["On"]])} for p in S.THEME["TextPairs"]]
     v["contrastRatio"] += [{"text": a, "on": b, "ratio": contrast_ratio(a, b)} for a, b in [("#FFFFFF", "#000000"), ("#777777", "#FFFFFF"), ("#1D2233", "#1D2233")]]
+    for name in RAR_ORDER:
+        row = WRITTEN["Rarities"]["ById"][name]
+        v["contrastRatio"] += [{"text": row["NameOnDark"], "on": col[fill], "ratio": contrast_ratio(row["NameOnDark"], col[fill])} for fill in ("Ink", "Shade")]
+    strip_t = S.THEME["TextStripTransparency"]
+    strip_worst = blend(col["Shade"], col["Paper"], strip_t)
+    v["contrastRatio"] += [{"text": col[p["Text"]], "on": strip_worst, "ratio": contrast_ratio(col[p["Text"]], strip_worst)} for p in S.THEME["TextPairs"] if p["On"] == "Shade"]
+    v["blend"] = [{"over": a, "under": b, "transparency": t, "color": blend(a, b, t)} for a, b, t in
+                  [(col["Shade"], col["Paper"], strip_t), (col["Scrim"], col["Paper"], S.THEME["ScrimTransparency"]), ("#000000", "#FFFFFF", 0.5), ("#1FB5AC", "#FFD23F", 0.25)]]
+    v["seasonTier"] = []
+    for xp, bought in [(0, 0), (950, 0), (950, 10), (3300, 10), (6000, 20), (9000, 10), (12000, 0)]:
+        earned, tier, token_tiers = season_state(xp, bought)
+        v["seasonTier"].append({"xp": xp, "boughtTiers": bought, "earnedTier": earned, "tier": tier, "tokenTiers": token_tiers})
     v["copyFill"] = COPY_CASES
     v["fillNumber"] = [{"value": x, "text": fill_number(x)} for x in [3, 25.0, 2.5, 0.3 * 100, 1 / 0.5, 14400 / 3600, 0.4, 33.333, 1250]]
     if WRITE:
         os.makedirs(os.path.join(KIT, "data"), exist_ok=True)
         with open(os.path.join(KIT, "data", "test-vectors.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(v, f, indent=1)
+        tests = os.path.join(REPO, "src", "replicated", "Shared", "Tests")
+        os.makedirs(tests, exist_ok=True)
+        with open(os.path.join(tests, "Vectors.luau"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("--!nonstrict\n-- Reference results for the unit tests. The same values as kit/data/test-vectors.json, written by the same script.\n"
+                    "-- Never edit by hand. kit/07-ECONOMY.md section 10 says what each field means.\nreturn " + lua_exact(v) + "\n")
     return v
+
+
+def lua_exact(v, ind=0):
+    """Like lua(), but numbers keep every digit so tests can compare within 1e-6."""
+    pad = "\t" * ind
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return str(int(v)) if v == int(v) and abs(v) < 1e15 else repr(v)
+    if isinstance(v, str):
+        return lua_str(v)
+    if isinstance(v, (list, tuple)):
+        if not v:
+            return "{}"
+        return "{\n" + "".join(pad + "\t" + lua_exact(x, ind + 1) + ",\n" for x in v) + pad + "}"
+    if isinstance(v, dict):
+        if not v:
+            return "{}"
+        out = []
+        for k, x in v.items():
+            key = k if (isinstance(k, str) and IDENT.match(k) and k not in LUA_KEYWORDS) else "[" + lua_str(str(k)) + "]"
+            out.append(f"{pad}\t{key} = {lua_exact(x, ind + 1)},\n")
+        return "{\n" + "".join(out) + pad + "}"
+    raise TypeError(type(v))
 
 
 # ---------- generated content tables (kit/06-CONTENT-TABLES.md) ----------

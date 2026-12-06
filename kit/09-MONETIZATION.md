@@ -38,7 +38,7 @@ Everything sold, where it appears, the platform rules it must obey, and how it i
   - Wallet: the plus on cash opens the Cash tab.
   - Welcome Back: "Watch to double" when ads are enabled and available.
   - Player list: Gift.
-- **Server boosts announce the buyer**: "{name} started a Lucky Hour for everyone." in the event strip, with a thank you reaction button for others.
+- **Server boosts announce the buyer**: "{name} started a Lucky Hour." or "{name} started Party Cash." in the event strip, with a thank you reaction button for others. A restricted player gets nothing from a Lucky Hour, so that player is not shown its strip, its announcement or its button.
 - **Never**: on join, on being bonked, on losing a pet, as a full screen pop up, on a timer that restarts, or with a pulsing or shaking button.
 - The Starter Pack: a card in Featured and a one time "New" tag on the Shop button after the tutorial ends. It stays available until bought. It has no countdown.
 
@@ -53,9 +53,10 @@ Sources: `kit/research/B-monetization-policy.md` and the official pages it cites
 | Royal Egg and Festival Egg products, Luck Boost, Lucky Hour | `IsPaidRandom` on the product |
 | The Lucky Hatcher pass | `IsPaidRandomModifier` on the pass |
 | The Lucky Charm upgrade (bought with cash) | `IsPaidRandomModifier` on the upgrade |
+| The luck a Rank gives (Rank is bought with cash) | `Rank.LuckIsPaidRandomModifier` |
 | The Luck Potion (bought with gems, also given as a reward) | `IsPaidRandomModifier` on `Rewards.PotionLuck` |
 
-Eggs grabbed from nests, won in events or bought with tokens are free random rewards: nothing paid can add tokens (`07-ECONOMY.md` section 1). Code never tests ids for these rules. It reads the flags.
+Eggs grabbed from nests, won in events or bought with tokens are free random rewards: nothing paid can add tokens (`07-ECONOMY.md` section 1), and that includes the Bay Pass tier skip (section 5). Code never tests ids for these rules. It reads the flags.
 
 - Before purchase, the player can open **Details** and see every outcome with its percent, summing to 100, plus finish and size chances. The button is labeled with the word Details, not only an icon.
 - Displayed odds are always the live odds the next roll will use, with every active luck source in them.
@@ -63,16 +64,19 @@ Eggs grabbed from nests, won in events or bought with tokens are free random rew
 - Every outcome has value: every egg always hatches a pet.
 - Call `PolicyService:GetPolicyInfoForPlayerAsync` for each player on join (retry on failure, and treat a player as restricted until it succeeds). If `ArePaidRandomItemsRestricted` is true for a player:
   - Hidden from them and refused by the server: every product with `IsPaidRandom`, every pass and upgrade with `IsPaidRandomModifier`, and buying a Luck Potion with gems.
-  - Their rolls use free luck only (`07-ECONOMY.md` section 4). Bought luck is zero for them whoever paid: Lucky Charm levels they own, a potion, a pass that was gifted or bought before, a Lucky Hour another player started.
+  - Their rolls use free luck only (`07-ECONOMY.md` section 4). Bought luck is zero for them whoever paid: their Rank, Lucky Charm levels they own, a potion, a pass that was gifted or bought before, a Lucky Hour another player started.
+  - They can still Rank up for everything else a Rank gives. The Rank screen leaves the luck line out for them.
   - A `potion_luck` reward pays `Rewards.PotionLuck.GemPrice` gems for each potion instead.
-  - Everything else stays on sale to them: cash packs, cash boosts, every other pass, the Bay Pass, the membership, gifts. None of it can reach their odds, because for them cash and gems buy nothing that changes odds.
+  - Everything else stays on sale to them: cash packs, cash boosts, every other pass, the Bay Pass and its tier skip, the membership, gifts. None of it can reach their odds: for them cash and gems buy nothing that changes odds, and no purchase gives tokens.
 - Restricted players keep a free path to every pet in the Index. Festival Eggs are earnable with Festival Tokens, Guardian Eggs with Boss Tokens. The Royal Egg pets are extra variety with scaling income, not required for anything.
 - Rewarded ads never grant an egg or anything random. Nothing flagged above can be gifted.
 
-**Trading paid items**:
+**Trading and snatching paid items**:
 
 - Every pet record carries `Paid`: `"egg"`, `"luck"` or `"none"` (`03-GAME-DESIGN.md` section 7).
 - A pet with `Paid` other than `"none"` can be traded only if `IsPaidItemTradingAllowed` is true for both players.
+- A snatch also moves a pet from one player to another. A pet with `Paid = "egg"` can never be snatched. A pet with `Paid = "luck"` can be snatched only if `IsPaidItemTradingAllowed` is true for both its owner and the snatcher (`03-GAME-DESIGN.md` section 11).
+- Treat a player as not allowed until `PolicyService` has answered for them.
 - Nothing can be wagered on chance.
 
 **Subscriptions**:
@@ -113,7 +117,13 @@ Eggs grabbed from nests, won in events or bought with tokens are free random rew
 - **Gate Lockdown**: locks the gate for `Payload` minutes.
 - **Showcase Stand**, **Pet Storage**: permanent, up to `ProductLimits`.
 - **Starter Pack**: the listed pet (Bonded), Sprint levels, a timed Cash Boost and a paint finish. Once per account (`ProductLimits`).
-- **Bay Pass**: sets premium for the current season id and grants all premium rewards already reached. The tier skip adds tiers.
+- **Bay Pass**: sets premium for the current season id and grants all premium rewards already reached.
+- **The tier skip** (`season_tiers`) adds its `Payload` to `BoughtTiers` in the season record. The rules (`07-ECONOMY.md` section 4, vectors `seasonTier`):
+  - `earnedTier` comes from XP alone. `tier` is `earnedTier + BoughtTiers`, capped at `Season.Tiers`. The track shows `tier`.
+  - Every reward on both tracks is paid at `tier`, except `tokens`. A `tokens` reward is paid only when `earnedTier` reaches its tier. This is what keeps tokens earned and never bought: without it Robux would turn into tokens and then into a Festival Egg, a random item, for players who may not buy one.
+  - XP keeps counting until `earnedTier` reaches `Season.Tiers`, even when `tier` is already there, so every token reward can still be earned.
+  - On the track, a `tokens` reward that is waiting shows "Earn {xp} more XP to collect", with `{xp}` filled by the code from the XP still missing.
+  - The skip is offered only while `Season.Tiers - tier` is at least its `Payload`, and is refused before the prompt otherwise, so a skip always moves the player up by its full count when it is bought.
 - **Key to the City**: the ongoing values in `Subscription` while subscribed, and the items in `Subscription.GrantsOnce` the first time, kept for good. The daily Key Chest (`Subscription.DailyChest`) is claimed at the mailbox or in the Rewards screen, once per UTC day.
 - **VIP's second daily gift**: once per UTC day, after the normal daily reward is claimed, the same day's reward can be claimed a second time.
 
@@ -137,6 +147,7 @@ Eggs grabbed from nests, won in events or bought with tokens are free random rew
 ## 7. Testing without real money
 
 - In Studio, purchase prompts are test purchases and cost nothing. Use them to exercise every flow once the ids exist.
+- A failed save is tested without the data store: the receipt steps of section 6 take the profile as an argument, and the unit test passes a fake profile whose `Save` does nothing until the test fires its `OnAfterSave`, with `Balance.ReceiptSaveWaitSeconds` replaced by a short wait passed in. Expected: the first call answers not processed yet and the grant is in the live data; a second call for the same purchase id, after the test fires `OnAfterSave` with the id in `LastSavedData`, answers granted; the item was granted exactly once.
 - Until ids exist, `MonetizationService` exposes Studio only test hooks through the test bus (`11-ARCHITECTURE.md` section 13): `grantPass(id)`, `simulateReceipt(productId, purchaseId)`, `setPolicy(flags)`, `setSubscribed(bool)`, `printCatalog()`. The gauntlet uses these to prove every grant, the exactly once rule, the restricted player rules and the membership lapse.
 
 ## 8. What Brandon does later (write these into `kit/FOR-BRANDON.md` with click paths)

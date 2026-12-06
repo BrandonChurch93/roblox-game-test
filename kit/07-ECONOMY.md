@@ -10,12 +10,12 @@ The formulas below use short names such as `Districts[order].BaseIncome`. Sectio
 |---|---|---|---|
 | Cash | Pets, jobs, races, events, selling eggs and pets, Welcome Back | Cars, homes, treadmills, upgrades, Rank | Yes, as cash packs sized in minutes of your own income |
 | Gems | Quests, Index, medals, daily rewards, the Bay Pass, the membership chest, rescues, releasing pets at Rank up | Cosmetics, decor, luck potions | Not directly. Two paid items include gems: the premium track of the Bay Pass and the membership chest |
-| Festival Tokens | The free track of the Bay Pass | Festival Eggs | Never, and no paid item gives them |
+| Festival Tokens | The free track of the Bay Pass, on tiers reached with XP | Festival Eggs | Never, and no paid item gives them. The tier skip adds tiers but never tokens (`09-MONETIZATION.md` section 5) |
 | Boss Tokens | Guardian Rampage | Guardian Eggs | Never, and no paid item gives them |
 
 Two consequences, both on purpose:
 
-- Cash and gems can come from paid items, so anything they buy that changes odds (the Lucky Charm, a Luck Potion) counts as bought luck (section 4).
+- Cash and gems can come from paid items, so anything they buy that changes odds (Rank, the Lucky Charm, a Luck Potion) counts as bought luck (section 4).
 - Tokens can only be earned by playing, so an egg bought with tokens is a free reward for every player, restricted or not. Keep it that way: never add tokens to a paid item.
 
 ## 2. Number format
@@ -41,6 +41,7 @@ write shown without trailing zeros or a trailing dot, then the suffix
 
 - The `1e-9` guards against a value like 123 arriving as 122.99999999999999 after the division.
 - Past the last suffix the number of Dc is shown whole: 1.5e36 is "1500Dc".
+- Nothing shown is ever negative. Both formatters start with `n = math.max(n, 0)`. Where a loss is shown, the code writes the minus sign and formats the size of the loss.
 - Reference: `formatNumber` in the test vectors (for example 1234 is "1.23K", 999999 is "999K", 4e15 is "4Qa").
 - **Rates.** A per second value below 1,000 is not floored to a whole number, or a new player with one pet on a stand would read "$1/s" while earning more. `formatRate(n)`: from 1,000 up it is `formatNumber(n)`. Below 1,000 it applies the same three steps to `n` itself (no decimals from 100, one from 10, two below 10; cut, not rounded; trailing zeros removed). Reference: `formatRate` (1.5 is "1.5", 12.345 is "12.3", 123.9 is "123").
 - Cash is shown with a leading `$`. Wallet amounts and prices use `formatNumber`. Income and anything else per second uses `formatRate` and adds "/s".
@@ -78,10 +79,10 @@ Reference: `petIncomePerSecond` and `playerMultiplier` in the test vectors.
 
 ```
 freeLuck   = index luck percent / 100
-           + Balance.RankLuckBonusPerRank * rank
            + globalLuckBonus
 
-boughtLuck = lucky_charm value / 100
+boughtLuck = Balance.RankLuckBonusPerRank * rank
+           + lucky_charm value / 100
            + (Lucky Hatcher pass and Balance.LuckyHatcherLuckBonus or 0)
            + (potion active and Rewards.PotionLuck.LuckBonus or 0)
            + (Luck Boost active and its Payload.LuckBonus or 0)
@@ -95,19 +96,22 @@ effectiveLuck = totalLuck * Eggs[id].LuckMultiplier
 - `index luck percent` is the sum of the `luck_bonus_percent` Index milestones the player has claimed.
 - `lucky_charm value` is `Upgrades.ById.lucky_charm.Values[level]`, zero at level 0.
 - `globalLuckBonus` is the live value of `Balance.GlobalLuckBonus`. It is free luck: it applies to everyone and marks nothing as paid.
+- Rank luck is bought luck because Rank is bought with cash and cash can be bought (section 1). `Rank.LuckIsPaidRandomModifier` is its flag.
 - The Luck Boost and Lucky Hour bonuses are the `Payload.LuckBonus` of the products `luck_boost` and `lucky_hour`.
-- **Restricted players** (`03-GAME-DESIGN.md` section 8) always have `boughtLuck = 0`.
+- **Restricted players** (`03-GAME-DESIGN.md` section 8) always have `boughtLuck = 0`, so their Rank adds no luck either.
 - **The `Paid` mark.** A hatch from an egg that was not bought with Robux is marked `"luck"` when `boughtLuck` was above zero for that roll, and `"none"` otherwise.
 
 **Pet roll.** For each entry in `Eggs[id].Odds`: `weight = Percent * (rarityOrder >= Balance.LuckAppliesFromRarityOrder and effectiveLuck or 1)`. Then `percent = weight / sum of weights * 100`. Roll one uniform number against the cumulative percents in list order.
 
 A consequence to expect, not a bug: when every pet in an egg is at or above that rarity (Golden eggs and the three premium eggs), all weights grow by the same factor, so luck leaves the pet percents unchanged. Luck still raises that egg's finish and size chances. The Details panel says so for such eggs: "Every pet in this egg is Rare or better, so luck raises finish and size chances only." Build that line from the rarity name at `Balance.LuckAppliesFromRarityOrder`.
 
-**Finish roll, then size roll.** For the non default outcomes, from the rarest to the most common: `p = min(HatchChancePercent * effectiveLuck, Finishes.VariantChanceCapPercent - alreadyAssigned)`. The default outcome takes the rest. Roll one uniform number, rarest first.
+**Finish roll, then size roll.** `Finishes.Finishes` and `Finishes.Sizes` each run from the default outcome, first, to the rarest, last. For the non default outcomes, from the rarest to the most common (so from the end of the list toward the front): `p = min(HatchChancePercent * effectiveLuck, Finishes.VariantChanceCapPercent - alreadyAssigned)`. The default outcome takes the rest. Roll one uniform number, rarest first.
 
 **What the player sees.** The Details panel of an egg lists every pet with its live percent, then the live finish and size chances, using the player's current `effectiveLuck`, updated whenever a luck source changes. Percents show up to four significant digits, and a line says "Chances are rounded." The server computes the table and the client only displays it.
 
 Reference: `luckAdjustedOdds`, `finishChances`, `sizeChances`, `totalLuck` (which also gives `boughtLuck` for each case).
+
+**Bay Pass position.** `earnedTier = min(Season.Tiers, floor(Xp / Season.XpPerTier))` and `tier = min(Season.Tiers, earnedTier + BoughtTiers)`. Every reward on a tier is paid at `tier`, except a `tokens` reward, which is paid at `earnedTier` (`09-MONETIZATION.md` section 5). Reference: `seasonTier`.
 
 ## 5. Sprint
 
@@ -183,10 +187,14 @@ Do not retune prices during the build. If a playtest shows a broken step (someth
 
 - A unit test that loads every Config module and asserts: every egg's odds sum to 100; every pet id referenced anywhere exists; every vehicle, title, cosmetic, role pet and reward id resolves; every stat id used by a quest, a role, a title, a badge or a leaderboard is in `Config/Stats`; every aura is named by exactly one weather or city event; every `Game.LiveKeys[i].From` path resolves.
 - Prices rise along `Homes.Tiers`, `Sprint.Treadmills`, each upgrade's `Prices`, `Rank.Costs` and the cars of `Vehicles.CashOrder`. For the districts whose `MinCarSpeed` is above zero, taken in order, the cheapest cash car at or above that speed costs more than the one for the district before.
-- A unit test for the theme: every pair in `Theme.TextPairs` and every rarity's `TextOn` on its `Color` meets its contrast minimum (`08-UI-UX.md` section 10), with the ratio function checked against `contrastRatio` in the vectors.
-- A unit test for the ground: `Ground.heightAt` returns the `Y` of every point in `World.HeightChecks` (`04-WORLD.md` section 4).
+- A unit test for the theme, with the ratio function checked against `contrastRatio` and the blend function against `blend` in the vectors. Each of these meets its contrast minimum (`08-UI-UX.md` section 10):
+  - every pair in `Theme.TextPairs`;
+  - every rarity's `TextOn` on its `Color`;
+  - every rarity's `NameOnDark` on `Ink` and on `Shade`;
+  - every text color that `Theme.TextPairs` allows on `Shade`, measured against `Shade` at `Theme.TextStripTransparency` blended over `Paper`.
+- A unit test for the ground: `Ground.heightAt(World, x, z)` is within `World.HeightCheckMathToleranceStuds` of the `Y` of every point in `World.HeightChecks` (`04-WORLD.md` section 4).
 - A unit test for copy: in the fields listed in `08-UI-UX.md` section 2 (Copy from Config), no digit is typed, every `{placeholder}` has a `Fill` entry, every `Fill` entry is used, and every `From` path resolves to a number. Quest text holds `{n}` and no digit.
-- A unit test per formula against `test-vectors.json`.
+- A unit test per formula against the vectors (`Shared/Tests/Vectors.luau`, the same values as `test-vectors.json`).
 - A hatch distribution test: 200,000 simulated rolls of one day egg at luck 1 and luck 3; each rarity's share must be within 3 standard errors of the computed percent.
 - A server side economy log: every cash and gem change goes through one function that records source or sink, amount and balance through `AnalyticsService:LogEconomyEvent`, so the live dashboard matches section 7.
 - A debug overlay (Studio only) that shows income per second, player multiplier and its factors, total luck and its terms.
@@ -200,8 +208,8 @@ Do not retune prices during the build. If a playtest shows a broken step (someth
 | `Districts` | `Order` is the list of district ids, so `Order[n]` is the district of order n. `ById[id]` holds the row. `Districts[order].BaseIncome` in a formula means `ById[Order[order]].BaseIncome` |
 | `Rarities` | `Order` is the list of rarity names from Common up. `ById[name]` holds `Order`, `IncomeMult`, `Color`, `TextOn`, `NameOnDark` |
 | `Eggs` | `ById[eggId]`: `Name`, `District`, `Kind`, `HatchSeconds`, `LuckMultiplier`, `Paid`, `Odds` (a list of `{ Pet, Percent }`, rolled in list order). Hatch time lives only here |
-| `Pets` | `ById[petId]`, `ByDistrict[districtId]` (a list of pet ids), the counts, and the lists of rig, ear, tail, extra and effect kinds |
-| `Finishes` | `Finishes`, `Sizes` and `Auras` are lists of rows with an `Id`. The first row of `Finishes` and of `Sizes` is the default outcome. Find a row by its `Id` |
+| `Pets` | `ById[petId]`, `ByDistrict[districtId]` (a list of pet ids), the counts, and the lists of rig, ear, tail, extra and effect kinds. A pet has either a `District` (a district pet) or `Scales` (a special pet), never both |
+| `Finishes` | `Finishes`, `Sizes` and `Auras` are lists of rows with an `Id`. The first row of `Finishes` and of `Sizes` is the default outcome and the last is the rarest. Find a row by its `Id` |
 | `Homes` | `Tiers` is a list; `Tiers[n]` is tier n |
 | `Vehicles` | `ById[id]`, and the id lists `CashOrder`, `RoleOrder`, `PremiumOrder` |
 | `Upgrades` | `Order`, `ById[id]` with `Values` and `Prices` by level. Level 0 is not bought and has no value. `IsPaidRandomModifier` marks the ones that change odds |
@@ -209,7 +217,7 @@ Do not retune prices during the build. If a playtest shows a broken step (someth
 | `Roles` | `Order`, `ById[id]` |
 | `Jobs` | A table keyed by job id |
 | `Races` | `Routes` (a list), `MedalPace`, `Rewards`, `CountdownSeconds` |
-| `Rank` | `Costs[n]` is the cost of reaching Rank n |
+| `Rank` | `Costs[n]` is the cost of reaching Rank n. `LuckIsPaidRandomModifier` marks the luck a Rank gives as bought luck |
 | `Events` | Flat keys, plus the lists `Weather` and `CityEvents` and the table `Rewards` |
 | `Monetization` | `Passes` and `Products` are lists of rows with an `Id`; `Subscription`; `ProductLimits`; `FeaturedItem` |
 | `Rewards`, `Quests`, `Season`, `Titles`, `Badges`, `Stats`, `Showcase` | Lists of rows as `06-CONTENT-TABLES.md` shows them |
@@ -231,7 +239,9 @@ In the formulas, `Districts[order]` takes a district order and `Districts[id]` t
 | `cashMinutesValue` | `minutes`, `income`, `reach` | `cash` |
 | `jobPay` | `job`, `reach`, `speedBonus`, `streakBonus`, `roleBonus`, `playerMult` | `cash` |
 | `totalLuck` | `args`: `charm_percent` (the Lucky Charm value), `index_percent`, `rank`, `lucky_hatcher`, `potion`, `personal_boost` (a Luck Boost), `server_boost` (a Lucky Hour), `global_bonus`, `restricted`. A missing key means false or zero | `luck` (total luck) and `boughtLuck` |
+| `seasonTier` | `xp`, `boughtTiers` | `earnedTier`, `tier`, and `tokenTiers`: the tiers whose `tokens` reward is paid |
 | `formatNumber`, `formatRate` | `n` | `text` |
 | `contrastRatio` | `text`, `on` (hex colors) | `ratio` |
-| `copyFill` | `module`, `row`, `field`, `index`, `template` (`08-UI-UX.md` section 2) | `text` |
+| `blend` | `over` (the color of a fill), `under` (what lies behind it), `transparency` of the fill | `color`: each channel is `math.floor(over * (1 - transparency) + under * transparency + 0.5)`, written as two upper case hex digits |
+| `copyFill` | `module`, `row`, `field`, `index`, `template` (`08-UI-UX.md` section 2). `module` names where the row lives: `Roles` (`ById[row]`), `Badges` (the row of `List` with that `Id`), `Events` (the row with that `Id` in `Weather`, or else in `CityEvents`), `Monetization.Passes` and `Monetization.Products` (the row with that `Id`), `Monetization.Subscription` (the table itself; `row` is then `subscription`) | `text` |
 | `fillNumber` | `value` | `text` |

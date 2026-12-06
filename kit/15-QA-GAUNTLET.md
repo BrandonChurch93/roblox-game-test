@@ -1,6 +1,6 @@
 # 15 · QA gauntlet
 
-The last proof before `BUILD COMPLETE`. Run every item in Phase 18 on the final build. Start clean: read PROGRESS and this file from disk, call `list_roblox_studios`, stop any playtest, run `BuildAll` once, `save_place`, then start a new playtest. Trust nothing remembered from earlier phases: every item is run again now. Record each under "QA results" in PROGRESS as `pass` with its evidence, or `fail` with what happened. A failed item is fixed, then that item and every item in the same group are run again.
+The last proof before `BUILD COMPLETE`. Run every item in step 3 of Phase 18, on the final build, after the listing shots and `kit/FOR-BRANDON.md` are finished. Start clean: read PROGRESS and this file from disk, call `list_roblox_studios`, stop any playtest, run every step of `BuildAll` once, `save_place`, then start a new playtest. Trust nothing remembered from earlier phases: every item is run again now. Record each under "QA results" in PROGRESS as `pass` with its evidence, or `fail` with what happened. A failed item is fixed, then that item and every item in the same group are run again.
 
 Rules:
 
@@ -15,7 +15,7 @@ Rules:
 | # | Must be true | Evidence |
 |---|---|---|
 | A1 | Everything is committed except the logs this run is writing (`kit/PROGRESS.md`, `kit/FOR-BRANDON.md`, `marketing/SHOTS.md`), and `git status` does not say the branch is behind `origin/main` | Command output |
-| A2 | Every script under `ServerScriptService.Source` and `ReplicatedStorage.Source` matches its file on disk | Checksums of the files on disk against checksums of the sources read with the read way of probe P2; count of files, zero mismatches |
+| A2 | Every script under `ServerScriptService.Source` and `ReplicatedStorage.Source` matches its file on disk | `cksum` of the files on disk against the same checksum of the sources in Studio (`12-STUDIO-WORKFLOW.md` section 4); count of files, zero mismatches |
 | A3 | No script exists in the place outside the two synced folders, except engine defaults | `script_grep` and a tree search; list is empty |
 | A4 | `BuildAll` rebuilds `Workspace.World` and the asset libraries with the same counts as the saved place | Both count tables |
 | A5 | Every asset id in the place is in `kit/ASSETS.md`, and every model there was sanitized | A script lists mesh, sound and image ids; zero unknown |
@@ -94,7 +94,7 @@ Run C1 to C6 once per district, 1 to 9. Use the bus to set Sprint, Rank and a ca
 | F5 | No car can enter a habitat; no car collides with another player's car or character | Bot |
 | F6 | A flipped car rights itself; a car in deep water or out of bounds returns to a road | Three cases |
 | F7 | The server stops a car that reports impossible travel | Violation log |
-| F8 | Every Speed Gate opens for a qualifying car and Rank, stays open, and keeps locked players out | One row per entry of `World.Gates` |
+| F8 | Every Speed Gate opens for a qualifying car and Rank, stays open, and keeps locked players out. For `cloud`, the Sky Launch cradle is what keeps them out | One row per entry of `World.Gates` |
 | F9 | The Sky Launch and the Cloud Slide carry a car and its passengers both ways | Bot |
 | F10 | Keyboard, gamepad mapping and touch controls all drive the car | Input run for keyboard; mapping table and touch capture |
 | F11 | Paint color applies and costs nothing. Finish, rims, underglow, horn and trail each apply, cost their `GemPrice` once (a zero price costs nothing), and persist per car | Round trip |
@@ -142,7 +142,7 @@ Run C1 to C6 once per district, 1 to 9. Use the bus to set Sprint, Rank and a ca
 | J1 | Rank up 1 through 3 by bot: costs, keeps, resets, gems, titles | Data diffs |
 | J2 | Rank gates: every district and every home tier whose `MinRank` is above zero refuses below that Rank | Reason codes |
 | J3 | Quests draw, progress, reset and pay as Config says | Test output |
-| J4 | The Bay Pass pays every tier on both tracks once | Claim log: two rewards per tier of `Season.Tiers` |
+| J4 | The Bay Pass pays every tier on both tracks once, with XP alone and no tier skip. In a second run with the tier skip, the `tokens` rewards of added tiers wait for the XP (G14.3) | Claim log: two rewards per tier of `Season.Tiers`; the waiting list of the second run |
 | J5 | Daily rewards, playtime gifts and codes pay once each; a used code is refused | Logs |
 | J6 | Every title unlock kind and badge trigger kind fires at its threshold | Test output |
 | J7 | Every stat in `Config/Stats` counted at least once during the gauntlet run and matches its row | Stat table |
@@ -175,9 +175,9 @@ Run C1 to C6 once per district, 1 to 9. Use the bus to set Sprint, Rank and a ca
 | L3 | The HUD in each state (on foot, carrying, driving, job, race, event, on plot) at the three sizes | Capture matrix |
 | L4 | The touch HUD stays clear of the thumbstick and the jump button | Capture |
 | L5 | Every empty state shows its line and points somewhere | Captures |
-| L6 | A request that the server never answers shows busy, then fails with a line after 3 seconds and can be retried (block one remote through the bus) | Capture |
+| L6 | A request that the server never answers shows busy, then fails with a line after `Theme.RequestTimeoutSeconds` and can be retried (block one remote through the bus) | Capture |
 | L7 | Reduce Motion removes springs, shakes and big flashes | Before and after |
-| L8 | Every pair in `Theme.TextPairs` and every rarity's `TextOn` color on its fill meets its minimum (`08-UI-UX.md` section 10) | The contrast table |
+| L8 | Every pair in `Theme.TextPairs`, every rarity's `TextOn` on its fill, every rarity's `NameOnDark` on `Ink` and `Shade`, and every text color allowed on a world strip at its worst case, meets its minimum (`08-UI-UX.md` section 10). No text sits on the scrim | The contrast table |
 | L9 | Every glyph name in `08-UI-UX.md` section 4 renders | Sheet |
 | L10 | The game is fully playable with no typed chat: finish B3 to B6 with chat disabled | Bot |
 
@@ -216,6 +216,6 @@ Run C1 to C6 once per district, 1 to 9. Use the bus to set Sprint, Rank and a ca
 | O2 | The W shots at their times, final versions, saved or described | List |
 | O3 | W33 matches `reference/world-map.jpg` | Verdict |
 | O4 | `marketing/SHOTS.md` lists three icon shots and ten thumbnail shots, each staged without HUD by its `stageShot` name, captured and judged | The shot list |
-| O5 | `kit/FOR-BRANDON.md` is complete: every section its own first lines list is filled in | Section list |
-| O6 | `kit/PROGRESS.md` has evidence for every gate line of every phase | A script or a read through lists gate ids without evidence; none |
+| O5 | `kit/FOR-BRANDON.md` is complete: every one of its numbered sections is filled in, section 7 included, and no "Builder fills this" note is left unanswered | Section list |
+| O6 | `kit/PROGRESS.md` has evidence for every gate line of Phases 0 to 17. A quality line may read "carried: <surface>" only if that surface is in the final score table at 7 or more, or `Accepted by Brandon`. Phase 18's own lines are written after the gauntlet | A script or a read through lists gate ids without evidence; none |
 | O7 | Saving and pushing work now: `save_place` with the note "gauntlet", and a `git push` of the last commit. The final save and push come after this, in Phase 18 | Tool result and command output |

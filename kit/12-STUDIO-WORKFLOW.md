@@ -45,7 +45,7 @@ Run each probe once, in the Edit datamodel unless noted, and record the result i
 | P3 Terrain | `workspace.Terrain:FillBlock` a small block of Grass and of Water far from the origin, read voxels back, clear it |
 | P4 CSG | `GeometryService:SubtractAsync` a cylinder from a block; parent the result; note whether it is a normal union |
 | P5 Insert | `insert_asset` the Synty Nature Pack id from `05-ART-DIRECTION.md`. Note where it lands, whether a dialog appeared, its script count |
-| P6 Studio properties | For every row of the table in `11-ARCHITECTURE.md` section 14: read it, set it if it differs, read it back. Record one of: set, already right, cannot be set by script (with the error), cannot be read by script. `Workspace.ModelStreamingBehavior` and `Workspace.SignalBehavior` are known to be closed to scripts; Brandon sets them by hand (`16-KICKOFF.md`) |
+| P6 Studio properties | For every row of the table in `11-ARCHITECTURE.md` section 14: read it, set it if it differs, read it back. Record one of: set, already right, cannot be set by script (with the error and the value it reads), cannot be read by script. `Workspace.ModelStreamingBehavior` and `Workspace.SignalBehavior` are known to be closed to scripts. Whether `execute_luau` may set the other streaming properties and the two Lighting properties is not certain, so Brandon sets all of them by hand before the build (`16-KICKOFF.md`) and this probe only confirms. Everything later that touches these properties follows what this probe recorded |
 | P7 Capture in Edit | `screen_capture` with a camera position and look at target. Note the image size, and whether the tool gives you a file you can keep or only shows you the image. Then set `workspace.CurrentCamera.CFrame` by code and capture without parameters; note which method works. Check the image is a real view of the place and not black or frozen |
 | P8 Save | `save_place` with the note "probe". Note the result |
 | P9 Playtest | Start play, wait for the character, `execute_luau` on Server (`return #game.Players:GetPlayers()`) and on Client, read the console, capture, stop |
@@ -76,9 +76,44 @@ Run each probe once, in the Edit datamodel unless noted, and record the result i
 **Fallback: push mode.** Use only if Script Sync cannot be set up or stops working and Brandon is not there.
 
 - For each changed file, run `execute_luau` in Edit with code that finds or creates the script at the mapped path with the right class and RunContext, and sets its source with the write way from probe P2, passing the file's exact text inside a long bracket string whose level does not occur in the text. If the write way is `multi_edit`, create the empty script with `execute_luau` first and then replace its whole source with `multi_edit`: push mode is the one case where `multi_edit` on a script under `Source` is allowed.
-- After each push, compare a checksum: sum of byte values modulo 2^32 of the text on disk (compute with a small node or python script) against the same sum computed over the script's source as read with the read way. They must match.
+- After each push, compare checksums (below). They must match.
 - Keep a list of pushed files and checksums in PROGRESS. On session start, verify all of them and re-push any that differ.
 - The repo stays the truth in both modes.
+
+**Checksums** (push mode, and the gauntlet's check that Studio matches the disk in either mode). They need no `node` and no `python`:
+
+- On disk: `cksum <file>` prints two numbers, the POSIX CRC of the file and its size in bytes. It takes several files at once. Git Bash has it.
+- In Studio: compute the same CRC over the script's source, read with the read way. Write it once as a Studio only helper:
+
+```lua
+local TABLE = table.create(256)
+for i = 0, 255 do
+	local c = bit32.lshift(i, 24)
+	for _ = 1, 8 do
+		c = if bit32.btest(c, 0x80000000) then bit32.bxor(bit32.lshift(c, 1), 0x04C11DB7) else bit32.lshift(c, 1)
+	end
+	TABLE[i + 1] = c
+end
+local function cksum(text: string): number
+	local crc = 0
+	local function feed(byte: number)
+		crc = bit32.bxor(bit32.lshift(crc, 8), TABLE[bit32.bxor(bit32.rshift(crc, 24), byte) + 1])
+	end
+	for i = 1, #text do
+		feed(string.byte(text, i))
+	end
+	local n = #text
+	while n > 0 do
+		feed(bit32.band(n, 0xFF))
+		n = bit32.rshift(n, 8)
+	end
+	return bit32.bnot(crc)
+end
+```
+
+- **Line endings.** Every file in this repo uses LF: `.gitattributes` makes git check them out that way and the Write tool writes them that way. Studio may hand a source back with carriage returns, so the Studio side always strips them before it computes: `text = string.gsub(source, "\r", "")`, then the CRC and the size of `text`.
+- Prove the helper once on `SyncProbe.luau`: its CRC and size in Studio must equal what `cksum src/server/SyncProbe.luau` prints.
+- If one file will not match: compare against the disk file with its carriage returns removed, `tr -d '\r' < <file> | cksum` (both commands are pre-approved). If that matches, the file on disk has carriage returns: write it again with the Write tool and move on. If it still does not match after two tries, stop pushing that file in a loop: log both checksums and both sizes in PROGRESS, read the two texts side by side, and fix the real difference.
 
 ## 5. Running generators
 
@@ -110,6 +145,7 @@ return load(Source.Build.BuildRoads).run({ load = load })
 - Proof it works, once in Phase 3 and logged: change a number in a Config module on disk, wait for sync, run a generator that prints it, and see the new number.
 - Each generator: clears its own output folder, builds, sets collision and streaming properties, adds tags and attributes, returns a table of counts (parts, models, tags by name). Record the counts.
 - Keep single calls short. If a generator would run longer than about 20 seconds or create more than about 20,000 instances, split it by zone or block and call it several times.
+- `BuildAll` is never one call. It is the ordered list of steps in `Build/BuildAll.luau` (`04-WORLD.md` section 12). Running it means one `execute_luau` call per step and the counts added up. A gate that says "run `BuildAll`" means every step.
 - Never build static world content by hand with one off `execute_luau` snippets. If it is in the place, a generator in the repo made it.
 - After generators change the place: `save_place` with a note that names what was built.
 
@@ -133,6 +169,8 @@ For anything else: it must be published by the Roblox account or be endorsed, it
 7. Sort the clean models into `ServerStorage.Library/<pack>/<category>` with clear names. Generators clone from the Library. The Library itself never ships to clients.
 
 **Manifest**: keep `kit/ASSETS.md` listing every asset id used in the place (models, audio, generated meshes), its creator, what it is used for, and the date added.
+
+**Credits**: for each outside model pack the place really uses, add one plain line to `Game.Credits` that names the pack's maker (for the two Synty packs: one line for Synty Studios). Audio is covered by the line already there. The line follows the copy rules.
 
 **Uploads**: none in v1. No images, no meshes, no audio. Icons are code drawn. If a generated mesh passes the trial it is created by Studio's own tool, not uploaded by you.
 

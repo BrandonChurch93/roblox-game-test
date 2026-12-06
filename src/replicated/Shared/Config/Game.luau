@@ -13,6 +13,7 @@ return {
 	UseMockStoreInStudio = true,
 	DebugToolsInStudioOnly = true,
 	MaintenanceMessage = "",
+	Credits = { "Made in Roblox Studio.", "Music and sound from the Roblox Creator Store." },
 	LoadingTips = {
 		"Hold the grab button at a nest to take an egg.",
 		"A guardian gives up when you leave its habitat.",

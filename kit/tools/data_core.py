@@ -15,6 +15,11 @@ GAME = {
     "UseMockStoreInStudio": True,
     "DebugToolsInStudioOnly": True,
     "MaintenanceMessage": "",
+    # The credits list in Settings shows these lines and nothing else. Add a line for every outside asset pack the build really uses.
+    "Credits": [
+        "Made in Roblox Studio.",
+        "Music and sound from the Roblox Creator Store.",
+    ],
     # Lines shown on the loading screen, three at a time. They follow the copy rules.
     "LoadingTips": [
         "Hold the grab button at a nest to take an egg.",
