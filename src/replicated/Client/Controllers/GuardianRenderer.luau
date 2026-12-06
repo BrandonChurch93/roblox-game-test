@@ -300,8 +300,8 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 		lift = math.abs(math.sin((now - rig.StateSince) * math.pi * c.HopHz)) * c.HopStuds
 		wingOut = c.WingOutDeg
 		flap = math.sin(now * TAU * c.FlapHz) * c.WingFlapDeg
-		neck = rx(motion.Alert.NeckUpDeg)
-		head = rx(-motion.Alert.HeadUpDeg * 2)
+		neck = rx(c.NeckUpDeg)
+		head = rx(c.HeadUpDeg)
 	end
 
 	out.Body = CFrame.new(0, bob + lift, 0) * rx(lean) * rz(roll)
