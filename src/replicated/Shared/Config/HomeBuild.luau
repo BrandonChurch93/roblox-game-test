@@ -61,7 +61,7 @@ return {
 		PixelsPerStud = 40,
 		TextShare = 0.56,
 	},
-	Light = { FixtureStuds = { 2.8, 1 }, DropStuds = 3, CordStuds = 0.2, Range = 36, Brightness = 1 },
+	Light = { FixtureStuds = { 2.8, 1 }, DropStuds = 3, CordStuds = 0.2, Range = 26, Brightness = 1.5 },
 	Furniture = {
 		Rug = { ReachStuds = 11, MarginStuds = 1.5 },
 		Art = { SizeStuds = 3, FrameStuds = 0.3, BottomStuds = 6.2, GapStuds = 5, ThicknessStuds = 0.2 },
@@ -73,9 +73,9 @@ return {
 		Trophy = { WidthStuds = 22, HeightStuds = 9, BottomStuds = 3, FrameStuds = 0.6, Shelves = 3, ShelfDepthStuds = 1 },
 	},
 	Garden = {
-		BushStuds = { 3.2, 4.2 },
-		TreeTrunkStuds = { 1.4, 9 },
-		TreeCrownStuds = { 11, 8 },
+		Library = "Library",
+		Bushes = { "SyntyNature/Plants/Plant_Hedge_Bush_01", "SyntyNature/Plants/Plant_Hedge_Bush_02" },
+		Trees = { "SyntyNature/Trees/Tree_Round_03", "SyntyNature/Trees/Tree_Round_04" },
 	},
 	Garage = { LipStuds = 1.4, ShelfStuds = { 12, 0.4, 2 }, ShelfHeightsStuds = { 3.5, 6.5 } },
 	Tiers = {

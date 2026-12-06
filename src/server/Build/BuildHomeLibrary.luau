@@ -383,7 +383,7 @@ local function garage(h: Home)
 	local top = spec.WallHeight
 	local opening = spec.Opening
 	local floorTop = build.Floor.ThicknessStuds
-	box(h, x0, z0, x1, z1, -build.Floor.FoundationSinkStuds, floorTop, { Name = "GarageFloor", Color = h.Shared.Foundation, CastShadow = false })
+	box(h, x0, h.Layout.GarageDoor[2], x1, z1, -build.Floor.FoundationSinkStuds, floorTop, { Name = "GarageFloor", Color = h.Shared.Foundation, CastShadow = false })
 	wall(h, "x", x0, x1, z0, 1, floorTop, top, { { opening[1], opening[2], floorTop, opening[3] } }, false)
 	wall(h, "x", x0, x1, z1, -1, floorTop, top, {}, false)
 	wall(h, "z", z0 + thickness, z1 - thickness, x0, 1, floorTop, top, {}, false)
@@ -845,17 +845,35 @@ end
 local function garden(h: Home)
 	local config = h.Build.Garden
 	local spec = h.Spec
-	for _, at in spec.Bushes do
-		local size = h.Random:NextNumber(config.BushStuds[1], config.BushStuds[2])
-		ball(h, at[1], size * 0.3, at[2], size, { Name = "Bush", Color = h.Palette.Foliage[2], Decor = true })
-		ball(h, at[1] + size * 0.35, size * 0.5, at[2] - size * 0.2, size * 0.65, { Name = "Bush", Color = h.Palette.Foliage[1], Decor = true, CastShadow = false })
+	local library = game.ServerStorage:FindFirstChild(config.Library)
+	assert(library, "BuildHomeLibrary: run BuildLibrary first, gardens use its plants")
+	local function plant(name: string, paths: { string }, index: number, at: { number })
+		local path = paths[(index - 1) % #paths + 1]
+		local node: Instance = library
+		for _, piece in string.split(path, "/") do
+			local found = node:FindFirstChild(piece)
+			assert(found, `BuildHomeLibrary: the Library has no {path}`)
+			node = found
+		end
+		local clone = node:Clone() :: PVInstance
+		clone.Name = name
+		clone:SetAttribute("Builder", nil)
+		clone:PivotTo(CFrame.new(P(at[1], 0, at[2])) * CFrame.Angles(0, h.Random:NextNumber(0, math.pi * 2), 0))
+		for _, part in { clone, table.unpack(clone:GetDescendants()) } do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+			end
+		end
+		clone.Parent = h.Model
 	end
-	for _, at in spec.Trees do
-		local trunk, crown = config.TreeTrunkStuds, config.TreeCrownStuds
-		local height = trunk[2] * h.Random:NextNumber(0.9, 1.2)
-		column(h, at[1], at[2], 0, height, trunk[1], { Name = "Trunk", Color = h.Palette.Wood })
-		ball(h, at[1], height + crown[1] * 0.25, at[2], crown[1], { Name = "Crown", Color = h.Palette.Foliage[2], Decor = true })
-		ball(h, at[1] + crown[1] * 0.25, height + crown[1] * 0.6, at[2] + crown[1] * 0.15, crown[2], { Name = "Crown", Color = h.Palette.Foliage[1], Decor = true })
+	for index, at in spec.Bushes do
+		plant("Bush", config.Bushes, index, at)
+	end
+	for index, at in spec.Trees do
+		plant("Tree", config.Trees, index, at)
 	end
 	local patio = spec.Patio
 	box(h, patio[1], patio[2], patio[3], patio[4], -h.Build.Floor.FoundationSinkStuds, h.Build.Floor.ThicknessStuds, {
