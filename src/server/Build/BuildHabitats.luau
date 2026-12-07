@@ -11,6 +11,7 @@ local function modules(ctx: Ctx)
 	return {
 		World = ctx.load(Shared.Config.World),
 		Palette = ctx.load(Shared.Config.WorldPalette),
+		Lighting = ctx.load(Shared.Config.Lighting),
 		Districts = ctx.load(Shared.Config.Districts),
 		Kit = ctx.load(Build.Kit),
 		Layout = ctx.load(Build.RoadLayout),
@@ -822,10 +823,134 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 	return { Nests = #build.Nests, Posts = #build.GuardianPosts }
 end
 
+-- Dock 9: a concrete yard ringed by a painted line, containers in rows and stacks, pallets, a net heap with buoys, a forklift, flood lamps.
+local function harbor(m: any, kit: any, habitat: any, folder: Instance)
+	local World, Kit, Palette = m.World, m.Kit, m.Palette
+	local build = World.HabitatBuild.harbor
+	local level = m.Layout.levels(World)
+	local lawn = habitat.Y + level.WalkTop - World.GroundY
+	local cx, cz = habitat.Center[1], habitat.Center[2]
+	local center = Vector3.new(cx, 0, cz)
+	local function at(x: number, z: number, y: number): Vector3
+		return Vector3.new(cx + x, y, cz + z)
+	end
+	local function color(path: string): string
+		return colorOf(Palette, path)
+	end
+	local g = build.Ground
+	local top = lawn + g.LiftStuds
+
+	local model: Model = kit:model("ContainerYard", nil)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local base = Kit.disc(cx, cz, g.RadiusStuds, top, g.ThicknessStuds, { Name = "Yard", Color = color(g.Color), CastShadow = false, Parent = model })
+	for bearing = 0, 360 - g.LineSegmentDeg, g.LineSegmentDeg do
+		arcBox(Kit, center, g.LineRadiusStuds, bearing + g.LineSegmentDeg / 2, chord(g.LineRadiusStuds, g.LineSegmentDeg) * 0.6, g.LineStuds, top, 0.04, {
+			Name = "YardLine",
+			Color = color(g.Line),
+			Decor = true,
+			CastShadow = false,
+			Parent = model,
+		})
+	end
+
+	local c = World.ParkProps.Container
+	local random = Random.new(build.ContainerSeed)
+	local containers = 0
+	for _, row in build.Containers do
+		for tier = 0, row[4] - 1 do
+			local frame = CFrame.new(at(row[1], row[2], top + tier * c.SizeStuds[2])) * CFrame.Angles(0, -math.rad(row[3]), 0)
+			m.Props.container(m, model, frame, color(c.Colors[random:NextInteger(1, #c.Colors)]))
+			containers += 1
+		end
+	end
+
+	local pallet = build.Pallet
+	local ps = pallet.SizeStuds
+	for _, row in build.Pallets do
+		local frame = CFrame.new(at(row[1], row[2], top)) * CFrame.Angles(0, -math.rad(row[3]), 0)
+		for layer = 0, row[4] - 1 do
+			Kit.part({ Name = "Pallet", Size = Vector3.new(ps[1], ps[2], ps[3]), CFrame = frame * CFrame.new(0, layer * (ps[2] + pallet.StepStuds) + ps[2] / 2, 0), Color = color(pallet.Color), Parent = model })
+		end
+		local crate = pallet.Crate
+		Kit.part({
+			Name = "Crate",
+			Size = Vector3.new(crate[1], crate[2], crate[3]),
+			CFrame = frame * CFrame.new(0, row[4] * (ps[2] + pallet.StepStuds) + crate[2] / 2, 0),
+			Color = color(pallet.CrateColor),
+			Material = Enum.Material.WoodPlanks,
+			Parent = model,
+		})
+	end
+
+	local net = build.Net
+	for _, row in build.Nets do
+		local heap = Kit.part({
+			Name = "NetHeap",
+			Size = Vector3.new(row[3], row[3] * net.HeightShare * 2, row[3] * 0.8),
+			CFrame = CFrame.new(at(row[1], row[2], top)),
+			Color = color(net.Color),
+			Material = (Enum.Material :: any)[net.Material],
+			Parent = model,
+		})
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = heap
+	end
+	for _, row in build.Buoys do
+		Kit.ball(at(row[1], row[2], top + build.BuoyStuds * 0.45), build.BuoyStuds, { Name = "Buoy", Color = color(row[3]), Parent = model })
+	end
+
+	local spot, f = build.Forklift, build.ForkliftSpec
+	local frame = CFrame.new(at(spot[1], spot[2], top)) * CFrame.Angles(0, -math.rad(spot[3]), 0)
+	local body = f.BodyStuds
+	local paint, dark = color(f.Color), color(f.Dark)
+	local function piece(name: string, s: Vector3, offset: Vector3, tone: string, decor: boolean?)
+		Kit.part({ Name = name, Size = s, CFrame = frame * CFrame.new(offset), Color = tone, Decor = decor, Parent = model })
+	end
+	local bodyTop = f.LiftStuds + body[2]
+	piece("Forklift", Vector3.new(body[1], body[2], body[3]), Vector3.new(0, f.LiftStuds + body[2] / 2, 0), paint)
+	piece("Seat", Vector3.new(f.SeatStuds[1], f.SeatStuds[2], f.SeatStuds[3]), Vector3.new(0, bodyTop + f.SeatStuds[2] / 2, body[3] / 2 - f.SeatStuds[3] / 2), dark)
+	local guardTop = bodyTop + f.GuardHeightStuds
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local a = frame * Vector3.new(sx * (body[1] / 2 - f.BarStuds), bodyTop, sz * (body[3] / 2 - f.BarStuds))
+			Kit.rod(a, a + UP * f.GuardHeightStuds, f.BarStuds, { Name = "Guard", Color = dark, Decor = true, Parent = model })
+		end
+	end
+	piece("Guard", Vector3.new(body[1], f.BarStuds, body[3]), Vector3.new(0, guardTop, 0), dark, true)
+	local mast = f.MastStuds
+	piece("Mast", Vector3.new(mast[1], mast[2], mast[3]), Vector3.new(0, f.LiftStuds / 2 + mast[2] / 2, -body[3] / 2 - mast[3] / 2), dark)
+	local fork = f.ForkStuds
+	for _, sx in { -1, 1 } do
+		piece("Fork", Vector3.new(fork[1], fork[2], fork[3]), Vector3.new(sx * mast[1] / 3, fork[2] / 2, -body[3] / 2 - mast[3] - fork[3] / 2), dark)
+	end
+	for _, sz in { -1, 1 } do
+		local axle = frame * Vector3.new(0, f.WheelStuds / 2, sz * (body[3] / 2 - f.WheelStuds))
+		local across = frame.RightVector * (body[1] / 2 + 0.2)
+		Kit.rod(axle - across, axle + across, f.WheelStuds, { Name = "Wheel", Color = color(f.Tyre), Parent = model })
+	end
+
+	model.PrimaryPart = base
+	model.Parent = folder
+
+	for index, bearing in build.LampBearingsDeg do
+		local foot = center + Kit.direction(bearing) * build.LampRadiusStuds
+		m.Props.lamp(m, kit, `FloodLamp{index}`, Vector3.new(foot.X, top, foot.Z), bearing + 180, folder)
+	end
+
+	for index, nestAt in build.Nests do
+		nest(m, kit, habitat.District, index, at(nestAt[1], nestAt[2], top), folder)
+	end
+	posts(m, kit, habitat, build.GuardianPosts, top, folder)
+	blocker(m, kit, center, habitat.Radius, top, folder)
+	return { Nests = #build.Nests, Posts = #build.GuardianPosts, Containers = containers }
+end
+
 local builders: { [string]: (m: any, kit: any, habitat: any, folder: Instance) -> { [string]: number } } = {
 	green = green,
 	downtown = downtown,
 	boardwalk = boardwalk,
+	harbor = harbor,
 }
 
 local function district(m: any, id: string)

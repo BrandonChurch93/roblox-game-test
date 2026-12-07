@@ -126,4 +126,6 @@ return {
 	},
 	ZoneBlendSeconds = 1,
 	UpdateHz = 10,
+	-- The lighthouse beams: one turn every PeriodSeconds, faded in at night and out by day.
+	Beacon = { PeriodSeconds = 12, NightTransparency = 0.72, FadeSeconds = 2.5 },
 }

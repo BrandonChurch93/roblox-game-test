@@ -345,4 +345,46 @@ function Props.grate(m: Modules, parent: Instance, frame: CFrame, index: number)
 	return model
 end
 
+-- A shipping container standing on frame, long along the frame's X, its doors at +X. color is a hex value.
+function Props.container(m: Modules, parent: Instance, frame: CFrame, color: string): Model
+	local c, palette = m.World.ParkProps.Container, m.Palette
+	local model = begin(m, "Container", parent)
+	local size = Vector3.new(c.SizeStuds[1], c.SizeStuds[2], c.SizeStuds[3])
+	local body = box(m, model, frame, "Body", size, CFrame.new(0, size.Y / 2, 0), { Color = color })
+	local rib, bar = c.RibStuds, c.DoorBarStuds
+	local ribs = math.floor(size.X / c.RibEveryStuds) - 1
+	local height = size.Y - c.RibInsetStuds * 2
+	for index = 1, ribs do
+		local x = -size.X / 2 + index * size.X / (ribs + 1)
+		for _, side in { -1, 1 } do
+			box(m, model, frame, "Rib", Vector3.new(rib[1], height, rib[2]), CFrame.new(x, size.Y / 2, side * (size.Z / 2 + rib[2] / 2)), { Color = color, Decor = true, CastShadow = false })
+		end
+	end
+	for _, side in { -1, 1 } do
+		box(m, model, frame, "DoorBar", Vector3.new(bar[2], height, bar[1]), CFrame.new(size.X / 2 + bar[2] / 2, size.Y / 2, side * size.Z / 4), { Color = palette[c.DoorBar], Decor = true, CastShadow = false })
+	end
+	model.PrimaryPart = body
+	return model
+end
+
+-- A container on a road chassis standing on frame, its nose at -X, wheels under the back and a landing leg under the front.
+function Props.trailer(m: Modules, parent: Instance, frame: CFrame, color: string): Model
+	local t, palette, Kit = m.World.ParkProps.Trailer, m.Palette, m.Kit
+	local model = begin(m, "Trailer", parent)
+	local chassis = t.ChassisStuds
+	box(m, model, frame, "Chassis", Vector3.new(chassis[1], chassis[2], chassis[3]), CFrame.new(0, t.DeckY - chassis[2] / 2, 0), { Color = palette[t.Color] })
+	Props.container(m, model, frame * CFrame.new(0, t.DeckY, 0), color)
+	local wheel = t.WheelStuds
+	for _, x in t.WheelsAtX do
+		for _, side in { -1, 1 } do
+			local z = side * (chassis[3] / 2 - wheel[2] / 2)
+			Kit.rod((frame * CFrame.new(x, wheel[1] / 2, z - wheel[2] / 2)).Position, (frame * CFrame.new(x, wheel[1] / 2, z + wheel[2] / 2)).Position, wheel[1], { Name = "Wheel", Color = palette[t.Tyre], Parent = model })
+		end
+	end
+	for _, side in { -1, 1 } do
+		box(m, model, frame, "Leg", Vector3.new(t.LegStuds, t.DeckY - chassis[2], t.LegStuds), CFrame.new(t.LegAtX, (t.DeckY - chassis[2]) / 2, side * (chassis[3] / 2 - 1)), { Color = palette[t.Color], Decor = true, CastShadow = false })
+	end
+	return model
+end
+
 return Props

@@ -19,6 +19,7 @@ local ORDER = {
 	"StateController",
 	"ClientTestBus",
 	"WorldFx",
+	"BeaconFx",
 	"HomeFx",
 	"GuardianRenderer",
 	"PetRenderer",

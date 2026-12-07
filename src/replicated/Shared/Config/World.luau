@@ -24,7 +24,6 @@ return {
 	-- Woods on the districts not built yet, so no wide bare lawn shows from above. A district's phase deletes its entry when it builds the real one.
 	PlaceholderGroves = {
 		westside = { Area = { -1240, -504, -504, 504 }, CellStuds = 22, JitterStuds = 8, ClearStuds = 11, ProbeLiftStuds = 3, NoiseScaleStuds = 160, NoiseKeep = -0.04, BushShare = 0.5, BushOffsetStuds = { 5, 9 }, Seed = 310, GrassOnly = true },
-		harbor = { Area = { 504, -750, 1270, 504 }, CellStuds = 22, JitterStuds = 8, ClearStuds = 11, ProbeLiftStuds = 3, NoiseScaleStuds = 160, NoiseKeep = -0.04, BushShare = 0.5, BushOffsetStuds = { 5, 9 }, Seed = 320, GrassOnly = true },
 	},
 	ParkRadius = 150,
 	RingRoadRadius = 182,
@@ -260,6 +259,57 @@ return {
 			Nests = { { 0, -40 }, { 40, -14 }, { -36, -2 }, { -16, 44 }, { 24, 30 }, { -52, 18 }, { 10, -6 }, { 54, 22 } },
 			GuardianPosts = { { 0, -24 } },
 		},
+		-- Dock 9: a container yard on the quay. Offsets from the habitat center in world axes. Rows run along x, 33 apart, so each corridor between them is one container long;
+		-- the containers turned across (yaw 90) close a corridor in places and make the maze.
+		harbor = {
+			Ground = { RadiusStuds = 94, LiftStuds = 0.06, ThicknessStuds = 0.4, Color = "Concrete", Line = "Blossom.2", LineRadiusStuds = 90, LineStuds = 0.8, LineSegmentDeg = 6 },
+			-- Containers are World.ParkProps.Container; the seed picks each one's color.
+			ContainerSeed = 91,
+			-- x, z, yaw, stack height
+			Containers = {
+				{ -36, -66, 0, 2 },
+				{ -12, -66, 0, 1 },
+				{ 36, -66, 0, 2 },
+				{ -60, -33, 0, 1 },
+				{ -36, -33, 0, 2 },
+				{ 12, -33, 0, 2 },
+				{ 36, -33, 0, 1 },
+				{ 60, -33, 0, 2 },
+				{ -48, 0, 0, 2 },
+				{ -24, 0, 0, 1 },
+				{ 24, 0, 0, 2 },
+				{ 48, 0, 0, 2 },
+				{ -60, 33, 0, 2 },
+				{ -12, 33, 0, 2 },
+				{ 12, 33, 0, 1 },
+				{ 60, 33, 0, 1 },
+				{ -36, 66, 0, 1 },
+				{ -12, 66, 0, 2 },
+				{ 12, 66, 0, 2 },
+				{ 36, 66, 0, 1 },
+				{ 12, -49.5, 90, 1 },
+				{ -12, -16.5, 90, 2 },
+				{ 36, 16.5, 90, 1 },
+				{ -36, 49.5, 90, 2 },
+			},
+			-- x, z, yaw, layers
+			Pallets = { { -80, -10, 20, 3 }, { 78, 12, 0, 2 }, { -20, 84, 45, 2 }, { 20, -84, 10, 3 }, { 84, -20, 70, 1 } },
+			Pallet = { SizeStuds = { 4.4, 0.6, 4.4 }, StepStuds = 0.2, Color = "Wood", Crate = { 3.6, 3.6, 3.6 }, CrateColor = "PalmTrunk" },
+			-- x, z, size
+			Nets = { { 76, 44, 7 } },
+			Net = { Color = "PathEdge", HeightShare = 0.35, Material = "Fabric" },
+			-- x, z, color
+			Buoys = { { 74, 50, "Awning.1" }, { 79, 43, "Blossom.2" }, { 71, 47, "BuildingWhite" }, { 77, 48, "Awning.1" } },
+			BuoyStuds = 2.4,
+			-- x, z, yaw
+			Forklift = { -70, 18, 90 },
+			ForkliftSpec = { BodyStuds = { 4, 2.8, 6 }, LiftStuds = 0.8, SeatStuds = { 3, 1.2, 2.4 }, GuardHeightStuds = 3.8, BarStuds = 0.3, MastStuds = { 3.2, 8, 0.5 }, ForkStuds = { 0.5, 0.3, 4 }, WheelStuds = 1.6, Color = "Blossom.2", Dark = "MetalDark", Tyre = "SignBoard" },
+			-- Bearings of the flood lamps at LampRadiusStuds, each arm reaching in toward the yard.
+			LampBearingsDeg = { 45, 135, 225, 315 },
+			LampRadiusStuds = 88,
+			Nests = { { -48, -49.5 }, { 30, -49.5 }, { -36, -16.5 }, { 54, -16.5 }, { -48, 16.5 }, { 12, 16.5 }, { 0, 0 }, { 0, 49.5 } },
+			GuardianPosts = { { 24, -16.5 } },
+		},
 	},
 	Tree = {
 		TrunkStuds = 1.5,
@@ -288,6 +338,10 @@ return {
 		Bin = { DiameterStuds = 1.8, HeightStuds = 2.6, LidStuds = 0.3, LidLipStuds = 0.2 },
 		Lantern = { HeightStuds = 9, PostStuds = 0.5, BaseStuds = { 1.3, 1.4 }, GlobeStuds = 1.9, CapStuds = { 1.5, 0.35 } },
 		PicnicTable = { TopStuds = { 7, 0.35, 3.2 }, TopHeightStuds = 2.6, SeatStuds = { 7, 0.3, 1.1 }, SeatHeightStuds = 1.5, SeatOffsetStuds = 2.5, LegStuds = 0.4, LegInsetStuds = 0.8 },
+		-- A shipping container: long along the frame's x, the doors at +x. Ribs on the long sides catch the light like corrugation.
+		Container = { SizeStuds = { 24, 9, 9 }, RibEveryStuds = 3, RibStuds = { 0.3, 0.2 }, RibInsetStuds = 0.6, DoorBarStuds = { 0.25, 0.2 }, DoorBar = "MetalDark", Colors = { "Awning.1", "Awning.2", "Awning.3", "Awning.4", "Blossom.1" } },
+		-- A container on a road chassis, its nose at -x.
+		Trailer = { ChassisStuds = { 25, 0.6, 7 }, DeckY = 2.2, WheelStuds = { 2, 1.2 }, WheelsAtX = { 6, 9 }, LegAtX = -6, LegStuds = 0.4, Color = "MetalDark", Tyre = "SignBoard" },
 		FlowerBed = {
 			RadiusStuds = 6,
 			CurbStuds = { 0.8, 1 },
@@ -2231,6 +2285,10 @@ return {
 		-- The wooden promenade from the Ocean Drive sidewalk to the sand, past the west end where the walkway leads to the Tide Pools.
 		{ Id = "promenade", Name = "Promenade", Zone = "boardwalk", Position = { -100, 540 }, Y = 0, Size = { 1200, 52 }, RotationDeg = 0 },
 		{ Id = "beach_parking", Name = "Beach Parking", Zone = "boardwalk", Position = { 590, 537 }, Y = 0, Size = { 140, 46 }, RotationDeg = 0 },
+		-- The harbor's working ground: the quay from the Quay Road sidewalk to the water, and the two yards between Dock Road and Quay Road. Harbor lots stand on top.
+		{ Id = "quay_yard", Name = "Quay", Zone = "harbor", Position = { 1166, 0 }, Y = 0, Size = { 66, 890 }, RotationDeg = 0 },
+		{ Id = "north_yard", Name = "North Yard", Zone = "harbor", Position = { 950, -239 }, Y = 0, Size = { 234, 412 }, RotationDeg = 0 },
+		{ Id = "south_yard", Name = "South Yard", Zone = "harbor", Position = { 950, 239 }, Y = 0, Size = { 234, 412 }, RotationDeg = 0 },
 	},
 	-- The Bay Eye turns once per period. A slow start keeps riders in their seats.
 	Wheel = { PeriodSeconds = 150, AccelerationRadPerSec2 = 0.02 },

@@ -69,6 +69,28 @@ export type Lot = {
 	tagPoint: (name: string, tag: string, position: Vector3, facing: Vector3, attributes: { [string]: any }) -> Part,
 }
 
+local function signFace(m: any, board: BasePart, face: Enum.NormalId, text: string, colorHex: string)
+	local sign = m.City.Shell.Sign
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Face"
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = sign.PixelsPerStud
+	gui.LightInfluence = 1
+	gui.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Name = "Title"
+	label.BackgroundTransparency = 1
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.Size = UDim2.fromScale(0.92, sign.TextShare)
+	label.Text = text
+	label.TextScaled = true
+	label.TextColor3 = m.Kit.color(colorHex)
+	label.FontFace = Font.fromName(m.Theme.Font.Family, (Enum.FontWeight :: any)[m.Theme.Font.Display])
+	label.Parent = gui
+end
+
 local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot
 	local World, Kit, City = m.World, m.Kit, m.City
 	local row = rowOf(World, id)
@@ -158,6 +180,11 @@ local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot
 			for key, value in (opts and opts.Attributes) or {} do
 				part:SetAttribute(key, value)
 			end
+			if opts and opts.Label then
+				for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+					signFace(m, part, face, row.Name, lot.color(opts.Label))
+				end
+			end
 		end
 		for _, shape in list do
 			local kind = shape[1]
@@ -192,6 +219,9 @@ local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot
 			elseif kind == "rod" then
 				local a, b = shape[2], shape[3]
 				finish(Kit.rod(lot.at(a[1], base + a[2], a[3]), lot.at(b[1], base + b[2], b[3]), shape[4], look(shape[5], shape[6])), shape[6])
+			elseif kind == "container" then
+				local p = shape[2]
+				m.Props.container(m, into, frame * CFrame.new(p[1], base + p[2], p[3]) * CFrame.Angles(0, -math.rad(shape[3]), 0), lot.color(shape[4]))
 			else
 				error(`BuildCity: unknown shape {tostring(kind)}`, 0)
 			end
@@ -285,24 +315,7 @@ local function signBoard(lot: Lot, center: Vector3, width: number, height: numbe
 		Color = lot.color("SignBoard"),
 		Parent = lot.model,
 	})
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Face"
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = sign.PixelsPerStud
-	gui.LightInfluence = 1
-	gui.Parent = board
-	local label = Instance.new("TextLabel")
-	label.Name = "Title"
-	label.BackgroundTransparency = 1
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, 0.5)
-	label.Size = UDim2.fromScale(0.92, sign.TextShare)
-	label.Text = text
-	label.TextScaled = true
-	label.TextColor3 = Kit.color(m.Palette.SignText)
-	label.FontFace = Font.fromName(m.Theme.Font.Family, (Enum.FontWeight :: any)[m.Theme.Font.Display])
-	label.Parent = gui
+	signFace(m, board, Enum.NormalId.Front, text, m.Palette.SignText)
 	board:AddTag("NeonSign")
 	return board
 end
@@ -313,7 +326,7 @@ local function curbCuts(lot: Lot)
 	local level = m.Layout.levels(m.World)
 	for _, cut in lot.spec.CurbCuts or {} do
 		local x, width = cut[1], cut[2]
-		local edge = -lot.hd - shell.FrontToDeckStuds
+		local edge = -lot.hd - (lot.spec.FrontToDeckStuds or shell.FrontToDeckStuds)
 		local foot = edge - shell.RampRunStuds
 		local apronTop = level.CurbTop + shell.ApronLiftStuds
 		local rise = apronTop - level.DeckTop
