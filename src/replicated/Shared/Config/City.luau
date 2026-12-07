@@ -1477,6 +1477,12 @@ return {
 				WallStuds = 0.6,
 				RailStuds = { 0.3, 3 },
 				Rail = "MetalDark",
+				-- The back faces the parking: a club color band under its top, ribs down it.
+				BandStuds = 1.8,
+				Band = "Awning.4",
+				RibEveryStuds = 8,
+				RibStuds = { 0.6, 0.25 },
+				Rib = "BuildingWhite",
 				Canopy = { PostStuds = 0.8, PostEveryStuds = 24, HeightStuds = 15, ThicknessStuds = 0.8, OverhangStuds = 2, Color = "Awning.2", Post = "BuildingWhite" },
 			},
 			Masts = { { -80, -64 }, { 80, -64 }, { -80, 36 }, { 80, 36 } },
@@ -1587,7 +1593,7 @@ return {
 				PostStuds = 0.6,
 				HeightStuds = 9,
 				RailStuds = { 0.3, 2.4 },
-				Roof = { Tiers = 4, TierStuds = 1.3, OverhangStuds = 1.6, Colors = { "Awning.2", "BuildingWhite" } },
+				Roof = { Tiers = 7, TierStuds = 0.8, OverhangStuds = 1.6, Colors = { "Awning.2", "BuildingWhite" } },
 				FinialStuds = 1.2,
 				Base = "Stone",
 				Floor = "Wood",
@@ -1656,7 +1662,8 @@ return {
 			SignBottomStuds = 12.9,
 			Awning = { -14, 14 },
 			-- one per pair of windows on every upper floor of the front
-			Balconies = { X = { -50, -30, -10, 10, 30, 50 }, WidthStuds = 16, DepthStuds = 3.2, SlabStuds = 0.6, RailStuds = { 0.3, 2.6 }, Color = "BuildingWhite", Rail = "Awning.2" },
+			-- LowSkipX: left off the first upper floor, where they would hide the sign over the entrance.
+			Balconies = { X = { -50, -30, -10, 10, 30, 50 }, LowSkipX = { -10, 10 }, WidthStuds = 16, DepthStuds = 3.2, SlabStuds = 0.6, RailStuds = { 0.3, 2.6 }, Color = "BuildingWhite", Rail = "Awning.2" },
 			RoofUnits = { { -40, -44, 10, 6, 3 }, { 34, -28, 8, 6, 2.5 }, { 0, -54, 6, 6, 4 }, { -10, -20, 12, 8, 3.5 } },
 			Furniture = {
 				{ "box", { 0, 0, -40 }, { 48, 13.4, 1 }, "BuildingWhite", { Name = "LobbyWall" } },
@@ -1672,6 +1679,10 @@ return {
 				{ "ball", { -21.5, 3, -66 }, 3, "Foliage.2", { Name = "Plant" } },
 			},
 			Extras = {
+				{ "box", { -46, 0, -75 }, { 36, 1.2, 3.2 }, "SandstoneDark", { Name = "Planter" } },
+				{ "egg", { -46, 1.7, -75 }, { 35, 2.6, 2.8 }, "Foliage.2", { Name = "Hedge" } },
+				{ "box", { 46, 0, -75 }, { 36, 1.2, 3.2 }, "SandstoneDark", { Name = "Planter" } },
+				{ "egg", { 46, 1.7, -75 }, { 35, 2.6, 2.8 }, "Foliage.2", { Name = "Hedge" } },
 				{ "box", { 44, 0, 28 }, { 6, 3.6, 3.4 }, "BinBody", { Name = "Dumpster" } },
 				{ "box", { 44, 3.6, 28 }, { 6.2, 0.3, 3.6 }, "MetalDark", { Name = "DumpsterLid" } },
 				{ "box", { 52, 0, 28 }, { 6, 3.6, 3.4 }, "Awning.4", { Name = "Dumpster" } },
@@ -1699,8 +1710,9 @@ return {
 			Kind = "shell",
 			FrontDeg = 90,
 			Pad = "Concrete",
-			PadRect = { -60, -125, 60, -88 },
+			PadRect = { -60, -126, 60, -88 },
 			Body = { -80, -88, 80, -20 },
+			Planters = { { -50, -116 }, { 50, -116 }, { -50, -100 }, { 50, -100 } },
 			Material = "Brick",
 			Wall = "SandstoneDark",
 			Trim = "Awning.4",
@@ -1836,7 +1848,7 @@ return {
 				{ "ball", { -55, 1.7, 42 }, 1.8, "Foliage.2", { Name = "Plant" } },
 				{ "ball", { -51, 1.7, 42 }, 1.8, "Blossom.2", { Name = "Plant" } },
 			},
-			Benches = { { 30, 34, 270 }, { 30, 46, 270 } },
+			Benches = { { 30, 34, 270 }, { 30, 46, 270 }, { -40, -116, 0 }, { 40, -116, 0 }, { -40, -100, 180 }, { 40, -100, 180 } },
 			Bins = { { -20, -100 }, { 20, -100 } },
 			Trees = {
 				{ -75, -104 }, { -50, -110 }, { 50, -112 }, { 75, -104 },

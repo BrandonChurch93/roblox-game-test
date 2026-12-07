@@ -508,6 +508,9 @@ local function shell(lot: Lot)
 		for story = 2, stories do
 			local floorY = top + ground + (story - 2) * defaults.StoryStuds
 			for _, bx in balcony.X do
+				if story == 2 and table.find(balcony.LowSkipX or {}, bx) then
+					continue
+				end
 				lot.box(bx - half, front, bx + half, z0, floorY - balcony.SlabStuds, floorY, { Name = "Balcony", Color = slabColor })
 				lot.box(bx - half, front, bx + half, front + rail[1], floorY, floorY + rail[2], { Name = "BalconyRail", Color = railColor })
 				for _, side in { -1, 1 } do

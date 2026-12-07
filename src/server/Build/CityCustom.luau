@@ -2229,6 +2229,14 @@ function Custom.pitch(lot: Lot, _helpers: Helpers)
 		lot.box(ex, b.FrontZ, ex + b.WallStuds, back, ground, high + 1, { Name = "StandEnd", Color = lot.color(b.Body) })
 	end
 	lot.box(x0, back, x1, back + b.WallStuds, ground, high + 1, { Name = "StandBack", Color = lot.color(b.Body) })
+	local outside = back + b.WallStuds
+	lot.box(x0 - b.WallStuds, outside, x1 + b.WallStuds, outside + 0.1, high + 0.6 - b.BandStuds, high + 0.6, { Name = "StandBand", Color = lot.color(b.Band), Decor = true, CastShadow = false })
+	local rib = b.RibStuds
+	local rx = x0 + b.RibEveryStuds / 2
+	while rx < x1 do
+		lot.box(rx - rib[1] / 2, outside, rx + rib[1] / 2, outside + rib[2], ground, high + 0.6 - b.BandStuds, { Name = "StandRib", Color = lot.color(b.Rib), Decor = true, CastShadow = false })
+		rx += b.RibEveryStuds
+	end
 	Kit.rod(lot.at(x0, high + b.RailStuds[2], back), lot.at(x1, high + b.RailStuds[2], back), b.RailStuds[1], { Name = "StandRail", Color = lot.color(b.Rail), Decor = true, Parent = lot.model })
 	local canopy = b.Canopy
 	local postColor = lot.color(canopy.Post)
