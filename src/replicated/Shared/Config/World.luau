@@ -58,6 +58,9 @@ return {
 	DealershipTurntables = 6,
 	-- Landmarks whose Y differs from the ground under them, so BuildTerrain levels a pad. The rest stand within a stud of their ground.
 	TerrainPads = { { Landmark = "raccoon_hideout" } },
+	-- Sea where the bed drops to Y inside Rect (x0, z0, x1, z1) and banks back up at BankSlope outside it. The shore shelf is one stud under
+	-- the water, so the marina's slips would show sand under the boats.
+	SeaBasins = { { Id = "marina_basin", Rect = { -1300, -100, -1208, 220 }, Y = -14 } },
 	HeightCheckToleranceStuds = 3,
 	HeightCheckMathToleranceStuds = 0.01,
 	ProxyInsetStuds = 20,

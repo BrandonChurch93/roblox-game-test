@@ -186,6 +186,17 @@ function Ground.surfaceAt(world: any, x: number, z: number): (number, string, bo
 	end
 	if land then
 		height = padded(world, x, z, height)
+	else
+		for _, basin in world.SeaBasins or {} do
+			local r = basin.Rect
+			local dx = math.max(r[1] - x, 0, x - r[3])
+			local dz = math.max(r[2] - z, 0, z - r[4])
+			local bed = basin.Y + math.sqrt(dx * dx + dz * dz) * world.BankSlope
+			if bed < height then
+				height = bed
+				material = world.Sea.BedMaterial
+			end
+		end
 	end
 	return height, material, land
 end

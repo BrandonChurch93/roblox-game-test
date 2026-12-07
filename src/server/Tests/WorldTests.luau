@@ -83,6 +83,17 @@ return function(t: Runner.Context)
 			t.expect(onLand).truthy()
 		end)
 
+		t.test("a sea basin deepens the sea inside its rect and banks back up outside it", function()
+			for _, basin in World.SeaBasins do
+				local r = basin.Rect
+				local cz = (r[2] + r[4]) / 2
+				local inside, _, onLand = Ground.surfaceAt(World, r[3] - 1, cz)
+				t.expect(inside).near(basin.Y)
+				t.expect(onLand).falsy()
+				t.expect((Ground.surfaceAt(World, r[3] - 1, r[4] + 4))).near(basin.Y + 4 * World.BankSlope)
+			end
+		end)
+
 		t.test("a terrain pad levels its landmark's footprint to the landmark's height", function()
 			for _, pad in World.TerrainPads do
 				local row: any = nil
