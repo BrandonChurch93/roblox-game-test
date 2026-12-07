@@ -11,6 +11,7 @@ local Eggs = require(Shared.Config.Eggs) :: any
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
 local Glyph = require(UI.Glyph)
+local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
 local Theme = require(UI.Theme)
@@ -29,10 +30,17 @@ local COMPONENT = Theme.Component
 local FILL = "Paper"
 local WELL = "Sand"
 local RING = "Teal"
+local READY = "Mint"
+local READY_TEXT = "TextGood"
+local STATUS_TEXT = "InkSoft"
+local SELECTED = "Teal"
+local LINE = "Ink"
+-- A cool track: the warm Sand one barely showed on Paper, so a short arc did not read as a share of the whole.
+local TRACK = "Mist"
 local TICK_SECONDS: number = COMPONENT.CountdownTickSeconds
 
 type Owned = { Destroy: (any) -> () }
-type Tile = { Ring: Ring.Ring, Index: number, Hatch: Button.Button?, Status: TextLabel }
+type Tile = { Ring: Ring.Ring, Index: number, Hatch: Button.Button?, Status: TextLabel, Time: TextLabel, Stroke: UIStroke? }
 
 local function percent(value: number): string
 	return Format.percent(value) .. "%"
@@ -41,8 +49,18 @@ end
 local function block(parent: Instance, order: number, width: number, height: number, fill: string): Frame
 	local frame = Make.fill(fill, { Size = UDim2.fromOffset(width, height), LayoutOrder = order }, parent)
 	Make.corner(frame, "Medium")
-	Make.stroke(frame, if fill == FILL then "Regular" else "Thin", if fill == FILL then "Ink" else "TextMuted")
+	-- Inner cards take the thin line: with the panel's own heavy edge, every card outlined at Regular read as busy.
+	Make.stroke(frame, "Thin", if fill == FILL then LINE else "TextMuted")
 	return frame
+end
+
+-- One Sand stage under every kind looked generic and lost the pale Pond Egg: a light wash of the kind's color sets each apart.
+local function stage(well: Frame, eggId: string, corner: string)
+	local tint = COMPONENT.EggStage[Eggs.ById[eggId].Kind]
+	if tint then
+		local wash = Make.fill(tint, { Name = "Stage", Size = UDim2.fromScale(1, 1), BackgroundTransparency = COMPONENT.EggStageTint, ZIndex = 0 }, well)
+		Make.corner(wash, corner)
+	end
 end
 
 local function build(context: { close: () -> (), args: any })
@@ -53,6 +71,9 @@ local function build(context: { close: () -> (), args: any })
 	local owned: { Owned } = {}
 	local unsubscribe: { () -> () } = {}
 	local tiles: { Tile } = {}
+	local busyNote: TextLabel? = nil
+	local selected: string? = nil
+	local later: () -> ()
 	local busy = false
 	local running = true
 
@@ -73,10 +94,12 @@ local function build(context: { close: () -> (), args: any })
 		Name = "Eggs",
 		Footer = true,
 		Width = COMPONENT.EggsPanelWidth,
+		Height = COMPONENT.EggsPanelHeight,
 		OnClose = context.close,
 	})
 	local body = panel.Body
-	Make.list(body, "V", Theme.Space.M)
+	-- One step tighter on a phone, so incubators and the first egg row fit without scrolling.
+	Make.list(body, "V", if Layers.isSheet() then Theme.Space.S else Theme.Space.M)
 
 	local settings = StateController.get("Settings") or {}
 	local toggles = {
@@ -122,12 +145,16 @@ local function build(context: { close: () -> (), args: any })
 		instanceOwned(label)
 	end
 
-	local function grid(order: number, width: number, height: number): (Frame, number)
+	local function grid(order: number, width: number, height: number, count: number?): (Frame, number)
 		local frame = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, body)
 		instanceOwned(frame)
 		local gap = Theme.Space.M
 		local room = panel:contentWidth()
 		local columns = math.max(1, math.floor((room + gap) / (width + gap)))
+		-- A short list widens its tiles to fill the row: an empty column read as a gap, and long egg names fit.
+		if count then
+			columns = math.min(columns, math.max(count, COMPONENT.EggGridMinColumns))
+		end
 		local cell = math.floor((room - (columns - 1) * gap) / columns)
 		Make.new("UIGridLayout", {
 			CellSize = UDim2.fromOffset(cell, height),
@@ -140,6 +167,7 @@ local function build(context: { close: () -> (), args: any })
 	local function eggPreview(parent: Instance, eggId: string, height: number, turning: boolean): Frame
 		local well = Make.fill(WELL, { Name = "Preview", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 1 }, parent)
 		Make.corner(well, "Small")
+		stage(well, eggId, "Small")
 		keep(Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = turning, Parent = well }))
 		return well
 	end
@@ -167,7 +195,7 @@ local function build(context: { close: () -> (), args: any })
 		})
 	end
 
-	local function openDetails(eggId: string, canSell: boolean)
+	local function openDetails(eggId: string, canSell: boolean, total: number)
 		local ok, details = request("EggDetails", eggId)
 		if not ok or type(details) ~= "table" then
 			NotificationController.toast(Preview.reason(details), "bad")
@@ -178,10 +206,28 @@ local function build(context: { close: () -> (), args: any })
 			Glyph = "info",
 			Name = "Details",
 			Footer = canSell,
-			Width = COMPONENT.SheetWidth,
+			Back = true,
+			-- Over the screen (phones) the sheet covers it whole: a narrower one let clipped Eggs text show at both sides.
+			Width = if Layers.isSheet() then COMPONENT.EggsPanelWidth else COMPONENT.SheetWidth,
+			Height = COMPONENT.EggsPanelHeight,
 			OnClose = UIController.closeSheet,
 		})
 		Make.list(sheet.Body, "V", Theme.Space.M)
+		-- A taller well left the desktop list ending exactly on a row edge, so it read as complete with pets still below.
+		local previewSize: number = COMPONENT.RingSize.Medium
+		local lead = Make.frame({ Name = "Lead", Size = UDim2.new(1, 0, 0, previewSize), LayoutOrder = -1 }, sheet.Body)
+		Make.list(lead, "H", Theme.Space.L)
+		local leadWell = Make.fill(WELL, { Size = UDim2.fromOffset(previewSize, previewSize), LayoutOrder = 1 }, lead)
+		Make.corner(leadWell, "Medium")
+		stage(leadWell, eggId, "Medium")
+		local leadEgg = Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = true, Parent = leadWell })
+		local leadLine = Make.label(T.DetailsLead, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
+			AutomaticSize = Enum.AutomaticSize.None,
+			Size = UDim2.new(1, -previewSize - Theme.Space.L, 1, 0),
+			TextWrapped = true,
+			LayoutOrder = 2,
+		}, lead)
+		leadLine.TextXAlignment = Enum.TextXAlignment.Left
 		local rows = {}
 		for _, entry in details.Rows do
 			table.insert(rows, {
@@ -208,6 +254,13 @@ local function build(context: { close: () -> (), args: any })
 		})
 		local footerButtons: { Button.Button } = {}
 		if canSell then
+			-- Sell alone at the right left two thirds of the footer empty; the count says what selling draws from.
+			local have = Make.label(Copy.named(T.Have, { count = tostring(total) }), { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
+				Name = "Have",
+				LayoutOrder = 0,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}, sheet.Footer)
+			Make.flex(have)
 			table.insert(footerButtons, Button.new({
 				Text = Copy.named(T.SellFor, { price = Format.cash(sellPrice(eggId)) }),
 				Variant = "ghost",
@@ -222,13 +275,20 @@ local function build(context: { close: () -> (), args: any })
 			}))
 		end
 		UIController.openSheet(sheet, function()
+			if selected == eggId then
+				selected = nil
+				later()
+			end
 			task.delay(Theme.Motion.Slow, function()
 				odds:Destroy()
+				leadEgg:Destroy()
 				for _, button in footerButtons do
 					button:Destroy()
 				end
 			end)
 		end)
+		selected = eggId
+		later()
 	end
 
 	local function incubatorTile(parent: Instance, index: number, entry: any)
@@ -246,7 +306,8 @@ local function build(context: { close: () -> (), args: any })
 			Make.label(T.EmptyIncubator, { Size = "Label", Font = "Heading", Text = "TextMuted", On = WELL }, { LayoutOrder = 2 }, tile)
 			return
 		end
-		local ring = keep(Ring.new({ Size = COMPONENT.RingSize.Large, Color = RING, Track = WELL, Fill = WELL, Text = "", Parent = tile, LayoutOrder = 1 }))
+		-- A Sand track on a Paper disc shows the whole ring, so a short arc still reads as progress round it.
+		local ring = keep(Ring.new({ Size = COMPONENT.RingSize.Large, Color = RING, Track = TRACK, Fill = FILL, Text = "", Parent = tile, LayoutOrder = 1 }))
 		local inner = Make.frame({
 			Name = "Egg",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -254,7 +315,7 @@ local function build(context: { close: () -> (), args: any })
 			Size = UDim2.fromScale(COMPONENT.IncubatorEggShare, COMPONENT.IncubatorEggShare),
 			ZIndex = 2,
 		}, ring.Instance)
-		keep(Viewport3D.new({ Model = Preview.egg(entry.EggId), Fallback = "egg", FallbackOn = WELL, Turning = true, Parent = inner }))
+		keep(Viewport3D.new({ Model = Preview.egg(entry.EggId), Fallback = "egg", FallbackOn = FILL, Turning = true, Parent = inner }))
 		local column = Make.frame({ Size = UDim2.fromScale(0, 1), LayoutOrder = 2 }, tile)
 		Make.flex(column)
 		Make.list(column, "V", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
@@ -264,8 +325,10 @@ local function build(context: { close: () -> (), args: any })
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			LayoutOrder = 1,
 		}, column)
-		local status = Make.label("", { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, { Name = "Status", LayoutOrder = 2 }, column)
-		local record: Tile = { Ring = ring, Index = index, Hatch = nil, Status = status }
+		local status = Make.label("", { Size = "Label", Font = "Heading", Text = STATUS_TEXT, On = FILL }, { Name = "Status", LayoutOrder = 2 }, column)
+		-- The time left takes the Hatch button's place while the egg is still hatching, so the two cards keep the same shape.
+		local time = Make.label("", { Size = "Title", Font = "Display", Text = "Ink", On = FILL }, { Name = "Time", LayoutOrder = 4 }, tile)
+		local record: Tile = { Ring = ring, Index = index, Hatch = nil, Status = status, Time = time, Stroke = tile:FindFirstChildOfClass("UIStroke") }
 		if StateController.get({ "Settings", "AutoHatch" }) == false then
 			record.Hatch = keep(Button.new({
 				Text = T.Hatch,
@@ -289,28 +352,48 @@ local function build(context: { close: () -> (), args: any })
 		local locked = restricted and count.Free <= 0
 		local tile = block(parent, order, width, COMPONENT.EggTileHeight, FILL)
 		tile.Name = eggId
+		if eggId == selected then
+			local stroke = tile:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				stroke.Color = Theme.color(SELECTED)
+				stroke.Thickness = Theme.Stroke.Heavy
+			end
+		end
 		Make.padding(tile, Theme.Space.M)
 		Make.list(tile, "V", Theme.Space.S)
 		local well = eggPreview(tile, eggId, COMPONENT.EggPreviewHeight, false)
-		local badge = keep(Chip.new({ Text = Copy.named(T.Count, { count = tostring(total) }), Fill = FILL, Outline = true, Parent = well, Name = "Count" }))
-		badge.Instance.AnchorPoint = Vector2.new(1, 0)
-		badge.Instance.Position = UDim2.new(1, -Theme.Space.XS, 0, Theme.Space.XS)
-		badge.Instance.ZIndex = 2
+		if total > 1 then
+			local badge = keep(Chip.new({ Text = Copy.named(T.Count, { count = tostring(total) }), Fill = FILL, Outline = true, Parent = well, Name = "Count" }))
+			badge.Instance.AnchorPoint = Vector2.new(1, 0)
+			badge.Instance.Position = UDim2.new(1, -Theme.Space.XS, 0, Theme.Space.XS)
+			badge.Instance.ZIndex = 2
+		end
 		local name = Make.label(Eggs.ById[eggId].Name, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
 			AutomaticSize = Enum.AutomaticSize.None,
 			Size = UDim2.new(1, 0, 0, Theme.Size.Label + Theme.Space.XS),
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			TextScaled = true,
 			LayoutOrder = 2,
 		}, tile)
-		Make.new("UITextSizeConstraint", { MinTextSize = Theme.Size.Caption, MaxTextSize = Theme.Size.Label }, name)
 		local small: number = COMPONENT.ButtonHeight.Small
 		local buttons = Make.frame({ Size = UDim2.new(1, 0, 0, small), LayoutOrder = 3 }, tile)
 		Make.list(buttons, "H", Theme.Space.S)
 		local rest = width - 2 * Theme.Space.M - small - Theme.Space.S
-		keep(Button.new({ Variant = "ghost", Size = "Small", Width = small, Glyph = "info", Parent = buttons, LayoutOrder = 1, Name = "Details", OnActivated = function()
-			openDetails(eggId, count.Free > 0)
-		end }))
+		-- With no incubator free, a row of dead Incubate pills read as broken: the tile offers Details, and the line by the heading says why.
+		-- It fits its words, so three of them stay quieter than the one Hatch.
+		local waiting = not locked and not freeIncubator
+		keep(Button.new({
+			Variant = "ghost",
+			Size = "Small",
+			Width = if waiting then nil else small,
+			Glyph = "info",
+			Text = if waiting then T.Details else nil,
+			Parent = buttons,
+			LayoutOrder = 1,
+			Name = "Details",
+			OnActivated = function()
+				openDetails(eggId, count.Free > 0, total)
+			end,
+		}))
 		if locked then
 			local line = Make.frame({ Size = UDim2.new(0, rest, 1, 0), LayoutOrder = 2 }, buttons)
 			Make.list(line, "H", Theme.Space.XS)
@@ -323,8 +406,8 @@ local function build(context: { close: () -> (), args: any })
 				TextWrapped = true,
 				LayoutOrder = 2,
 			}, line)
-		else
-			keep(Button.new({ Text = T.Incubate, Size = "Small", Width = rest, Disabled = not freeIncubator, Parent = buttons, LayoutOrder = 2, Name = "Incubate", OnActivated = function()
+		elseif not waiting then
+			keep(Button.new({ Text = T.Incubate, Size = "Small", Width = rest, Parent = buttons, LayoutOrder = 2, Name = "Incubate", OnActivated = function()
 				local ok, reason = request("IncubateEgg", eggId)
 				if not ok then
 					NotificationController.toast(Preview.reason(reason), "bad")
@@ -336,17 +419,32 @@ local function build(context: { close: () -> (), args: any })
 	local function refreshRings()
 		local list = StateController.get("Incubators") or {}
 		local now = StateController.serverNow()
+		local anyReady = false
 		for _, tile in tiles do
 			local entry = list[tile.Index]
 			if type(entry) == "table" then
 				local left = math.max(0, entry.StartedAt + entry.Duration - now)
 				local ready = left <= 0
+				anyReady = anyReady or ready
 				tile.Ring:set(if entry.Duration > 0 then 1 - left / entry.Duration else 1)
-				tile.Status.Text = if ready then Text.Hatch.ReadyHint else Copy.named(Text.Hatch.HatchingIn, { time = Format.clock(left) })
+				tile.Ring:setColor(if ready then READY else RING)
+				tile.Status.Text = if ready then Text.Hatch.ReadyHint else Text.Hatch.Hatching
+				tile.Time.Text = Format.clock(left)
+				tile.Time.Visible = not ready
+				tile.Status.TextColor3 = Theme.text(if ready then READY_TEXT else STATUS_TEXT, FILL)
+				if tile.Stroke then
+					tile.Stroke.Color = Theme.color(if ready then READY else LINE)
+					tile.Stroke.Thickness = if ready then Theme.Stroke.Heavy else Theme.Stroke.Thin
+				end
 				if tile.Hatch then
-					tile.Hatch:setDisabled(not ready)
+					-- A disabled pill on a running incubator read as an empty shape: the countdown says enough.
+					tile.Hatch.Instance.Visible = ready
 				end
 			end
+		end
+		-- An incubator turns ready on its own clock with no state change, so the note follows the ring tick.
+		if busyNote then
+			busyNote.Text = if anyReady then Text.Hatch.FreeOne else Text.Hatch.AllBusy
 		end
 	end
 
@@ -356,6 +454,7 @@ local function build(context: { close: () -> (), args: any })
 		end
 		table.clear(owned)
 		table.clear(tiles)
+		busyNote = nil
 		local incubators = StateController.get("Incubators") or {}
 		heading(T.Incubators, 1)
 		local incubatorRow = grid(2, COMPONENT.IncubatorTileWidth, COMPONENT.IncubatorTileHeight)
@@ -367,7 +466,15 @@ local function build(context: { close: () -> (), args: any })
 			end
 			incubatorTile(incubatorRow, index, if type(entry) == "table" then entry else nil)
 		end
-		heading(T.Inventory, 3)
+		-- The helper line shares the heading's row: on a phone its own line pushed the first egg row under the fade.
+		local inventoryRow = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3 }, body)
+		instanceOwned(inventoryRow)
+		Make.list(inventoryRow, "H", Theme.Space.L)
+		-- A second step of air sets the two sections apart; a phone has no height to spare for it.
+		if not Layers.isSheet() then
+			Make.padding(inventoryRow, 0, Theme.Space.M, 0, 0)
+		end
+		Make.label(T.Inventory, { Size = "Title", Font = "Display", Text = "Ink", On = FILL }, { LayoutOrder = 1 }, inventoryRow)
 		local eggs = StateController.get("Eggs") or {}
 		local ids: { string } = {}
 		for eggId, count in eggs do
@@ -381,18 +488,10 @@ local function build(context: { close: () -> (), args: any })
 			instanceOwned(line)
 		else
 			if not freeIncubator then
-				local now = StateController.serverNow()
-				local anyReady = false
-				for _, entry in incubators do
-					if type(entry) == "table" and entry.StartedAt + entry.Duration <= now then
-						anyReady = true
-					end
-				end
-				local note = Make.label(if anyReady then Text.Hatch.FreeOne else Text.Hatch.AllBusy, { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, { Name = "AllBusy", LayoutOrder = 4 }, body)
-				instanceOwned(note)
+				busyNote = Make.label("", { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, { Name = "AllBusy", LayoutOrder = 2 }, inventoryRow)
 			end
 			local restricted = StateController.get({ "Session", "Policy", "PaidRandomRestricted" }) == true
-			local eggGrid, cell = grid(5, COMPONENT.EggTileWidth, COMPONENT.EggTileHeight)
+			local eggGrid, cell = grid(5, COMPONENT.EggTileWidth, COMPONENT.EggTileHeight, #ids)
 			for order, eggId in ids do
 				eggTile(eggGrid, cell, order, eggId, eggs[eggId], freeIncubator, restricted)
 			end
@@ -402,7 +501,7 @@ local function build(context: { close: () -> (), args: any })
 
 	render()
 	local pending = false
-	local function later()
+	function later()
 		if pending then
 			return
 		end

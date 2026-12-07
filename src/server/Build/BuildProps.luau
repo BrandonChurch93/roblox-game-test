@@ -65,6 +65,53 @@ local function paths(m: any, kit: any, folder: Instance, top: number)
 		thickness,
 		{ Name = "Spur", Color = Palette.PathGravel, CastShadow = false, Parent = model }
 	)
+
+	local edge = config.Edge
+	local edgeY = top + edge.LiftStuds / 2
+	local crossings = table.clone(config.Spokes)
+	table.insert(crossings, { band.BearingDeg, config.SpurWidthStuds })
+	local function crossed(radius: number, bearing: number, list: { { number } }): boolean
+		for _, row in list do
+			local gap = math.abs((bearing - row[1] + 180) % 360 - 180)
+			if math.rad(gap) * radius < row[2] / 2 + edge.WidthStuds then
+				return true
+			end
+		end
+		return false
+	end
+	for _, radius in { inner + edge.WidthStuds / 2, outer - edge.WidthStuds / 2 } do
+		local list = if radius < middle then config.Spokes else crossings
+		for bearing = 0, 360 - config.RingSegmentDeg, config.RingSegmentDeg do
+			local center = bearing + config.RingSegmentDeg / 2
+			if crossed(radius, center, list) then
+				continue
+			end
+			Kit.part({
+				Name = "PathEdge",
+				Size = Vector3.new(chord(radius + edge.WidthStuds / 2, config.RingSegmentDeg), edge.LiftStuds, edge.WidthStuds),
+				CFrame = Kit.facing(onRing(m, radius, center, edgeY), center),
+				Color = Palette.PathEdge,
+				Decor = true,
+				CastShadow = false,
+				Parent = model,
+			})
+		end
+	end
+	for _, spoke in config.Spokes do
+		local bearing, width = spoke[1], spoke[2]
+		local side = Kit.direction(bearing + 90) * (width / 2 - edge.WidthStuds / 2)
+		for _, span in { { config.SpokeFromStuds, inner }, { outer, config.SpokeToStuds } } do
+			for _, sign in { -1, 1 } do
+				Kit.beam(onRing(m, span[1], bearing, edgeY) + side * sign, onRing(m, span[2], bearing, edgeY) + side * sign, edge.WidthStuds, edge.LiftStuds, {
+					Name = "PathEdge",
+					Color = Palette.PathEdge,
+					Decor = true,
+					CastShadow = false,
+					Parent = model,
+				})
+			end
+		end
+	end
 	model.Parent = folder
 end
 

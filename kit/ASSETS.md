@@ -20,9 +20,9 @@ The ids live in `src/replicated/Shared/Config/Audio.luau` (`Tracks`). Source APM
 | music_day_a | 1842914685 | Summer Feels Good | APM | Day music | Kit |
 | music_day_b | 1847758889 | We Go Round And Round C | APM | Day music | Kit |
 | music_calm_a | 9043887091 | Lo-fi Chill A | APM | Calm music | Kit |
-| music_calm_b | 9046862941 | Sunset Chill (Bed Version) | APM | Calm music | Kit |
+| music_calm_b | 1837953051 | Evening Grace Underscore | APM | Calm music | 2026-12-07 |
 | music_night_a | 1837257253 | Night Drive | APM | Night music | Kit |
-| music_night_b | 1842960025 | Infinite Void | APM | Night music | Kit |
+| music_night_b | 1847057478 | Warm Flow A | APM | Night music | 2026-12-07 |
 | music_shop_a | 1840383905 | Happy Shoppers | APM | Shop music | Kit |
 | music_shop_b | 1845764031 | Bossa Nova Party | APM | Shop music | Kit |
 | music_event | 1837301451 | Epic Battle Simulator | APM | Event music | Kit |
@@ -30,24 +30,44 @@ The ids live in `src/replicated/Shared/Config/Audio.luau` (`Tracks`). Source APM
 | ui_click | 9119717529 | Switch Click On Or Off Toggle Button 1 | ProSoundEffects | Button press | Kit |
 | ui_click_alt | 9120231959 | Trackball Mouse Clicking 2 | ProSoundEffects | Second button press | Kit |
 | menu_open | 9119668978 | Suction Pop 3 | ProSoundEffects | A screen opens | 2026-12-06 |
-| menu_close | 9119227893 | Slow Whoosh Beefy Airy Pass By 2 | ProSoundEffects | A screen closes | 2026-12-06 |
-| tab_switch | 9113885761 | Computer Track Ball 57 | ProSoundEffects | A tab changes | 2026-12-06 |
+| menu_close | 9116402961 | Magic Movement Airy Whips Swooshes 67 | ProSoundEffects | A screen closes | 2026-12-06 |
+| tab_switch | 9119717529 | Switch Click On Or Off Toggle Button 1 (at Speed 1.3) | ProSoundEffects | A tab changes | 2026-12-06 |
 | error_soft | 9119981676 | Temple Blocks Impact Some Double Hits 21 | ProSoundEffects | A refused action | 2026-12-06 |
 | purchase | 9113728049 | Cash Register 2 | ProSoundEffects | A purchase | Kit |
 | coin | 9113849492 | Coins Or Keys Jingle 6 | ProSoundEffects | Cash arrives | Kit |
 | sparkle | 9126073001 | Synth Sparkle Tone High Pitch Bell Tone Ding | ProSoundEffects | Small rewards | Kit |
-| chime | 9116395089 | Magic Glows Soft Clusters Of Chiming Hits 4 | ProSoundEffects | Notices | Kit |
+| chime | 9114302180 | Elevator Bell Synth Chimes 3 | ProSoundEffects | Notices (a delivery) | 2026-12-06 |
 | engine | 9125556863 | Ferrari 308 Car Hollow Ticking Engine Start | ProSoundEffects | Car engine | Kit |
-| horn_classic | 9114402619 | Ferrari 308 Car Honking Dual Air Horns 9 | ProSoundEffects | Car horn | Kit |
-| door | 9114539628 | Front Door Latch 1 | ProSoundEffects | Doors | Kit |
+| horn_classic | 9116942696 | Model A Horn 2 | ProSoundEffects | Car horn (Classic) | 2026-12-07 |
+| door | 9112952572 | 1965 Jaguar E- Type Car Driver Door 1 | ProSoundEffects | Car door | 2026-12-07 |
 | ambient_city | 9112758500 | City Ambience 3 | ProSoundEffects | Day ambience | Kit |
 | ambient_city_night | 9112759731 | City Night Ambience 3 | ProSoundEffects | Night ambience | Kit |
-| ambient_birds | 9119383684 | Sonoma Morning Birds California Chirping 2 | ProSoundEffects | Park ambience | Kit |
+| ambient_birds | 9117064941 | Neighborhood Quiet Suburbs Happy Birds 1 | ProSoundEffects | Park ambience | 2026-12-07 |
 | rain | 9112852836 | Rain Continuous Drizzle 2 | ProSoundEffects | Rain | Kit |
 | thunder | 9120016037 | Thunder Cracks Big Rumbling Blasts Booming 1 | ProSoundEffects | Storms | Kit |
 | alarm | 9113085764 | Alarm Buzzer 5 | ProSoundEffects | Alarms | Kit |
 | siren | 9117810961 | Police Siren Slow Vehicle Away 2 | ProSoundEffects | Bay Patrol | Kit |
 | egg_crack | 9113959343 | Crack Egg Crunchy 11 | ProSoundEffects | Hatching | Kit |
+| goose_honk | 138096010 | Goose Honk | Creator Store | Mama Goose's call | 2026-12-06 |
+| bonk | 3765689841 | Cartoon Bonk | Creator Store | A guardian bonk | 2026-12-06 |
+| chase_tune | 1844630869 | Comedic Chase | APM | While a guardian chases the player | 2026-12-07 |
+| engine_loop_small | 9112787518 | Go Kart Engine Constant 2 | ProSoundEffects | Engine loop, pitched by speed | 2026-12-06 |
+| tire_skid | 9120399191 | Vehicle Skids Long Heavy Tire Squeal 4 | ProSoundEffects | Skid loop while sliding | 2026-12-06 |
+| nitro_whoosh | 9114439997 | Fire Whoosh 14 | ProSoundEffects | Nitro starts | 2026-12-06 |
+| car_land | 9113480915 | Body Fall Thud 2 | ProSoundEffects | The car lands hard | 2026-12-06 |
+| car_bump | 9117447963 | Plastic Break Impact Plastic Window Thud 2 | ProSoundEffects | The car hits something | 2026-12-06 |
+| guardian_lunge | 9126229255 | Whoosh By Fast Airy Swooshing Whipping Thuds | ProSoundEffects | A guardian lunges | 2026-12-06 |
+| egg_grab | 9113537815 | Boink Wet Suction Pop Blip Hollow 3 | ProSoundEffects | An egg is grabbed | 2026-12-06 |
+| trunk_stash | 9113205534 | Audi Car Trunk Opening Closing 1 | ProSoundEffects | Eggs go in the trunk | 2026-12-06 |
+| hatch_reveal_common | 9116423786 | Magic Transformation 33 | ProSoundEffects | Reveal, Common | 2026-12-06 |
+| hatch_reveal_uncommon | 9116426026 | Magic Transformation 7 | ProSoundEffects | Reveal, Uncommon | 2026-12-06 |
+| hatch_reveal_rare | 9116421639 | Magic Transformation 8 | ProSoundEffects | Reveal, Rare | 2026-12-06 |
+| hatch_reveal_epic | 1845399641 | Ta Dah | APM | Reveal, Epic | 2026-12-06 |
+| hatch_reveal_legendary | 1841977084 | Happy Daydream (sting) | APM | Reveal, Legendary | 2026-12-06 |
+| hatch_reveal_mythic | 1845411858 | Top Prize | APM | Reveal, Mythic | 2026-12-06 |
+| hatch_reveal_secret | 1844584907 | Glamour Fanfare 7 | APM | Reveal, Secret | 2026-12-06 |
+| fountain_loop | 9120557629 | Water Fountain 1 | ProSoundEffects | Splash Park fountain | 2026-12-06 |
+| pond_loop | 9120571708 | Water Lap Light Water Onto Rocks 2 | ProSoundEffects | The Green's pond, quiet | 2026-12-06 |
 
 ## Generated meshes
 

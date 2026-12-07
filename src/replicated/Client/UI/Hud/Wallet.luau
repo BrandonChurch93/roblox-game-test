@@ -21,7 +21,7 @@ export type Props = { Parent: Instance?, OnAdd: (() -> ())? }
 local HUD = Theme.Hud
 local FILL = "Paper"
 
-local function pill(name: string, height: number, order: number, parent: Instance): Frame
+local function pill(name: string, height: number, order: number, gap: number, parent: Instance): Frame
 	local frame = Make.fill(FILL, {
 		Name = name,
 		Size = UDim2.fromOffset(0, height),
@@ -31,7 +31,7 @@ local function pill(name: string, height: number, order: number, parent: Instanc
 	Make.corner(frame, "Pill")
 	Make.stroke(frame, "Regular", "Ink")
 	Make.shadow(frame)
-	Make.list(frame, "H", Theme.Space.M)
+	Make.list(frame, "H", gap)
 	return frame
 end
 
@@ -50,7 +50,7 @@ function Wallet.new(props: Props)
 	Make.list(root, "V", Theme.Space.M)
 
 	local inset = (HUD.CashHeight - HUD.CoinBadge) / 2
-	local cash = pill("Cash", HUD.CashHeight, 1, root)
+	local cash = pill("Cash", HUD.CashHeight, 1, Theme.Space.L, root)
 	Make.padding(cash, inset, 0, Theme.Space.L, 0)
 	badge("Sun", HUD.CoinBadge, "coin", Theme.Component.GlyphSize.Medium, cash)
 	local lines = Make.frame({ Name = "Lines", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, cash)
@@ -69,7 +69,7 @@ function Wallet.new(props: Props)
 	})
 
 	local gemInset = (HUD.GemHeight - HUD.GemBadge) / 2
-	local gems = pill("Gems", HUD.GemHeight, 2, root)
+	local gems = pill("Gems", HUD.GemHeight, 2, Theme.Space.M, root)
 	Make.padding(gems, gemInset, 0, Theme.Space.L, 0)
 	badge("Violet", HUD.GemBadge, "gem", Theme.Component.GlyphSize.Small, gems)
 	local gemAmount = Make.label("", { Size = "Title", Font = "Numbers", Text = "Ink", On = FILL }, { Name = "Amount", LayoutOrder = 2 }, gems)
@@ -80,6 +80,7 @@ function Wallet.new(props: Props)
 		_amount = amount,
 		_rate = rate,
 		_gems = gemAmount,
+		_gemPill = gems,
 		_cash = 0,
 		_shown = 0,
 		_count = nil :: RBXScriptConnection?,
@@ -134,6 +135,10 @@ function Wallet.setRate(self: Wallet, perSecond: number?)
 	end
 	self._rate.Text = Copy.named(Text.Common.Gain, { amount = Format.cashRate(perSecond) })
 	self._rate.Visible = true
+end
+
+function Wallet.setCompact(self: Wallet, compact: boolean)
+	self._gemPill.Visible = not compact
 end
 
 function Wallet.setGems(self: Wallet, value: number)

@@ -25,13 +25,24 @@ export type Deck = {
 	Outer: number,
 	RingLow: Deck?,
 	RingHigh: Deck?,
+	End0: EndCorner?,
+	End1: EndCorner?,
+	Points: { { number } }?,
 }
+
+-- Where a deck's end meets the end of a crossing deck: the side of the outer corner and how far the crossing deck reaches past the end.
+export type EndCorner = { Side: number, Reach: number }
 
 export type Junction = {
 	From: number,
 	To: number,
 	Low: boolean,
 	High: boolean,
+	-- Where the road on each side meets the deck: two roads across from each other can differ in width.
+	LowFrom: number,
+	LowTo: number,
+	HighFrom: number,
+	HighTo: number,
 	ZebraLow: { number }?,
 	ZebraHigh: { number }?,
 	Ring: boolean,
@@ -49,7 +60,10 @@ export type Corner = {
 
 export type Mouth = { BearingDeg: number, HalfDeg: number, LineHalfDeg: number, Deck: Deck }
 
-function RoadLayout.decks(world: any, ids: { string }): { Deck }
+local STRAIGHT_KINDS = { street = true, boulevard = true, hill = true, pier = true }
+
+-- limits: for a road built only in part, how many of its points the build has reached.
+function RoadLayout.decks(world: any, ids: { string }, limits: { [string]: number }?): { Deck }
 	local overlap = world.RoadBuild.JunctionOverlapStuds
 	local list: { Deck } = {}
 	for _, id in ids do
@@ -80,12 +94,26 @@ function RoadLayout.decks(world: any, ids: { string }): { Deck }
 				Inner = road.Radius - half,
 				Outer = road.Radius + half,
 			})
-		elseif road.Kind == "street" or road.Kind == "boulevard" then
+		elseif STRAIGHT_KINDS[road.Kind] then
 			local points = road.Points
-			for index = 1, #points - 1 do
-				local a, b = points[index], points[index + 1]
-				local alongX = a[2] == b[2]
-				assert(alongX or a[1] == b[1], `RoadLayout: {id} is not axis aligned`)
+			local last = math.min(#points, if limits and limits[id] then limits[id] else #points)
+			local index = 1
+			while index < last do
+				local a = points[index]
+				local stop = index + 1
+				local alongX = a[2] == points[stop][2]
+				assert(alongX or a[1] == points[stop][1], `RoadLayout: {id} is not axis aligned`)
+				-- Points in one line (the pier's ramp) make one deck, so no junction is found between its own pieces.
+				while stop < last do
+					local following = points[stop + 1]
+					if (alongX and following[2] == a[2]) or (not alongX and following[1] == a[1]) then
+						stop += 1
+					else
+						break
+					end
+				end
+				local b = points[stop]
+				index = stop
 				local t0 = if alongX then math.min(a[1], b[1]) else math.min(a[2], b[2])
 				local t1 = if alongX then math.max(a[1], b[1]) else math.max(a[2], b[2])
 				table.insert(list, {
@@ -104,6 +132,7 @@ function RoadLayout.decks(world: any, ids: { string }): { Deck }
 					Radius = 0,
 					Inner = 0,
 					Outer = 0,
+					Points = if road.Kind == "pier" then road.Points else nil,
 				})
 			end
 		end
@@ -127,6 +156,38 @@ function RoadLayout.decks(world: any, ids: { string }): { Deck }
 			elseif math.abs(math.abs(deck.T1 - ringT) - ring.Outer) <= RING_TOUCH_STUDS and deck.T1 < ringT then
 				deck.RingHigh = ring
 				deck.Built1 = deck.T1 + overlap
+			end
+		end
+	end
+	-- Two roads that end on each other's centerline leave the outer square of the corner open; both decks reach across it.
+	for _, deck in list do
+		if deck.Shape ~= "rect" then
+			continue
+		end
+		for _, lowEnd in { true, false } do
+			local endT = if lowEnd then deck.T0 else deck.T1
+			local ex, ez = RoadLayout.point(deck, endT, 0)
+			for _, other in list do
+				if other == deck or other.Shape ~= "rect" or other.Axis == deck.Axis then
+					continue
+				end
+				local along = if other.Axis == "x" then ex else ez
+				local across = if other.Axis == "x" then ez else ex
+				if math.abs(across - other.Mid) > EPSILON then
+					continue
+				end
+				local atLow = math.abs(along - other.T0) <= EPSILON
+				if not atLow and math.abs(along - other.T1) > EPSILON then
+					continue
+				end
+				local corner: EndCorner = { Side = if atLow then -1 else 1, Reach = other.Half }
+				if lowEnd then
+					deck.End0 = corner
+					deck.Built0 = math.min(deck.Built0, deck.T0 - other.Half)
+				else
+					deck.End1 = corner
+					deck.Built1 = math.max(deck.Built1, deck.T1 + other.Half)
+				end
 			end
 		end
 	end
@@ -173,12 +234,12 @@ function RoadLayout.lanes(world: any, deck: Deck): (number, number)
 end
 
 -- Distance outside the deck's footprint. Zero or less inside.
-function RoadLayout.outside(deck: Deck, x: number, z: number): number
+function RoadLayout.outside(deck: Deck, x: number, z: number, built: boolean?): number
 	if deck.Shape == "ring" then
 		local dx, dz = x - deck.CX, z - deck.CZ
 		return math.abs(math.sqrt(dx * dx + dz * dz) - deck.Radius) - deck.Half
 	end
-	local x0, z0, x1, z1 = RoadLayout.rect(deck)
+	local x0, z0, x1, z1 = RoadLayout.rect(deck, built)
 	local dx = math.max(x0 - x, x - x1)
 	local dz = math.max(z0 - z, z - z1)
 	if dx <= 0 and dz <= 0 then
@@ -209,7 +270,7 @@ function RoadLayout.cutAt(world: any, decks: { Deck }, x: number, z: number): nu
 	local cut, full, finish = build.TerrainCutStuds, build.TerrainCutFullStuds, build.TerrainCutEndStuds
 	local depth, near = 0, 0
 	for _, deck in decks do
-		local distance = RoadLayout.outside(deck, x, z)
+		local distance = RoadLayout.outside(deck, x, z, true)
 		if distance <= full then
 			return cut
 		end
@@ -265,17 +326,48 @@ function RoadLayout.junctions(world: any, decks: { Deck }, deck: Deck): { Juncti
 		if e1 < deck.T0 - EPSILON or e0 > deck.T1 + EPSILON or l1 < low - EPSILON or l0 > high + EPSILON then
 			continue
 		end
+		local isLow, isHigh = l0 < low - EPSILON, l1 > high + EPSILON
+		-- Two roads that meet this one at the same place from opposite sides are one crossing.
+		local same: Junction? = nil
+		for _, found in list do
+			if e0 < found.To - EPSILON and e1 > found.From + EPSILON then
+				same = found
+			end
+		end
+		if same then
+			if isLow then
+				same.LowFrom = if same.Low then math.min(same.LowFrom, e0) else e0
+				same.LowTo = if same.Low then math.max(same.LowTo, e1) else e1
+				same.Low = true
+			end
+			if isHigh then
+				same.HighFrom = if same.High then math.min(same.HighFrom, e0) else e0
+				same.HighTo = if same.High then math.max(same.HighTo, e1) else e1
+				same.High = true
+			end
+			same.From = math.min(same.From, e0)
+			same.To = math.max(same.To, e1)
+			continue
+		end
 		table.insert(list, {
 			From = e0,
 			To = e1,
-			Low = l0 < low - EPSILON,
-			High = l1 > high + EPSILON,
-			ZebraLow = if e0 > deck.T0 + EPSILON then { e0 - inset - length, e0 - inset } else nil,
-			ZebraHigh = if e1 < deck.T1 - EPSILON then { e1 + inset, e1 + inset + length } else nil,
+			Low = isLow,
+			High = isHigh,
+			LowFrom = e0,
+			LowTo = e1,
+			HighFrom = e0,
+			HighTo = e1,
+			ZebraLow = nil,
+			ZebraHigh = nil,
 			Ring = false,
 			Strip = 0,
 			RingCenter = 0,
 		})
+	end
+	for _, junction in list do
+		junction.ZebraLow = if junction.From > deck.T0 + EPSILON then { junction.From - inset - length, junction.From - inset } else nil
+		junction.ZebraHigh = if junction.To < deck.T1 - EPSILON then { junction.To + inset, junction.To + inset + length } else nil
 	end
 	local back = build.RingMouthZebraBackStuds
 	local function ringEnd(ring: Deck?, lowEnd: boolean)
@@ -291,6 +383,10 @@ function RoadLayout.junctions(world: any, decks: { Deck }, deck: Deck): { Juncti
 				To = strip - radius,
 				Low = true,
 				High = true,
+				LowFrom = -FAR,
+				LowTo = strip - radius,
+				HighFrom = -FAR,
+				HighTo = strip - radius,
 				ZebraLow = nil,
 				ZebraHigh = { strip - back, strip - back + length },
 				Ring = true,
@@ -304,6 +400,10 @@ function RoadLayout.junctions(world: any, decks: { Deck }, deck: Deck): { Juncti
 				To = FAR,
 				Low = true,
 				High = true,
+				LowFrom = strip + radius,
+				LowTo = FAR,
+				HighFrom = strip + radius,
+				HighTo = FAR,
 				ZebraLow = { strip + back - length, strip + back },
 				ZebraHigh = nil,
 				Ring = true,
@@ -327,8 +427,10 @@ function RoadLayout.strips(world: any, deck: Deck, junctions: { Junction }): { [
 	for _, side in { -1, 1 } do
 		local cuts: { { number } } = {}
 		for _, junction in junctions do
-			if (side < 0 and junction.Low) or (side > 0 and junction.High) then
-				table.insert(cuts, { junction.From - radius, junction.To + radius })
+			if side < 0 and junction.Low then
+				table.insert(cuts, { junction.LowFrom - radius, junction.LowTo + radius })
+			elseif side > 0 and junction.High then
+				table.insert(cuts, { junction.HighFrom - radius, junction.HighTo + radius })
 			end
 		end
 		result[side] = RoadLayout.subtract(deck.T0, deck.T1, cuts)
@@ -402,25 +504,13 @@ function RoadLayout.corners(world: any, decks: { Deck }): { Corner }
 						{ strip, edge, reachT, edge + side * radius }
 					)
 				else
+					local from = if side < 0 then junction.LowFrom else junction.HighFrom
+					local to = if side < 0 then junction.LowTo else junction.HighTo
 					if junction.ZebraLow then
-						push(
-							deck,
-							junction.From - radius,
-							edge + side * radius,
-							{ 0, -side },
-							{ 1, 0 },
-							{ junction.From - radius, edge, junction.From, edge + side * radius }
-						)
+						push(deck, from - radius, edge + side * radius, { 0, -side }, { 1, 0 }, { from - radius, edge, from, edge + side * radius })
 					end
 					if junction.ZebraHigh then
-						push(
-							deck,
-							junction.To + radius,
-							edge + side * radius,
-							{ 0, -side },
-							{ -1, 0 },
-							{ junction.To, edge, junction.To + radius, edge + side * radius }
-						)
+						push(deck, to + radius, edge + side * radius, { 0, -side }, { -1, 0 }, { to, edge, to + radius, edge + side * radius })
 					end
 				end
 			end

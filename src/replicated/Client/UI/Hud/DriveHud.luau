@@ -3,39 +3,45 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Copy = require(Shared.Copy)
 local Text = require(Shared.Config.Text) :: any
 local Vehicles = require(Shared.Config.Vehicles) :: any
 local UI = script.Parent.Parent
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
+local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
-local IconButton = require(UI.Components.IconButton)
+local Focus = require(UI.Focus)
+local UiSound = require(UI.UiSound)
 
 local DriveHud = {}
 DriveHud.__index = DriveHud
 
-export type Props = { Parent: Instance?, OnExit: () -> (), OnHorn: () -> () }
+export type Props = { Parent: Instance?, Backdrop: Instance?, OnExit: () -> (), OnHorn: () -> () }
 export type Pads = { Throttle: number, Steer: number, Handbrake: boolean, Nitro: boolean }
-export type Car = { TopSpeed: number, Class: string, NitroSeconds: number }
+export type Car = { Id: string, TopSpeed: number, Class: string, NitroSeconds: number }
 
 type Pad = { Name: string, Face: Frame, Scale: UIScale, Fill: string, Touches: { [InputObject]: boolean } }
+type Streak = { Line: Frame, Angle: number, Phase: number, Fill: string }
 
 local DRIVE = Theme.Hud.Drive
 local SEGMENT_LIT = "Teal"
 local SEGMENT_BOOST = "Sun"
 local SEGMENT_OFF = "Sand"
 local NITRO_FILL = "Sun"
-local NITRO_ACTIVE = "Coral"
+local PILL_FILL = "Paper"
 local CLASS_FILL = "Ink"
 local HINT_FILL = "Ink"
 local PRESSED_PLAIN = "Sand"
+local STREAK_FILL = "Paper"
+local STREAK_BOOST = "Sun"
 local PAD_ITEMS = {
 	{ Name = "Left", Glyph = "arrow_left", Fill = "Paper", Label = nil },
 	{ Name = "Right", Glyph = "arrow_right", Fill = "Paper", Label = nil },
 	{ Name = "Gas", Glyph = "arrow_up", Fill = "Teal", Label = "Gas" },
 	{ Name = "Brake", Glyph = "arrow_down", Fill = "Paper", Label = "Brake" },
 	{ Name = "Nitro", Glyph = "flame", Fill = "Sun", Label = "Nitro" },
-	{ Name = "Handbrake", Glyph = "pause", Fill = "Paper", Label = "Handbrake" },
+	{ Name = "Handbrake", Glyph = "handbrake", Fill = "Paper", Label = "Handbrake" },
 }
 
 local function isPress(input: InputObject): boolean
@@ -47,15 +53,13 @@ local function arcPoint(size: number, radius: number, degrees: number): UDim2
 	return UDim2.fromOffset(size / 2 + radius * math.sin(radians), size / 2 - radius * math.cos(radians))
 end
 
-local function hintChip(parent: Instance): (Frame, TextLabel)
+local function hintChip(parent: Instance, order: number): (Frame, TextLabel)
 	local size: number = Theme.Hud.KeyHintSize
 	local chip = Make.fill(HINT_FILL, {
 		Name = "Hint",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 1),
 		Size = UDim2.fromOffset(size, size),
 		AutomaticSize = Enum.AutomaticSize.X,
-		ZIndex = 4,
+		LayoutOrder = order,
 	}, parent)
 	Make.corner(chip, "Small")
 	Make.padding(chip, Theme.Space.XS, 0)
@@ -73,10 +77,30 @@ function DriveHud.new(props: Props)
 	local size: number = DRIVE.DialSize
 	local connections: { RBXScriptConnection } = {}
 
+	local random = Random.new()
+	-- On the World layer under the HUD: drawn inside the HUD, the lines crossed the money and goal pills.
+	local streakLayer = Make.frame({ Name = "Streaks", Size = UDim2.fromScale(1, 1), Visible = false }, props.Backdrop or root)
+	local streaks: { Streak } = {}
+	for _ = 1, DRIVE.StreakCount do
+		local line = Make.fill(STREAK_FILL, {
+			Name = "Streak",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(DRIVE.StreakWidth, DRIVE.StreakLength[1]),
+			BackgroundTransparency = 1,
+		}, streakLayer)
+		Make.corner(line, "Full")
+		-- The frame's top points out from the middle: solid at the outer end, fading to nothing toward the car.
+		Make.new("UIGradient", {
+			Rotation = 90,
+			Transparency = NumberSequence.new(0, 1),
+		}, line)
+		table.insert(streaks, { Line = line, Angle = random:NextNumber(0, 2 * math.pi), Phase = random:NextNumber(), Fill = STREAK_FILL })
+	end
+
 	local dial = Make.fill("Paper", {
 		Name = "Dial",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -DRIVE.BottomGap),
 		Size = UDim2.fromOffset(size, size),
 	}, root)
 	Make.corner(dial, "Full")
@@ -100,13 +124,6 @@ function DriveHud.new(props: Props)
 		Make.corner(segment, "Full")
 		segments[index] = segment
 	end
-	local tick = Make.fill("Ink", {
-		Name = "Tick",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(DRIVE.TickWidth, DRIVE.TickLength),
-		ZIndex = 3,
-	}, dial)
-	Make.corner(tick, "Full")
 
 	local speed = Make.label("0", { Size = "Display", Font = "Numbers", Text = "Ink", On = "Paper" }, {
 		Name = "Speed",
@@ -115,42 +132,73 @@ function DriveHud.new(props: Props)
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 3,
 	}, dial)
-	Make.label(Text.Hud.SpeedUnit, { Size = "Caption", Font = "Display", Text = "TextMuted", On = "Paper" }, {
+	Make.label(Text.Hud.SpeedUnit, { Size = "Label", Font = "Display", Text = "TextMuted", On = "Paper" }, {
 		Name = "Unit",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.6),
+		Position = UDim2.fromScale(0.5, DRIVE.UnitY),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 3,
 	}, dial)
 
+	local side = Make.frame({
+		Name = "Side",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0.5, size / 2 + DRIVE.SideGap, 1, -DRIVE.BottomGap),
+		AutomaticSize = Enum.AutomaticSize.XY,
+	}, root)
+	Make.list(side, "V", Theme.Space.S)
+	local function sidePill(name: string, order: number): (Frame, UIScale)
+		local holder = Make.frame({ Name = name, Size = UDim2.fromOffset(0, DRIVE.SidePill), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order }, side)
+		local pill = Make.fill(PILL_FILL, {
+			Name = "Face",
+			Size = UDim2.fromScale(0, 1),
+			AutomaticSize = Enum.AutomaticSize.X,
+		}, holder)
+		Make.corner(pill, "Pill")
+		Make.stroke(pill, "Regular", "Ink")
+		Make.shadow(pill)
+		Make.padding(pill, Theme.Space.L, 0)
+		Make.list(pill, "H", Theme.Space.S)
+		return pill, Make.scale(pill)
+	end
+
+	local trunkPill = sidePill("Trunk", 1)
+	local trunkGlyph = Glyph.new("trunk", Theme.Component.GlyphSize.Medium, Theme.text("Ink", PILL_FILL))
+	trunkGlyph.LayoutOrder = 1
+	trunkGlyph.Parent = trunkPill
+	local trunkCount = Make.label("", { Size = "Title", Font = "Numbers", Text = "Ink", On = PILL_FILL }, { Name = "Count", LayoutOrder = 2 }, trunkPill)
+
+	local nitroPill, nitroScale = sidePill("Nitro", 2)
+	local flame = Glyph.new("flame", Theme.Component.GlyphSize.Medium, Theme.text("Ink", PILL_FILL))
+	flame.LayoutOrder = 1
+	flame.Parent = nitroPill
 	local nitro = Make.fill(SEGMENT_OFF, {
-		Name = "Nitro",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.73),
+		Name = "Bar",
 		Size = UDim2.fromOffset(DRIVE.NitroWidth, DRIVE.NitroHeight),
-		ZIndex = 3,
-	}, dial)
+		LayoutOrder = 2,
+	}, nitroPill)
 	Make.corner(nitro, "Full")
-	local nitroFill = Make.fill(NITRO_FILL, { Name = "Fill", Size = UDim2.fromScale(1, 1), ZIndex = 4 }, nitro)
+	Make.stroke(nitro, "Thin", "Ink")
+	-- The fill sits inside the outline: touching it, the unfilled end of the track read as a dark ring past the fill.
+	local fillInset: number = Theme.Stroke.Regular
+	Make.padding(nitro, fillInset, fillInset, fillInset, fillInset)
+	local nitroFill = Make.fill(NITRO_FILL, { Name = "Fill", Size = UDim2.fromScale(1, 1) }, nitro)
 	Make.corner(nitroFill, "Full")
-	local flame = Glyph.new("flame", Theme.Component.GlyphSize.Small, Theme.color("Ink"))
-	flame.AnchorPoint = Vector2.new(1, 0.5)
-	flame.Position = UDim2.new(0, -Theme.Space.XS, 0.5, 0)
-	flame.ZIndex = 4
-	flame.Parent = nitro
 
 	local chipSize: number = DRIVE.ClassChip
 	local classChip = Make.fill(CLASS_FILL, {
 		Name = "Class",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 1, -chipSize / 2 - Theme.Space.S),
-		Size = UDim2.fromOffset(chipSize, chipSize),
+		Size = UDim2.fromOffset(0, chipSize),
+		AutomaticSize = Enum.AutomaticSize.X,
 		ZIndex = 3,
 	}, dial)
 	Make.corner(classChip, "Full")
+	Make.padding(classChip, Theme.Space.S, 0)
 	local classLabel = Make.label("", { Size = "Label", Font = "Display", Text = Theme.textOnRole(CLASS_FILL), On = CLASS_FILL }, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0, 1),
+		AutomaticSize = Enum.AutomaticSize.X,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, classChip)
@@ -160,28 +208,48 @@ function DriveHud.new(props: Props)
 		props.OnHorn()
 	end))
 
+	-- A labelled pill on the dial's floor line, as on board 03: the key cap leads on a keyboard, the exit glyph on touch.
 	local exitHolder = Make.frame({
 		Name = "Exit",
-		AnchorPoint = Vector2.new(0, 1),
-		Size = UDim2.fromOffset(DRIVE.ExitSize, DRIVE.ExitSize),
+		AnchorPoint = Vector2.new(1, 1),
+		Size = UDim2.fromOffset(0, DRIVE.SidePill),
+		AutomaticSize = Enum.AutomaticSize.X,
 	}, root)
-	local exitButton = IconButton.new({ Glyph = "exit", Size = DRIVE.ExitSize, Name = "Button", Parent = exitHolder, OnActivated = props.OnExit })
-	local exitHint, exitHintLabel = hintChip(exitHolder)
+	local exitFace = Make.fill(PILL_FILL, { Name = "Face", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X }, exitHolder)
+	Make.corner(exitFace, "Pill")
+	Make.stroke(exitFace, "Regular", "Ink")
+	Make.shadow(exitFace)
+	Make.padding(exitFace, Theme.Space.M, 0, Theme.Space.L, 0)
+	Make.list(exitFace, "H", Theme.Space.S)
+	local exitScale = Make.scale(exitFace)
+	local exitGlyph = Glyph.new("exit", Theme.Component.GlyphSize.Medium, Theme.text("Ink", PILL_FILL))
+	exitGlyph.LayoutOrder = 1
+	exitGlyph.Parent = exitFace
+	local exitHint, exitHintLabel = hintChip(exitFace, 1)
+	exitHint.Visible = false
+	Make.label(Text.Hud.Exit, { Size = "Title", Font = "Heading", Text = "Ink", On = PILL_FILL }, { Name = "Label", LayoutOrder = 2 }, exitFace)
+	local exitHit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 5 }, exitHolder)
+	Focus.attach(exitHit, "Pill")
+	for _, connection in Motion.pressable(exitHit, exitScale) do
+		table.insert(connections, connection)
+	end
+	table.insert(connections, exitHit.Activated:Connect(function()
+		UiSound.play("click")
+		task.spawn(props.OnExit)
+	end))
 
 	local padRoot = Make.frame({ Name = "Pads", Size = UDim2.fromScale(1, 1), Visible = false }, root)
 	local pads: { [string]: Pad } = {}
 	for _, item in PAD_ITEMS do
-		local small = item.Name == "Nitro" or item.Name == "Handbrake"
-		local width: number = if small then DRIVE.SmallPadSize else DRIVE.PadSize
-		local height: number = if item.Name == "Gas" then DRIVE.GasHeight else width
-		local holder = Make.frame({ Name = item.Name, Size = UDim2.fromOffset(width, height) }, padRoot)
+		local padSize: number = DRIVE.PadSize
+		local holder = Make.frame({ Name = item.Name, Size = UDim2.fromOffset(padSize, padSize) }, padRoot)
 		local face = Make.fill(item.Fill, {
 			Name = "Face",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
 		}, holder)
-		Make.corner(face, if small then "Full" else "Large")
+		Make.corner(face, "Large")
 		Make.stroke(face, "Regular", "Ink")
 		Make.shadow(face)
 		local scale = Make.scale(face)
@@ -190,11 +258,10 @@ function DriveHud.new(props: Props)
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 		})
-		local glyphSize: number = if small then Theme.Component.GlyphSize.Medium else Theme.Component.GlyphSize.Huge
-		local glyph = Glyph.new(item.Glyph, glyphSize, Theme.textOn(item.Fill))
+		local glyph = Glyph.new(item.Glyph, Theme.Component.GlyphSize.Large, Theme.textOn(item.Fill))
 		glyph.LayoutOrder = 1
 		glyph.Parent = column
-		if item.Label and not small then
+		if item.Label then
 			Make.label(Text.Hud.Drive[item.Label], { Size = "Caption", Font = "Display", Text = Theme.textOnRole(item.Fill), On = item.Fill }, {
 				LayoutOrder = 2,
 			}, column)
@@ -229,18 +296,26 @@ function DriveHud.new(props: Props)
 		Instance = root,
 		_dial = dial,
 		_segments = segments,
-		_tick = tick,
 		_speed = speed,
-		_nitro = nitro,
+		_nitro = nitroPill.Parent :: Frame,
 		_nitroFill = nitroFill,
+		_nitroScale = nitroScale,
+		_nitroBar = nitro,
+		_boosting = false,
+		_trunk = trunkPill.Parent :: Frame,
+		_trunkCount = trunkCount,
 		_classLabel = classLabel,
 		_exit = exitHolder,
-		_exitButton = exitButton,
+		_exitGlyph = exitGlyph,
+		_exitScale = exitScale,
 		_exitHint = exitHint,
 		_exitHintLabel = exitHintLabel,
 		_padRoot = padRoot,
 		_pads = pads,
 		_connections = connections,
+		_streakLayer = streakLayer,
+		_streaks = streaks,
+		_random = random,
 		_max = 1,
 		_shown = 0,
 		_lit = -1,
@@ -259,13 +334,7 @@ function DriveHud.setCar(self: DriveHud, car: Car)
 	local share = car.TopSpeed / self._max
 	local count = #self._segments
 	self._boostFrom = math.floor(share * count + 0.5) + 1
-	local size: number = DRIVE.DialSize
-	local sweep: number = DRIVE.SweepDegrees
-	local degrees = -sweep / 2 + sweep * share
-	local radius = size / 2 - DRIVE.SegmentInset - DRIVE.SegmentLength / 2
-	self._tick.Position = arcPoint(size, radius, degrees)
-	self._tick.Rotation = degrees
-	self._classLabel.Text = car.Class
+	self._classLabel.Text = Copy.named(Text.Hud.Drive.Class, { class = car.Class })
 	self._nitro.Visible = boosted
 	self._lit = -1
 	self:setSpeed(0)
@@ -289,15 +358,62 @@ function DriveHud.setSpeed(self: DriveHud, value: number)
 	end
 end
 
+-- Nitro is Sun everywhere, as the dial's boost range is: burning shows by the pill's pop and the Sun streaks, not a second color.
 function DriveHud.setNitro(self: DriveHud, share: number, active: boolean)
 	self._nitroFill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
 	self._nitroFill.Visible = share > 0
-	self._nitroFill.BackgroundColor3 = Theme.color(if active then NITRO_ACTIVE else NITRO_FILL)
+	if active ~= self._boosting then
+		self._boosting = active
+		if not Motion.isReduced() then
+			Motion.tween(self._nitroScale, Theme.Motion.Base, { Scale = if active then DRIVE.NitroActiveScale else 1 })
+		end
+	end
+end
+
+function DriveHud.setTrunk(self: DriveHud, count: number, capacity: number?)
+	self._trunk.Visible = capacity ~= nil and capacity > 0
+	if capacity then
+		self._trunkCount.Text = Copy.named(Text.Common.Count, { count = tostring(count), capacity = tostring(capacity) })
+	end
+end
+
+-- Lines that run out from the middle toward the edges, behind every other part of the HUD; the middle stays clear for the car.
+function DriveHud.setStreaks(self: DriveHud, strength: number, boosting: boolean, dt: number)
+	local on = strength > 0 and not Motion.isReduced()
+	self._streakLayer.Visible = on
+	if not on then
+		return
+	end
+	local size = self._streakLayer.AbsoluteSize
+	local short, long = DRIVE.StreakLength[1], DRIVE.StreakLength[2]
+	local fill = if boosting then STREAK_BOOST else STREAK_FILL
+	for _, streak in self._streaks do
+		if streak.Fill ~= fill then
+			streak.Fill = fill
+			streak.Line.BackgroundColor3 = Theme.color(fill)
+		end
+		streak.Phase += dt * DRIVE.StreakRate
+		if streak.Phase >= 1 then
+			streak.Phase -= 1
+			streak.Angle = self._random:NextNumber(0, 2 * math.pi)
+		end
+		local phase = streak.Phase
+		local reach = (DRIVE.StreakInner + (DRIVE.StreakOuter - DRIVE.StreakInner) * phase) / 2
+		local x, y = math.cos(streak.Angle), math.sin(streak.Angle)
+		local line = streak.Line
+		line.Position = UDim2.fromScale(0.5 + x * reach, 0.5 + y * reach)
+		line.Rotation = math.deg(math.atan2(y * size.Y, x * size.X)) + 90
+		line.Size = UDim2.fromOffset(DRIVE.StreakWidth, short + (long - short) * strength * phase)
+		line.BackgroundTransparency = 1 - DRIVE.StreakOpacity * strength * math.sin(math.pi * phase)
+	end
 end
 
 function DriveHud.setShown(self: DriveHud, shown: boolean)
 	self.Instance.Visible = shown
 	if not shown then
+		self._streakLayer.Visible = false
+		self._boosting = false
+		self._nitroScale.Scale = 1
 		for _, pad in self._pads do
 			table.clear(pad.Touches)
 			pad.Scale.Scale = 1
@@ -308,38 +424,44 @@ end
 
 function DriveHud.setExitHint(self: DriveHud, hint: string?)
 	self._exitHint.Visible = hint ~= nil
+	self._exitGlyph.Visible = hint == nil
 	self._exitHintLabel.Text = hint or ""
 end
 
--- Touch keeps the thumbstick's corner for the steer pads, so Exit sits above them.
-function DriveHud.layout(self: DriveHud, touch: boolean, size: Vector2)
+-- Exit, trunk and nitro gather round the dial on every device, so the eye reads the car's state in one place.
+function DriveHud.layout(self: DriveHud, touch: boolean, size: Vector2, sheet: boolean)
 	self._touch = touch
 	self._padRoot.Visible = touch
 	local gap: number = DRIVE.PadGap
-	local pad: number = DRIVE.PadSize
-	local small: number = DRIVE.SmallPadSize
-	local gas: number = DRIVE.GasHeight
-	local hint: number = Theme.Hud.KeyHintSize
+	local pad: number = if sheet then DRIVE.PadSizeSheet else DRIVE.PadSize
+	local floor = size.Y - DRIVE.BottomGap
+	self._exit.Position = UDim2.fromOffset(size.X / 2 - DRIVE.DialSize / 2 - DRIVE.SideGap, floor)
+	-- On a phone the gap between the dial and the pads is narrower than the bar, so the bar takes what is left.
+	local sideX = size.X / 2 + DRIVE.DialSize / 2 + DRIVE.SideGap
+	local room = if touch then size.X - 2 * pad - gap - DRIVE.SideClear - sideX else math.huge
+	local fixed = 2 * Theme.Space.L + Theme.Component.GlyphSize.Medium + Theme.Space.S
+	local bar = math.clamp(room / DRIVE.NitroActiveScale - fixed, DRIVE.NitroMinWidth, DRIVE.NitroWidth)
+	self._nitroBar.Size = UDim2.fromOffset(bar, DRIVE.NitroHeight)
 	if touch then
-		self._exit.Position = UDim2.fromOffset(0, size.Y - pad - gap)
 		local pads = self._pads
 		local function place(name: string, x: number, y: number)
 			local holder = pads[name].Face.Parent :: Frame
 			holder.Position = UDim2.fromOffset(x, y)
+			holder.Size = UDim2.fromOffset(pad, pad)
 		end
-		place("Left", 0, size.Y - pad)
-		place("Right", pad + gap, size.Y - pad)
-		place("Gas", size.X - pad, size.Y - gas)
-		place("Brake", size.X - 2 * pad - gap, size.Y - pad)
-		place("Nitro", size.X - pad + (pad - small) / 2, size.Y - gas - gap - small)
-		place("Handbrake", size.X - 2 * pad - gap + (pad - small) / 2, size.Y - pad - gap - small)
-	else
-		self._exit.Position = UDim2.fromOffset(0, size.Y - hint / 2)
+		local low, high = floor - pad, floor - 2 * pad - gap
+		local right, left = size.X - pad, size.X - 2 * pad - gap
+		place("Left", 0, low)
+		place("Right", pad + gap, low)
+		place("Gas", right, low)
+		place("Brake", left, low)
+		place("Nitro", right, high)
+		place("Handbrake", left, high)
 	end
 end
 
 function DriveHud.dialHeight(self: DriveHud): number
-	return DRIVE.DialSize
+	return DRIVE.DialSize + DRIVE.BottomGap
 end
 
 function DriveHud.pads(self: DriveHud): Pads
@@ -356,7 +478,7 @@ function DriveHud.Destroy(self: DriveHud)
 	for _, connection in self._connections do
 		connection:Disconnect()
 	end
-	self._exitButton:Destroy()
+	Motion.stop(self._exitScale)
 	self.Instance:Destroy()
 end
 

@@ -21,7 +21,7 @@ type Entry = { Id: string, Hit: TextButton, Label: TextLabel, Thumb: Frame }
 
 local COMPONENT = Theme.Component
 local TRACK = "Sand"
-local THUMB = "Paper"
+local THUMB = "Teal"
 
 function Segmented.new(props: Props)
 	local height: number = COMPONENT.SegmentHeight

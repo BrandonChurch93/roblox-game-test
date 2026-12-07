@@ -47,17 +47,23 @@ local function green(m: any, kit: any)
 	end
 end
 
--- Fills the open lawns between the Loop's plots, lots and roads with clumps, keeping clear of every part already built there.
-local function loop(m: any, kit: any)
+-- Fills the open lawns of a zone with clumps, keeping clear of every part already built there.
+local function groves(m: any, kit: any, zone: string, config: any)
 	local World, Kit = m.World, m.Kit
-	local config = World.LoopGroves
-	local folder = Kit.folder("loop", "Nature")
+	local folder = Kit.folder(zone, "Nature")
 	local ground = World.GroundY
 	local center = World.LoopCenter
 	local random = Random.new(config.Seed)
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { workspace.Terrain }
+	local below = RaycastParams.new()
+	below.FilterType = Enum.RaycastFilterType.Include
+	below.FilterDescendantsInstances = { workspace.Terrain }
+	local function onGrass(spot: Vector3): boolean
+		local hit = workspace:Raycast(spot + Vector3.yAxis * config.ProbeLiftStuds, Vector3.yAxis * -config.ProbeLiftStuds * 2, below)
+		return hit ~= nil and hit.Material == Enum.Material.Grass
+	end
 	local quarters: { Model } = {}
 	local function quarter(x: number, z: number): Model
 		local index = (if x < 0 then 1 else 2) + (if z < 0 then 0 else 2)
@@ -85,14 +91,14 @@ local function loop(m: any, kit: any)
 			local bushBearing = random:NextNumber(0, 360)
 			local bushReach = random:NextNumber(config.BushOffsetStuds[1], config.BushOffsetStuds[2])
 			local px, pz = center[1] + x + jitterX, center[2] + z + jitterZ
-			if math.sqrt((px - center[1]) ^ 2 + (pz - center[2]) ^ 2) < config.InnerRadiusStuds then
+			if math.sqrt((px - center[1]) ^ 2 + (pz - center[2]) ^ 2) < (config.InnerRadiusStuds or 0) then
 				continue
 			end
 			if math.noise(px / config.NoiseScaleStuds, pz / config.NoiseScaleStuds, config.Seed / 1000) < config.NoiseKeep then
 				continue
 			end
 			local spot = Vector3.new(px, ground, pz)
-			if not clear(spot) then
+			if not clear(spot) or (config.GrassOnly and not onGrass(spot)) then
 				continue
 			end
 			local model = quarter(px - center[1], pz - center[2])
@@ -107,17 +113,32 @@ local function loop(m: any, kit: any)
 		end
 		task.wait()
 	end
-	assert(trees > 0, "BuildNature: the Loop groves found no open ground")
+	assert(trees > 0, `BuildNature: the {zone} groves found no open ground`)
 end
 
 local builders: { [string]: (m: any, kit: any) -> () } = {
 	green = green,
-	loop = loop,
+	loop = function(m: any, kit: any)
+		groves(m, kit, "loop", m.World.LoopGroves)
+	end,
 }
 
-local function steps(_ctx: Ctx): { Args }
+local function builderFor(World: any, zone: string): ((m: any, kit: any) -> ())?
+	local placeholder = World.PlaceholderGroves[zone]
+	if placeholder then
+		return function(m: any, kit: any)
+			groves(m, kit, zone, placeholder)
+		end
+	end
+	return builders[zone]
+end
+
+local function steps(ctx: Ctx): { Args }
 	local list: { Args } = {}
 	for zone in builders do
+		table.insert(list, { Step = "nature", Zone = zone })
+	end
+	for zone in modules(ctx).World.PlaceholderGroves do
 		table.insert(list, { Step = "nature", Zone = zone })
 	end
 	table.sort(list, function(a, b)
@@ -128,9 +149,9 @@ end
 
 local function run(ctx: Ctx, args: Args?)
 	assert(args and args.Zone, "BuildNature: give a zone")
-	local build = builders[args.Zone]
-	assert(build, `BuildNature: no nature for {args.Zone}`)
 	local m = modules(ctx)
+	local build = builderFor(m.World, args.Zone)
+	assert(build, `BuildNature: no nature for {args.Zone}`)
 	local kit = m.Kit.new(`{BUILDER}:{args.Zone}`)
 	local removed = kit:clear()
 	build(m, kit)

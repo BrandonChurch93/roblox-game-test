@@ -50,6 +50,26 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 		return Kit.part(props)
 	end
 
+	-- Tagged Lamp: the nearest lamps get real light, which is what lights the showcased pets and the walk at night.
+	local function lamp(name: string, parent: Instance, at: Vector3, diameter: number, look: { Range: number, Brightness: number }?): Model
+		local holder = Instance.new("Model")
+		holder.Name = name
+		holder.Parent = parent
+		local bulb = Kit.ball(at, diameter, { Name = "Bulb", Color = Palette.LampOff, Decor = true, CastShadow = false, Parent = holder })
+		local light = Instance.new("PointLight")
+		light.Name = "Light"
+		light.Enabled = false
+		light.Shadows = false
+		if look then
+			light:SetAttribute("Range", look.Range)
+			light:SetAttribute("Brightness", look.Brightness)
+		end
+		light.Parent = bulb
+		holder.PrimaryPart = bulb
+		holder:AddTag("Lamp")
+		return holder
+	end
+
 	local centerX, centerZ = Frame.toLocal(plot, ring.CX, ring.CZ)
 	local function arcZ(radius: number, x: number): number
 		return centerZ + math.sqrt(radius * radius - (x - centerX) ^ 2)
@@ -111,7 +131,8 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 		Name = "Ramp",
 		Size = Vector3.new(2 * ring.Outer * math.tan(math.rad(high - low) / 2), rise, run),
 		CFrame = CFrame.fromMatrix(rampCenter, UP:Cross(out), UP, out),
-		Color = Palette.Concrete,
+		-- The ramp lies on the road past the curve of the curb; in concrete it read as a slab dropped on the asphalt.
+		Color = Palette.Asphalt,
 		CastShadow = false,
 		Parent = model,
 	})
@@ -175,6 +196,7 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 	gateModel.Parent = model
 	local postHeight = build.GatePostHeightStuds
 	local cap, beam, plate = build.GateCapStuds, build.GateBeamStuds, build.NamePlateStuds
+	local lantern = build.GateLanternStuds
 	for _, side in { -1, 1 } do
 		local x = gate[1] + side * postX
 		box(x - post / 2, gate[2] - post / 2, x + post / 2, gate[2] + post / 2, ground + postHeight, postHeight, {
@@ -188,6 +210,15 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 			Decor = true,
 			CastShadow = false,
 			Parent = gateModel,
+		})
+		local baseTop = ground + postHeight + cap[2] + lantern[2]
+		local holder = lamp("GateLamp", gateModel, (frame * CFrame.new(x, baseTop + lantern[1] / 2, -gate[2])).Position, lantern[1], nil)
+		box(x - lantern[3] / 2, gate[2] - lantern[3] / 2, x + lantern[3] / 2, gate[2] + lantern[3] / 2, baseTop, lantern[2], {
+			Name = "Base",
+			Color = Palette.MetalDark,
+			Decor = true,
+			CastShadow = false,
+			Parent = holder,
 		})
 	end
 	local beamTop = ground + postHeight - cap[2]
@@ -238,6 +269,21 @@ local function dress(m: any, kit: any, plot: any, ring: any, mouths: { any }, le
 			Parent = model,
 		})
 	end
+	local pathLamp = build.PathLamp
+	local bollard = pathLamp.PostStuds
+	for _, z in pathLamp.AtZ do
+		for _, side in { -1, 1 } do
+			local x = path[1][1] + side * (pathWidth / 2 + pathLamp.OffsetStuds)
+			local holder = lamp("PathLamp", model, (frame * CFrame.new(x, ground + bollard[2] + pathLamp.BulbStuds / 2, -z)).Position, pathLamp.BulbStuds, pathLamp.Light)
+			box(x - bollard[1] / 2, z - bollard[1] / 2, x + bollard[1] / 2, z + bollard[1] / 2, ground + bollard[2], bollard[2], {
+				Name = "Post",
+				Color = Palette.BuildingWhite,
+				Decor = true,
+				CastShadow = false,
+				Parent = holder,
+			})
+		end
+	end
 
 	-- Hidden pads so a character never spawns over the pond; PlotService still carries each player to their own plot.
 	local pad = build.SpawnPadStuds
@@ -270,7 +316,7 @@ local function plots(m: any)
 	for _, row in m.Plan.Roads do
 		table.insert(ids, row.Id)
 	end
-	local decks = Layout.decks(World, ids)
+	local decks = Layout.decks(World, ids, m.Plan.PointLimits)
 	local ring: any = nil
 	for _, deck in decks do
 		if deck.Id == World.PlotBuild.StreetRoad then

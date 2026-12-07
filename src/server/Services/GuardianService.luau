@@ -169,12 +169,16 @@ end
 
 local function bonk(g: Guardian, actor: Actor)
 	local returned = EggService.returnCarried(actor)
+	local caught = actor:getPosition()
+	if caught then
+		face(g, caught)
+	end
 	SprintService.stun(actor, Balance.GuardianBonkStunSeconds)
 	StateService.set(actor, IMMUNE_PATH, ClockService.now() + Balance.GuardianBonkImmunitySeconds)
 	local player = actor.Player
 	if player then
 		Net.fire("Bonked", player, g.Position, Balance.GuardianBonkStunSeconds)
-		Net.fire("Notice", player, "Guardian.Bonked", { guardian = Districts.ById[g.District].Guardian })
+		Net.fire("Notice", player, if returned == 1 then "Guardian.BonkedOne" else "Guardian.Bonked", { guardian = Districts.ById[g.District].Guardian })
 	end
 	setTarget(g, nil)
 	setState(g, "celebrate")
@@ -242,9 +246,18 @@ local function chaseValid(g: Guardian, now: number): Actor?
 	return actor
 end
 
+-- Measured from the line along her neck, root to reach: her head is part of her, and the player sees the bonk land there.
 local function touches(g: Guardian, actor: Actor): boolean
 	local position = actor:getPosition()
-	return position ~= nil and flatDistance(position, g.Position) <= Balance.GuardianTouchStuds
+	if not position then
+		return false
+	end
+	local row = GuardianBuild.Guardians[g.Kind]
+	local reach = if row and row.ReachStuds then row.ReachStuds else 0
+	local look = Vector3.new(-math.sin(g.Facing), 0, -math.cos(g.Facing))
+	local offset = flat(position - g.Position)
+	local along = math.clamp(offset:Dot(look), 0, reach)
+	return (offset - look * along).Magnitude <= Balance.GuardianTouchStuds
 end
 
 local function step(g: Guardian, actors: { Actor }, dt: number)
@@ -397,6 +410,10 @@ end
 
 function GuardianService.testStep(g: any, actors: { Actor }, dt: number)
 	step(g, actors, dt)
+end
+
+function GuardianService.testTouches(g: any, actor: Actor): boolean
+	return touches(g, actor)
 end
 
 local function spawnGuardians()

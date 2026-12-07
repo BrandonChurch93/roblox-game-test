@@ -2,7 +2,7 @@
 -- Constants for Roles. Each value lives here once; read it from this module, never retype it.
 -- Nonstrict on purpose: rows differ in shape, so strict inference would flag valid data.
 return {
-	Order = { "citizen", "courier", "cabbie", "rescuer", "racer", "patrol", "rascal" },
+	Order = { "citizen", "courier", "cabbie", "rescuer", "racer", "patrol", "rascal", "firefighter" },
 	ById = {
 		citizen = {
 			Name = "Citizen",
@@ -82,6 +82,17 @@ return {
 			Vehicle = "rascal_rod",
 			MasteryPet = "role_sneaky_ferret",
 			MasteryMetric = "snatches",
+			MasteryGoal = 25,
+		},
+		firefighter = {
+			Name = "Firefighter",
+			TagColor = "#B6F03B",
+			PerkText = "Your hose sprays {bonus} percent stronger near your Fire Engine.",
+			Fill = { bonus = { From = "Roles.ById.firefighter.Perks.EngineSprayBonus", As = "percent" } },
+			Perks = { EngineSprayBonus = 0.5 },
+			Vehicle = "fire_engine",
+			MasteryPet = "role_hydrant_hound",
+			MasteryMetric = "fires_out",
 			MasteryGoal = 25,
 		},
 	},

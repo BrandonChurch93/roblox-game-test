@@ -492,6 +492,18 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	end
 	eyes(p, merged(rig.Eyes, over.Eyes))
 
+	-- Parts are scaled in place, not with ScaleTo: runtime sizes call ScaleTo with an absolute factor, which would replace this one.
+	local scale = over.Scale or 1
+	if scale ~= 1 then
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and part ~= root then
+				local frame = part.CFrame
+				part.Size *= scale
+				part.CFrame = frame.Rotation + frame.Position * scale
+			end
+		end
+	end
+
 	local budget = m.Budgets.PetParts
 	local most = if budget.HighRarities[row.Rarity] then budget.HighMax else budget.Max
 	assert(p.Count >= budget.Min and p.Count <= most, `BuildPetLibrary: {id} has {p.Count} parts, the budget is {budget.Min} to {most}`)
@@ -499,7 +511,7 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	local extent = model:GetExtentsSize()
 	local box = model:GetBoundingBox()
 	local top = box.Position.Y + extent.Y / 2
-	effects(p, root, anchor("Top"))
+	effects(p, root, anchor("Top") * scale)
 
 	model:SetAttribute("PetId", id)
 	model:SetAttribute("Rig", row.Rig)

@@ -17,27 +17,31 @@ local NextGoal = {}
 NextGoal.__index = NextGoal
 
 export type Props = { Parent: Instance?, OnActivated: (() -> ())?, LayoutOrder: number? }
-export type Goal = { Thing: string, Price: string, Progress: number, Glyph: string? }
+export type Goal = { Thing: string, Price: string, Progress: number, Place: string? }
 
 local HUD = Theme.Hud
 local FILL = "Paper"
 local MARK = "TealDeep"
+local BAR = "Teal"
+local READY = "Mint"
+local TEXT = "Ink"
+local READY_TEXT = "TextGood"
 
 function NextGoal.new(props: Props)
-	local glyphSize: number = Theme.Component.GlyphSize.Small
+	local glyphSize: number = Theme.Component.GlyphSize.Medium
 	local pad = Theme.Space.M
 	local height = 2 * pad + glyphSize + Theme.Space.S + HUD.GoalBarHeight
+	-- A fixed width left a short line floating in an empty chip: the chip fits its line, up to GoalWidth.
 	local root = Make.frame({
 		Name = "NextGoal",
-		Size = UDim2.fromOffset(HUD.GoalWidth, height),
+		AutomaticSize = Enum.AutomaticSize.XY,
 		LayoutOrder = props.LayoutOrder or 0,
 		Visible = false,
 	})
 	local face = Make.fill(FILL, {
 		Name = "Face",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
+		Size = UDim2.fromOffset(0, height),
+		AutomaticSize = Enum.AutomaticSize.XY,
 	}, root)
 	Make.corner(face, "Medium")
 	Make.stroke(face, "Regular", "Ink")
@@ -45,17 +49,26 @@ function NextGoal.new(props: Props)
 	local scale = Make.scale(face)
 	Make.padding(face, pad)
 	Make.list(face, "V", Theme.Space.S)
-	local top = Make.frame({ Size = UDim2.new(1, 0, 0, glyphSize), LayoutOrder = 1 }, face)
+	local top = Make.frame({ Size = UDim2.fromOffset(0, glyphSize), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1 }, face)
 	Make.list(top, "H", Theme.Space.S)
-	local holder = Make.frame({ Name = "Glyph", Size = UDim2.fromOffset(glyphSize, glyphSize), LayoutOrder = 1 }, top)
-	local label = Make.label("", { Size = "Body", Font = "Heading", Text = "Ink", On = FILL }, {
-		AutomaticSize = Enum.AutomaticSize.None,
-		Size = UDim2.fromScale(0, 1),
+	local flag = Glyph.new("flag", glyphSize, Theme.color(MARK))
+	flag.LayoutOrder = 1
+	flag.Parent = top
+	local label = Make.label("", { Size = "Label", Font = "Heading", Text = TEXT, On = FILL }, {
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, glyphSize),
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		LayoutOrder = 2,
 	}, top)
-	Make.flex(label)
-	local bar = ProgressBar.new({ Height = HUD.GoalBarHeight, Parent = face, LayoutOrder = 2 })
+	Make.new("UISizeConstraint", { MaxSize = Vector2.new(HUD.GoalWidth - 2 * pad - glyphSize - Theme.Space.S, math.huge) }, label)
+	local place = Make.label("", { Size = "Caption", Font = "Body", Text = "InkSoft", On = FILL }, {
+		AutomaticSize = Enum.AutomaticSize.XY,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Visible = false,
+		LayoutOrder = 2,
+	}, face)
+	Make.new("UISizeConstraint", { MaxSize = Vector2.new(HUD.GoalWidth - 2 * pad, math.huge) }, place)
+	local bar = ProgressBar.new({ Height = HUD.GoalBarHeight, Color = BAR, Parent = face, LayoutOrder = 3 })
 
 	local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 2 }, root)
 	Focus.attach(hit, "Medium")
@@ -63,11 +76,10 @@ function NextGoal.new(props: Props)
 	local self = setmetatable({
 		Instance = root,
 		Hit = hit,
+		_ready = false,
 		_scale = scale,
-		_holder = holder,
-		_glyph = nil :: Frame?,
-		_glyphName = "",
 		_label = label,
+		_place = place,
 		_bar = bar,
 		_connections = Motion.pressable(hit, scale),
 	}, NextGoal)
@@ -88,23 +100,31 @@ function NextGoal.set(self: NextGoal, goal: Goal?)
 		self.Instance.Visible = false
 		return
 	end
-	local glyphName = goal.Glyph or "flag"
-	if glyphName ~= self._glyphName then
-		if self._glyph then
-			self._glyph:Destroy()
+	-- Affordable: a full Teal bar under "Next" read as a stale state, so the bar turns Mint, the line says it is ready and the chip pops once.
+	local ready = goal.Progress >= 1
+	if ready ~= self._ready then
+		self._ready = ready
+		self._bar:setColor(if ready then READY else BAR)
+		self._label.TextColor3 = Theme.text(if ready then READY_TEXT else TEXT, FILL)
+		if ready and self.Instance.Visible then
+			Motion.pop(self._scale)
 		end
-		local glyph = Glyph.new(glyphName, Theme.Component.GlyphSize.Small, Theme.color(MARK))
-		glyph.Parent = self._holder
-		self._glyph = glyph
-		self._glyphName = glyphName
 	end
-	self._label.Text = Copy.named(Text.Hud.NextGoal, { thing = goal.Thing, price = goal.Price })
+	self._label.Text = Copy.named(if ready then Text.Hud.NextGoalReady else Text.Hud.NextGoal, { thing = goal.Thing, price = goal.Price })
+	self._place.Text = goal.Place or ""
+	self._place.Visible = goal.Place ~= nil
 	if self.Instance.Visible then
 		self._bar:set(goal.Progress)
 	else
 		self._bar:snap(goal.Progress)
 	end
 	self.Instance.Visible = true
+end
+
+function NextGoal.pop(self: NextGoal)
+	if self.Instance.Visible then
+		Motion.pop(self._scale)
+	end
 end
 
 function NextGoal.Destroy(self: NextGoal)

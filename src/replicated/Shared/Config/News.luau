@@ -11,6 +11,7 @@ return {
 				"Nine districts to reach, each with its own eggs and guardian.",
 				"Cars, races, jobs and roles across the bay.",
 				"Show off your best pets. Keep an eye on them.",
+				"Answer calls as Bay Patrol, a Firefighter or a Rescuer.",
 			},
 		},
 	},

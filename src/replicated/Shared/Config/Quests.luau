@@ -152,6 +152,14 @@ return {
 			Gems = 5,
 			SeasonXp = 100,
 		},
+		{
+			Id = "d_calls",
+			Text = "Answer {n} calls",
+			Metric = "calls_done",
+			Targets = { 2, 3, 5 },
+			Gems = 6,
+			SeasonXp = 100,
+		},
 	},
 	Weekly = {
 		{
@@ -233,6 +241,14 @@ return {
 			Metric = "auras_gained",
 			Targets = { 2, 4, 6 },
 			Gems = 30,
+			SeasonXp = 400,
+		},
+		{
+			Id = "w_calls",
+			Text = "Answer {n} calls",
+			Metric = "calls_done",
+			Targets = { 10, 15, 25 },
+			Gems = 25,
 			SeasonXp = 400,
 		},
 	},

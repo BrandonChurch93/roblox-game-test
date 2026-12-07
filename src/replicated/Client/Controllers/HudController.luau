@@ -1,11 +1,14 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
+local Signal = require(Shared.Signal)
 local Vehicles = require(Shared.Config.Vehicles) :: any
 local World = require(Shared.Config.World) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
@@ -16,7 +19,9 @@ local Hud = UI:WaitForChild("Hud")
 local BoostChips = require(Hud.BoostChips)
 local CarryStrip = require(Hud.CarryStrip)
 local DriveHud = require(Hud.DriveHud)
+local EdgeMark = require(Hud.EdgeMark)
 local EventStrip = require(Hud.EventStrip)
+local Guide = require(Hud.Guide)
 local Minimap = require(Hud.Minimap)
 local NextGoal = require(Hud.NextGoal)
 local Prompt = require(Hud.Prompt)
@@ -32,12 +37,15 @@ local UIController = require(script.Parent.UIController)
 
 local HudController = {}
 
+HudController.GoalActivated = Signal.new() :: Signal.Signal<()>
+
 local HUD = Theme.Hud
 local COMPONENT = Theme.Component
 local QUICK = { "Bonk", "Valet", "GoHome", "GateLock" }
 local TOUCH_GUI = "TouchGui"
 local TOUCH_FRAME = "TouchControlFrame"
 local JUMP_BUTTON = "JumpButton"
+local GUARDIAN_TAG = "Guardian"
 
 local root: Frame
 local left: Frame
@@ -53,9 +61,20 @@ local boosts: BoostChips.BoostChips
 local prompt: Prompt.Prompt
 local carry: CarryStrip.CarryStrip
 local tracker: Tracker.Tracker
+local guide: Guide.Guide
+local guideData: Guide.Data? = nil
+local holding = false
+local marker: Vector2? = nil
+local edges: Frame
+local guideEdge: EdgeMark.EdgeMark
+local dangerEdge: EdgeMark.EdgeMark
+local guideTarget: Vector3? = nil
 local quick: QuickButtons.QuickButtons
 local drive: DriveHud.DriveHud
 local driving = false
+local goalData: NextGoal.Goal? = nil
+-- The trunk belongs to the car out in the world, which the server sizes by its own id, not by the Active choice.
+local drivenId: string? = nil
 local running = false
 local bottomLift = 0
 local promptAction: string? = nil
@@ -65,6 +84,7 @@ local MAP_CENTER = Vector2.new(World.LoopCenter[1], World.LoopCenter[2])
 local MAP_RANGE: number = World.RingRoadRadius / (HUD.MinimapLoopShare / 2)
 local HOME_DOT = "Coral"
 local HABITAT_DOT = "Teal"
+local MARKER_DOT = "Sun"
 local hiddenBy: { [string]: boolean } = {}
 
 local function now(): number
@@ -75,30 +95,107 @@ local function mapPoint(x: number, z: number): Vector2
 	return (Vector2.new(x, z) - MAP_CENTER) / MAP_RANGE
 end
 
+-- The sky launch rail is a ride, not a road, and the spiral has no point list; the rest are drawn as they are built.
+local MAP_ROAD_KINDS = { street = true, boulevard = true, hill = true, bridge = true, link = true, pier = true, runway = true }
+local mapRoads: { Minimap.Road }? = nil
+
+local function roadsOnMap(): { Minimap.Road }
+	if mapRoads then
+		return mapRoads
+	end
+	local list: { Minimap.Road } = {}
+	for _, road in World.Roads do
+		if road.Kind == "ring" then
+			table.insert(list, { Center = mapPoint(road.Center[1], road.Center[2]), Radius = road.Radius / MAP_RANGE })
+		elseif road.Points and MAP_ROAD_KINDS[road.Kind] then
+			local points = {}
+			for _, point in road.Points do
+				table.insert(points, mapPoint(point[1], point[2]))
+			end
+			table.insert(list, { Points = points })
+		end
+	end
+	mapRoads = list
+	return list
+end
+
 local dotsKey = ""
 
 local function refreshDots()
 	local reached: number = StateController.get("Reach") or 1
 	local plotIndex = StateController.getPublic(StateController.localKey(), "Plot")
-	local key = `{reached}/{plotIndex}`
+	local spot = marker
+	local key = `{reached}/{plotIndex}/{if spot then math.floor(spot.X) .. "," .. math.floor(spot.Y) else "-"}`
 	if key == dotsKey then
 		return
 	end
 	dotsKey = key
-	local reach: number = HUD.MinimapDotReach
 	local dots: { Minimap.Dot } = {}
+	-- Only reached habitats: muted dots for locked ones looked alike and crowded the rim once the roads filled the map.
 	for index, habitat in World.Habitats do
 		if index <= reached then
-			local point = mapPoint(habitat.Center[1], habitat.Center[2]) / reach
+			local point = mapPoint(habitat.Center[1], habitat.Center[2])
 			table.insert(dots, { Fill = HABITAT_DOT, X = point.X, Y = point.Y })
 		end
 	end
 	local plot = if type(plotIndex) == "number" then World.Plots[plotIndex] else nil
 	if plot then
-		local point = mapPoint(plot.Center[1], plot.Center[2]) / reach
+		local point = mapPoint(plot.Center[1], plot.Center[2])
 		table.insert(dots, { Fill = HOME_DOT, X = point.X, Y = point.Y })
 	end
+	if spot then
+		local point = mapPoint(spot.X, spot.Y)
+		table.insert(dots, { Fill = MARKER_DOT, X = point.X, Y = point.Y })
+	end
 	HudController.setMapDots(dots)
+end
+
+local CHASING: { [string]: boolean } = { chase = true, windup = true, lunge = true }
+
+local function nearestChaser(at: Vector3): (BasePart?, number)
+	local me = Players.LocalPlayer.UserId
+	local best: BasePart? = nil
+	local bestGap = math.huge
+	for _, guardian in CollectionService:GetTagged(GUARDIAN_TAG) do
+		if guardian:IsA("BasePart") and guardian:GetAttribute("Target") == me and CHASING[tostring(guardian:GetAttribute("State"))] then
+			local head = guardian.Position + guardian.CFrame.LookVector * HUD.CarryDanger.AheadStuds
+			local gap = Vector2.new(head.X - at.X, head.Z - at.Z).Magnitude
+			if gap < bestGap then
+				best, bestGap = guardian, gap
+			end
+		end
+	end
+	return best, bestGap
+end
+
+local function chaseShare(at: Vector3?): number?
+	if not at then
+		return nil
+	end
+	local chaser, gap = nearestChaser(at)
+	if not chaser then
+		return nil
+	end
+	local danger = HUD.CarryDanger
+	return 1 - math.clamp((gap - danger.NearStuds) / (danger.FarStuds - danger.NearStuds), 0, 1)
+end
+
+local function refreshEdges()
+	if not edges then
+		return
+	end
+	local character = Players.LocalPlayer.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	local at = if body and body:IsA("BasePart") then body.Position else nil
+	local chaser = if at and not driving then nearestChaser(at) else nil
+	local lift = Vector3.new(0, HUD.EdgeMark.Danger.LiftStuds, 0)
+	local avoid: { GuiObject } = { bottom }
+	for _, holder in quick:shown() do
+		table.insert(avoid, holder)
+	end
+	dangerEdge:point(if chaser then chaser.Position + lift else nil, edges, avoid)
+	-- A chase off screen owns the edge (two discs on one side read as one alarm); while she is in view the run home keeps its mark (G6.1 five minutes round 4).
+	guideEdge:point(if driving or dangerEdge.Instance.Visible then nil else guideTarget, edges, avoid)
 end
 
 local function refreshMap()
@@ -117,6 +214,20 @@ local function refreshMap()
 		local look = camera.CFrame.LookVector
 		map:setHeading(math.deg(math.atan2(look.X, -look.Z)))
 	end
+	local carried = StateController.get({ "Session", "Carry" })
+	local plotIndex = StateController.getPublic(StateController.localKey(), "Plot")
+	local plot = if type(plotIndex) == "number" then World.Plots[plotIndex] else nil
+	local at = if body and body:IsA("BasePart") then body.Position else nil
+	carry:setDanger(if driving then nil else chaseShare(at))
+	if driving or not camera or not plot or not at or type(carried) ~= "table" or #carried == 0 then
+		carry:setHome(nil)
+		return
+	end
+	local look = camera.CFrame.LookVector
+	local ahead = Vector2.new(look.X, look.Z)
+	local right = Vector2.new(-look.Z, look.X)
+	local way = Vector2.new(plot.Center[1] - at.X, plot.Center[2] - at.Z)
+	carry:setHome(math.deg(math.atan2(way:Dot(right), way:Dot(ahead))))
 end
 
 local function refreshShown()
@@ -161,7 +272,7 @@ local function layoutQuick()
 			angle += step
 		end
 	else
-		local y = inner.Y - size / 2 - HUD.KeyHintSize / 2
+		local y = inner.Y - size / 2 - HUD.KeyHintSize / 2 - Theme.Space.S
 		for index, holder in shown do
 			holder.Position = UDim2.fromOffset(size / 2 + (index - 1) * (size + Theme.Space.L), y)
 		end
@@ -182,12 +293,13 @@ local function layout()
 	local mapTop = railHeight + Theme.Space.M
 	left.Position = if sheet then UDim2.fromOffset(0, mapTop) else UDim2.fromScale(0, HUD.WalletTopShare)
 	tracker:setSheet(sheet)
+	guide:setSheet(sheet)
 	if wanted ~= minimapSize then
 		if minimap then
 			minimap:Destroy()
 		end
 		minimapSize = wanted
-		local created = Minimap.new({ Size = wanted, Parent = root })
+		local created = Minimap.new({ Size = wanted, Roads = roadsOnMap(), Parent = root })
 		created.Instance.AnchorPoint = Vector2.new(1, 0)
 		created.Instance.Position = UDim2.new(1, 0, 0, mapTop)
 		created:setDots(mapDots)
@@ -206,7 +318,11 @@ local function layout()
 	bottomLift = if driving then drive:dialHeight() + Theme.Space.M elseif touch then HUD.TouchBottomLift else 0
 	bottom.Position = UDim2.new(0.5, 0, 1, -bottomLift)
 	quick.Instance.Visible = not driving
-	drive:layout(touch, root.AbsoluteSize / Layers.scale() - Vector2.new(2, 2) * Theme.Layout.HudMargin)
+	-- On a phone the pads, dial and wallet took over a third of the screen while driving: gems and the goal wait until the car stops.
+	local compact = driving and sheet
+	wallet:setCompact(compact)
+	goal:set(if compact then nil else goalData)
+	drive:layout(touch, root.AbsoluteSize / Layers.scale() - Vector2.new(2, 2) * Theme.Layout.HudMargin, sheet)
 	drive:setExitHint(InputController.hint("ExitCar"))
 	layoutQuick()
 	refreshToasts()
@@ -220,9 +336,17 @@ local function refreshCarry()
 	for _, count in StateController.get("Trunk") or {} do
 		trunk += count
 	end
-	local row = Vehicles.ById[StateController.get({ "Vehicles", "Active" }) or Vehicles.StarterVehicle]
-	local trunkCapacity = if row and (driving or trunk > 0 or inHand > 0) then row.Trunk else nil
-	carry:set({ InHand = inHand, HandCapacity = capacity, Trunk = trunk, TrunkCapacity = trunkCapacity })
+	local row = Vehicles.ById[drivenId or StateController.get({ "Vehicles", "Active" }) or Vehicles.StarterVehicle]
+	-- On foot an empty trunk count beside a held egg read as "0 of 2 carried", so it shows only once eggs are stashed.
+	local trunkCapacity = if row and (driving or trunk > 0) then row.Trunk else nil
+	drive:setTrunk(trunk, if driving then trunkCapacity else nil)
+	carry:set(if driving and inHand == 0 then nil else { InHand = inHand, HandCapacity = capacity, Trunk = trunk, TrunkCapacity = trunkCapacity })
+	-- One message slot at the bottom: while an egg is in hand the strip speaks and the guide steps aside (the guide line, the strip and a toast said one thing three times).
+	local wasHolding = holding
+	holding = inHand > 0 and not driving
+	if holding ~= wasHolding then
+		guide:set(if holding then nil else guideData)
+	end
 end
 
 local function refreshClock()
@@ -248,7 +372,8 @@ function HudController.setRate(perSecond: number?)
 end
 
 function HudController.setGoal(data: NextGoal.Goal?)
-	goal:set(data)
+	goalData = data
+	goal:set(if driving and Layers.isSheet() then nil else data)
 end
 
 function HudController.setBadge(name: string, count: number?, dot: boolean?)
@@ -294,6 +419,25 @@ function HudController.setTracker(data: Tracker.Data?)
 	tracker:set(data)
 end
 
+function HudController.setGuide(data: Guide.Data?)
+	local ended = guideData ~= nil and data == nil
+	guideData = data
+	guide:set(if holding then nil else data)
+	if ended then
+		goal:pop()
+	end
+end
+
+-- The guide's target on the minimap, as world X and Z.
+function HudController.setGuideTarget(point: Vector3?)
+	guideTarget = point
+end
+
+function HudController.setMarker(point: Vector2?)
+	marker = point
+	refreshDots()
+end
+
 function HudController.setCooldown(name: string, endsAt: number?, seconds: number?)
 	quick:setCooldown(name, endsAt, seconds)
 end
@@ -306,6 +450,7 @@ end
 function HudController.setDriving(car: DriveHud.Car?)
 	driving = car ~= nil
 	if car then
+		drivenId = car.Id
 		drive:setCar(car)
 	end
 	drive:setShown(driving)
@@ -315,6 +460,15 @@ end
 
 function HudController.drive(): DriveHud.DriveHud
 	return drive
+end
+
+function HudController.coveredShare(): number
+	local gui = Layers.gui("Hud")
+	if not gui or not bottom or gui.AbsoluteSize.Y <= 0 then
+		return 0
+	end
+	local floor = gui.AbsolutePosition.Y + gui.AbsoluteSize.Y
+	return math.clamp((floor - bottom.AbsolutePosition.Y) / gui.AbsoluteSize.Y, 0, 1)
 end
 
 function HudController.strip(): EventStrip.EventStrip
@@ -332,6 +486,7 @@ function HudController.regions(): { [string]: GuiObject }
 		Prompt = prompt.Instance,
 		Carry = carry.Instance,
 		Tracker = tracker.Instance,
+		Guide = guide.Instance,
 	}
 end
 
@@ -442,7 +597,13 @@ function HudController.init()
 		end,
 	})
 	wallet.Instance.LayoutOrder = 1
-	goal = NextGoal.new({ Parent = left, LayoutOrder = 2 })
+	goal = NextGoal.new({
+		Parent = left,
+		LayoutOrder = 2,
+		OnActivated = function()
+			HudController.GoalActivated:Fire()
+		end,
+	})
 	strip = EventStrip.new({ Parent = root, Now = now })
 	strip.Instance.AnchorPoint = Vector2.new(0.5, 0)
 	strip.Instance.Position = UDim2.fromScale(0.5, 0)
@@ -461,6 +622,7 @@ function HudController.init()
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Bottom,
 	})
+	guide = Guide.new({ Parent = bottom, LayoutOrder = 0 })
 	tracker = Tracker.new({ Parent = bottom, LayoutOrder = 1, Now = now })
 	carry = CarryStrip.new({ Parent = bottom, LayoutOrder = 2 })
 	prompt = Prompt.new({
@@ -477,9 +639,13 @@ function HudController.init()
 			end
 		end,
 	})
+	edges = Make.frame({ Name = "Edges", Size = UDim2.fromScale(1, 1) }, root)
+	guideEdge = EdgeMark.new({ Parent = edges, Name = "GuideEdge", Fill = HUD.EdgeMark.Guide.Fill, Glyph = HUD.EdgeMark.Guide.Glyph })
+	dangerEdge = EdgeMark.new({ Parent = edges, Name = "DangerEdge", Fill = HUD.EdgeMark.Danger.Fill, Glyph = HUD.EdgeMark.Danger.Glyph })
 	quick = QuickButtons.new({ Parent = root, OnActivated = InputController.trigger, Now = now })
 	drive = DriveHud.new({
 		Parent = root,
+		Backdrop = Layers.root("World"),
 		OnExit = function()
 			InputController.trigger("ExitCar")
 		end,
@@ -533,6 +699,7 @@ function HudController.start()
 	StateController.observe({ "Session", "Zone" }, showZone)
 
 	running = true
+	RunService.RenderStepped:Connect(refreshEdges)
 	task.spawn(function()
 		while running do
 			refreshClock()

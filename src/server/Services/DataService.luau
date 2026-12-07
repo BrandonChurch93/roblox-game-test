@@ -179,7 +179,7 @@ function DataService.template(): Types.PlayerData
 		Codes = {},
 		Trades = {},
 		Settings = deepCopy(Settings.Defaults),
-		Tutorial = { Step = 0, Done = false },
+		Tutorial = { Step = 0, Done = false, Count = 0 },
 		NewsSeen = "",
 		SavedIncome = 0,
 	}
@@ -460,7 +460,7 @@ function DataService.sampleData(): Types.PlayerData
 	data.Settings.Music = 0.25
 	data.Settings.ReduceMotion = true
 	data.Settings.TradeRequests = "friends"
-	data.Tutorial = { Step = 3, Done = true }
+	data.Tutorial = { Step = 3, Done = false, Count = 1 }
 	data.NewsSeen = "sample"
 	data.SavedIncome = 55.5
 	return data

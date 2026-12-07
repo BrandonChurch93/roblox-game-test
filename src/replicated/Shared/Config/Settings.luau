@@ -3,6 +3,7 @@
 -- Nonstrict on purpose: rows differ in shape, so strict inference would flag valid data.
 return {
 	Defaults = {
+		Master = 1,
 		Music = 1,
 		Effects = 1,
 		ReduceMotion = false,
@@ -18,4 +19,5 @@ return {
 	TradeRequestModes = { "everyone", "friends", "off" },
 	VolumeMin = 0,
 	VolumeMax = 1,
+	VolumeStep = 0.05,
 }

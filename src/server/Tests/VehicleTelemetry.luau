@@ -143,9 +143,21 @@ local function nearest(path: Path, position: Vector3, from: number): (number, nu
 	return best, bestDistance
 end
 
+-- Where the car will be once its steering has answered: its pose `PursuitLagSeconds` ahead at the present speed and turn rate.
+-- Steering from there keeps a fast car from swinging past a weaving path.
+local function predicted(sim: Sim): CFrame
+	local frame = sim.Chassis.CFrame
+	local velocity = sim.Chassis.AssemblyLinearVelocity
+	local flat = Vector3.new(velocity.X, 0, velocity.Z)
+	local lag: number = TELE.PursuitLagSeconds
+	local turn = sim.Chassis.AssemblyAngularVelocity.Y * lag
+	local position = frame.Position + CFrame.Angles(0, turn / 2, 0):VectorToWorldSpace(flat) * lag
+	return CFrame.new(position) * CFrame.Angles(0, turn, 0) * frame.Rotation
+end
+
 -- Pure pursuit: the arc through the target point gives a curvature, and the car's own steering limit turns that into input.
-local function steerAt(sim: Sim, target: Vector3): number
-	local relative = sim.Chassis.CFrame:PointToObjectSpace(target)
+local function steerAt(sim: Sim, from: CFrame, target: Vector3): number
+	local relative = from:PointToObjectSpace(target)
 	local distance = Vector3.new(relative.X, 0, relative.Z).Magnitude
 	if distance <= 0 then
 		return 0
@@ -155,10 +167,10 @@ local function steerAt(sim: Sim, target: Vector3): number
 	return math.clamp(wheelAngle / VehicleSim.steerLimit(sim, forward(sim)) * TELE.PursuitGain, -1, 1)
 end
 
-type Follow = { Index: number, Deviation: number, Done: boolean, MaxTurn: number }
+type Follow = { Index: number, Ahead: number, Deviation: number, Done: boolean, MaxTurn: number }
 
 local function follower(sim: Sim, path: Path, speed: number, onStep: ((sim: Sim) -> ())?): (Control, Follow)
-	local state: Follow = { Index = 1, Deviation = 0, Done = false, MaxTurn = 0 }
+	local state: Follow = { Index = 1, Ahead = 1, Deviation = 0, Done = false, MaxTurn = 0 }
 	local top: number = sim.Stats.TopSpeed
 	local control: Control = function()
 		local position = sim.Chassis.Position
@@ -177,10 +189,12 @@ local function follower(sim: Sim, path: Path, speed: number, onStep: ((sim: Sim)
 			state.Done = true
 			return nil
 		end
+		local from = predicted(sim)
+		state.Ahead = nearest(path, from.Position, math.max(state.Ahead, index))
 		local ahead = math.max(TELE.PursuitLookAheadStuds, flatSpeed(sim) * TELE.PursuitLookAheadSeconds)
-		local targetIndex = math.min(#path.Points, index + math.ceil(ahead / TELE.PathStepStuds))
+		local targetIndex = math.min(#path.Points, state.Ahead + math.ceil(ahead / TELE.PathStepStuds))
 		local throttle = math.clamp(speed / top + TELE.SpeedHoldGain * (speed - forward(sim)) / top, -1, 1)
-		return { Throttle = throttle, Steer = steerAt(sim, path.Points[targetIndex]), Handbrake = false, Nitro = false }
+		return { Throttle = throttle, Steer = steerAt(sim, from, path.Points[targetIndex]), Handbrake = false, Nitro = false }
 	end
 	return control, state
 end
@@ -305,7 +319,11 @@ function tests.slalom(id, stats)
 	local lane = LANES.Slalom
 	local spacing = TRACK.ConeSpacingStuds
 	local first = TRACK.SlalomAtStuds
-	local offset = TRACK.SlalomOffsetStuds
+	local sim = spawnCar(id, lanePoint(lane, TRACK.StartStuds), AHEAD)
+	settle(sim)
+	-- The weave is sized to the car: its half width and half a cone clear of each cone, plus a margin.
+	local clear = TRACK.ConeStuds[1] / 2 + sim.Model:GetExtentsSize().X / 2
+	local offset = clear + TRACK.SlalomMarginStuds
 	local points = { lanePoint(lane, TRACK.StartStuds), lanePoint(lane, first - spacing / 2) }
 	local span = spacing * TRACK.ConeCount
 	local count = math.ceil(span / TELE.PathStepStuds)
@@ -314,10 +332,7 @@ function tests.slalom(id, stats)
 		table.insert(points, lanePoint(lane, first + d) + Vector3.new(offset * math.cos(math.pi * d / spacing), 0, 0))
 	end
 	table.insert(points, lanePoint(lane, first + span - spacing / 2 + TELE.ExitRunStuds))
-	local sim = spawnCar(id, points[1], AHEAD)
-	settle(sim)
 	local center = ORIGIN.X + lane
-	local clear = TRACK.ConeStuds[1] / 2 + sim.Model:GetExtentsSize().X / 2
 	local passed = 0
 	local nextCone = 0
 	local smallest = math.huge
@@ -340,7 +355,7 @@ function tests.slalom(id, stats)
 	run(sim, control, TELE.MaxRunSeconds)
 	finish(sim)
 	local pass = state.Done and passed == TRACK.ConeCount and state.MaxTurn < TELE.SlalomMaxTurnDeg
-	return pass, { Cones = passed, SmallestClear = smallest - clear, MaxTurnDeg = state.MaxTurn, Deviation = state.Deviation, Done = state.Done }
+	return pass, { Cones = passed, Weave = offset, SmallestClear = smallest - clear, MaxTurnDeg = state.MaxTurn, Deviation = state.Deviation, Done = state.Done }
 end
 
 function tests.turn(id, stats)
@@ -366,7 +381,7 @@ end
 local function crossing(id: string, stats: any, lane: number, at: number, share: number): (boolean, { [string]: any })
 	local speed = stats.TopSpeed * share
 	local from = math.max(TRACK.StartStuds, at - runUp(stats, speed))
-	local points = { lanePoint(lane, from), lanePoint(lane, at + TELE.ExitRunStuds * 2) }
+	local points = { lanePoint(lane, from), lanePoint(lane, at + TELE.ExitRunStuds + speed * TELE.ExitRunSeconds) }
 	local sim = spawnCar(id, points[1], AHEAD)
 	settle(sim)
 	local lip = ORIGIN.Z - at - TRACK.RampLengthStuds * math.cos(math.rad(TRACK.RampAngleDeg))

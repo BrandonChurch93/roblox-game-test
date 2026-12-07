@@ -42,7 +42,7 @@ local FILL: { [string]: string } = {
 	ghost = "Paper",
 }
 local PRESSED_GHOST = "Sand"
-local DISABLED_FILL = "Mist"
+local DISABLED_FILL = "Sand"
 local DISABLED_TEXT = "TextMuted"
 local LABEL_SIZE = { Small = "Label", Medium = "Label", Large = "Title" }
 local LABEL_FONT: { [string]: Theme.FontRole } = { Small = "Heading", Medium = "Heading", Large = "Display" }
@@ -230,8 +230,10 @@ function Button._paint(self: Button)
 	local top, bottom, textColor: Color3
 	local live = not self._disabled
 	if not live then
-		top, bottom = DISABLED_FILL, DISABLED_FILL
-		textColor = Theme.text(DISABLED_TEXT, DISABLED_FILL)
+		-- A waiting ghost keeps its own fill: on a Sand fill a row of them outweighed the one live action beside them.
+		local base = if self._variant == "ghost" then fill else DISABLED_FILL
+		top, bottom = base, base
+		textColor = Theme.text(DISABLED_TEXT, base)
 	elseif self._variant == "ghost" then
 		top = if look == "pressed" then PRESSED_GHOST else fill
 		bottom = top
@@ -253,8 +255,19 @@ function Button._paint(self: Button)
 	self._shadow.Offset = UDim2.fromOffset(0, Theme.Shadow.OffsetY + lift)
 	self._face.Position = UDim2.new(0.5, 0, 0.5, if live and look == "pressed" then COMPONENT.ButtonPressDrop else -lift)
 	self._label.TextColor3 = textColor
+	local fade: number = if live then 0 else COMPONENT.ButtonDisabledFade
+	self._label.TextTransparency = fade
+	-- No outline when disabled: a faded outline still read as a live secondary button.
+	self._stroke.Transparency = if live then 0 else 1
 	if self._glyph then
 		Glyph.recolor(self._glyph, textColor)
+		for _, item in self._glyph:GetDescendants() do
+			if item:IsA("UIStroke") then
+				item.Transparency = fade
+			elseif item:IsA("TextLabel") then
+				item.TextTransparency = fade
+			end
+		end
 	end
 	for _, dot in self._dotFrames do
 		dot.BackgroundColor3 = textColor

@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Net = require(Shared.Net)
@@ -13,7 +14,10 @@ local GuardianBuild = require(Shared.Config.GuardianBuild) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
+local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
+local Sfx = require(UI.Sfx)
+local Vfx = require(UI.Vfx)
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local StateController = require(script.Parent.StateController)
 
@@ -42,10 +46,15 @@ type Rig = {
 	HonkUntil: number,
 	Height: number,
 	Mark: BillboardGui,
-	MarkGlyph: Frame,
+	MarkBacking: Frame,
+	MarkScale: UIScale,
 	MarkRole: string,
 	Flash: BasePart,
+	Outline: Highlight,
+	Dust: ParticleEmitter?,
 	Call: Sound?,
+	Lunge: Sound?,
+	ChasedMe: boolean,
 	Connections: { RBXScriptConnection },
 }
 
@@ -54,9 +63,12 @@ local JOINT_PREFIX = "Joint_"
 local SAMPLE_KEEP = 20
 local TAU = 2 * math.pi
 
+local CHASE_KEY = "GuardianChase"
+
 local rigs: { [BasePart]: Rig } = {}
 local byId: { [string]: Rig } = {}
 local connections: { RBXScriptConnection } = {}
+local chaseTune: Sound? = nil
 
 local function rx(deg: number): CFrame
 	return CFrame.Angles(math.rad(deg), 0, 0)
@@ -70,26 +82,37 @@ local function rz(deg: number): CFrame
 	return CFrame.Angles(0, 0, math.rad(deg))
 end
 
-local function effectsVolume(): number
-	local setting = StateController.get({ "Settings", "Effects" })
-	return Audio.Volume.Effects * (if type(setting) == "number" then setting else 1)
-end
-
 local function sound(key: string, parent: Instance, maxDistance: number?): Sound?
-	local track = Audio.Tracks[key]
-	if not track then
-		return nil
-	end
-	local made = Instance.new("Sound")
-	made.Name = key
-	made.SoundId = "rbxassetid://" .. track.AssetId
-	made.Volume = (track.Volume or 1) * effectsVolume()
-	made.PlaybackSpeed = track.Speed or 1
-	if maxDistance then
+	local made = Sfx.make(key, "Effects", parent)
+	if made and maxDistance then
 		made.RollOffMaxDistance = maxDistance
 	end
-	made.Parent = parent
 	return made
+end
+
+local function refreshChase()
+	local chased = false
+	for _, rig in rigs do
+		chased = chased or rig.ChasedMe
+	end
+	local tune = chaseTune
+	if chased and not tune then
+		local made = Sfx.make(Audio.Chase.Track, "Effects")
+		if made then
+			made.Looped = true
+			made:Play()
+		end
+		chaseTune = made
+		Sfx.duck(CHASE_KEY, true, Audio.Chase.DuckShare)
+	elseif not chased and tune then
+		chaseTune = nil
+		Sfx.duck(CHASE_KEY, false)
+		local fade = TweenService:Create(tune, TweenInfo.new(Audio.Chase.FadeSeconds), { Volume = 0 })
+		fade.Completed:Once(function()
+			tune:Destroy()
+		end)
+		fade:Play()
+	end
 end
 
 local function angleLerp(a: number, b: number, alpha: number): number
@@ -154,22 +177,45 @@ local function buildRig(root: BasePart): Rig?
 			end
 		end
 	end
+	local headPart: BasePart? = nil
+	local footPart: BasePart? = nil
+	for index, part in parts do
+		if partJoints[index] == "Head" and (not headPart or part.Size.Magnitude > (headPart :: BasePart).Size.Magnitude) then
+			headPart = part
+		end
+		if not footPart or part.Position.Y < (footPart :: BasePart).Position.Y then
+			footPart = part
+		end
+	end
 	templateRoot:Destroy()
 	model.Parent = root
 
 	local height = model:GetAttribute("Height")
+	local markConfig = GuardianBuild.Mark
+	local markSize = markConfig.SizePx + 2 * markConfig.PadPx
+	local markRoom = math.ceil(markSize * markConfig.ChaseScale * (1 + markConfig.PulseShare))
 	local mark = Make.new("BillboardGui", {
 		Name = "AlertMark",
-		Size = UDim2.fromOffset(GuardianBuild.Mark.SizePx + 2 * GuardianBuild.Mark.PadPx, GuardianBuild.Mark.SizePx + 2 * GuardianBuild.Mark.PadPx),
-		StudsOffsetWorldSpace = Vector3.new(0, (if type(height) == "number" then height else 0) + GuardianBuild.Mark.LiftStuds, 0),
+		Adornee = headPart or root,
+		Size = UDim2.fromOffset(markRoom, markRoom),
+		-- Grows up from the lift point: a pixel sized mark centred on it covered her whole body at range (G6.1 five minutes round 6).
+		SizeOffset = Vector2.new(0, 0.5),
+		StudsOffsetWorldSpace = Vector3.new(0, GuardianBuild.Mark.HeadLiftStuds, 0),
 		MaxDistance = GuardianBuild.Mark.MaxDistanceStuds,
 		LightInfluence = 0,
 		Enabled = false,
 		ResetOnSpawn = false,
 	}, root) :: BillboardGui
-	local backing = Make.fill(GuardianBuild.Mark.Backing, { Size = UDim2.fromScale(1, 1) }, mark)
+	local backing = Make.fill(markConfig.AlertColor, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(markSize, markSize),
+	}, mark)
+	local markScale = Instance.new("UIScale")
+	markScale.Parent = backing
 	Make.corner(backing, "Full")
-	local glyph = Glyph.new(GuardianBuild.Mark.Glyph, GuardianBuild.Mark.SizePx, Theme.color(GuardianBuild.Mark.AlertColor))
+	Make.stroke(backing, "Regular", GuardianBuild.Mark.GlyphColor)
+	local glyph = Glyph.new(GuardianBuild.Mark.Glyph, GuardianBuild.Mark.SizePx, Theme.color(GuardianBuild.Mark.GlyphColor))
 	glyph.AnchorPoint = Vector2.new(0.5, 0.5)
 	glyph.Position = UDim2.fromScale(0.5, 0.5)
 	glyph.Parent = backing
@@ -188,6 +234,17 @@ local function buildRig(root: BasePart): Rig?
 	flash.CastShadow = false
 	flash.Transparency = 1
 	flash.Parent = model
+
+	local outlineConfig = GuardianBuild.ChaseOutline
+	local outline = Instance.new("Highlight")
+	outline.Name = "ChaseOutline"
+	outline.FillTransparency = 1
+	outline.OutlineColor = Theme.color(outlineConfig.Color)
+	outline.OutlineTransparency = outlineConfig.Transparency
+	outline.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	outline.Enabled = false
+	outline.Adornee = model
+	outline.Parent = model
 
 	local rig: Rig = {
 		Id = root.Name,
@@ -210,10 +267,15 @@ local function buildRig(root: BasePart): Rig?
 		HonkUntil = 0,
 		Height = if type(height) == "number" then height else 0,
 		Mark = mark,
-		MarkGlyph = glyph,
+		MarkBacking = backing,
+		MarkScale = markScale,
 		MarkRole = GuardianBuild.Mark.AlertColor,
 		Flash = flash,
+		Outline = outline,
+		Dust = if footPart then Vfx.dust(footPart) else nil,
 		Call = sound(spec.Call, root, GuardianBuild.CallMaxDistanceStuds),
+		Lunge = if spec.Lunge then sound(spec.Lunge, root, GuardianBuild.CallMaxDistanceStuds) else nil,
+		ChasedMe = false,
 		Connections = {},
 	}
 	table.insert(rig.Connections, root:GetAttributeChangedSignal("State"):Connect(function()
@@ -223,14 +285,26 @@ local function buildRig(root: BasePart): Rig?
 		end
 		rig.State = state
 		rig.StateSince = os.clock()
+		rig.Outline.Enabled = state == "chase" or state == "windup" or state == "lunge"
 		if state == "chase" or state == "celebrate" then
 			rig.HonkUntil = os.clock() + spec.Motion.HonkSeconds
 			local call = rig.Call
 			if call then
-				call.Volume = (Audio.Tracks[spec.Call].Volume or 1) * effectsVolume()
 				call:Play()
 			end
+		elseif state == "lunge" and rig.Lunge then
+			rig.Lunge:Play()
 		end
+		-- The server clears Target before it sets "return", so who she chased is kept from the chase itself.
+		if state == "chase" or state == "windup" or state == "lunge" then
+			rig.ChasedMe = rig.ChasedMe or root:GetAttribute("Target") == Players.LocalPlayer.UserId
+		elseif state == "return" and rig.ChasedMe then
+			rig.ChasedMe = false
+			Sfx.play(GuardianBuild.EscapeSound)
+		else
+			rig.ChasedMe = false
+		end
+		refreshChase()
 	end))
 	return rig
 end
@@ -279,9 +353,15 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 	local flap = 0
 	local lift = 0
 
-	if state == "idle" or state == "return" then
-		neck = ry(math.sin(now * 0.7) * motion.Idle.NeckSwayDeg)
-		head = rz(math.sin(now * 0.9 + 1) * motion.Idle.HeadTiltDeg)
+	local guarding = state == "idle" or state == "return"
+	if guarding then
+		local idle = motion.Idle
+		neck = rx(idle.NeckForwardDeg) * ry(math.sin(now * 0.7) * idle.NeckSwayDeg)
+		head = rx(idle.HeadUpDeg) * rz(math.sin(now * 0.9 + 1) * idle.HeadTiltDeg)
+		wingOut = idle.WingOutDeg
+		if not moving then
+			legSwing = idle.StanceDeg
+		end
 	elseif state == "alert" then
 		neck = rx(motion.Alert.NeckUpDeg)
 		head = rx(motion.Alert.HeadUpDeg)
@@ -295,6 +375,12 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 		lift = -motion.Windup.CrouchStuds
 		neck = rx(motion.Windup.NeckBackDeg)
 		wingOut = motion.Windup.WingOutDeg
+	elseif state == "celebrate" and now - rig.StateSince < motion.Peck.Seconds then
+		local peck = motion.Peck
+		lean = peck.LeanDeg
+		neck = rx(peck.NeckDownDeg)
+		head = rx(peck.HeadDownDeg)
+		wingOut = peck.WingOutDeg
 	elseif state == "celebrate" then
 		local c = motion.Celebrate
 		lift = math.abs(math.sin((now - rig.StateSince) * math.pi * c.HopHz)) * c.HopStuds
@@ -313,7 +399,8 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 	out.LegR = CFrame.new(0, lift, 0) * rx(-legSwing)
 	out.Tail = ry(swing * 6)
 	local honk = now < rig.HonkUntil
-	out.Jaw = rx(if honk then -motion.JawOpenDeg * math.abs(math.sin((rig.HonkUntil - now) * TAU * 2)) else 0)
+	local rest = if guarding then motion.Idle.JawOpenDeg else 0
+	out.Jaw = rx(-(if honk then math.max(rest, motion.JawOpenDeg * math.abs(math.sin((rig.HonkUntil - now) * TAU * 2))) else rest))
 	return out
 end
 
@@ -352,14 +439,21 @@ local function render(rig: Rig, dt: number)
 	workspace:BulkMoveTo(rig.Parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 
 	local state = rig.State
+	if rig.Dust then
+		Vfx.setDust(rig.Dust, (state == "chase" or state == "lunge") and rig.Speed > 1)
+	end
 	local marked = state == "alert" or state == "chase" or state == "windup" or state == "lunge"
 	rig.Mark.Enabled = marked
 	if marked then
 		local role = if state == "alert" then GuardianBuild.Mark.AlertColor else GuardianBuild.Mark.ChaseColor
 		if role ~= rig.MarkRole then
 			rig.MarkRole = role
-			Glyph.recolor(rig.MarkGlyph, Theme.color(role))
+			rig.MarkBacking.BackgroundColor3 = Theme.color(role)
 		end
+		local markConfig = GuardianBuild.Mark
+		local chasing = role == markConfig.ChaseColor
+		local beat = if chasing and not Motion.isReduced() then math.sin((now - rig.StateSince) * TAU * markConfig.PulseHz) * 0.5 + 0.5 else 0
+		rig.MarkScale.Scale = if chasing then markConfig.ChaseScale * (1 + markConfig.PulseShare * beat) else 1
 	end
 	local flashConfig = GuardianBuild.Flash
 	if state == "windup" then
@@ -395,8 +489,12 @@ local function remove(root: Instance)
 	if rig.Call then
 		rig.Call:Destroy()
 	end
+	if rig.Lunge then
+		rig.Lunge:Destroy()
+	end
 	rigs[root :: BasePart] = nil
 	byId[rig.Id] = nil
+	refreshChase()
 end
 
 local function onSync(serverTime: number, rows: { { any } })
@@ -427,12 +525,36 @@ local function flop(from: Vector3, seconds: number)
 	if not (humanoid and root) then
 		return
 	end
+	Vfx.bonkHit(root.Position, from, nil, root)
+	if StateController.get({ "Settings", "CameraShake" }) ~= false and not Motion.isReduced() then
+		humanoid.CameraOffset = Vector3.new(0, -config.KickStuds, 0)
+		Motion.tween(humanoid, config.KickSeconds, { CameraOffset = Vector3.zero }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	end
 	local away = Vector3.new(root.Position.X - from.X, 0, root.Position.Z - from.Z)
 	away = if away.Magnitude > 1e-3 then away.Unit else -root.CFrame.LookVector
 	humanoid.PlatformStand = true
+	Vfx.stars(character :: Model, seconds)
 	root.AssemblyLinearVelocity = away * config.AwaySpeed + Vector3.new(0, config.UpSpeed, 0)
-	root.AssemblyAngularVelocity = away:Cross(Vector3.yAxis) * -config.SpinSpeed
+	-- Tipped over backwards whichever way the player faced: landing face down read as harsh, face up reads as dazed.
+	local facing = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	local back = if facing.Magnitude > 1e-3 then -facing.Unit else away
+	root.AssemblyAngularVelocity = Vector3.yAxis:Cross(back) * config.SpinSpeed
+	local old = root:FindFirstChild("FlopHold")
+	if old then
+		old:Destroy()
+	end
+	local anchor = Instance.new("Attachment")
+	anchor.Name = "FlopHold"
+	local hold = Instance.new("AlignOrientation")
+	hold.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	hold.Attachment0 = anchor
+	hold.MaxTorque = config.HoldTorque
+	hold.Responsiveness = config.HoldResponsiveness
+	hold.CFrame = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis:Cross(back), back)
+	hold.Parent = anchor
+	anchor.Parent = root
 	task.delay(seconds, function()
+		anchor:Destroy()
 		if humanoid.Parent then
 			humanoid.PlatformStand = false
 			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)

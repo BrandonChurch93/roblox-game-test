@@ -2,9 +2,9 @@
 -- Constants for the code built eggs. Each value lives here once; read it from this module, never retype it.
 -- Nonstrict on purpose: kinds differ in shape, so strict inference would flag valid data.
 -- Egg frame: ground at y 0 (the nest's EggPoint), the shell sunk SinkStuds into the straw. A point on the shell is a yaw (0 toward +z, 90 toward +x) and a pitch (up from level).
--- Each look's Body and Speckle name a district palette color; BodyHex and SpeckleHex are fixed colors. SpeckleCount and SpeckleScale change the shared speckle set for one look.
+-- Each look's Body, Speckle and Cracks name a district palette color; BodyHex, SpeckleHex and CrackHex are fixed colors. SpeckleCount and SpeckleScale change the shared speckle set for one look.
 -- Bands are rings of balls round the shell at a pitch, Count to a ring, turned by YawOffset. A Belt is a flat ring round the middle, OverhangStuds proud of the shell, tipped by TiltDeg.
--- Crown pieces are ellipsoids placed from the top of the shell. Lumps are balls of the shell's own color and material at a yaw and pitch, sunk LumpSinkShare of their size, so each kind has its own outline.
+-- Crown pieces are ellipsoids placed from the top of the shell. Lumps are balls of the shell's material, in LumpHex or the shell's color, at a yaw and pitch, sunk LumpSinkShare of their size, so each kind has its own outline.
 -- A Skin is a faint Neon shell just outside the body: it keeps a warm body warm on its shaded side, where the cool world ambient would turn it olive.
 -- A light sits inside the shell and lights what is around the egg; with LiftStuds it sits that far above the top and lights the egg itself.
 return {
@@ -12,88 +12,157 @@ return {
 	Districts = { "green" },
 	Kinds = { "Day", "Night", "Golden", "Meteor" },
 
-	Shell = { Width = 2.0, Height = 3.0, SinkStuds = 0.25 },
-	Carry = { Scale = 0.5, Joint = "UpperTorso", ForwardStuds = 1.3, UpStuds = -0.25, StackStuds = 1.35, LeanDeg = 8, Pose = { ShoulderDeg = 38, InwardDeg = 36, ElbowDeg = 50 } },
+	-- Nest eggs are the slice's payoff and read small from the path; carried and incubator eggs keep their old size through their scales.
+	Shell = { Width = 2.4, Height = 3.6, SinkStuds = 0.25 },
+	-- At 0.42 the egg in the arms was a speck beside the same egg in its nest, so the grab had no payoff (G6.1 grab round 1).
+	-- At UpStuds 0.45 the egg rode at head height over the hair, clear of the hands (grab round 4).
+	-- At 0.68 it covered the arms and torso and read as pasted on, not held (grab round 5).
+	-- At UpStuds -0.8 the sprout on top sat across the mouth like a moustache, and at -1.15 still on the chin (grab round 6).
+	Carry = { Scale = 0.58, Joint = "UpperTorso", ForwardStuds = 1.7, UpStuds = -1.5, StackStuds = 1.85, LeanDeg = 8, Pose = { ShoulderDeg = 40, InwardDeg = 28, ElbowDeg = 46 } },
 	Incubator = {
-		Scale = 0.5,
+		-- At the carry size the egg was lost in the dome from the yard.
+		Scale = 0.62,
 		DropStuds = 0.4,
 		WobbleDeg = { 2, 16 },
 		WobbleHz = { 0.8, 3 },
 		ReadyHopStuds = 0.3,
 		ReadyHopHz = 1.4,
-		Ring = { SizePx = 62, PadPx = 6, LiftStuds = 2.1, MaxDistanceStuds = 70, Color = "Teal", ReadyColor = "Mint", Fill = "Paper", Track = "Sand" },
+		-- Sparks over the dome when a delivered egg lands in it: the return home showed nothing arriving (G6.1 five minutes round 6).
+		ArriveFreshSeconds = 2,
+		Ring = { SizePx = 52, PadPx = 6, LiftStuds = 3.6, MaxDistanceStuds = 70, Color = "Teal", ReadyColor = "Mint", Fill = "Paper", Track = "Sand" },
 	},
 	Shine = { Yaw = 200, Pitch = 38, Size = { 0.42, 0.66, 0.08 }, Transparency = 0.3, Role = "Paper" },
 	Speckles = { Count = 11, YawStep = 137.5, PitchMin = -4, PitchMax = 64, Size = { 0.46, 0.4, 0.1 }, Shrink = 0.45, SinkStuds = 0.02 },
 
 	Looks = {
 		Day = {
-			Body = "Primary",
-			Speckle = "Secondary",
+			-- A sunflower egg: a peach shell, a collar of petals round an orange heart with the sprout rising from it.
+			-- Any shell with spots read as a famous game's green spotted egg, grass green read as a pickle on the lawn, apricot shaded to potato brown, and a two tone cap read as a hat.
+			-- At #FFC79A and #FFBE8C the shell read cream by day and grey white at night: a saturated peach.
+			BodyHex = "#FFA872",
+			Skin = { ColorHex = "#FFB07C", Transparency = 0.84, GrowStuds = 0.04 },
 			Material = "SmoothPlastic",
 			Reflectance = 0,
-			Shine = true,
-			Crown = {
-				{ At = { 0, 0.1, 0 }, Size = { 0.13, 0.42, 0.13 }, ColorHex = "#3E8E4F" },
-				{ At = { -0.24, 0.3, 0 }, Size = { 0.5, 0.15, 0.28 }, Turn = { 0, 0, 28 }, ColorHex = "#A6E35A" },
-				{ At = { 0.24, 0.3, 0 }, Size = { 0.5, 0.15, 0.28 }, Turn = { 0, 0, -28 }, ColorHex = "#A6E35A" },
+			-- The shine oval read as a pale stain on a cream shell.
+			Shine = false,
+			-- Small pastel dots in two rings, mint above and pink below: a plain shell read as a stage prop.
+			Bands = {
+				{ Pitch = 35, Count = 6, Studs = 0.24, ColorHex = "#8EE3C0" },
+				{ Pitch = 8, Count = 6, Studs = 0.24, ColorHex = "#FFB3C8", YawOffset = 30 },
 			},
+			-- Six wide yellow petals, a larger heart, a taller sprout. Petals 1.5 long read as a propeller, an inner tier of cream petals showed grey undersides, dots 0.34 wide read as gumdrops, leaves at mid shell as arms, petals tilted 25 degrees up as mustard (the eye sees their shaded undersides): they droop 10 degrees, sunlit side up.
+			Crown = {
+				{ At = { 0, 0.1, 0.8 }, Size = { 0.6, 0.1, 1.2 }, Turn = { 10, 0, 0 }, ColorHex = "#FFDC2E", Ring = 6 },
+				{ At = { 0, 0.3, 0 }, Size = { 0.55, 0.55, 0.55 }, ColorHex = "#FFAA1E" },
+				{ At = { 0, 0.45, 0 }, Size = { 0.2, 0.9, 0.2 }, ColorHex = "#3E8E4F" },
+				{ At = { -0.36, 0.85, 0 }, Size = { 0.75, 0.22, 0.42 }, Turn = { 0, 0, 28 }, ColorHex = "#A6E35A" },
+				{ At = { 0.36, 0.85, 0 }, Size = { 0.75, 0.22, 0.42 }, Turn = { 0, 0, -28 }, ColorHex = "#A6E35A" },
+				{ At = { 0, -3.23, 1 }, Size = { 1, 0.12, 1.6 }, Turn = { -15, 0, 0 }, ColorHex = "#4CAF50", Ring = 2, Yaw = 90 },
+			},
+			-- Unlit, the cream shell went grey at night.
+			Light = { Range = 6, Brightness = 1.2, ColorHex = "#FFE6B4", LiftStuds = 1.2 },
 		},
 		Night = {
-			BodyHex = "#3A3F9E",
+			-- At #3A3F9E and #3A3FB8 the shell sank into the night sky.
+			BodyHex = "#4650D2",
 			SpeckleHex = "#CFF3FF",
-			Belt = { Studs = 0.06, OverhangStuds = 0.55, ColorHex = "#9FD8FF", TiltDeg = 18, Glow = true, Transparency = 0.25 },
+			-- A ring round the middle read as a planet, not the night: a crescent moon stands on top, eleven glowing pieces round a circle of radius 0.72 centered 0.85 up, each piece's outer edge on that circle so the outline is one clean arc, thickest at its back, opening up and to the right by 20 degrees.
+			-- Nine pieces centered on one radius over 270 degrees read as a lumpy C.
+			Crown = {
+				{ At = { 0.118, 1.52, 0 }, Size = { 0.08, 0.42, 0.3 }, Turn = { 0, 0, 80 }, ColorHex = "#F4E9B8", Glow = true },
+				{ At = { -0.149, 1.447, 0 }, Size = { 0.21, 0.52, 0.3 }, Turn = { 0, 0, 104 }, ColorHex = "#F4E9B8", Glow = true },
+				{ At = { -0.348, 1.295, 0 }, Size = { 0.31, 0.6, 0.3 }, Turn = { 0, 0, 128 }, ColorHex = "#F4E9B8", Glow = true },
+				{ At = { -0.468, 1.099, 0 }, Size = { 0.38, 0.66, 0.3 }, Turn = { 0, 0, 152 }, ColorHex = "#F4E9B8", Glow = true },
+				{ At = { -0.504, 0.885, 0 }, Size = { 0.43, 0.69, 0.3 }, Turn = { 0, 0, 176 }, ColorHex = "#F4E9B8", Glow = true },
+				{ At = { -0.47, 0.679, 0 }, Size = { 0.44, 0.7, 0.3 }, Turn = { 0, 0, 200 }, ColorHex = "#F4E9B8", Glow = true },
+				{ At = { -0.363, 0.499, 0 }, Size = { 0.43, 0.69, 0.3 }, Turn = { 0, 0, 224 }, ColorHex = "#F4E9B8", Glow = true },
+				{ At = { -0.199, 0.359, 0 }, Size = { 0.38, 0.66, 0.3 }, Turn = { 0, 0, 248 }, ColorHex = "#F4E9B8", Glow = true },
+				{ At = { 0.02, 0.285, 0 }, Size = { 0.31, 0.6, 0.3 }, Turn = { 0, 0, 272 }, ColorHex = "#F4E9B8", Glow = true },
+				{ At = { 0.27, 0.297, 0 }, Size = { 0.21, 0.52, 0.3 }, Turn = { 0, 0, 296 }, ColorHex = "#F4E9B8", Glow = true },
+				{ At = { 0.521, 0.413, 0 }, Size = { 0.08, 0.42, 0.3 }, Turn = { 0, 0, 320 }, ColorHex = "#F4E9B8", Glow = true },
+			},
 			SpeckleGlow = true,
-			SpeckleCount = 16,
-			SpeckleScale = 0.45,
+			-- Round dots read as polka dots: each star is two thin crossed ellipsoids.
+			Star = { Long = 0.55, Thin = 0.12, TurnDeg = 0 },
+			SpeckleCount = 10,
+			SpeckleScale = 0.8,
 			Material = "SmoothPlastic",
 			Reflectance = 0,
-			Shine = true,
-			Light = { Range = 10, Brightness = 1.4 },
+			-- The shine oval read as a pale stain.
+			Shine = false,
+			Light = { Range = 10, Brightness = 1.4, ColorHex = "#8CAAFF" },
 			Sparkle = { Rate = 1.5, Lifetime = { 1.6, 2.4 }, Speed = { 0.2, 0.5 }, Size = { 0.35, 0 } },
 		},
 		Golden = {
-			BodyHex = "#F7C548",
-			Material = "SmoothPlastic",
-			Reflectance = 0,
-			Skin = { ColorHex = "#F0A020", Transparency = 0.84, GrowStuds = 0.04 },
-			Belt = { Studs = 0.36, OverhangStuds = 0.04, ColorHex = "#E0960A" },
-			Bands = {
-				{ Pitch = 0, Count = 14, Studs = 0.24, ColorHex = "#FFF1B0", Glow = true },
+			-- #F7C548, #F5B923 and #E8A21A plastic read as a lemon: warm gold foil under a glowing pale gold cap, and a softer light.
+			BodyHex = "#E6A532",
+			-- Under a cap alone every kind shared one outline: five stout gold points with glowing ball tips fan 35 degrees out round the top like a crown. Two short points read as bunny ears, stacked balls as grapes, tall thin points at 22 degrees as birthday candles.
+			Crown = {
+				{ At = { 0, -0.3, 0 }, Size = { 1.3, 0.85, 1.3 }, ColorHex = "#FFE27A", Glow = true },
+				{ At = { 0, 0.2, 0.45 }, Size = { 0.32, 0.7, 0.32 }, Turn = { 35, 0, 0 }, ColorHex = "#F2B53A", Ring = 5 },
+				{ At = { 0, 0.5, 0.66 }, Size = { 0.36, 0.36, 0.36 }, ColorHex = "#FFF0A0", Glow = true, Ring = 5 },
 			},
-			Light = { Range = 9, Brightness = 2, LiftStuds = 1.1 },
+			Material = "Foil",
+			-- Without reflectance the foil went flat mustard at night.
+			Reflectance = 0.25,
+			Skin = { ColorHex = "#F0A020", Transparency = 0.84, GrowStuds = 0.04 },
+			-- At the middle the nest's straw covered the belt: it sits 0.4 above, and its studs at the pitch whose ray meets the shell at that height (atan(0.4 / 1.17), 18.9 degrees).
+			Belt = { Studs = 0.5, OverhangStuds = 0.04, ColorHex = "#BE8214", LiftStuds = 0.4 },
+			Bands = {
+				{ Pitch = 18.9, Count = 12, Studs = 0.24, ColorHex = "#FFC864", Glow = true },
+			},
+			Light = { Range = 10, Brightness = 1.3, LiftStuds = 1.1, ColorHex = "#FFD45A" },
 			Sparkle = { Rate = 6, Lifetime = { 0.8, 1.4 }, Speed = { 0.6, 1.4 }, Size = { 0.3, 0 } },
-			Shaft = { Count = 3, HeightStuds = 70, LeanDeg = 14, Width = { 1.4, 2.8 }, Transparency = { 0.25, 0.7, 1 }, ColorHex = "#FFC21A", SpinSeconds = 6 },
+			-- Wider, brighter shafts outshone the egg up close.
+			Shaft = { Count = 3, HeightStuds = 70, LeanDeg = 14, Width = { 1, 2 }, Transparency = { 0.45, 0.8, 1 }, ColorHex = "#FFC21A", SpinSeconds = 6 },
 		},
 		Meteor = {
-			BodyHex = "#3B3F4A",
-			Material = "Basalt",
+			-- Basalt read as a real rock among toy eggs, warm charcoal as chocolate, plum brown as black at night, #74485E as mud, and #7E3A8E as plain purple by day and the Night egg's blue at night: a true magenta under slate rock lumps.
+			BodyHex = "#A8327E",
+			LumpHex = "#6A7A96",
+			-- A comet tail of four shrinking glowing balls swept back from the top, yellow to red. Three long pieces read as a banana or a lit fuse.
+			Crown = {
+				{ At = { -0.1, 0.25, 0 }, Size = { 0.6, 0.6, 0.6 }, ColorHex = "#FFE070", Glow = true },
+				{ At = { -0.42, 0.62, 0 }, Size = { 0.48, 0.48, 0.48 }, ColorHex = "#FFA040", Glow = true },
+				{ At = { -0.7, 0.96, 0 }, Size = { 0.36, 0.36, 0.36 }, ColorHex = "#FF6A3A", Glow = true },
+				{ At = { -0.92, 1.25, 0 }, Size = { 0.26, 0.26, 0.26 }, ColorHex = "#E84A3A", Glow = true },
+			},
+			Material = "SmoothPlastic",
 			Reflectance = 0,
 			Cracks = "Accent",
+			-- The accent yellow read as flat lightning bolts, and Neon lifts #FF8A2E to yellow: a deep ember orange.
+			CrackHex = "#FF5A1A",
+			-- Lumps in three sizes round the upper shell, so the outline reads as rock. One size read as balls stuck on.
 			Lumps = {
-				{ Yaw = 30, Pitch = 8, Studs = 0.55 },
-				{ Yaw = 230, Pitch = 22, Studs = 0.45 },
-				{ Yaw = 130, Pitch = -4, Studs = 0.6 },
+				{ Yaw = 20, Pitch = 15, Studs = 1.05 },
+				{ Yaw = 75, Pitch = 45, Studs = 0.55 },
+				{ Yaw = 140, Pitch = 25, Studs = 0.8 },
+				{ Yaw = 200, Pitch = 50, Studs = 0.55 },
+				{ Yaw = 250, Pitch = 10, Studs = 1.05 },
+				{ Yaw = 310, Pitch = 35, Studs = 0.8 },
 			},
-			Light = { Range = 9, Brightness = 1.6 },
-			Sparkle = { Rate = 3, Lifetime = { 1, 1.8 }, Speed = { 0.4, 0.9 }, Size = { 0.22, 0 } },
+			-- Inside the shell the light lit only the floor and the egg went black at night.
+			Light = { Range = 9, Brightness = 1.6, ColorHex = "#FF9A50", LiftStuds = 1 },
+			Sparkle = { Rate = 5, Lifetime = { 1, 1.8 }, Speed = { 0.4, 0.9 }, Size = { 0.22, 0 } },
 			Smoke = { Rate = 30, Lifetime = { 1.2, 2 }, Speed = { 1, 2 }, Size = { 1.2, 2.6 }, ColorHex = "#5A5E68", Transparency = 0.3 },
 		},
 	},
 
 	-- Glowing cracks walk the shell in short straight steps from a start point, turning by Zig each step (sign alternating) around a Heading (0 up the shell, 90 toward rising yaw), and thin out by CrackTaper along the way.
 	Cracks = {
-		{ Yaw = 180, Pitch = 66, Heading = 170, Steps = 6, Zig = 28 },
-		{ Yaw = 300, Pitch = 66, Heading = 190, Steps = 6, Zig = 30 },
-		{ Yaw = 60, Pitch = 66, Heading = 165, Steps = 6, Zig = 28 },
-		{ Yaw = 200, Pitch = 18, Heading = 120, Steps = 3, Zig = 30 },
-		{ Yaw = 330, Pitch = 12, Heading = 225, Steps = 3, Zig = 30 },
-		{ Yaw = 95, Pitch = 20, Heading = 140, Steps = 3, Zig = 30 },
+		{ Yaw = 180, Pitch = 66, Heading = 170, Steps = 5, Zig = 28 },
+		{ Yaw = 300, Pitch = 66, Heading = 190, Steps = 5, Zig = 30 },
+		{ Yaw = 60, Pitch = 66, Heading = 165, Steps = 5, Zig = 28 },
+		{ Yaw = 200, Pitch = 18, Heading = 120, Steps = 2, Zig = 30 },
+		{ Yaw = 330, Pitch = 12, Heading = 225, Steps = 2, Zig = 30 },
+		{ Yaw = 95, Pitch = 20, Heading = 140, Steps = 2, Zig = 30 },
 	},
-	LumpSinkShare = 0.3,
+	-- At 0.42 a body colored lump stood only a tenth of its size proud of the shell and did not show; at 0.22 it read as a ball stuck on. Slate lumps show by color, so they sink deeper.
+	LumpSinkShare = 0.4,
 	CrackStepDeg = 13,
 	CrackTaper = 0.55,
-	CrackStuds = { 0.17, 0.06 },
+	-- Cracks 0.34 wide read as flat bolts.
+	CrackStuds = { 0.24, 0.08 },
 	CrackSinkStuds = 0.01,
 
 	Texture = "rbxasset://textures/particles/sparkles_main.dds",

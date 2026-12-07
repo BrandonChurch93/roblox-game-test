@@ -42,6 +42,9 @@ function HomeFx.buildingKey(part: Instance): string
 end
 
 local function shouldLight(part: BasePart, night: number): boolean
+	if part:GetAttribute("AlwaysLit") == true then
+		return true
+	end
 	local building = HomeFx.buildingKey(part)
 	local share = NightPick.share(building, night, Config.LitWindowShare.Min, Config.LitWindowShare.Max)
 	return NightPick.isLit(building, NightPick.positionKey(part.Position), night, share)

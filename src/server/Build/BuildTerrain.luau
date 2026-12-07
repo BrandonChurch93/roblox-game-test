@@ -28,10 +28,11 @@ local function modules(ctx: Ctx)
 		Decks = {} :: { any },
 	}
 	local ids: { string } = {}
-	for _, row in ctx.load(Build.Plan).Roads do
+	local Plan = ctx.load(Build.Plan)
+	for _, row in Plan.Roads do
 		table.insert(ids, row.Id)
 	end
-	m.Decks = m.Layout.decks(m.World, ids)
+	m.Decks = m.Layout.decks(m.World, ids, Plan.PointLimits)
 	return m
 end
 
@@ -391,7 +392,7 @@ local function sea(m: any)
 	local width, tile = config.WidthStuds, config.TileStuds
 	local top = World.WaterY - config.DropStuds
 	local tiles = 0
-	local function fill(ax: number, az: number, bx: number, bz: number)
+	local function fill(ax: number, az: number, bx: number, bz: number, at: number)
 		local countX, countZ = math.ceil((bx - ax) / tile), math.ceil((bz - az) / tile)
 		local stepX, stepZ = (bx - ax) / countX, (bz - az) / countZ
 		for i = 0, countX - 1 do
@@ -399,7 +400,7 @@ local function sea(m: any)
 				Kit.part({
 					Name = "Sea",
 					Size = Vector3.new(stepX, config.ThicknessStuds, stepZ),
-					CFrame = CFrame.new(ax + (i + 0.5) * stepX, top - config.ThicknessStuds / 2, az + (j + 0.5) * stepZ),
+					CFrame = CFrame.new(ax + (i + 0.5) * stepX, at - config.ThicknessStuds / 2, az + (j + 0.5) * stepZ),
 					Color = Palette.SeaFar,
 					CanCollide = false,
 					CanQuery = false,
@@ -410,15 +411,57 @@ local function sea(m: any)
 			end
 		end
 	end
-	fill(x0 - width, z0 - width, x0, z1 + width)
-	fill(x1, z0 - width, x1 + width, z1 + width)
-	fill(x0, z0 - width, x1, z0)
-	fill(x0, z1, x1, z1 + width)
+	fill(x0 - width, z0 - width, x0, z1 + width, top)
+	fill(x1, z0 - width, x1 + width, z1 + width, top)
+	fill(x0, z0 - width, x1, z0, top)
+	fill(x0, z1, x1, z1 + width, top)
+
+	-- Terrain past the streaming radius never reaches the client, so a high camera saw the void beside the loaded island. The backdrop lies inside the solid terrain and shows only where it has not streamed in; at the water line it would hide the sandy shelves.
+	local floor = seaLevels(World) - config.DropStuds
+	fill(x0, z0, x1, z1, floor)
+	local lands = 0
+	for _, entry in World.Land do
+		if entry.Floating or entry.Edge == "bank" or (entry.Shape ~= "rect" and entry.Shape ~= "circle") then
+			continue
+		end
+		local landTop = math.min(entry.Y, entry.SlopeToY or entry.Y) - config.LandDropStuds
+		local thickness = landTop - floor
+		local function props()
+			return {
+				Name = "Land",
+				Color = Palette.Terrain[entry.Material],
+				Material = (Enum.Material :: any)[entry.Material],
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = model,
+			}
+		end
+		if entry.Shape == "circle" then
+			local circle = entry.Circle
+			Kit.disc(circle[1], circle[2], circle[3], landTop, thickness, props())
+		else
+			local rect = entry.Rect
+			local radius = entry.CornerRadius or 0
+			Kit.slab(rect[1] + radius, rect[2], rect[3] - radius, rect[4], landTop, thickness, props())
+			if radius > 0 then
+				Kit.slab(rect[1], rect[2] + radius, rect[1] + radius, rect[4] - radius, landTop, thickness, props())
+				Kit.slab(rect[3] - radius, rect[2] + radius, rect[3], rect[4] - radius, landTop, thickness, props())
+				for _, corner in { { rect[1], rect[2] }, { rect[3], rect[2] }, { rect[1], rect[4] }, { rect[3], rect[4] } } do
+					local cx = corner[1] + (if corner[1] == rect[1] then radius else -radius)
+					local cz = corner[2] + (if corner[2] == rect[2] then radius else -radius)
+					Kit.disc(cx, cz, radius, landTop, thickness, props())
+				end
+			end
+		end
+		lands += 1
+	end
 	model.Parent = Kit.world()
 	local report = kit:report()
 	report.Step = "sea"
 	report.Removed = removed
 	report.Tiles = tiles
+	report.Lands = lands
 	return report
 end
 

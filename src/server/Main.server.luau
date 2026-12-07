@@ -15,6 +15,7 @@ local ORDER = {
 	"ClockService",
 	"PolicyFlags",
 	"ZoneService",
+	"LiftService",
 	"EconomyService",
 	"SettingsService",
 	"AdminService",
@@ -26,6 +27,7 @@ local ORDER = {
 	"PetService",
 	"IncubatorService",
 	"VehicleService",
+	"TutorialService",
 	"BotService",
 }
 

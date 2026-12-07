@@ -243,6 +243,7 @@ function UIController.closeSheet()
 		end)
 	end
 	if current then
+		current.View.Panel.Close.Instance.Visible = true
 		current.View.Panel.Surface:moveTo(CENTER)
 		focus(current.View.FirstFocus or current.View.Panel.Close.Hit)
 	end
@@ -276,6 +277,10 @@ function UIController.openSheet(panel: Panel.Panel, onClosed: (() -> ())?)
 	sheet = { Panel = panel, OnClosed = onClosed, Dimmed = not beside }
 	if not beside then
 		showScrim("OverlayScrim")
+		-- Under the shade the screen's own close button still showed beside the sheet's, two of the same control.
+		if current then
+			current.View.Panel.Close.Instance.Visible = false
+		end
 	end
 	panel.Instance.Parent = Layers.root("Overlays")
 	panel.Surface:enter()
@@ -447,15 +452,6 @@ function UIController.init()
 	Motion.setReduced(StateController.get({ "Settings", "ReduceMotion" }) == true)
 	StateController.observe({ "Settings", "ReduceMotion" }, function(value: any)
 		Motion.setReduced(value == true)
-	end)
-	local effects = StateController.get({ "Settings", "Effects" })
-	if type(effects) == "number" then
-		UiSound.setVolume(effects)
-	end
-	StateController.observe({ "Settings", "Effects" }, function(value: any)
-		if type(value) == "number" then
-			UiSound.setVolume(value)
-		end
 	end)
 end
 

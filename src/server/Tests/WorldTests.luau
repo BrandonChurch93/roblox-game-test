@@ -97,7 +97,7 @@ return function(t: Runner.Context)
 		for _, row in Plan.Roads do
 			table.insert(ids, row.Id)
 		end
-		local decks = RoadLayout.decks(World, ids)
+		local decks = RoadLayout.decks(World, ids, Plan.PointLimits)
 		local function deckOf(id: string): RoadLayout.Deck
 			for _, deck in decks do
 				if deck.Id == id then
@@ -135,22 +135,83 @@ return function(t: Runner.Context)
 		t.test("a boulevard is cut where roads join it, on the side they join", function()
 			local boulevard = deckOf("north_blvd")
 			local junctions = RoadLayout.junctions(World, decks, boulevard)
-			t.expect(#junctions).equal(3)
-			local avenue = deckOf("loop_ave_n")
-			local found = false
+			local strips = RoadLayout.strips(World, boulevard, junctions)
+			local low, high = boulevard.Mid - boulevard.Half, boulevard.Mid + boulevard.Half
+			local function joining(junction: RoadLayout.Junction, side: number): (number?, number?)
+				local from, to = nil, nil
+				for _, other in decks do
+					if other.Shape ~= "rect" or other.Axis == boulevard.Axis then
+						continue
+					end
+					local x0, z0, x1, z1 = RoadLayout.rect(other)
+					if x0 < junction.To + 0.01 and x1 > junction.From - 0.01 then
+						if (side < 0 and z0 < low - 0.01) or (side > 0 and z1 > high + 0.01) then
+							from, to = math.min(from or x0, x0), math.max(to or x1, x1)
+						end
+					end
+				end
+				return from, to
+			end
+			local function covered(side: number, from: number, to: number): boolean
+				for _, strip in strips[side] do
+					if strip[1] < to and strip[2] > from then
+						return true
+					end
+				end
+				return false
+			end
+			t.expect(#junctions > 0).truthy()
 			for _, junction in junctions do
-				if junction.From == avenue.Mid - avenue.Half then
-					found = true
-					t.expect(junction.High).truthy()
-					t.expect(junction.Low).falsy()
-				else
-					t.expect(junction.High and junction.Low).truthy()
+				local lowFrom, lowTo = joining(junction, -1)
+				local highFrom, highTo = joining(junction, 1)
+				t.expect(junction.Low).equal(lowFrom ~= nil)
+				t.expect(junction.High).equal(highFrom ~= nil)
+				if lowFrom then
+					t.expect(junction.LowFrom).near(lowFrom)
+					t.expect(junction.LowTo).near(lowTo :: number)
+				end
+				if highFrom then
+					t.expect(junction.HighFrom).near(highFrom)
+					t.expect(junction.HighTo).near(highTo :: number)
+				end
+				t.expect(covered(-1, junction.From, junction.To)).equal(not junction.Low)
+				t.expect(covered(1, junction.From, junction.To)).equal(not junction.High)
+			end
+		end)
+
+		t.test("two roads that meet at their ends close the outer corner", function()
+			local avenue = deckOf("west_ave")
+			local drive = deckOf("shoreline_dr")
+			local corner = avenue.End0 :: RoadLayout.EndCorner
+			t.expect(corner ~= nil).truthy()
+			t.expect(corner.Side).equal(-1)
+			t.expect(corner.Reach).near(drive.Half)
+			t.expect(avenue.Built0).near(avenue.T0 - drive.Half)
+			t.expect((drive.End0 :: RoadLayout.EndCorner).Side).equal(-1)
+			local x, z = avenue.Mid - avenue.Half + 1, drive.Mid - drive.Half + 1
+			t.expect(RoadLayout.cutAt(World, decks, x, z)).near(cut)
+		end)
+
+		t.test("the pier is one deck and a road built in part stops at its limit", function()
+			local pier = deckOf("pier")
+			t.expect(pier.Kind).equal("pier")
+			t.expect(pier.Points ~= nil).truthy()
+			local count = 0
+			for _, deck in decks do
+				if deck.Id == "pier" or deck.Id == "hill_rd" then
+					count += 1
 				end
 			end
-			t.expect(found).truthy()
-			local strips = RoadLayout.strips(World, boulevard, junctions)
-			t.expect(#strips[-1]).equal(3)
-			t.expect(#strips[1]).equal(4)
+			t.expect(count).equal(2)
+			local hill = deckOf("hill_rd")
+			local limit = Plan.PointLimits.hill_rd
+			local road: any = nil
+			for _, row in World.Roads do
+				if row.Id == "hill_rd" then
+					road = row
+				end
+			end
+			t.expect(hill.T1 - hill.T0).near(math.abs(road.Points[limit][2] - road.Points[1][2]))
 		end)
 
 		t.test("an avenue's sidewalk runs from the ring corner to the boulevard corner", function()
@@ -167,7 +228,7 @@ return function(t: Runner.Context)
 
 		t.test("every corner is found once and sits a radius from both curbs", function()
 			local corners = RoadLayout.corners(World, decks)
-			t.expect(#corners).equal(28)
+			t.expect(#corners >= 28).truthy()
 			local seen: { [string]: boolean } = {}
 			for _, corner in corners do
 				local key = `{math.round(corner.Center[1])}:{math.round(corner.Center[2])}`

@@ -7,6 +7,8 @@ local Theme = require(Shared.Config.Theme) :: any
 local PetLook = {}
 
 local FINISH_FX = "FinishFx"
+local GLOW = "Glow"
+PetLook.GlintName = "Glint"
 
 function PetLook.scale(sizeId: string): number
 	for _, row in Finishes.Sizes do
@@ -31,21 +33,55 @@ local function hex(value: string): Color3
 	return Color3.fromHex(if string.sub(value, 1, 1) == "#" then value else Theme.Color[value])
 end
 
--- One hue band runs up the whole body and slides with time; bellies keep a paler cut of it.
-function PetLook.hue(tone: string, heightShare: number, seconds: number): Color3
+-- One hue band runs along the body and slides with time; glowing parts take a richer cut of it, every other tone a paler one.
+function PetLook.hue(tone: string, share: number, seconds: number): Color3
 	local rainbow = PetBuild.FinishLooks.Rainbow
-	local hue = (seconds / rainbow.CycleSeconds + heightShare * rainbow.Spread) % 1
-	local saturation = if tone == "Belly" then rainbow.BellySaturation else rainbow.Saturation
-	return Color3.fromHSV(hue, saturation, rainbow.Value)
+	local hue = (seconds / rainbow.CycleSeconds + share * rainbow.Spread) % 1
+	local glow = tone == GLOW
+	local color = Color3.fromHSV(hue, if glow then rainbow.GlowSaturation else rainbow.Saturation, if glow then rainbow.GlowValue else rainbow.Value)
+	if glow then
+		return color
+	end
+	return color:Lerp(hex("Paper"), if tone == "Body" then rainbow.BodyLift else rainbow.PatternLift)
 end
 
 function PetLook.tint(model: Model, seconds: number)
-	local base = model:GetPivot().Y
+	local rainbow = PetBuild.FinishLooks.Rainbow
+	local pivot = model:GetPivot()
 	local height = (model:GetAttribute("Height") :: number? or PetBuild.HeightStuds) * model:GetScale()
-	for _, part in toned(model) do
-		local share = math.clamp((part.Position.Y - base) / height, 0, 1)
-		part.Color = PetLook.hue(part:GetAttribute("Tone") :: string, share, seconds)
+	local reach = model:GetAttribute("RainbowReach") :: number?
+	if not reach then
+		local measured: number = model:GetExtentsSize().Magnitude / 2
+		model:SetAttribute("RainbowReach", measured)
+		reach = measured
 	end
+	local axis = (pivot.LookVector * rainbow.Axis.Forward + pivot.UpVector * rainbow.Axis.Up).Unit
+	local center = pivot.Position + pivot.UpVector * (height / 2)
+	for _, part in toned(model) do
+		local share = math.clamp(0.5 + (part.Position - center):Dot(axis) / (2 * (reach :: number)), 0, 1)
+		local tone = if part.Material == Enum.Material.Neon then GLOW else part:GetAttribute("Tone") :: string
+		local kept = rainbow.KeepTones[tone]
+		part.Color = if kept then hex(kept) else PetLook.hue(tone, share, seconds)
+	end
+	local root = model.PrimaryPart
+	local glow = root and root:FindFirstChild(FINISH_FX)
+	if glow and glow:IsA("PointLight") and rainbow.Light and rainbow.Light.FollowHue then
+		glow.Color = PetLook.hue("Body", 0.5, seconds)
+	end
+end
+
+local function light(model: Model, config: any)
+	local root = model.PrimaryPart
+	if not root then
+		return
+	end
+	local glow = Instance.new("PointLight")
+	glow.Name = FINISH_FX
+	glow.Color = hex(config.Color)
+	glow.Brightness = config.Brightness
+	glow.Range = config.Range * model:GetScale()
+	glow.Shadows = false
+	glow.Parent = root
 end
 
 local function sparkle(model: Model, look: any, scale: number)
@@ -71,11 +107,23 @@ local function sparkle(model: Model, look: any, scale: number)
 	particles.Rate = look.SparkleRate or config.Rate
 	particles.Lifetime = NumberRange.new(config.Lifetime[1], config.Lifetime[2])
 	particles.Speed = NumberRange.new(config.Speed[1], config.Speed[2])
-	particles.Size = NumberSequence.new(config.Size[1] * scale, config.Size[2])
+	particles.Size = NumberSequence.new((look.SparkleStuds or config.Size[1]) * scale, config.Size[2])
 	particles.SpreadAngle = Vector2.new(look.SparkleSpread, look.SparkleSpread)
 	particles.Transparency = NumberSequence.new(0, 1)
-	particles.LightEmission = PetBuild.ParticleLightEmission
+	particles.LightEmission = look.SparkleGlow or PetBuild.ParticleLightEmission
 	particles.Parent = fx
+end
+
+local function lift(model: Model, config: any)
+	local highlight = Instance.new("Highlight")
+	highlight.Name = FINISH_FX
+	highlight.FillColor = hex(config.Fill)
+	highlight.FillTransparency = config.FillTransparency
+	highlight.OutlineColor = hex(config.Outline)
+	highlight.OutlineTransparency = config.OutlineTransparency
+	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+	highlight.Adornee = model
+	highlight.Parent = model
 end
 
 -- Small bright dots on the upper front of the biggest pieces, so a still frame reads as cut stone.
@@ -89,7 +137,7 @@ local function glints(model: Model, config: any, scale: number)
 	for index = 1, math.min(config.Count, #parts) do
 		local part = parts[index]
 		local glint = Instance.new("Part")
-		glint.Name = "Glint"
+		glint.Name = PetLook.GlintName
 		glint.Shape = Enum.PartType.Ball
 		glint.Size = Vector3.one * config.Studs * scale
 		glint.CFrame = CFrame.new(part.CFrame * (direction * part.Size / 2))
@@ -101,6 +149,38 @@ local function glints(model: Model, config: any, scale: number)
 		glint.CanTouch = false
 		glint.CastShadow = false
 		glint.Parent = model
+	end
+end
+
+-- A fan of stretched, turned cubes across the top of the biggest piece reads as a crystal cluster from the front.
+local function crystals(model: Model, config: any, scale: number)
+	local parts = toned(model)
+	table.sort(parts, function(a: BasePart, b: BasePart)
+		return a.Size.Magnitude > b.Size.Magnitude
+	end)
+	local base = parts[1]
+	if not base then
+		return
+	end
+	local color = hex(config.Color)
+	local count: number = config.Count
+	for index = 1, count do
+		local offset = index - (count + 1) / 2
+		local share = 1 - math.abs(offset) / math.max(count / 2, 1)
+		local side = (config.Studs[1] + (config.Studs[2] - config.Studs[1]) * share) * scale
+		local seat = base.CFrame * CFrame.new(offset * base.Size.X * config.SideShare, base.Size.Y / 2 * config.TopShare, base.Size.Z / 2 * config.BackShare)
+		local crystal = Instance.new("Part")
+		crystal.Name = "Crystal"
+		crystal.Size = Vector3.new(side, side * config.Stretch, side)
+		crystal.CFrame = seat * CFrame.Angles(math.rad(config.TiltBackDeg), 0, math.rad(-offset * config.FanDeg)) * CFrame.new(0, side * config.LiftShare, 0) * CFrame.Angles(0, math.rad(45), 0)
+		crystal.Color = color
+		crystal.Material = (Enum.Material :: any)[config.Material]
+		crystal.Anchored = true
+		crystal.CanCollide = false
+		crystal.CanQuery = false
+		crystal.CanTouch = false
+		crystal.CastShadow = false
+		crystal.Parent = model
 	end
 end
 
@@ -120,7 +200,7 @@ function PetLook.apply(model: Model, finish: string, size: string)
 		for _, item in model:GetDescendants() do
 			local role = item:GetAttribute("Role")
 			if item:IsA("BasePart") and role and not look.KeepRoles[role] and not item:GetAttribute("Tone") and not item:GetAttribute("Fx") and item.Material ~= Enum.Material.Neon then
-				item:SetAttribute("Tone", "Accent")
+				item:SetAttribute("Tone", look.TintTone or "Accent")
 			end
 		end
 	end
@@ -130,9 +210,17 @@ function PetLook.apply(model: Model, finish: string, size: string)
 			part.Color = Color3.fromHex(look[tone])
 		end
 		if part.Material ~= Enum.Material.Neon then
-			part.Material = (Enum.Material :: any)[look.Material]
+			part.Material = if look.GlowTones and look.GlowTones[tone] then Enum.Material.Neon else (Enum.Material :: any)[look.Material]
 			part.Reflectance = look.Reflectance
 			part.Transparency = look.Transparency or 0
+		end
+	end
+	if look.Glow then
+		local glow = hex(look.Glow)
+		for _, item in model:GetDescendants() do
+			if item:IsA("BasePart") and item.Material == Enum.Material.Neon and not item:GetAttribute("Fx") then
+				item.Color = glow
+			end
 		end
 	end
 	if finish == "Rainbow" then
@@ -143,6 +231,15 @@ function PetLook.apply(model: Model, finish: string, size: string)
 	end
 	if look.Glints then
 		glints(model, look.Glints, scale)
+	end
+	if look.Light then
+		light(model, look.Light)
+	end
+	if look.Lift then
+		lift(model, look.Lift)
+	end
+	if look.Crystals then
+		crystals(model, look.Crystals, scale)
 	end
 end
 

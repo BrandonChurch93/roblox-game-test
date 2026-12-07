@@ -9,7 +9,8 @@ return {
 		{ Id = "coral", Name = "Coral", Hex = "#FF9E8A" },
 		{ Id = "rose", Name = "Rose", Hex = "#F7B6C8" },
 		{ Id = "lilac", Name = "Lilac", Hex = "#CDB8F0" },
-		{ Id = "sky", Name = "Sky", Hex = "#A9D8F5" },
+		-- At #A9D8F5 a sky home washed to white under the night ambient and faded into the day sky.
+		{ Id = "sky", Name = "Sky", Hex = "#8CC4EC" },
 		{ Id = "aqua", Name = "Aqua", Hex = "#9EE3DC" },
 		{ Id = "mint", Name = "Mint", Hex = "#B4E6B8" },
 		{ Id = "sage", Name = "Sage", Hex = "#BBD1A6" },
@@ -28,18 +29,41 @@ return {
 		Foundation = "#C9CCD3",
 		Porch = "#B98557",
 		Door = "#FF8A5B",
+		DoorPanel = "#E06A3E",
 		GarageDoor = "#F5F1E8",
-		Floor = "#EAD7B0",
+		-- A dune floor under butter and dune walls washed the room into one tone.
+		Floor = "#B08056",
+		FloorSeam = "#966A45",
+		Curtain = "#FF9E8A",
+		Armchair = "#FF9E8A",
+		-- A cool rug against the oak floor and warm walls: in the wall paint it sank into the butter wainscot.
+		Rug = "#D9EDE6",
+		Mailbox = "#F5F1E8",
+		ArtSun = "#FF8A5B",
+		ArtSea = "#1FA89F",
+		-- In butter the board sank into the cream wall.
+		Surfboard = "#FF8A5B",
+		SurfStripe = "#FFF9EF",
+		Porthole = "#2A9FB2",
+		Brass = "#D9A441",
+		StandRing = "#FF8A5B",
+		-- The lamp yellow cast the ceiling tan: rooms take a softer warm white.
+		RoomLight = "#FFF1D6",
 		Ceiling = "#FFF9EF",
 		InteriorWall = "#FFF9EF",
 		PetPad = "#F7B6C8",
-		Plinth = "#F5F1E8",
-		IncubatorBase = "#F5F1E8",
+		-- Near white, the stand top blew out under its own light at night.
+		Plinth = "#F2E4CC",
+		-- A cyan rim read cold against the warm lamps: the band under the top glows amber.
+		StandGlow = "#D9822B",
+		StandSpot = "#FFE2B0",
+		-- Pale cream aqua glass vanished against the butter wall.
+		IncubatorGlass = "#8FD8D2",
 		IncubatorLamp = "#FFE2A0",
 		GateBeam = "#1FB5AC",
 	},
 	TierDefaults = {
-		{ Wall = "butter", Trim = "cream" },
+		{ Wall = "butter", Trim = "teal" },
 		{ Wall = "aqua", Trim = "driftwood" },
 		{ Wall = "peach", Trim = "navy" },
 		{ Wall = "seashell", Trim = "teal" },

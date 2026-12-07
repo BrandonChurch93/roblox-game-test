@@ -32,6 +32,16 @@ return {
 		"Music and sound from the Roblox Creator Store.",
 		"City and nature models by Synty Studios.",
 	},
+	Loading = {
+		EggId = "green_egg",
+		TipCount = 3,
+		TipSeconds = 2.5,
+		MinSeconds = 1.5,
+		FadeSeconds = 0.4,
+		DisplayOrder = 100,
+		EggSizePx = 220,
+		TipWidthPx = 640,
+	},
 	LoadingTips = {
 		"Hold the grab button at a nest to take an egg.",
 		"A guardian gives up when you leave its habitat.",
@@ -43,6 +53,8 @@ return {
 		"A faster car opens the next Speed Gate.",
 		"Fuse matching pets for a rarer finish.",
 		"Lock your gate before you leave home.",
+		"Firefighters put out fires for cash. Pick a role at the Job Center.",
+		"Bay Patrol catches Sneaks that go after residents' pets.",
 	},
 	CopyRules = {
 		BannedCharacters = { "!", "\u{2014}" },
@@ -89,5 +101,6 @@ return {
 		{ Key = "Codes", From = "Rewards.Codes" },
 		{ Key = "SeasonEndUtc", From = "Season.EndUtc" },
 		{ Key = "MaintenanceMessage", From = "Game.MaintenanceMessage" },
+		{ Key = "CalloutsEnabled", From = "Callouts.Enabled" },
 	},
 }

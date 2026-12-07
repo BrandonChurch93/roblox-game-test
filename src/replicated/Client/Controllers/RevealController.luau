@@ -1,4 +1,5 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -6,6 +7,8 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Format = require(Shared.Format)
 local Net = require(Shared.Net)
+local Signal = require(Shared.Signal)
+local Audio = require(Shared.Config.Audio) :: any
 local Balance = require(Shared.Config.Balance) :: any
 local Rarities = require(Shared.Config.Rarities) :: any
 local Text = require(Shared.Config.Text) :: any
@@ -16,14 +19,16 @@ local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Preview = require(UI.Preview)
 local Theme = require(UI.Theme)
-local UiSound = require(UI.UiSound)
+local Sfx = require(UI.Sfx)
 local Chip = require(UI.Components.Chip)
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local HudController = require(script.Parent.HudController)
 
 local RevealController = {}
 
-export type Hatch = { Uid: string?, Pet: string, Finish: string, Size: string, New: boolean, Egg: string, Income: number }
+export type Hatch = { Uid: string?, Pet: string, Finish: string, Size: string, New: boolean, Egg: string, Income: number, Incubator: number? }
+
+RevealController.Closed = Signal.new() :: Signal.Signal<Hatch>
 
 local COMPONENT = Theme.Component
 local FILL = "Paper"
@@ -32,7 +37,12 @@ local TAU = 2 * math.pi
 local GLOW_EGG_SHARE: number = COMPONENT.RevealGlowEggShare
 local START_ANGLE = math.rad(COMPONENT.ViewportStartAngle)
 local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
-local TIERS: { { Rays: number, Glow: number, Rings: number, Sparks: number, Model: number, Rim: boolean } } = COMPONENT.RevealTiers
+local TIERS: { { Rays: number, RayLength: number, Glow: number, Rings: number, Sparks: number, Rim: boolean, Spill: boolean, WideBanner: boolean } } = COMPONENT.RevealTiers
+local ROOM: number = COMPONENT.RevealViewportRoom
+local MAX_GLOW = 0
+for _, row in TIERS do
+	MAX_GLOW = math.max(MAX_GLOW, row.Glow)
+end
 local HUD_KEY = "Reveal"
 
 local queue: { Hatch } = {}
@@ -44,15 +54,93 @@ local function seconds(petId: string): number
 	return if Preview.rarityOrder(petId) >= LONG_ORDER then Balance.HatchRevealLongSeconds else Balance.HatchRevealSeconds
 end
 
-local function stageModel(world: WorldModel, camera: Camera, model: Model): (CFrame, number)
+-- Only what can be seen counts: the hidden root sits at the feet, so a hovering pet framed by its full box sat high in the disc.
+local function visibleBox(model: Model): (Vector3, Vector3)
+	local pivot = model:GetPivot()
+	local low = Vector3.one * math.huge
+	local high = -low
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") and item.Transparency < 1 then
+			for _, corner in { Vector3.new(-1, -1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, -1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(1, 1, 1) } do
+				local point = pivot:PointToObjectSpace(item.CFrame:PointToWorldSpace(corner * item.Size / 2))
+				low = low:Min(point)
+				high = high:Max(point)
+			end
+		end
+	end
+	if low.X > high.X then
+		local box, extents = model:GetBoundingBox()
+		return box.Position, extents
+	end
+	return pivot:PointToWorldSpace((low + high) / 2), high - low
+end
+
+local function stageModel(world: WorldModel, camera: Camera, model: Model): (CFrame, Vector3)
 	model.Parent = world
-	local pivot, extents = model:GetBoundingBox()
-	local radius = extents.Magnitude / 2
-	local distance = radius * COMPONENT.RevealModelFit / math.sin(math.rad(COMPONENT.ViewportFieldOfView / 2))
-	local center = pivot.Position
+	local center, extents = visibleBox(model)
+	-- Sized by what the camera sees from its start view, so a long pet seen head on still fills its disc; the sway may carry it past the rim for a moment.
+	local width = math.abs(math.cos(START_ANGLE)) * extents.X + math.abs(math.sin(START_ANGLE)) * extents.Z
+	local radius = math.max(width, extents.Y) / 2
+	local distance = radius * ROOM / math.sin(math.rad(COMPONENT.ViewportFieldOfView / 2))
 	local facing = model:GetPivot().Rotation
-	camera.CFrame = CFrame.new(center) * facing * CFrame.Angles(0, START_ANGLE, 0) * CFrame.Angles(TILT, 0, 0) * CFrame.new(0, 0, distance)
-	return model:GetPivot(), center.Y
+	-- A wide pet framed by its width floated high above the card; aiming above it by the spare height sets every pet's feet on the same line.
+	local lift = radius - extents.Y / 2
+	camera.CFrame = CFrame.new(center + Vector3.yAxis * lift) * facing * CFrame.Angles(0, START_ANGLE, 0) * CFrame.Angles(TILT, 0, 0) * CFrame.new(0, 0, distance)
+	return model:GetPivot(), center
+end
+
+local function softDiscs(parent: Instance, color: Color3, config: any, zIndex: number): { Frame }
+	local discs: { Frame } = {}
+	local steps: number = config.Steps
+	for index = 1, steps do
+		local share = (index - 1) / math.max(steps - 1, 1)
+		local scale = config.To + (config.From - config.To) * share
+		local disc = Make.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(scale, scale),
+			BackgroundColor3 = color,
+			BackgroundTransparency = config.Transparency,
+			BorderSizePixel = 0,
+			ZIndex = zIndex,
+		}, parent)
+		Make.corner(disc, "Full")
+		table.insert(discs, disc)
+	end
+	return discs
+end
+
+local function hideAvatar(hidden: boolean)
+	local character = Players.LocalPlayer.Character
+	if not character then
+		return
+	end
+	for _, item in character:GetDescendants() do
+		if item:IsA("BasePart") or item:IsA("Decal") then
+			item.LocalTransparencyModifier = if hidden then 1 else 0
+		end
+	end
+end
+
+-- The blur does not reach signs and labels in the world, so they stay sharp beside the pet unless hidden.
+local hiddenGuis: { LayerCollector } = {}
+local function hideWorldGuis(hidden: boolean)
+	if not hidden then
+		for _, gui in hiddenGuis do
+			gui.Enabled = true
+		end
+		table.clear(hiddenGuis)
+		return
+	end
+	for _, item in workspace:GetDescendants() do
+		if item:IsA("SurfaceGui") or item:IsA("BillboardGui") then
+			local gui = item :: LayerCollector
+			if gui.Enabled then
+				gui.Enabled = false
+				table.insert(hiddenGuis, gui)
+			end
+		end
+	end
 end
 
 local function showNext()
@@ -70,6 +158,14 @@ local function showNext()
 	local scrim = Make.fill("Scrim", { Name = "Scrim", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, root)
 	Motion.tween(scrim, Theme.Motion.Base, { BackgroundTransparency = COMPONENT.RevealScrimTransparency })
 	HudController.setHidden(HUD_KEY, true)
+	Sfx.duck(HUD_KEY, true)
+	hideAvatar(true)
+	hideWorldGuis(true)
+	local blur = Instance.new("BlurEffect")
+	blur.Name = "RevealBlur"
+	blur.Size = 0
+	blur.Parent = workspace.CurrentCamera
+	Motion.tween(blur, Theme.Motion.Base, { Size = COMPONENT.RevealBlurSize })
 	local tap = Make.hit({ Name = "Tap", Size = UDim2.fromScale(1, 1), Selectable = false }, root)
 	local tappable = false
 	local column = Make.frame({
@@ -81,10 +177,10 @@ local function showNext()
 	Make.list(column, "V", COMPONENT.RevealStageGap, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
 	local tier = TIERS[math.clamp(Preview.rarityOrder(hatch.Pet), 1, #TIERS)]
-	local stageSize: number = COMPONENT.RevealModelSize * tier.Model
 	local fieldSize: number = COMPONENT.RevealGlowSize
-	-- The layout box holds the whole burst (rays and halo too), so nothing reaches under the card.
-	local stageSide = fieldSize + 2 * COMPONENT.RevealStagePad
+	local stageSize: number = fieldSize * tier.Glow * COMPONENT.RevealModelDiscShare
+	-- The layout box holds the largest tier's field and halo, so the card sits in the same place for every tier; only the long rays pass behind it.
+	local stageSide = fieldSize * MAX_GLOW + 2 * COMPONENT.RevealStagePad
 	local stage = Make.frame({
 		Name = "Stage",
 		Size = UDim2.fromOffset(stageSide, stageSide),
@@ -97,6 +193,21 @@ local function showNext()
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(fieldSize, fieldSize),
 	}, stage)
+	-- Faint rarity color over the scrimmed world mixes to a dull brown, so the outer glow leans toward Paper and reads as light.
+	local haloColor = rarityColor:Lerp(Theme.color("Paper"), COMPONENT.RevealHaloLift)
+	-- The top tiers spill a soft glow across the whole screen, so they read as a bigger event than the field alone.
+	local spill = Make.frame({
+		Name = "Spill",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0, 0),
+		Visible = false,
+		ZIndex = 0,
+	}, field)
+	if tier.Spill then
+		local spillConfig = COMPONENT.RevealSpill
+		softDiscs(spill, haloColor, { From = 1 / spillConfig.Steps, To = 1, Steps = spillConfig.Steps, Transparency = spillConfig.Transparency }, 0)
+	end
 	local halo = Make.frame({
 		Name = "Halo",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -105,79 +216,61 @@ local function showNext()
 		ZIndex = 0,
 	}, field)
 	if tier.Rim then
-		local step: number = COMPONENT.RevealHaloStepPx
-		for index, transparency in COMPONENT.RevealHaloTransparency do
-			local ring = Make.new("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.new(1, 2 * step * index, 1, 2 * step * index),
-				BackgroundColor3 = rarityColor,
-				BackgroundTransparency = transparency,
-				BorderSizePixel = 0,
-				ZIndex = 0,
-			}, halo)
-			Make.corner(ring, "Full")
-		end
+		softDiscs(halo, haloColor, COMPONENT.RevealHalo, 0)
 	end
-	local glow = Make.new("Frame", {
+	local glow = Make.frame({
 		Name = "Glow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0, 0),
-		BackgroundColor3 = Theme.color(COMPONENT.RevealFieldFill):Lerp(rarityColor, COMPONENT.RevealFieldTint),
-		BackgroundTransparency = COMPONENT.RevealFieldTransparency,
-		BorderSizePixel = 0,
 	}, field)
-	Make.corner(glow, "Full")
-	-- The pet sits on a calm dark field ringed in the rarity color, so a gold pet never melts into a gold disc.
-	local glowRim = Make.new("UIStroke", { Color = rarityColor, Thickness = COMPONENT.RevealFieldRim }, glow)
-	local cores: { Frame } = {}
-	for _, core in COMPONENT.RevealCore do
-		local disc = Make.new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(core.Scale, core.Scale),
-			BackgroundColor3 = rarityColor,
-			BackgroundTransparency = core.Transparency,
-			BorderSizePixel = 0,
-		}, glow)
-		Make.corner(disc, "Full")
-		table.insert(cores, disc)
-	end
+	local cores = softDiscs(glow, rarityColor:Lerp(Theme.color("Paper"), COMPONENT.RevealCoreLift), COMPONENT.RevealCore, 1)
 	local rays = Make.frame({ Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Visible = false }, field)
 	local rayCount: number = tier.Rays
+	local rayLength: number = tier.RayLength
 	local inner = fieldSize / 2 * tier.Glow + COMPONENT.RevealRayClear
-	local longReach = inner + COMPONENT.RevealRayLength
+	local softEdges = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
+	local rayPieces = {
+		{ Width = 1, Transparency = COMPONENT.RevealRayBaseTransparency },
+		{ Width = COMPONENT.RevealRayCoreWidth / COMPONENT.RevealRayWidth, Transparency = 0 },
+	}
 	for index = 1, rayCount do
-		local reach = if tier.Rim and index % 2 == 0 then inner + COMPONENT.RevealRayLength * COMPONENT.RevealShortRay else longReach
 		local holder = Make.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(COMPONENT.RevealRayWidth, reach * 2),
+			Size = UDim2.fromOffset(COMPONENT.RevealRayWidth, (inner + rayLength) * 2),
 			Rotation = (index - 1) * 180 / rayCount,
 		}, rays)
 		for _, top in { true, false } do
-			local ray = Make.new("Frame", {
+			-- A faint wide glow under a narrow core, faded toward the tip as one group, reads as a beam of light; rounded caps read as sticks.
+			local beam: CanvasGroup = Make.new("CanvasGroup", {
 				AnchorPoint = Vector2.new(0.5, if top then 0 else 1),
 				Position = UDim2.fromScale(0.5, if top then 0 else 1),
-				Size = UDim2.new(1, 0, 0, reach - inner),
-				BackgroundColor3 = rarityColor,
-				BorderSizePixel = 0,
+				Size = UDim2.new(1, 0, 0, rayLength),
+				BackgroundTransparency = 1,
 			}, holder)
-			Make.corner(ray, "Full")
-			-- Each ray is brightest at the field and fades toward its tip, so it reads as light rather than a stick.
-			local faded = NumberSequence.new(1, COMPONENT.RevealRayTransparency)
 			Make.new("UIGradient", {
 				Rotation = 90,
-				Transparency = if top then faded else NumberSequence.new(COMPONENT.RevealRayTransparency, 1),
-			}, ray)
+				Transparency = if top then NumberSequence.new(1, COMPONENT.RevealRayTransparency) else NumberSequence.new(COMPONENT.RevealRayTransparency, 1),
+			}, beam)
+			for _, piece in rayPieces do
+				local strip = Make.new("Frame", {
+					AnchorPoint = Vector2.new(0.5, if top then 1 else 0),
+					Position = UDim2.fromScale(0.5, if top then 1 else 0),
+					Size = UDim2.fromScale(piece.Width, 1),
+					BackgroundColor3 = rarityColor,
+					BackgroundTransparency = piece.Transparency,
+					BorderSizePixel = 0,
+				}, beam)
+				Make.new("UIGradient", { Transparency = softEdges }, strip)
+			end
 		end
 	end
 	local viewport: ViewportFrame = Make.new("ViewportFrame", {
 		Name = "Model",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(stageSize, stageSize),
+		Size = UDim2.fromOffset(stageSize * ROOM, stageSize * ROOM),
 		BackgroundTransparency = 1,
 		Ambient = Theme.color("Mist"),
 		LightColor = Theme.color("Paper"),
@@ -207,32 +300,55 @@ local function showNext()
 	Make.padding(card, Theme.Space.XL)
 	Make.list(card, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
-	local heading = Make.frame({ Name = "Heading", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 0 }, card)
-	Make.list(heading, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	local heading = Make.frame({
+		Name = "Heading",
+		Size = if tier.WideBanner then UDim2.fromScale(1, 0) else UDim2.new(),
+		AutomaticSize = if tier.WideBanner then Enum.AutomaticSize.Y else Enum.AutomaticSize.XY,
+		LayoutOrder = 0,
+	}, card)
+	Make.list(heading, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = Enum.HorizontalAlignment.Center })
 	local banner = Make.new("Frame", {
 		Name = "Banner",
-		Size = UDim2.fromOffset(COMPONENT.RevealBannerWidth, COMPONENT.RevealBannerHeight),
+		Size = if tier.WideBanner then UDim2.fromOffset(0, COMPONENT.RevealWideBannerHeight) else UDim2.fromOffset(COMPONENT.RevealBannerWidth * tier.Glow, COMPONENT.RevealBannerHeight),
 		BackgroundColor3 = rarityColor,
 		BorderSizePixel = 0,
 		LayoutOrder = 1,
 	}, heading)
+	if tier.WideBanner then
+		Make.flex(banner)
+	end
 	Make.corner(banner, "Pill")
 	Make.stroke(banner, "Regular", "Ink")
-	Make.label(string.upper(rarity), { Size = "Title", Font = "Display", Color = Theme.rarityTextOn(rarity) }, {
+	local bannerInk = Theme.rarityTextOn(rarity)
+	Make.label(string.upper(rarity), { Size = if tier.WideBanner then "Headline" else "Title", Font = "Display", Color = bannerInk }, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 	}, banner)
+	if tier.WideBanner then
+		for _, side in { 0, 1 } do
+			local star = Glyph.new(COMPONENT.RevealBannerGlyph, COMPONENT.GlyphSize.Medium, bannerInk)
+			star.AnchorPoint = Vector2.new(side, 0.5)
+			star.Position = UDim2.new(side, if side == 0 then Theme.Space.XL else -Theme.Space.XL, 0.5, 0)
+			star.Parent = banner
+		end
+	end
 
 	local chips: { any } = {}
-	if hatch.New then
-		local new = Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = cardGroup, Name = "New" })
-		new.Instance.Rotation = COMPONENT.RevealNewTilt
-		new.Instance.ZIndex = 4
-		table.insert(chips, new)
-	end
 	Make.label(Preview.petName(hatch.Pet), { Size = "Display", Font = "Display", Text = "Ink", On = FILL }, { Name = "PetName", LayoutOrder = 1 }, card)
 	local tags = Make.frame({ Name = "Tags", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, card)
 	Make.list(tags, "H", Theme.Space.S)
+	-- New is a sticker on the banner's corner, out of the row, so the banner stays centered and the card reads straight from name to income.
+	local newChip: Chip.Chip? = nil
+	if hatch.New then
+		local chip = Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = banner, Name = "New" })
+		chip.Instance.AnchorPoint = COMPONENT.RevealNewAnchor
+		chip.Instance.Position = UDim2.fromScale(0, 0)
+		chip.Instance.Rotation = COMPONENT.RevealNewTilt
+		chip.Instance.ZIndex = banner.ZIndex + 2
+		chip.Instance.Visible = false
+		table.insert(chips, chip)
+		newChip = chip
+	end
 	if hatch.Finish ~= "Normal" then
 		table.insert(chips, Chip.new({ Text = hatch.Finish, Fill = COMPONENT.FinishChipFill[hatch.Finish] or COMPONENT.SizeChipFill, Outline = true, Size = "Medium", Parent = tags, LayoutOrder = 1, Name = "Finish" }))
 	end
@@ -267,6 +383,7 @@ local function showNext()
 	end
 	local petModel: Model? = nil
 	local petBase: CFrame? = nil
+	local petCenter: Vector3? = nil
 	local startedAt = os.clock()
 	local eggEnd = total * COMPONENT.RevealEggShare
 	local burstEnd = eggEnd + total * COMPONENT.RevealBurstShare
@@ -284,23 +401,31 @@ local function showNext()
 			stepConnection = nil
 		end
 		local fade = Motion.tween(cardGroup, Theme.Motion.Fast, { GroupTransparency = 1 })
-		Motion.tween(glow, Theme.Motion.Fast, { BackgroundTransparency = 1 })
-		Motion.tween(glowRim, Theme.Motion.Fast, { Transparency = 1 })
 		for _, disc in cores do
 			Motion.tween(disc, Theme.Motion.Fast, { BackgroundTransparency = 1 })
 		end
 		Motion.tween(scrim, Theme.Motion.Fast, { BackgroundTransparency = 1 })
+		Motion.tween(blur, Theme.Motion.Fast, { Size = 0 })
 		rays.Visible = false
 		halo.Visible = false
+		spill.Visible = false
 		viewport.Visible = false
+		if newChip then
+			newChip.Instance.Visible = false
+		end
 		fade.Completed:Once(function()
 			for _, chip in chips do
 				chip:Destroy()
 			end
+			blur:Destroy()
 			root:Destroy()
 			showing = nil
+			RevealController.Closed:Fire(hatch)
 			if #queue == 0 then
 				HudController.setHidden(HUD_KEY, false)
+				Sfx.duck(HUD_KEY, false)
+				hideAvatar(false)
+				hideWorldGuis(false)
 			end
 			showNext()
 		end)
@@ -315,9 +440,14 @@ local function showNext()
 		local model = Preview.pet(hatch.Pet, hatch.Finish, hatch.Size)
 		if model then
 			petModel = model
-			petBase = stageModel(world, camera, model)
+			petBase, petCenter = stageModel(world, camera, model)
 		end
 		rays.Visible = true
+		if tier.Spill then
+			spill.Visible = true
+			local spillScale: number = COMPONENT.RevealSpill.Scale
+			Motion.tween(spill, Theme.Motion.Slow, { Size = UDim2.fromScale(spillScale, spillScale) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		end
 		Motion.tween(glow, Theme.Motion.Slow, { Size = UDim2.fromScale(tier.Glow, tier.Glow) }, Enum.EasingStyle.Back)
 		Motion.tween(halo, Theme.Motion.Slow, { Size = UDim2.fromScale(tier.Glow, tier.Glow) }, Enum.EasingStyle.Back)
 		if not reduced then
@@ -346,28 +476,32 @@ local function showNext()
 			for index = 1, tier.Sparks do
 				local angle = (index - 1) / tier.Sparks * TAU + math.random() * TAU / tier.Sparks
 				local distance = reach * (0.6 + 0.4 * math.random())
-				local spark = Make.new("Frame", {
-					Name = "Spark",
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromScale(0.5, 0.5),
-					Size = UDim2.fromOffset(sparkSize, sparkSize),
-					BackgroundColor3 = if index % 2 == 0 then Theme.color("Paper") else rarityColor,
-					BorderSizePixel = 0,
-				}, field)
-				Make.corner(spark, "Full")
+				local spark = Glyph.new(COMPONENT.RevealSparkGlyph, sparkSize, if index % 2 == 0 then Theme.color("Paper") else rarityColor)
+				spark.Name = "Spark"
+				spark.AnchorPoint = Vector2.new(0.5, 0.5)
+				spark.Position = UDim2.fromScale(0.5, 0.5)
+				spark.ZIndex = 2
+				spark.Parent = field
+				local sparkScale = Make.scale(spark)
 				Motion.tween(spark, COMPONENT.RevealSparkSeconds, {
 					Position = UDim2.fromScale(0.5 + math.cos(angle) * distance, 0.5 + math.sin(angle) * distance),
-					Size = UDim2.fromOffset(sparkSize / 2, sparkSize / 2),
-					BackgroundTransparency = 1,
-				}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out).Completed:Once(function()
+				}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+				Motion.tween(sparkScale, COMPONENT.RevealSparkSeconds, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In).Completed:Once(function()
 					spark:Destroy()
 				end)
 			end
 		end
 		Motion.pop(stageScale)
 		Motion.pop(cardScale)
+		if newChip then
+			newChip.Instance.Visible = true
+			Motion.pop(Make.scale(newChip.Instance, Theme.Motion.PopFrom))
+		end
 		Motion.tween(cardGroup, Theme.Motion.Base, { GroupTransparency = 0 })
-		UiSound.play("success")
+		local order = math.clamp(Preview.rarityOrder(hatch.Pet), 1, #Audio.Reveal)
+		Sfx.duck(HUD_KEY, true, if order >= Audio.DeepDuck.FromOrder then Audio.DeepDuck.Share else Audio.DuckShare)
+		Sfx.play(Audio.Events.crack, nil, "Ui")
+		task.delay(Audio.RevealStingDelaySeconds, Sfx.play, Audio.Reveal[order], nil, "Ui")
 	end
 
 	stepConnection = RunService.RenderStepped:Connect(function()
@@ -384,8 +518,10 @@ local function showNext()
 				burst()
 			end
 		else
-			if petModel and petBase and not reduced then
-				petModel:PivotTo(petBase * CFrame.Angles(0, math.rad(Theme.Motion.TurnDegreesPerSecond) * (elapsed - burstEnd), 0))
+			if petModel and petBase and petCenter and not reduced then
+				-- Turn about the box center the camera frames, not the pivot, so a long pet never swings off the disc.
+				local yaw = math.sin((elapsed - burstEnd) * COMPONENT.RevealSwayHz * TAU) * math.rad(COMPONENT.RevealSwayDegrees)
+				petModel:PivotTo(CFrame.new(petCenter) * CFrame.Angles(0, yaw, 0) * CFrame.new(-petCenter) * petBase)
 			end
 			if not reduced then
 				rays.Rotation = (elapsed - burstEnd) * COMPONENT.RevealRayTurnDegrees
@@ -421,6 +557,7 @@ function RevealController.init()
 			New = arguments.New ~= false,
 			Egg = arguments.Egg or "green_egg",
 			Income = arguments.Income or 1,
+			Incubator = arguments.Incubator,
 		})
 		return true
 	end)

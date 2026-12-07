@@ -67,6 +67,7 @@ local elapsed = 0
 
 VehicleService.Violation = Signal.new() :: Signal.Signal<Actor, string>
 VehicleService.Spawned = Signal.new() :: Signal.Signal<Actor, Model>
+VehicleService.Entered = Signal.new() :: Signal.Signal<Actor, string>
 
 local function notify(actor: Actor, key: string, values: { [string]: any }?)
 	if actor.Player then
@@ -236,11 +237,22 @@ local function onOccupant(car: Car)
 			unseat(car)
 			return
 		end
+		local entering = car.Driver ~= player
 		car.Driver = player
-		car.Chassis.Anchored = false
 		car.FarSince = nil
-		setOwner(car.Chassis, player)
-		resetCheck(car)
+		if entering then
+			VehicleService.Entered:Fire(car.Actor, car.Id)
+		end
+		-- The chassis stays anchored until the seat weld has reached the driver's client, which then moves the
+		-- character onto the seat; unanchored at once, that client moved the car onto the character instead.
+		task.delay(SERVER.SeatSettleSeconds, function()
+			if car.Seat.Occupant ~= humanoid or car.Driver ~= player or not car.Model.Parent then
+				return
+			end
+			car.Chassis.Anchored = false
+			setOwner(car.Chassis, player)
+			resetCheck(car)
+		end)
 	elseif car.Driver then
 		car.Driver = nil
 		car.Sim.Rest = 0
@@ -701,6 +713,26 @@ local function setupGroups()
 		end
 	end
 	Log.info(TAG, "%d habitat barriers stop cars", count)
+
+	local canopy = World.Canopy
+	if not PhysicsService:IsCollisionGroupRegistered(canopy.Group) then
+		PhysicsService:RegisterCollisionGroup(canopy.Group)
+	end
+	for _, other in { canopy.Group, GROUPS.Vehicles, GROUPS.Characters, GROUPS.Barriers } do
+		PhysicsService:CollisionGroupSetCollidable(canopy.Group, other, false)
+	end
+	local function block(instance: Instance)
+		if instance:IsA("BasePart") then
+			instance.CollisionGroup = canopy.Group
+			instance.CanCollide = true
+		end
+	end
+	local crowns = CollectionService:GetTagged(canopy.Tag)
+	for _, instance in crowns do
+		block(instance)
+	end
+	CollectionService:GetInstanceAddedSignal(canopy.Tag):Connect(block)
+	Log.info(TAG, "%d tree crowns stop the camera", #crowns)
 end
 
 local function describe(car: Car): { [string]: any }

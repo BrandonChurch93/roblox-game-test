@@ -88,7 +88,7 @@ local function blocker(m: any, kit: any, center: Vector3, radius: number, bottom
 	local config = m.World.HabitatBuild.Blocker
 	local model: Model = kit:model("VehicleBarrier", nil)
 	for bearing = 0, 360 - config.SegmentDeg, config.SegmentDeg do
-		arcBox(Kit, center, radius, bearing + config.SegmentDeg / 2, chord(radius + config.ThicknessStuds, config.SegmentDeg), config.ThicknessStuds, bottom, config.HeightStuds, {
+		local wall = arcBox(Kit, center, radius, bearing + config.SegmentDeg / 2, chord(radius + config.ThicknessStuds, config.SegmentDeg), config.ThicknessStuds, bottom, config.HeightStuds, {
 			Name = "Blocker",
 			Transparency = 1,
 			CanCollide = false,
@@ -97,6 +97,10 @@ local function blocker(m: any, kit: any, center: Vector3, radius: number, bottom
 			Tag = "VehicleBlocker",
 			Parent = model,
 		})
+		-- Collides for cars at runtime, which also walled the pond off from walking routes. One per part: on the model it did nothing.
+		local passable = Instance.new("PathfindingModifier")
+		passable.PassThrough = true
+		passable.Parent = wall
 	end
 	model.Parent = parent
 end
@@ -117,7 +121,8 @@ local function green(m: any, kit: any, habitat: any, folder: Instance)
 	local p, shore = build.Pond, build.Shore
 	local waterTop = lawn + p.WaterLiftStuds
 	local shoreDisc = Kit.disc(cx, cz, shore.RadiusStuds, lawn + shore.LiftStuds, 0.4, { Name = "Shore", Color = Palette.Sand, CastShadow = false, Parent = pond })
-	Kit.disc(cx, cz, p.RadiusStuds + 0.4, lawn + p.BedLiftStuds, 0.4, { Name = "Bed", Color = Palette.Sand, Decor = true, CastShadow = false, Parent = pond })
+	Kit.disc(cx, cz, p.RadiusStuds + 0.4, lawn + p.BedLiftStuds, 0.4, { Name = "Bed", Color = Palette.WaterShallow, Decor = true, CastShadow = false, Parent = pond })
+	Kit.disc(cx, cz, p.RadiusStuds * p.DeepShare, lawn + p.BedLiftStuds + p.DeepLiftStuds, 0.4, { Name = "Deep", Color = Palette.WaterDeep, Decor = true, CastShadow = false, Parent = pond })
 	Kit.disc(cx, cz, p.RadiusStuds + 0.4, waterTop, p.WaterLiftStuds - p.BedLiftStuds, {
 		Name = "Water",
 		Color = Palette.Water,
@@ -136,13 +141,48 @@ local function green(m: any, kit: any, habitat: any, folder: Instance)
 			Parent = pond,
 		})
 	end
+	-- Tagged NeonSign, so the night switch turns this strip along the water's edge into a glowing pool edge.
+	local glow = build.PondGlow
+	local glowRadius = p.RadiusStuds - glow.InsetStuds - glow.WidthStuds / 2
+	for bearing = 0, 360 - p.RimSegmentDeg, p.RimSegmentDeg do
+		arcBox(Kit, center, glowRadius, bearing + p.RimSegmentDeg / 2, chord(glowRadius + glow.WidthStuds / 2, p.RimSegmentDeg), glow.WidthStuds, waterTop - glow.DepthStuds - glow.ThicknessStuds, glow.ThicknessStuds, {
+			Name = "PondGlow",
+			Color = Palette.WaterShallow,
+			Decor = true,
+			CastShadow = false,
+			Tag = "NeonSign",
+			Parent = pond,
+		})
+	end
 
 	local island = build.Island
 	local ix, iz = island.At[1], island.At[2]
 	Kit.disc(cx + ix, cz + iz, island.RadiusStuds, lawn + island.SandLiftStuds, island.SandLiftStuds, { Name = "IslandShore", Color = Palette.Sand, Parent = pond })
 	Kit.disc(cx + ix, cz + iz, island.GrassRadiusStuds, lawn + island.GrassLiftStuds, island.GrassLiftStuds, { Name = "Island", Color = Palette.Foliage[1], Parent = pond })
 	local islandTop = lawn + island.GrassLiftStuds
-	m.Props.tree({ Kit = Kit, World = { Tree = build.NestTree.Tree }, Palette = Palette }, pond, at(build.NestTree.At[1], build.NestTree.At[2], islandTop), build.NestTree.Seed)
+	m.Props.tree({ Kit = Kit, World = { Tree = build.NestTree.Tree, Canopy = World.Canopy }, Palette = Palette }, pond, at(build.NestTree.At[1], build.NestTree.At[2], islandTop), build.NestTree.Seed)
+
+	-- Tagged Lamp, so the night switch washes the nest island and the guardian from below with the rest of the town.
+	local up = build.Uplights
+	for index = 1, up.Count do
+		local spot = Kit.direction(index * 360 / up.Count) * (island.GrassRadiusStuds - up.InsetStuds)
+		local foot = at(ix + spot.X, iz + spot.Z, islandTop)
+		local lamp = Instance.new("Model")
+		lamp.Name = "Uplight"
+		Kit.column(foot, up.FixtureStuds[2], up.FixtureStuds[1], { Name = "Fixture", Color = Palette.MetalDark, Decor = true, CastShadow = false, Parent = lamp })
+		local bulb = Kit.column(foot + UP * up.FixtureStuds[2], up.LensStuds[2], up.LensStuds[1], { Name = "Bulb", Color = Palette.LampOff, Decor = true, CastShadow = false, Parent = lamp })
+		local light = Instance.new("SpotLight")
+		light.Name = "Light"
+		-- Kit.column lays a cylinder's length along its local X, so Right faces up.
+		light.Face = Enum.NormalId.Right
+		light.Angle = up.AngleDeg
+		light.Enabled = false
+		light.Shadows = false
+		light.Parent = bulb
+		lamp.PrimaryPart = bulb
+		lamp:AddTag("Lamp")
+		lamp.Parent = pond
+	end
 
 	local stones = build.Stones
 	for _, line in stones.Lines do
@@ -242,6 +282,7 @@ local function green(m: any, kit: any, habitat: any, folder: Instance)
 	local bed = rim.Bed
 	local bedRadius = radius - bed.InsetStuds
 	local flowerRandom = Random.new(bed.Seed)
+	local shrubRandom = Random.new(rim.OuterShrubs.Seed)
 	local gapHalf = math.deg(rim.GapStuds / 2 / radius)
 	local gaps = table.clone(rim.GapBearingsDeg)
 	table.sort(gaps)
@@ -254,7 +295,14 @@ local function green(m: any, kit: any, habitat: any, folder: Instance)
 			local middle = from + (step - 0.5) * each
 			arcBox(Kit, center, radius, middle, chord(radius + rim.ThicknessStuds / 2, each), rim.ThicknessStuds, lawn - 0.3, rim.HeightStuds + 0.3, {
 				Name = "RimWall",
-				Color = Palette.Stone,
+				Color = if step % 2 == 0 then Palette.SandstoneDark else Palette.Sandstone,
+				Parent = wall,
+			})
+			arcBox(Kit, center, radius, middle, chord(radius + rim.ThicknessStuds / 2 + rim.BaseStuds[2], each), rim.ThicknessStuds + rim.BaseStuds[2] * 2, lawn - 0.3, rim.BaseStuds[1] + 0.3, {
+				Name = "RimBase",
+				Color = Palette.PathEdge,
+				Decor = true,
+				CastShadow = false,
 				Parent = wall,
 			})
 			arcBox(Kit, center, radius, middle, chord(radius + rim.ThicknessStuds / 2 + rim.CapStuds[2], each), rim.ThicknessStuds + rim.CapStuds[2] * 2, lawn + rim.HeightStuds, rim.CapStuds[1], {
@@ -286,6 +334,40 @@ local function green(m: any, kit: any, habitat: any, folder: Instance)
 				Parent = wall,
 			})
 		end
+		local shrubs = rim.OuterShrubs
+		local groups = math.max(1, math.floor((to - from) / shrubs.GroupEveryDeg))
+		for group = 1, groups do
+			local bearing = from + (group - 0.5) * (to - from) / groups
+			local outward = Kit.direction(bearing)
+			local along = Vector3.yAxis:Cross(outward)
+			local tallest = 0
+			local top = Vector3.zero
+			for _, piece in shrubs.Group do
+				local size = piece[2] * (1 + shrubRandom:NextNumber(-shrubs.JitterShare, shrubs.JitterShare))
+				local spot = center + outward * (radius + rim.ThicknessStuds / 2 + shrubs.OffsetStuds * 0.5 + size * 0.35) + along * piece[1]
+				local middle = Vector3.new(spot.X, lawn + size * (0.5 - shrubs.SinkShare), spot.Z)
+				Kit.ball(middle, size, {
+					Name = "RimShrub",
+					Color = Palette.Foliage[1 + shrubRandom:NextInteger(0, #Palette.Foliage - 1)],
+					Decor = true,
+					CastShadow = false,
+					Parent = wall,
+				})
+				if size > tallest then
+					tallest = size
+					top = middle + Vector3.yAxis * size * 0.42
+				end
+			end
+			if group % shrubs.BlossomEvery == 0 then
+				Kit.ball(top, shrubs.BlossomStuds, {
+					Name = "RimShrubBloom",
+					Color = Palette.Blossom[1 + (group // shrubs.BlossomEvery) % #Palette.Blossom],
+					Decor = true,
+					CastShadow = false,
+					Parent = wall,
+				})
+			end
+		end
 		for _, edge in { from, to } do
 			local pillar = rim.PillarStuds
 			local spot = center + Kit.direction(edge) * radius
@@ -293,12 +375,12 @@ local function green(m: any, kit: any, habitat: any, folder: Instance)
 				Name = "RimPillar",
 				Size = Vector3.new(pillar[1], pillar[2] + 0.3, pillar[1]),
 				CFrame = Kit.facing(Vector3.new(spot.X, lawn - 0.3 + (pillar[2] + 0.3) / 2, spot.Z), edge),
-				Color = Palette.Stone,
+				Color = Palette.SandstoneDark,
 				Parent = wall,
 			})
 			Kit.ball(Vector3.new(spot.X, lawn + pillar[2] + rim.PillarCapStuds * 0.3, spot.Z), rim.PillarCapStuds, {
 				Name = "RimPillarCap",
-				Color = Palette.Sidewalk,
+				Color = Palette.PathEdge,
 				Decor = true,
 				CastShadow = false,
 				Parent = wall,
@@ -327,8 +409,206 @@ local function green(m: any, kit: any, habitat: any, folder: Instance)
 	return { Nests = #build.Nests, Posts = #build.GuardianPosts }
 end
 
+local function colorOf(palette: any, path: string): string
+	local value = palette
+	for piece in string.gmatch(path, "[^%.]+") do
+		value = value[tonumber(piece) or piece]
+	end
+	assert(type(value) == "string", `BuildHabitats: no palette color {path}`)
+	return value
+end
+
+local function posts(m: any, kit: any, habitat: any, list: { { number } }, lawn: number, folder: Instance)
+	local size = m.World.HabitatBuild.PostSizeStuds
+	for index, spot in list do
+		local post = kit:own(m.Kit.part({
+			Name = `GuardianPost{index}`,
+			Size = Vector3.new(size, size, size),
+			CFrame = CFrame.new(habitat.Center[1] + spot[1], lawn + size / 2, habitat.Center[2] + spot[2]),
+			Transparency = 1,
+			Decor = true,
+			CastShadow = false,
+			Tag = "GuardianPost",
+			Parent = folder,
+		}))
+		post:SetAttribute("District", habitat.District)
+		post:SetAttribute("Index", index)
+	end
+end
+
+-- Skyline Garden: a lawn inside a planter edge on the tower roof, beds, a pergola, the water tank, pigeon lofts.
+local function downtown(m: any, kit: any, habitat: any, folder: Instance)
+	local World, Kit, Palette = m.World, m.Kit, m.Palette
+	local build = World.HabitatBuild.downtown
+	local level = m.Layout.levels(World)
+	local lawn = habitat.Y + level.WalkTop - World.GroundY
+	local cx, cz = habitat.Center[1], habitat.Center[2]
+	local center = Vector3.new(cx, 0, cz)
+	local function at(x: number, z: number, y: number): Vector3
+		return Vector3.new(cx + x, y, cz + z)
+	end
+	local function color(path: string): string
+		return colorOf(Palette, path)
+	end
+
+	local garden: Model = kit:model("Garden", nil)
+	garden.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local path, grass = build.Path, build.Lawn
+	local pathDisc = Kit.disc(cx, cz, path.RadiusStuds, lawn + path.LiftStuds, path.LiftStuds, { Name = "Path", Color = color(path.Color), CastShadow = false, Parent = garden })
+	Kit.disc(cx, cz, grass.RadiusStuds, lawn + grass.LiftStuds, grass.LiftStuds, { Name = "Lawn", Color = color(grass.Color), Material = Enum.Material.Grass, CastShadow = false, Parent = garden })
+
+	local edge = build.Edge
+	local gapHalf = math.deg(edge.GapStuds / 2 / edge.RadiusStuds)
+	local gaps = table.clone(edge.GapBearingsDeg)
+	table.sort(gaps)
+	local bushSeed = edge.Seed
+	for index, bearing in gaps do
+		local nextBearing = if index < #gaps then gaps[index + 1] else gaps[1] + 360
+		local from, to = bearing + gapHalf, nextBearing - gapHalf
+		local count = math.max(1, math.ceil((to - from) / edge.SegmentDeg))
+		local each = (to - from) / count
+		for step = 1, count do
+			arcBox(Kit, center, edge.RadiusStuds, from + (step - 0.5) * each, chord(edge.RadiusStuds + edge.ThicknessStuds / 2, each), edge.ThicknessStuds, lawn, edge.HeightStuds, {
+				Name = "Edge",
+				Color = color(edge.Color),
+				Parent = garden,
+			})
+		end
+		local bushes = math.max(1, math.floor((to - from) / edge.BushEveryDeg))
+		for step = 1, bushes do
+			bushSeed += 1
+			local spot = center + Kit.direction(from + (step - 0.5) * (to - from) / bushes) * edge.RadiusStuds
+			m.Props.bush(m, garden, Vector3.new(spot.X, lawn + edge.HeightStuds - 0.6, spot.Z), bushSeed)
+		end
+	end
+
+	local bed = build.Bed
+	local random = Random.new(bed.Seed)
+	for _, row in build.Beds do
+		local x, z, w, d = row[1], row[2], row[3], row[4]
+		Kit.part({ Name = "Bed", Size = Vector3.new(w, bed.HeightStuds, d), CFrame = CFrame.new(at(x, z, lawn + bed.HeightStuds / 2)), Color = color(bed.Color), Parent = garden })
+		Kit.part({ Name = "Soil", Size = Vector3.new(w - 0.6, 0.2, d - 0.6), CFrame = CFrame.new(at(x, z, lawn + bed.HeightStuds + 0.1 - bed.SoilStuds)), Color = color(bed.Soil), Decor = true, CastShadow = false, Parent = garden })
+		local long = math.max(w, d)
+		local plants = math.max(1, math.floor(long / bed.PlantEveryStuds))
+		for step = 1, plants do
+			local along = -long / 2 + (step - 0.5) * long / plants
+			local px, pz = if w >= d then x + along else x, if w >= d then z else z + along
+			local size = random:NextNumber(bed.PlantStuds[1], bed.PlantStuds[2])
+			local bloom = step % bed.BloomEvery == 0
+			Kit.ball(at(px, pz, lawn + bed.HeightStuds + size * 0.25), size, {
+				Name = if bloom then "Bloom" else "Plant",
+				Color = if bloom then Palette.Blossom[1 + random:NextInteger(0, #Palette.Blossom - 2)] else Palette.Foliage[1 + random:NextInteger(0, #Palette.Foliage - 1)],
+				Decor = true,
+				CastShadow = false,
+				Parent = garden,
+			})
+		end
+	end
+
+	local pergola = build.Pergola
+	local px, pz = pergola.Center[1], pergola.Center[2]
+	local hx, hz = pergola.SizeStuds[1] / 2, pergola.SizeStuds[2] / 2
+	local beam = pergola.BeamStuds
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			Kit.column(at(px + sx * hx, pz + sz * hz, lawn), pergola.HeightStuds, pergola.PostStuds, { Name = "PergolaPost", Color = Palette.Wood, Parent = garden })
+		end
+		Kit.part({
+			Name = "PergolaBeam",
+			Size = Vector3.new(pergola.SizeStuds[1] + beam[2] * 2, beam[2], beam[1]),
+			CFrame = CFrame.new(at(px, pz + sx * hz, lawn + pergola.HeightStuds + beam[2] / 2)),
+			Color = Palette.Wood,
+			Parent = garden,
+		})
+	end
+	local slat = -hx
+	while slat <= hx do
+		Kit.part({
+			Name = "PergolaSlat",
+			Size = Vector3.new(pergola.SlatStuds, pergola.SlatStuds, pergola.SizeStuds[2] + beam[2] * 2),
+			CFrame = CFrame.new(at(px + slat, pz, lawn + pergola.HeightStuds + beam[2] + pergola.SlatStuds / 2)),
+			Color = Palette.Wood,
+			Decor = true,
+			CastShadow = false,
+			Parent = garden,
+		})
+		slat += pergola.SlatEveryStuds
+	end
+	for index, vine in pergola.Vines do
+		Kit.ball(at(px + vine[1], pz + vine[2], lawn + pergola.HeightStuds + beam[2]), pergola.VineStuds, {
+			Name = "Vine",
+			Color = if index % 2 == 0 then Palette.Blossom[3] else Palette.Foliage[2],
+			Decor = true,
+			Tag = World.Canopy.Tag,
+			Parent = garden,
+		})
+	end
+
+	local tank = build.Tank
+	local tx, tz = tank.Center[1], tank.Center[2]
+	local legRing = tank.DiameterStuds / 2 - tank.LegStuds
+	for leg = 1, 4 do
+		local spot = Kit.direction(45 + leg * 90) * legRing
+		Kit.column(at(tx + spot.X, tz + spot.Z, lawn), tank.LegHeightStuds, tank.LegStuds, { Name = "TankLeg", Color = Palette.MetalDark, Parent = garden })
+	end
+	local tankBase = lawn + tank.LegHeightStuds
+	Kit.column(at(tx, tz, tankBase), tank.HeightStuds, tank.DiameterStuds, { Name = "Tank", Color = Palette.Wood, Parent = garden })
+	for _, y in tank.Bands do
+		Kit.column(at(tx, tz, tankBase + y), tank.BandStuds, tank.DiameterStuds + 0.3, { Name = "TankBand", Color = Palette.MetalDark, Decor = true, CastShadow = false, Parent = garden })
+	end
+	local roofY = tankBase + tank.HeightStuds
+	for _, ring in tank.Roof do
+		Kit.column(at(tx, tz, roofY), ring[2], ring[1], { Name = "TankRoof", Color = Palette.MetalDark, Parent = garden })
+		roofY += ring[2]
+	end
+	Kit.ball(at(tx, tz, roofY), tank.FinialStuds, { Name = "TankFinial", Color = Palette.Awning[1], Decor = true, CastShadow = false, Parent = garden })
+
+	local loft = build.Loft
+	for _, spot in build.Lofts do
+		local foot = at(spot[1], spot[2], lawn)
+		local bearing = math.deg(math.atan2(-spot[1], spot[2]))
+		local frame = Kit.facing(foot, bearing)
+		local body = loft.BodyStuds
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				Kit.part({ Name = "LoftLeg", Size = Vector3.new(0.5, loft.LegStuds, 0.5), CFrame = frame * CFrame.new(sx * (body[1] / 2 - 0.5), loft.LegStuds / 2, sz * (body[3] / 2 - 0.5)), Color = Palette.MetalDark, Decor = true, CastShadow = false, Parent = garden })
+			end
+		end
+		Kit.part({ Name = "Loft", Size = Vector3.new(body[1], body[2], body[3]), CFrame = frame * CFrame.new(0, loft.LegStuds + body[2] / 2, 0), Color = Palette.BuildingWhite, Parent = garden })
+		local roof = loft.RoofStuds
+		Kit.part({ Name = "LoftRoof", Size = Vector3.new(roof[1], roof[2], roof[3]), CFrame = frame * CFrame.new(0, loft.LegStuds + body[2] + roof[2] / 2, 0), Color = Palette.Awning[2], Parent = garden })
+		local slot = loft.SlotStuds
+		for index = 1, loft.Slots do
+			local x = (index - (loft.Slots + 1) / 2) * body[1] / loft.Slots
+			Kit.part({ Name = "LoftSlot", Size = Vector3.new(slot[1], slot[2], slot[3]), CFrame = frame * CFrame.new(x, loft.LegStuds + body[2] * 0.6, -body[3] / 2 - slot[3] / 2), Color = Palette.SignBoard, Decor = true, CastShadow = false, Parent = garden })
+		end
+		local perch = frame * CFrame.new(0, loft.LegStuds + body[2] * 0.35, -body[3] / 2 - 1)
+		Kit.rod(perch.Position - frame.RightVector * body[1] / 2, perch.Position + frame.RightVector * body[1] / 2, loft.PerchStuds, { Name = "LoftPerch", Color = Palette.Wood, Decor = true, CastShadow = false, Parent = garden })
+	end
+	local planter = build.CornerPlanterStuds
+	local seed = build.TreeSeed
+	for _, spot in build.CornerTrees do
+		seed += 1
+		Kit.part({ Name = "CornerPlanter", Size = Vector3.new(planter[1], planter[2], planter[1]), CFrame = CFrame.new(at(spot[1], spot[2], lawn + planter[2] / 2)), Color = color(bed.Color), Parent = garden })
+		m.Props.tree(m, garden, at(spot[1], spot[2], lawn + planter[2]), seed)
+	end
+	for _, spot in build.LawnTrees do
+		seed += 1
+		m.Props.tree(m, garden, at(spot[1], spot[2], lawn), seed)
+	end
+	garden.PrimaryPart = pathDisc
+	garden.Parent = folder
+
+	for index, spot in build.Nests do
+		nest(m, kit, habitat.District, index, at(spot[1], spot[2], lawn + build.Lawn.LiftStuds), folder)
+	end
+	posts(m, kit, habitat, build.GuardianPosts, lawn, folder)
+	return { Nests = #build.Nests, Posts = #build.GuardianPosts }
+end
+
 local builders: { [string]: (m: any, kit: any, habitat: any, folder: Instance) -> { [string]: number } } = {
 	green = green,
+	downtown = downtown,
 }
 
 local function district(m: any, id: string)

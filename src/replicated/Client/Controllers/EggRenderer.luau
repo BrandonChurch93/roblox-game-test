@@ -10,6 +10,7 @@ local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Make = require(UI.Make)
 local Ring = require(UI.Components.Ring)
+local Vfx = require(UI.Vfx)
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local StateController = require(script.Parent.StateController)
 
@@ -154,6 +155,7 @@ local function syncCarried()
 			seen[key] = true
 			local look = table.concat(list, ",")
 			local entry = carried[key]
+			local before = if entry and entry.Character == character then #entry.Models else 0
 			if entry and (entry.Look ~= look or entry.Character ~= character) then
 				dropCarried(key)
 				entry = nil
@@ -172,6 +174,10 @@ local function syncCarried()
 					end
 				end
 				carried[key] = { Key = key, Look = look, Models = models, Character = character }
+				local newest = models[#models]
+				if #models > before and newest then
+					Vfx.grabSparkle(newest:GetPivot().Position)
+				end
 			end
 		end
 	end
@@ -298,6 +304,10 @@ local function syncHatching()
 						local built = buildHatching(key, look, point, item)
 						if built then
 							hatching[key] = built
+							-- Only a fresh start: a stream in or a rejoin rebuilds the egg without a new arrival.
+							if StateController.serverNow() - built.StartedAt < INCUBATOR.ArriveFreshSeconds then
+								Vfx.grabSparkle(point.WorldPosition)
+							end
 						end
 					end
 					keep[key] = true

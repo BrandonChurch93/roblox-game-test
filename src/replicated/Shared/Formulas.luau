@@ -16,6 +16,9 @@ local Season = require(Config.Season) :: any
 local Rewards = require(Config.Rewards) :: any
 local Showcase = require(Config.Showcase) :: any
 local Upgrades = require(Config.Upgrades) :: any
+local Callouts = require(Config.Callouts) :: any
+local Game = require(Config.Game) :: any
+local Budgets = require(Config.Budgets) :: any
 
 local Formulas = {}
 
@@ -296,6 +299,42 @@ function Formulas.jobPay(
 		* Jobs[jobId].PayFactor
 		* (1 + speedBonus + streakBonus + roleBonus)
 		* playerMult
+end
+
+function Formulas.callBase(kind: string, reachOrder: number): number
+	return Balance.JobPayBaseIncomeSeconds
+		* Formulas.districtByOrder(reachOrder).BaseIncome
+		* Callouts.Kinds[kind].PayFactor
+end
+
+function Formulas.callPay(kind: string, reachOrder: number, speedBonus: number, streakBonus: number, playerMult: number): number
+	return Formulas.callBase(kind, reachOrder) * (1 + speedBonus + streakBonus) * playerMult
+end
+
+function Formulas.callHelperPay(kind: string, reachOrder: number, playerMult: number): number
+	return Formulas.callBase(kind, reachOrder) * Callouts.HelperPayShare * playerMult
+end
+
+function Formulas.callSpeedBonus(kind: string, seconds: number): number
+	local par = Callouts.Kinds[kind].ParSeconds
+	return Callouts.SpeedBonusMax * math.clamp((par - seconds) / par, 0, 1)
+end
+
+function Formulas.callStreakBonus(streak: number): number
+	return math.min(Callouts.StreakBonusEach * streak, Callouts.StreakBonusMax)
+end
+
+function Formulas.calloutGapRange(players: number, hasHolder: boolean): { number }
+	if hasHolder then
+		return { Callouts.OnDutyGapSeconds[1], Callouts.OnDutyGapSeconds[2] }
+	end
+	local t = (math.clamp(players, 1, Game.MaxPlayers) - 1) / (Game.MaxPlayers - 1)
+	local solo, full = Callouts.AmbientGapSoloSeconds, Callouts.AmbientGapFullSeconds
+	return { solo[1] + (full[1] - solo[1]) * t, solo[2] + (full[2] - solo[2]) * t }
+end
+
+function Formulas.pedestriansWithPets(count: number): number
+	return math.floor(count * Budgets.PedestrianPets.Share + 0.5)
 end
 
 function Formulas.raceMedalSeconds(lengthStuds: number, topSpeed: number): { [string]: number }

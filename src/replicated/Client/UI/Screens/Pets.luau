@@ -27,14 +27,12 @@ local Controllers = UI.Parent.Controllers
 local T = Text.PetsScreen
 local COMPONENT = Theme.Component
 local FILL = "Paper"
-local SUMMARY_FILL = "Mint"
+local SUMMARY_TEXT = "TextGood"
 local FINISH_FILL: { [string]: string } = Theme.Component.FinishChipFill
 local SIZE_FILL: string = Theme.Component.SizeChipFill
 local RAINBOW = "Rainbow"
 local SORTS = { "Income", "Rarity", "Newest" }
 local GHOST_FILL = "Sand"
-local GHOST_MARK = "Paper"
-local GHOST_GLYPH = "paw"
 
 local function touchCopy(touchLine: string, clickLine: string): string
 	return if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then touchLine else clickLine
@@ -118,7 +116,16 @@ local function build(context: { close: () -> (), args: any })
 	local body = panel.Body
 	Make.list(body, "V", Theme.Space.M)
 
-	local summary = Chip.new({ Glyph = "coin", Fill = SUMMARY_FILL, Size = "Medium", Outline = true, Parent = panel.Slot, Name = "Summary" })
+	local summary = Make.fill(FILL, { Name = "Summary", AutomaticSize = Enum.AutomaticSize.XY }, panel.Slot)
+	Make.corner(summary, "Full")
+	Make.stroke(summary, "Thin")
+	Make.padding(summary, Theme.Space.M, Theme.Space.XS, Theme.Space.M, Theme.Space.XS)
+	Make.list(summary, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	local summaryGlyph = Glyph.new("coin", COMPONENT.GlyphSize.Medium, Theme.text(SUMMARY_TEXT, FILL))
+	summaryGlyph.LayoutOrder = 1
+	summaryGlyph.Parent = summary
+	local summaryRate = Make.label("", { Size = "Title", Font = "Numbers", Text = SUMMARY_TEXT, On = FILL }, { Name = "Rate", LayoutOrder = 2 }, summary)
+	local summarySlots = Make.label("", { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, { Name = "Slots", LayoutOrder = 3 }, summary)
 
 	local hint = Make.label("", { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
 		Name = "Hint",
@@ -211,6 +218,7 @@ local function build(context: { close: () -> (), args: any })
 			Width = props.Width,
 			Height = props.Height,
 			PreviewHeight = props.PreviewHeight,
+			Wide = props.Wide,
 			Parent = props.Parent,
 			LayoutOrder = props.LayoutOrder,
 			OnActivated = props.OnActivated,
@@ -254,12 +262,8 @@ local function build(context: { close: () -> (), args: any })
 	end
 
 	local function ghost(parent: Frame, order: number)
-		local cell = Make.fill(GHOST_FILL, { Name = "Free", LayoutOrder = order }, parent)
+		local cell = Make.fill(GHOST_FILL, { Name = "Free", LayoutOrder = order, BackgroundTransparency = COMPONENT.GhostFillTransparency }, parent)
 		Make.corner(cell, "Medium")
-		local glyph = Glyph.new(GHOST_GLYPH, COMPONENT.GlyphSize.Large, Theme.color(GHOST_MARK))
-		glyph.AnchorPoint = Vector2.new(0.5, 0.5)
-		glyph.Position = UDim2.fromScale(0.5, 0.5)
-		glyph.Parent = cell
 	end
 
 	local function chooseSlot(kind: string, index: number, uid: string?)
@@ -279,7 +283,8 @@ local function build(context: { close: () -> (), args: any })
 	local function homePage()
 		local pets, reach, multiplier = state()
 		local taken = occupants()
-		sectionHead(T.Showcase, { Text = Copy.named(T.ShowcaseTag, { bonus = Copy.fillNumber(Balance.ShowcaseBonus) }), Fill = "Sun", Glyph = "arrow_up" }, 1)
+		local boost = { Text = Copy.named(T.ShowcaseTag, { bonus = Copy.fillNumber(Balance.ShowcaseBonus) }), Fill = "Sun", Glyph = "arrow_up" }
+		sectionHead(T.Showcase, boost, 1)
 		local showcase = slotRow(2, false, 0, 0)
 		local showcaseCount = slotCount("showcase")
 		local gap = Theme.Space.M
@@ -294,7 +299,7 @@ local function build(context: { close: () -> (), args: any })
 				petCard(uid, pets[uid], {
 					Width = showcaseWidth,
 					Height = COMPONENT.ShowcaseCardHeight,
-					PreviewHeight = COMPONENT.ShowcasePreviewHeight,
+					Wide = true,
 					TagBand = false,
 					Selected = selectedSlot ~= nil and selectedSlot.Uid == uid,
 					Parent = showcase,
@@ -428,11 +433,10 @@ local function build(context: { close: () -> (), args: any })
 			keepPage({ Destroy = function()
 				line:Destroy()
 			end })
-			return
 		end
-		local grid, columns = slotRow(2, true, COMPONENT.StorageCardWidth, COMPONENT.StorageCardHeight)
+		local grid, columns = slotRow(3, true, COMPONENT.StorageCardWidth, COMPONENT.StorageCardHeight)
 		local capacity = Balance.PetStorageBase + (StateController.get("PetStorageExtra") or 0)
-		local rows = math.max(COMPONENT.StorageGhostRows, math.ceil(#list / columns))
+		local rows = math.max(COMPONENT.StorageGhostRows, math.ceil((#list + 1) / columns))
 		for order = #list + 1, math.min(capacity, rows * columns) do
 			ghost(grid, order)
 		end
@@ -538,6 +542,9 @@ local function build(context: { close: () -> (), args: any })
 		local list = selectedList()
 		hint.Text = touchCopy(T.StorageHint, T.StorageHintClick)
 		if #list == 0 then
+			button({ Text = T.Favorite, Variant = "ghost", Glyph = "heart", Disabled = true, LayoutOrder = 1, Name = "Favorite" })
+			button({ Text = T.SellNone, Variant = "danger", Disabled = true, LayoutOrder = 2, Name = "Sell" })
+			button({ Text = T.Place, Disabled = true, LayoutOrder = 3, Name = "Place" })
 			return
 		end
 		local allFavorite = true
@@ -603,11 +610,11 @@ local function build(context: { close: () -> (), args: any })
 				rate += Preview.income(record, reach, multiplier)
 			end
 		end
-		summary:setText(Copy.named(T.Summary, {
-			rate = Format.cashRate(rate),
+		summaryRate.Text = Format.cashRate(rate)
+		summarySlots.Text = Copy.named(T.Summary, {
 			used = tostring(used),
 			total = tostring(slotCount("interior") + slotCount("showcase")),
-		}))
+		})
 		panel.Tabs:setText("Storage", storageText())
 		if tab == "Home" then
 			homePage()

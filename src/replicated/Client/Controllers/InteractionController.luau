@@ -40,12 +40,20 @@ local holding: { Key: string, StartedAt: number }? = nil
 local holdConnection: RBXScriptConnection? = nil
 local busy = false
 local running = false
+local outline: Highlight? = nil
 local connections: { any } = {}
 
 local function rootPosition(): Vector3?
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
+-- A bonked player lies stunned: a prompt then offered an action they could not take.
+local function downed(): boolean
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and (humanoid.PlatformStand or humanoid:GetState() == Enum.HumanoidStateType.GettingUp)
 end
 
 local function nearestNest(position: Vector3): (string?, number)
@@ -110,7 +118,7 @@ end
 
 local function choose(): Target?
 	local position = rootPosition()
-	if not position or UIController.isBlocking() or VehicleController.isDriving() then
+	if not position or UIController.isBlocking() or VehicleController.isDriving() or downed() then
 		return nil
 	end
 	local key = if handsFull() then nil else nearestNest(position)
@@ -151,6 +159,35 @@ local function stopHold(showEmpty: boolean)
 	end
 end
 
+-- The prompt sits at the bottom of the screen; the outline puts the same cue on the egg, where the eye already is.
+local function markNest(key: string?)
+	local runtime = workspace:FindFirstChild("Runtime")
+	local folder = runtime and runtime:FindFirstChild("Eggs")
+	local model = if key and folder then folder:FindFirstChild(key) else nil
+	if not model then
+		if outline then
+			outline.Adornee = nil
+			outline.Enabled = false
+		end
+		return
+	end
+	if not outline then
+		local look = Theme.Hud.TargetOutline
+		local made = Instance.new("Highlight")
+		made.Name = "TargetOutline"
+		made.FillColor = Theme.color(look.Fill)
+		made.FillTransparency = look.FillTransparency
+		made.OutlineColor = Theme.color(look.Outline)
+		made.OutlineTransparency = 0
+		made.DepthMode = Enum.HighlightDepthMode.Occluded
+		made.Parent = workspace
+		outline = made
+	end
+	local shown = outline :: Highlight
+	shown.Adornee = model
+	shown.Enabled = true
+end
+
 local function refresh(force: boolean?)
 	local wanted = choose()
 	local key = targetKey(wanted)
@@ -163,6 +200,7 @@ local function refresh(force: boolean?)
 	end
 	target = wanted
 	shownKey = key
+	markNest(if wanted and wanted.Kind == "nest" then wanted.Key else nil)
 	if not wanted then
 		HudController.setPrompt(nil)
 	elseif wanted.Kind == "nest" then
@@ -271,6 +309,7 @@ end
 function InteractionController.stop()
 	running = false
 	stopHold(false)
+	markNest(nil)
 	for _, connection in connections do
 		if type(connection) == "function" then
 			connection()

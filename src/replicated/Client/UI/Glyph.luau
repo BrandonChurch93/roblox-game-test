@@ -55,6 +55,25 @@ local function star(cx: number, cy: number, outer: number, inner: number, tips: 
 	return P(points, true)
 end
 
+-- The star filled by strokes fanned from its centre to every edge.
+local function starSolid(cx: number, cy: number, outer: number, inner: number, tips: number, steps: number): { Prim }
+	local corners = {}
+	for index = 0, tips * 2 - 1 do
+		local radius = if index % 2 == 0 then outer else inner
+		local angle = math.rad(index * FULL_TURN / (tips * 2) - FULL_TURN / 4)
+		table.insert(corners, Vector2.new(cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+	end
+	local list = { star(cx, cy, outer, inner, tips) }
+	for index, from in corners do
+		local to = corners[index % #corners + 1]
+		for step = 0, steps do
+			local point = from:Lerp(to, step / steps)
+			table.insert(list, L(cx, cy, point.X, point.Y))
+		end
+	end
+	return list
+end
+
 local function rays(list: { Prim }, cx: number, cy: number, from: number, to: number, count: number)
 	for index = 0, count - 1 do
 		local angle = math.rad(index * FULL_TURN / count)
@@ -65,6 +84,31 @@ end
 
 local function withRays(list: { Prim }, cx: number, cy: number, from: number, to: number, count: number): { Prim }
 	rays(list, cx, cy, from, to, count)
+	return list
+end
+
+-- A closed outline filled by strokes from one corner to points along the rest of it, close enough to merge into a solid shape.
+local function solid(tipX: number, tipY: number, rest: { number }, steps: number): { Prim }
+	local outline = { tipX, tipY }
+	for _, value in rest do
+		table.insert(outline, value)
+	end
+	local list = { P(outline, true) }
+	for index = 1, #rest / 2 - 1 do
+		local ax, ay = rest[index * 2 - 1], rest[index * 2]
+		local bx, by = rest[index * 2 + 1], rest[index * 2 + 2]
+		for step = 0, steps do
+			local share = step / steps
+			table.insert(list, L(tipX, tipY, ax + (bx - ax) * share, ay + (by - ay) * share))
+		end
+	end
+	return list
+end
+
+local function joined(list: { Prim }, extra: { Prim }): { Prim }
+	for _, prim in extra do
+		table.insert(list, prim)
+	end
 	return list
 end
 
@@ -201,6 +245,7 @@ local GLYPHS: { [string]: { Prim } } = {
 		C(6.5, 9, 12.75, { 12, 11.5, 12, 12.5 }),
 	},
 	star = { star(12, 12.5, 9.5, 4.4, 5) },
+	star_solid = starSolid(12, 12.5, 9.5, 4.4, 5, 4),
 	bolt = { P({ 13.5, 3, 6.5, 13.5, 11.5, 13.5, 10, 21, 17.5, 10, 12.5, 10 }, true) },
 	heart = {
 		C(8, 9, 4, { 0, 0, 24, 9 }),
@@ -334,8 +379,12 @@ local GLYPHS: { [string]: { Prim } } = {
 	},
 	alert = { P({ 12, 4, 21, 19.5, 3, 19.5 }, true), L(12, 10, 12, 14), D(12, 17, 1.3) },
 	play = { P({ 7.5, 4.5, 19.5, 12, 7.5, 19.5 }, true) },
-	heading = { P({ 12, 4, 18.5, 19.5, 12, 15.8, 5.5, 19.5 }, true) },
+	-- Solid: drawn as an outline it lost its point below about 24 px and read as aiming the wrong way.
+	heading = solid(12, 3, { 18.5, 20.5, 12, 14.5, 5.5, 20.5 }, 5),
+	-- Heading without a shaft read as the letter V inside a disc.
+	pointer = joined(solid(12, 2, { 20.5, 12.5, 3.5, 12.5 }, 8), { F(8.5, 11, 7, 10.5, 1.5) }),
 	pause = { L(8.5, 5, 8.5, 19), L(15.5, 5, 15.5, 19) },
+	handbrake = { C(12, 12, 6.4), T("P", 12, 12.2, 9), C(12, 12, 10, { 0, 0, 4.6, 24 }), C(12, 12, 10, { 19.4, 0, 4.6, 24 }) },
 	search = { C(10.5, 10.5, 6), L(15, 15, 20, 20) },
 	filter = { P({ 4, 5.5, 20, 5.5, 14, 12.5, 14, 19, 10, 17, 10, 12.5 }, true) },
 	sort = {

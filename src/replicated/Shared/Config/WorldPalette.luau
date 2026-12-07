@@ -2,7 +2,7 @@
 -- Constants for WorldPalette. Each value lives here once; read it from this module, never retype it.
 -- Nonstrict on purpose: rows differ in shape, so strict inference would flag valid data.
 return {
-	Asphalt = "#3D4452",
+	Asphalt = "#555D6E",
 	LanePaint = "#F4F1E6",
 	Sidewalk = "#D9D4C7",
 	Curb = "#BEB8A9",
@@ -14,9 +14,10 @@ return {
 	WindowLitNeon = "#E6A877",
 	TowerGlass = "#6E9FC4",
 	Wood = "#B98557",
-	MetalDark = "#4A5160",
+	MetalDark = "#5A6580",
 	Foliage = { "#5DBB63", "#3F9E5A", "#8FD46B" },
 	PalmTrunk = "#B08A5E",
+	TreeTrunk = "#9C7F66",
 	Sand = "#F3E2B3",
 	Rock = "#8F97A3",
 	Terrain = {
@@ -31,10 +32,15 @@ return {
 	},
 	Blossom = { "#FF8A5B", "#FFD23F", "#F7B6C8", "#FFF9EF" },
 	Water = "#2FC4D6",
+	WaterShallow = "#7FD6D2",
+	WaterDeep = "#1F7F9E",
+	Sandstone = "#E6D2B0",
+	SandstoneDark = "#DAC39E",
 	SeaFar = "#2C9DB0",
 	LilyPad = "#3F9E5A",
 	Stone = "#C9CCD3",
 	PathGravel = "#EAD7B0",
+	PathEdge = "#C9A878",
 	Awning = { "#FF6B5B", "#1FB5AC", "#FFD23F", "#5BB8FF" },
 	LampOff = "#D9D4C7",
 	BinBody = "#5E8C6A",
@@ -43,4 +49,5 @@ return {
 	SoftFall = "#9BD7C9",
 	Court = "#5AA9E0",
 	Cloud = "#F4F1FA",
+	CloudShade = "#D6D2EC",
 }

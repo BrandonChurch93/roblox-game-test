@@ -12,44 +12,160 @@ return {
 	Districts = { "green" },
 	HeightStuds = 3,
 	FinishLooks = {
-		Gold = { Body = "#F2A516", Accent = "#B9680A", Belly = "#FFD966", Material = "Foil", Reflectance = 0.2, Sparkle = "#FFF1B0", SparkleSpread = 180, SparkleRate = 8 },
-		Diamond = {
-			Body = "#7CC6FF",
-			Accent = "#3FA4F0",
-			Belly = "#CDEEFF",
-			Material = "Glass",
-			Reflectance = 0.35,
-			Transparency = 0.12,
-			Sparkle = "#E6F6FF",
-			SparkleSpread = 180,
-			SparkleRate = 14,
-			Glints = { Count = 4, Studs = 0.16, Color = "Paper", Direction = { -0.35, 0.5, -0.79 } },
-		},
-		Rainbow = {
-			CycleSeconds = 4,
-			Spread = 0.8,
-			Saturation = 0.8,
-			BellySaturation = 0.45,
-			Value = 1,
-			Material = "Foil",
-			Reflectance = 0.15,
-			Sparkle = "Rainbow",
+		Gold = {
+			Body = "#F2C430",
+			Accent = "#B07A1E",
+			Belly = "#FFF0B8",
+			Glow = "#FFF3C4",
+			Material = "SmoothPlastic",
+			Reflectance = 0.25,
+			Sparkle = "#FFF1B0",
 			SparkleSpread = 180,
 			SparkleRate = 10,
+			SparkleStuds = 0.7,
+			SparkleGlow = 1,
+			Glints = { Count = 5, Studs = 0.36, Color = "#FFF6D0", Direction = { -0.35, 0.5, -0.79 }, Twinkle = { Seconds = 2.4, OnShare = 0.75 } },
+			Light = { Color = "#FFD36B", Brightness = 1, Range = 6 },
+			-- A warm fill keeps the shaded side yellow; without it the sky light turns gold into olive.
+			Lift = { Fill = "#FFD24A", FillTransparency = 0.72, Outline = "#FFF1B0", OutlineTransparency = 0.5 },
+		},
+		Diamond = {
+			Body = "#5CCBF2",
+			Accent = "#2FA6D8",
+			Belly = "#E6F7FF",
+			-- Every piece turns to stone, so no cream belly or yellow lure is left to say plain pet.
+			TintAll = true,
+			TintTone = "Belly",
+			KeepRoles = { Eye = true, Shine = true },
+			Glow = "#DFF6FF",
+			Material = "Glass",
+			Reflectance = 0.05,
+			Transparency = 0,
+			Sparkle = "#E6F6FF",
+			SparkleSpread = 180,
+			SparkleRate = 24,
+			SparkleStuds = 0.8,
+			SparkleGlow = 1,
+			-- Glints flash in turn, so they read as light catching facets, not as spots.
+			Glints = { Count = 6, Studs = 0.36, Color = "Paper", Direction = { -0.35, 0.5, -0.79 }, Twinkle = { Seconds = 1.8, OnShare = 0.75 } },
+			Light = { Color = "#BFE6FF", Brightness = 0.9, Range = 6 },
+			-- A pale rim and a small crystal cluster on the back say gem before the color does.
+			Lift = { Fill = "Paper", FillTransparency = 1, Outline = "#DFF7FF", OutlineTransparency = 0.4 },
+			Crystals = { Count = 5, Studs = { 0.26, 0.5 }, Stretch = 1.8, FanDeg = 22, TiltBackDeg = 15, SideShare = 0.2, TopShare = 0.82, BackShare = 0.2, LiftShare = 0.55, Color = "#4CCBF5", Material = "Neon" },
+		},
+		-- The hue runs in order head to tail and up the body, so neighbouring parts show neighbouring hues and the whole pet shows most of the wheel.
+		-- Parts other than the body keep a paler cut (PatternLift toward Paper), so the pet's own pattern survives.
+		Rainbow = {
+			CycleSeconds = 5,
+			Spread = 1.9,
+			Axis = { Forward = 0.7, Up = 0.6 },
+			-- Shade darkens every hue, so the body stays pastel to keep a lightness floor; only glowing parts run rich.
+			Saturation = 0.5,
+			-- Neon lifts what it draws, so glowing parts run a little less saturated and darker to stay off pure tones.
+			GlowSaturation = 0.6,
+			GlowValue = 0.85,
+			PatternLift = 0.2,
+			-- A small lift on the body too: the far side of a shaded pastel still went brown and swallowed the eyes.
+			BodyLift = 0.15,
+			KeepTones = { Belly = "Paper" },
+			-- A pale outline separates the pet from a warm room; a fill would read as see-through.
+			Lift = { Fill = "Paper", FillTransparency = 1, Outline = "Paper", OutlineTransparency = 0.6 },
+			Light = { Color = "Paper", Brightness = 1, Range = 6, FollowHue = true },
+			Value = 1,
+			Material = "SmoothPlastic",
+			-- Shaded warm hues go brown; glowing fins and tail keep every hue bright while the shaded body keeps the shape.
+			GlowTones = { Accent = true },
+			Reflectance = 0,
+			Sparkle = "Rainbow",
+			SparkleSpread = 180,
+			SparkleRate = 18,
+			SparkleStuds = 0.7,
+			SparkleGlow = 1,
 			TintAll = true,
 			KeepRoles = { Eye = true, Shine = true },
-			Trail ={ Lifetime = 0.5, WidthStuds = 0.6 },
+			Trail = { Lifetime = 0.5, WidthStuds = 0.6 },
 		},
 	},
 	ThemeRoles = { Eye = "Shade", Shine = "Paper", Paper = "Paper" },
 	Motion = {
 		AnimateStuds = 90,
 		ResyncSeconds = 2,
-		BobStuds = 0.07,
+		-- At 0.07 and 0.11 the bob on a three stud pet was too small to see from the yard.
+		BobStuds = 0.22,
+		-- Squash and stretch follow the bob and the hop; the volume stays about even.
+		-- A land pet that lifted on the bob floated above its own feet: on land only hops leave the ground.
+		BobStretch = { Low = 0.93, High = 1.06 },
+		HopStretch = { Crouch = 0.85, Takeoff = 1.12, Land = 0.88 },
+		HopLandSeconds = 0.1,
 		BobHz = 0.55,
+		-- With only the head moving a pet read as a statue with a swivel head: the body rocks, nods and takes part of every turn.
+		RockDeg = 3,
+		RockHz = 0.275,
+		NodDeg = 2,
+		-- At 0.6 and 120 the head sat pinned on its limit while the body crept after it.
+		BodyTurnShare = 0.75,
+		TurnMaxDegPerSecond = 140,
+		-- A damped spring turns the pet: a small overshoot then a settle reads as weight.
+		TurnSpring = { Hz = 1.2, Damping = 0.7 },
+		SpringStepMaxSeconds = 0.1,
+		-- The head reaches a new target before the body and tilts on arrival, so a glance reads as looking.
+		HeadLeadSharpness = 12,
+		-- Uncapped, the lead moved the head up to 50 degrees in one frame and the fish's front snapped round.
+		HeadTurnMaxDegPerSecond = 300,
+		HeadMaxDeg = 35,
+		HeadTiltDeg = 3,
+		GlanceCrouch = { Seconds = 0.08, Stretch = 0.96 },
+		SleepBreath = { Stretch = 0.06, Hz = 0.25, HeadRiseDeg = 2 },
+		Beats = {
+			EverySeconds = { 6, 12 },
+			Land = { "spin", "hop", "peck" },
+			Swim = { "dart", "roll" },
+			-- At 0.8 s a spin moved 45 degrees a frame at 15 frames a second and could read as a jump.
+			SpinSeconds = 1.05,
+			SpinCrouchSeconds = 0.1,
+			SpinCrouchStretch = 0.92,
+			PeckDeg = 25,
+			PeckSeconds = 0.4,
+			DartStuds = 0.6,
+			DartSeconds = 0.6,
+			-- At 0.7 s a roll peaked near 800 degrees a second, faster than any other move; fins swinging on top of it added more.
+			RollSeconds = 1.1,
+			RollLimbShare = 0.5,
+			-- A sleeping pet held one pose all night: now and then it settles, dipping its head and shifting a little.
+			SleepEverySeconds = { 10, 15 },
+			SettleSeconds = 1.2,
+			SettleDeg = 6,
+			SettleTurnDeg = 10,
+			SettleStretch = 0.95,
+		},
+		GroundedNames = { Ring = true, RingFill = true },
+		Limbs = {
+			-- A fish swims with its whole body: the rear flexes first and the tail, riding on it, follows Lag seconds behind.
+			Taper = { Hinge = "Front", Axis = "Yaw", FlickDeg = 0, SwimDeg = 5 },
+			-- A rigid root left the tail sliding 0.15 studs off its end as the rear flexed: it rides on the rear too.
+			TailRoot = { Hinge = "Front", Axis = "Yaw", FlickDeg = 0, SwimDeg = 0, Parent = "Taper" },
+			Tail = { Hinge = "Front", Axis = "Yaw", FlickDeg = 25, SwimDeg = 15, Lag = 0.15, Parent = "Taper" },
+			Wing = { Hinge = "Inner", Axis = "Roll", FlickDeg = 30, SwimDeg = 12 },
+			Fin = { Hinge = "Inner", Axis = "Roll", FlickDeg = 20, SwimDeg = 12 },
+			Dorsal = { Hinge = "Base", Axis = "Roll", FlickDeg = 10, SwimDeg = 8 },
+		},
+		Flick = { EverySeconds = { 4, 8 }, Seconds = 0.5, Hz = 3 },
+		Swim = { Rigs = { fish = true }, Hz = 1.5, RollDeg = 4 },
+		GlanceMinStepDeg = 25,
+		GlanceMaxStepDeg = 60,
+		-- Head on, a round fish reads as a ball: its glances keep it at least this far to one side.
+		SwimGlanceMinDeg = 30,
+		SwimGlanceMaxDeg = 50,
+		-- A held glance drifts a little so a pose never freezes between beats.
+		Wander = { Deg = 7, Hz = 0.1 },
+		Drift = { Studs = 0.35, DepthShare = 0.57, Hz = 0.15 },
+		Neighbor = { Chance = 0.2, Studs = 16 },
+		HopCrouchSeconds = 0.1,
+		HopCrouchStuds = 0.15,
 		HoverStuds = 0.3,
 		HoverHz = 0.35,
-		HoverLiftStuds = 0.6,
+		-- At 0.6 the fish's belly grazed its rarity ring and it read as resting, not floating.
+		HoverLiftStuds = 1.0,
 		BlinkEverySeconds = { 3, 6 },
 		BlinkSeconds = 0.12,
 		BlinkSquash = 0.12,
@@ -57,25 +173,29 @@ return {
 		LookMaxDeg = 35,
 		LookPitchMaxDeg = 12,
 		LookSharpness = 5,
+		GlanceMaxDeg = 80,
+		GlanceEverySeconds = { 2.5, 5 },
 		HeadReachShare = 1.25,
 		HeadReachPadStuds = 0.25,
 		HeadBelowShare = 0.6,
 		HopNearStuds = 10,
-		HopStuds = 1.1,
+		-- At 1.1 a hop read as a jump out of the stand.
+		HopStuds = 0.5,
 		HopSeconds = 0.45,
 		HopCooldownSeconds = 8,
 		SleepDroopDeg = 14,
 		SleepBobShare = 0.5,
 		RainbowStepHz = 12,
 	},
-	GlowVfx = { glow = true, neon = true },
+	GlowVfx = { glow = true, neon = true, ember = true },
 	Colors = {
 		Gold = "#FFCB3D",
 		Leaf = "#4FBF6A",
 		Glass = "#BFE8FF",
 		Silver = "#9AA6B8",
 		Legs = "#E8C547",
-		Moon = "#FFC21A",
+		-- Neon pushes a strong yellow to a pure lemon; a softer gold glows as moonlight.
+		Moon = "#E6C45C",
 	},
 	GlassTransparency = 0.2,
 	Eyes = {
@@ -292,6 +412,11 @@ return {
 			{ Shape = "ell", At = { 0, 0.35, 0.55 }, Size = { 0.14, 1.45, 1.25 }, Role = "Accent", Turn = { 15, 0, 30 } },
 			{ Shape = "ell", At = { 0, 0.35, 0.55 }, Size = { 0.14, 1.45, 1.25 }, Role = "Accent", Turn = { 15, 0, -30 } },
 		},
+		-- Fins rolled into an X read as propeller blades: two sheets that trail back and splay apart.
+		veil = {
+			{ Shape = "ell", At = { 0, 0.35, 1.0 }, Size = { 0.1, 1.6, 2.1 }, Role = "Accent", Turn = { 20, 16, 0 } },
+			{ Shape = "ell", At = { 0, 0.35, 1.0 }, Size = { 0.1, 1.6, 2.1 }, Role = "Accent", Turn = { 20, -16, 0 } },
+		},
 		flame = {
 			{ Shape = "ell", At = { 0, 0.35, 0.35 }, Size = { 0.5, 0.95, 0.5 }, Role = "Accent", Turn = { 20, 0, 0 }, Glow = true },
 		},
@@ -371,25 +496,32 @@ return {
 		petals = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = "Accent", Rate = 5, Lifetime = { 1.6, 2.4 }, Speed = { 0.2, 0.4 }, Size = { 0.4, 0.2 }, Spread = 180, Acceleration = { 0, -0.6, 0 } },
 		bubbles = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = "#BFF3FF", Rate = 4, Lifetime = { 1.2, 1.8 }, Speed = { 0.5, 1 }, Size = { 0.3, 0.45 }, Spread = 25 },
 		neon = { Light = { Color = "Accent", Range = 6, Brightness = 2 } },
+		-- A small glow for low tiers: on an Uncommon the full glow light outshone the Legendary marks.
+		ember = { Light = { Color = "Accent", Range = 3.5, Brightness = 0.9 } },
 	},
 	VfxHeightShare = 0.55,
 	ParticleLightEmission = 0.6,
 	RainbowKeys = 6,
 	ShadowMinStuds = 1,
-	-- Rarity marks climb by tier: one ground ring at Epic; a thicker ring, rising sparkles and a light at Legendary; two rings, orbiting motes
-	-- and a slow pulse at Mythic; at Secret the rings and halo run the whole spectrum over a dark ground pool with a drifting aura.
+	-- Rarity marks climb by tier: a thin ring at Rare, a firmer one with rising sparkles at Epic; a thicker ring, rising sparkles and a light at Legendary; two rings, orbiting motes
+	-- and a slow pulse at Mythic; at Secret the rings run the whole spectrum over a dark ground pool with a drifting aura.
+	-- Secret carries no halo or motes: over the gosling's tiara they read as a dotted line and stray dots.
 	RarityFx = {
-		Rare = { Rings = 0, Bar = 1, FillTransparency = 0.8 },
-		Epic = { Rings = 1, Bar = 1.4 },
+		-- A fill with no ring read as a floor stain: Rare takes a thin ring.
+		Rare = { Rings = 1, Bar = 0.8, FillTransparency = 0.8 },
+		-- With a ring alone Epic read the same as Rare.
+		Epic = { Rings = 1, Bar = 1.4, Sparkles = true },
 		Legendary = { Rings = 1, Bar = 1.8, Sparkles = true, Light = true, Pillar = true },
 		Mythic = { Rings = 2, Bar = 1.8, Sparkles = true, Light = true, Pulse = true, Motes = true, Aura = true, Pillar = true },
-		Secret = { Rings = 2, Bar = 2, Sparkles = true, Light = true, Pulse = true, Motes = true, Halo = true, Rainbow = true, Aura = true, Pillar = true, FillTransparency = 0.35 },
+		Secret = { Rings = 2, Bar = 2, Sparkles = true, Light = true, Pulse = true, Rainbow = true, Aura = true, Pillar = true, FillTransparency = 0.6 },
 	},
 	-- Neon shifts violet toward pink and pure gold toward lemon, so these tiers use tones that stay apart once lit; the rest use the rarity color.
-	RingColors = { Rare = "#7FC4FF", Epic = "#5B5BFF", Legendary = "#E8960F", Mythic = "#E8506A" },
+	RingColors = { Rare = "#2E9BE8", Epic = "#5B5BFF", Legendary = "#C0680C", Mythic = "#E8506A" },
 	-- A soft column of light rising from the ring, from Legendary up.
-	Pillar = { HeightStuds = 7, Width = { 2.6, 0.5 }, Transparency = { 0.6, 1 } },
-	Ring = { DiameterShare = 1.05, Segments = 24, OverlapShare = 1.05, BarStuds = 0.14, BandGapStuds = 0.32, LiftStuds = 0.05, FillStuds = 0.04, FillTransparency = 0.68 },
+	-- At 2.6 wide its foot showed as a colored square inside the ring.
+	Pillar = { HeightStuds = 7, Width = { 1.6, 0.5 }, Transparency = { 0.6, 1 } },
+	-- At 24 segments the ring read faceted up close.
+	Ring = { DiameterShare = 1.05, Segments = 40, OverlapShare = 1.05, BarStuds = 0.14, BandGapStuds = 0.32, LiftStuds = 0.05, FillStuds = 0.04, FillTransparency = 0.68 },
 	RainbowSaturation = 0.75,
 	Motes = { Count = 3, RadiusShare = 0.62, HeightShare = 0.6, Studs = 0.24 },
 	Halo = { LiftStuds = 0.7, Radius = 0.62, Count = 14, Studs = 0.2 },
@@ -398,7 +530,7 @@ return {
 	Light = { Range = 9, Brightness = 1.2 },
 	SecretRimRole = "Paper",
 	-- Per pet: Pieces replaces fields of a rig piece by Name (Remove = true drops it), Add adds pieces, Eyes replaces eye fields, Roles maps Wing,
-	-- Extras adds extra kinds to the ones in Config/Pets and RemoveExtras drops some, Tail replaces the tail kind, Material and Reflectance go on every body colored part.
+	-- Extras adds extra kinds to the ones in Config/Pets and RemoveExtras drops some, Tail replaces the tail kind, Material and Reflectance go on every body colored part, Scale sizes the whole pet.
 	Pets = {
 		green_duckling = {
 			Pieces = {
@@ -415,67 +547,99 @@ return {
 		},
 		green_silver_swan = {
 			Material = "Metal",
-			Reflectance = 0.3,
+			-- At 0.3 the reflections broke the neck into visible joints.
+			Reflectance = 0.12,
 			Pieces = {
 				Body = { At = { 0, 0.95, 0.3 }, Size = { 1.75, 1.45, 2.2 } },
-				Head = { At = { 0, 2.72, -1.02 }, Size = { 1.05, 1.0, 1.12 } },
-				Beak = { At = { 0, 2.6, -1.66 }, Size = { 0.4, 0.24, 0.6 }, Color = "#FF9A2E" },
-				Wing = { At = { -0.82, 1.22, 0.4 }, Size = { 0.3, 0.95, 1.55 }, Turn = { 18, 0, -12 }, Role = "Accent" },
+				-- Two short segments read as a chrome duck: three segments in an S, about one and a half body heights, and a smaller head.
+				Head = { At = { 0, 3.5, -0.9 }, Size = { 0.86, 0.8, 0.95 } },
+				Beak = { At = { 0, 3.4, -1.45 }, Size = { 0.32, 0.2, 0.52 }, Color = "#FF9A2E" },
+				Wing = { At = { -0.78, 1.2, 0.4 }, Size = { 0.28, 0.9, 1.55 }, Turn = { 8, 0, -4 }, Role = "Accent" },
 				Foot = { Color = "#FF9A2E" },
 			},
+			-- Ellipsoid segments read as a chain of beads and the fan tail as a fish fin: a smooth tube neck and a short tail.
+			Tail = "stub",
 			Add = {
-				{ Name = "Neck", Shape = "ell", At = { 0, 1.62, -0.6 }, Size = { 0.5, 1.2, 0.5 }, Role = "Body", Turn = { 22, 0, 0 } },
-				{ Name = "Neck", Shape = "ell", At = { 0, 2.22, -0.88 }, Size = { 0.46, 0.95, 0.46 }, Role = "Body", Turn = { -18, 0, 0 } },
-				{ Name = "WingTip", Shape = "ell", At = { -0.86, 1.42, 1.05 }, Size = { 0.28, 0.5, 0.62 }, Role = "Silver", Turn = { 30, 0, -12 }, Mirror = true },
+				-- Three straight segments read as a jointed pipe and twelve close balls as beads: five short rods that turn a little at each joint.
+				{ Name = "Neck", Shape = "rod", From = { 0, 1.35, -0.5 }, To = { 0, 1.85, -0.82 }, Size = { 0.44 }, Role = "Body" },
+				{ Name = "Neck", Shape = "ball", At = { 0, 1.85, -0.82 }, Size = { 0.44 }, Role = "Body" },
+				{ Name = "Neck", Shape = "rod", From = { 0, 1.85, -0.82 }, To = { 0, 2.35, -0.92 }, Size = { 0.42 }, Role = "Body" },
+				{ Name = "Neck", Shape = "ball", At = { 0, 2.35, -0.92 }, Size = { 0.42 }, Role = "Body" },
+				{ Name = "Neck", Shape = "rod", From = { 0, 2.35, -0.92 }, To = { 0, 2.8, -0.8 }, Size = { 0.4 }, Role = "Body" },
+				{ Name = "Neck", Shape = "ball", At = { 0, 2.8, -0.8 }, Size = { 0.4 }, Role = "Body" },
+				{ Name = "Neck", Shape = "rod", From = { 0, 2.8, -0.8 }, To = { 0, 3.15, -0.72 }, Size = { 0.38 }, Role = "Body" },
+				{ Name = "Neck", Shape = "ball", At = { 0, 3.15, -0.72 }, Size = { 0.38 }, Role = "Body" },
+				{ Name = "Neck", Shape = "rod", From = { 0, 3.15, -0.72 }, To = { 0, 3.4, -0.85 }, Size = { 0.36 }, Role = "Body" },
+				{ Name = "Knob", Shape = "ball", At = { 0, 3.5, -1.25 }, Size = { 0.2 }, Color = "#2E3140" },
 			},
-			Anchors = { Top = { 0, 3.2, -1.02 }, Neck = { 0, 1.75, -0.62 } },
-			Eyes = { Spread = 0.44, Lift = 0.1, Size = { 0.28, 0.36, 0.13 } },
+			Anchors = { Top = { 0, 3.95, -0.9 }, Neck = { 0, 1.75, -0.6 } },
+			Eyes = { Spread = 0.34, Lift = 0.08, Size = { 0.24, 0.3, 0.12 } },
 		},
 		green_golden_goose = {
-			Material = "SmoothPlastic",
+			-- In smooth yellow it read as the duckling with a crown: a deep metal gold.
+			Material = "Metal",
+			Reflectance = 0.2,
 			Tail = "stub",
 			Pieces = {
 				Body = { At = { 0, 1.05, 0.35 }, Size = { 2.15, 1.75, 2.6 } },
 				Belly = { At = { 0, 0.88, -0.6 }, Size = { 1.5, 1.15, 1.0 } },
-				Head = { At = { 0, 3.15, -0.95 }, Size = { 1.2, 1.12, 1.2 } },
-				Beak = { At = { 0, 2.95, -1.7 }, Size = { 0.55, 0.3, 0.8 } },
-				Wing = { At = { -0.98, 1.25, 0.5 }, Size = { 0.22, 0.95, 1.9 }, Turn = { 12, 0, -3 }, Role = "Accent" },
+				-- With the swan's long neck the two read as one toy recolored: a goose has a short, thick neck.
+				Head = { At = { 0, 2.85, -0.95 }, Size = { 1.2, 1.12, 1.2 } },
+				Beak = { At = { 0, 2.65, -1.7 }, Size = { 0.55, 0.3, 0.8 } },
+				-- A thin brown disc read as a flat plate: a thick tucked wing in the body's gold.
+				Wing = { At = { -0.86, 1.3, 0.5 }, Size = { 0.42, 1.0, 1.8 }, Turn = { 12, 0, -3 }, Role = "Body" },
 			},
+			-- Two ellipsoids met at a hard elbow: one gentle curve of rods and a joint ball.
 			Add = {
-				{ Name = "Neck", Shape = "ell", At = { 0, 1.9, -0.6 }, Size = { 0.64, 1.4, 0.64 }, Role = "Body", Turn = { 15, 0, 0 } },
-				{ Name = "Neck", Shape = "ell", At = { 0, 2.7, -0.78 }, Size = { 0.58, 1.1, 0.58 }, Role = "Body", Turn = { -30, 0, 0 } },
+				{ Name = "Neck", Shape = "rod", From = { 0, 1.5, -0.5 }, To = { 0, 2.15, -0.78 }, Size = { 0.74 }, Role = "Body" },
+				{ Name = "Neck", Shape = "ball", At = { 0, 2.15, -0.78 }, Size = { 0.74 }, Role = "Body" },
+				{ Name = "Neck", Shape = "rod", From = { 0, 2.15, -0.78 }, To = { 0, 2.6, -0.9 }, Size = { 0.7 }, Role = "Body" },
 			},
-			Anchors = { Top = { 0, 3.72, -0.95 }, Neck = { 0, 2.1, -0.72 }, Tail = { 0, 1.3, 1.5 } },
+			Anchors = { Top = { 0, 3.42, -0.95 }, Neck = { 0, 1.85, -0.7 }, Tail = { 0, 1.3, 1.5 } },
 			Eyes = { Spread = 0.44, Lift = 0.1, Size = { 0.28, 0.36, 0.13 } },
 		},
+		-- On short legs with no neck the heron read as a penguin or a kiwi: long thin legs, a neck, a smaller head and a long beak.
 		green_night_heron = {
 			Pieces = {
-				Body = { At = { 0, 1.0, 0.2 }, Size = { 1.6, 1.35, 1.9 }, Turn = { -8, 0, 0 } },
-				Belly = { At = { 0, 0.92, -0.5 }, Size = { 1.1, 1.0, 0.72 } },
-				Head = { At = { 0, 2.35, -0.38 }, Size = { 1.5, 1.42, 1.42 } },
-				Beak = { At = { 0, 2.2, -1.65 }, Size = { 0.26, 0.24, 1.65 }, Color = "Legs" },
-				Wing = { At = { -0.82, 1.1, 0.3 } },
-				Foot = { Color = "Legs" },
+				Body = { At = { 0, 1.75, 0.2 }, Size = { 1.5, 1.25, 1.9 }, Turn = { -10, 0, 0 } },
+				Belly = { At = { 0, 1.62, -0.45 }, Size = { 1.05, 0.95, 0.7 } },
+				Head = { At = { 0, 3.2, -0.62 }, Size = { 1.12, 1.05, 1.12 } },
+				Beak = { At = { 0, 3.08, -1.62 }, Size = { 0.2, 0.2, 1.5 }, Color = "Legs" },
+				Wing = { At = { -0.76, 1.82, 0.3 } },
+				Foot = { At = { -0.3, 0.08, -0.25 }, Size = { 0.44, 0.12, 0.6 }, Color = "Legs" },
 			},
 			Add = {
-				{ Name = "Leg", Shape = "rod", From = { -0.32, 0.1, -0.25 }, To = { -0.3, 0.5, 0 }, Size = { 0.15 }, Role = "Legs", Mirror = true },
-				{ Name = "Cap", Shape = "ell", At = { 0, 2.78, -0.3 }, Size = { 1.3, 0.62, 1.3 }, Role = "Accent" },
-				{ Name = "Plume", Shape = "ell", At = { 0, 2.95, 0.4 }, Size = { 0.12, 0.2, 1.0 }, Role = "Paper", Turn = { 25, 0, 0 } },
+				{ Name = "Leg", Shape = "rod", From = { -0.3, 0.1, -0.2 }, To = { -0.28, 1.25, 0.1 }, Size = { 0.12 }, Role = "Legs", Mirror = true },
+				{ Name = "Neck", Shape = "ell", At = { 0, 2.55, -0.45 }, Size = { 0.5, 1.0, 0.5 }, Role = "Body", Turn = { -15, 0, 0 } },
+				{ Name = "Cap", Shape = "ell", At = { 0, 3.55, -0.58 }, Size = { 1.0, 0.45, 1.0 }, Role = "Accent" },
+				{ Name = "Plume", Shape = "ell", At = { 0, 3.62, 0.15 }, Size = { 0.1, 0.18, 1.0 }, Role = "Paper", Turn = { 25, 0, 0 } },
 			},
-			Anchors = { Top = { 0, 3.05, -0.38 }, Tail = { 0, 1.1, 1.1 } },
-			Eyes = { Spread = 0.42, Lift = 0.12 },
+			Anchors = { Top = { 0, 3.75, -0.62 }, Tail = { 0, 1.8, 1.15 }, Back = { 0, 2.35, 0.35 }, Neck = { 0, 2.5, -0.45 }, Ear = { -0.35, 3.6, -0.62 } },
+			Eyes = { Spread = 0.36, Lift = 0.1, Size = { 0.26, 0.34, 0.13 } },
 		},
+		-- With the goose's crown at the same size it read as the goose recolored: the largest pet on the sheet, a jeweled tiara of its own.
 		green_gosling_supreme = {
-			Reflectance = 0.08,
+			Scale = 1.25,
+			RemoveExtras = { "crown" },
+			-- In plain white it read as a large duckling: a porcelain body no other pet has, pearl wings and a taller tiara.
+			Material = "Glass",
+			Reflectance = 0.15,
 			Pieces = {
 				Body = { At = { 0, 0.95, 0.3 }, Size = { 1.85, 1.5, 2.3 }, Turn = { -8, 0, 0 } },
 				Head = { At = { 0, 2.35, -0.72 }, Size = { 1.45, 1.38, 1.38 } },
 				Beak = { Size = { 0.82, 0.2, 0.62 }, At = { 0, 2.12, -1.5 } },
+				Wing = { Color = "#DCD6FF" },
 			},
 			Add = {
 				{ Name = "Neck", Shape = "ell", At = { 0, 1.6, -0.52 }, Size = { 0.7, 1.05, 0.7 }, Role = "Body", Turn = { -18, 0, 0 } },
+				{ Name = "Tiara", Shape = "arc", At = { 0, 2.62, -0.85 }, From = 20, To = 160, Radius = 0.68, Count = 9, Size = { 0.16, 0.2 }, Role = "Gold" },
+				{ Name = "Gem", Shape = "ball", At = { 0.59, 2.96, -0.94 }, Size = { 0.26 }, Color = "#FF3D8B", Neon = true },
+				{ Name = "Gem", Shape = "ball", At = { 0.34, 3.21, -0.94 }, Size = { 0.26 }, Color = "#2EA8FF", Neon = true },
+				{ Name = "Gem", Shape = "ball", At = { 0, 3.32, -0.96 }, Size = { 0.38 }, Color = "#FFB21A", Neon = true },
+				{ Name = "Gem", Shape = "ball", At = { -0.34, 3.21, -0.94 }, Size = { 0.26 }, Color = "#2ED67A", Neon = true },
+				{ Name = "Gem", Shape = "ball", At = { -0.59, 2.96, -0.94 }, Size = { 0.26 }, Color = "#9A5CFF", Neon = true },
 			},
-			Anchors = { Top = { 0, 3.02, -0.72 }, Neck = { 0, 1.6, -0.52 } },
+			Anchors = { Top = { 0, 3.6, -0.72 }, Neck = { 0, 1.6, -0.52 } },
 		},
 		green_pond_frog = {
 			Add = {
@@ -483,15 +647,55 @@ return {
 			},
 			Eyes = { Each = "EyeBump", Spread = 0.08, Lift = 0.12 },
 		},
+		-- On the dark body the side eyes and the dark smile read as a beetle or a whale: eyes on top and a light mouth.
 		green_moon_toad = {
+			Pieces = {
+				Smile = { At = { 0, 1.12, -1.04 }, Size = { 0.95, 0.1, 0.12 }, Color = "Accent" },
+				-- With no legs it read as a blob: haunches at the back and wide pale feet in front.
+				Belly = { At = { 0, 0.82, -0.68 }, Size = { 1.75, 1.4, 1.0 } },
+				Foot = { At = { -0.62, 0.12, -0.85 }, Size = { 0.72, 0.24, 0.62 }, Color = "Accent" },
+				Hand = { Remove = true },
+			},
 			Add = {
-				{ Name = "EyeBump", Shape = "ell", At = { -0.5, 1.82, -0.55 }, Size = { 0.85, 0.8, 0.75 }, Role = "Body", Mirror = true },
+				{ Name = "EyeBump", Shape = "ell", At = { -0.42, 2.0, -0.42 }, Size = { 0.8, 0.75, 0.72 }, Role = "Body", Mirror = true },
+				{ Name = "Haunch", Shape = "ell", At = { -1.0, 0.5, 0.35 }, Size = { 0.62, 0.85, 1.15 }, Role = "Body", Turn = { 0, 0, -10 }, Mirror = true },
 			},
 			Eyes = { Each = "EyeBump", Spread = 0.08, Lift = 0.12 },
 			Extras = { "crescent" },
 		},
 		green_firefly = {
 			Roles = { Wing = "Glass" },
+		},
+		-- The white fins read grey in shade: warm fins in a pale orange.
+		green_koi = {
+			Pieces = {
+				Fin = { Color = "#FFB07A" },
+				Dorsal = { Color = "#FFB07A" },
+			},
+		},
+		-- With the lantern before its face and a short body it read as a bee or a chick: a long fish, a veil tail, the lantern on a stalk above the head.
+		green_lantern_koi = {
+			Tail = "veil",
+			RemoveExtras = { "lantern" },
+			Extras = { "spots" },
+			-- Equal spheres in a row read as a caterpillar: a large head into one body that narrows to a thin stalk before the tail.
+			Pieces = {
+				Face = { At = { 0, 1.55, -0.72 }, Size = { 1.45, 1.45, 1.35 } },
+				Body = { At = { 0, 1.52, 0.2 }, Size = { 1.38, 1.42, 2.3 } },
+				Taper = { At = { 0, 1.48, 1.2 }, Size = { 0.72, 0.88, 1.45 } },
+				Belly = { At = { 0, 1.2, -0.1 }, Size = { 0.95, 0.72, 1.9 } },
+				Dorsal = { At = { 0, 2.3, 0.45 }, Size = { 0.12, 0.95, 1.7 } },
+			},
+			Add = {
+				{ Name = "TailRoot", Shape = "ell", At = { 0, 1.45, 1.9 }, Size = { 0.38, 0.52, 0.8 }, Role = "Body" },
+				{ Name = "Stalk", Shape = "rod", From = { 0, 2.1, -0.4 }, To = { 0, 3.25, -0.7 }, Size = { 0.09 }, Role = "Gold" },
+				{ Name = "Stalk", Shape = "rod", From = { 0, 3.25, -0.7 }, To = { 0, 3.12, -1.2 }, Size = { 0.09 }, Role = "Gold" },
+				{ Name = "Lantern", Shape = "ell", At = { 0, 2.74, -1.25 }, Size = { 0.52, 0.64, 0.52 }, Role = "Accent", Glow = true },
+				{ Name = "LanternCap", Shape = "disc", At = { 0, 3.08, -1.25 }, Size = { 0.32, 0.08 }, Role = "Gold" },
+				{ Name = "LanternCap", Shape = "disc", At = { 0, 2.4, -1.25 }, Size = { 0.32, 0.08 }, Role = "Gold" },
+			},
+			-- At 2.25 the veil met the root only at its thin tip and read as a loose piece in profile.
+			Anchors = { Tail = { 0, 1.42, 2.1 } },
 		},
 		green_lotus_drake = {
 			Roles = { Wing = "Accent" },

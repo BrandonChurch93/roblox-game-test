@@ -25,4 +25,6 @@ return {
 		FlatMaxStuds = 1.5,
 		ShadowMinStuds = 6,
 	},
+	Calls = { SneakPartsMax = 40, FireSetPartsMax = 60 },
+	PedestrianPets = { Share = 0.3, MaxRarityOrder = 2, ByZone = { downtown = "downtown", westside = "green", boardwalk = "boardwalk", neon = "neon" } },
 }

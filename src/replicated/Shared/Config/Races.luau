@@ -94,4 +94,21 @@ return {
 		GrandPrixGems = { 25, 15, 10 },
 	},
 	CountdownSeconds = 3,
+	Rivals = {
+		Enabled = true,
+		List = {
+			{ Id = "penny", Name = "Penny", Medal = "Bronze", Paint = "#C9803E", GridAheadStuds = 40 },
+			{ Id = "dash", Name = "Dash", Medal = "Silver", Paint = "#C9D2DC", GridAheadStuds = 70 },
+			{ Id = "blaze", Name = "Blaze", Medal = "Gold", Paint = "#F2B91D", GridAheadStuds = 100 },
+		},
+		Finish = "metallic",
+		LaneOffsetStuds = 8,
+		CornerRadiusStuds = 24,
+		SampleStuds = 8,
+		EndInsetStuds = 4,
+		ClearHeightStuds = 13,
+		FadeSeconds = 2,
+		FinishToleranceSeconds = 0.25,
+		SurfaceToleranceStuds = 0.5,
+	},
 }

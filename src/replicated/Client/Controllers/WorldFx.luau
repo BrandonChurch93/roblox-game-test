@@ -25,6 +25,9 @@ local CLOCK_PATH = { "Clock" }
 local LAMP_TAG = "Lamp"
 local SIGN_TAG = "NeonSign"
 local LAMP_COLOR = Color3.fromHex(Config.Lamp.Color)
+local SPOT_COLOR = Color3.fromHex(Config.Lamp.Spot.Color)
+local POOL = Config.Lamp.Pool
+local POOL_COLOR = Color3.fromHex(POOL.Color)
 
 local prepared = DayCycle.prepare(Config)
 local targets: DayCycle.Targets? = nil
@@ -46,7 +49,10 @@ local lampState: { [Instance]: boolean } = {}
 local bulbDay: { [BasePart]: Look } = {}
 local signState: { [Instance]: boolean } = {}
 local signDay: { [Instance]: { [Instance]: any } } = {}
-local lit: { [PointLight]: true } = {}
+local lit: { [Light]: true } = {}
+local pools: { [Instance]: { BasePart } } = {}
+local poolShown: { [Instance]: boolean } = {}
+local poolFolder: Folder? = nil
 
 local function position(): number?
 	local clock = StateController.getWorld(CLOCK_PATH)
@@ -90,6 +96,79 @@ local function bulbOf(lamp: Instance): BasePart?
 	return if bulb and bulb:IsA("BasePart") then bulb else nil
 end
 
+local function poolOf(lamp: Instance, bulb: BasePart): { BasePart }?
+	local found = pools[lamp]
+	if found then
+		return found
+	end
+	local world = workspace:FindFirstChild("World")
+	if not world then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { world, workspace.Terrain }
+	local start = bulb.Position - Vector3.yAxis * bulb.Size.Magnitude
+	local hit = workspace:Raycast(start, Vector3.yAxis * -POOL.ProbeStuds, params)
+	if not hit then
+		return nil
+	end
+	local folder = poolFolder
+	if not folder then
+		local made = Instance.new("Folder")
+		made.Name = "LampPools"
+		made.Parent = workspace
+		folder = made
+		poolFolder = made
+	end
+	local rings: { BasePart } = {}
+	for index, ring in POOL.Rings do
+		local disc = Instance.new("Part")
+		disc.Name = "Pool"
+		disc.Shape = Enum.PartType.Cylinder
+		disc.Anchored = true
+		disc.CanCollide = false
+		disc.CanQuery = false
+		disc.CanTouch = false
+		disc.CastShadow = false
+		disc.Material = Enum.Material.Neon
+		disc.Color = POOL_COLOR
+		disc.Transparency = 1
+		disc.Size = Vector3.new(POOL.ThicknessStuds, ring[1], ring[1])
+		disc.CFrame = CFrame.new(hit.Position + Vector3.yAxis * (POOL.LiftStuds + index * POOL.StepStuds)) * CFrame.Angles(0, 0, math.pi / 2)
+		disc.Parent = folder
+		table.insert(rings, disc)
+	end
+	pools[lamp] = rings
+	return rings
+end
+
+-- The light budget gives real light to the nearest lamps only; a faint glow disc stands in under every other lit street lamp, so the roads read lit from the air.
+local function showPool(lamp: Instance, bulb: BasePart, on: boolean)
+	if (poolShown[lamp] == true) == on then
+		return
+	end
+	local rings = if on then poolOf(lamp, bulb) else pools[lamp]
+	poolShown[lamp] = on
+	if not rings then
+		return
+	end
+	for index, disc in rings do
+		disc.Transparency = if on then POOL.Rings[index][2] else 1
+	end
+end
+
+local function dropPool(lamp: Instance)
+	local rings = pools[lamp]
+	if rings then
+		for _, disc in rings do
+			disc:Destroy()
+		end
+	end
+	pools[lamp] = nil
+	poolShown[lamp] = nil
+end
+
 local function setLamp(lamp: Instance, on: boolean)
 	if lampState[lamp] == on or lamp.Parent == nil then
 		return
@@ -106,13 +185,15 @@ local function setLamp(lamp: Instance, on: boolean)
 	end
 	local look = day :: Look
 	bulb.Material = if on then Enum.Material.Neon else look.Material
-	bulb.Color = if on then LAMP_COLOR else look.Color
+	local nightColor = bulb:GetAttribute("NightColor")
+	bulb.Color = if not on then look.Color elseif typeof(nightColor) == "Color3" then nightColor else LAMP_COLOR
 	if not on then
-		local light = bulb:FindFirstChild("Light")
-		if light and light:IsA("PointLight") then
+		local light = bulb:FindFirstChild("Light", true)
+		if light and light:IsA("Light") then
 			light.Enabled = false
 			lit[light] = nil
 		end
+		showPool(lamp, bulb, false)
 	end
 end
 
@@ -166,12 +247,13 @@ local function forget(lamp: Instance)
 	local bulb = bulbOf(lamp)
 	if bulb then
 		bulbDay[bulb] = nil
-		local light = bulb:FindFirstChild("Light")
-		if light and light:IsA("PointLight") then
+		local light = bulb:FindFirstChild("Light", true)
+		if light and light:IsA("Light") then
 			lit[light] = nil
 		end
 	end
 	lampState[lamp] = nil
+	dropPool(lamp)
 end
 
 -- Real lights only on the lamps nearest the camera, inside the light budget. Every other bulb glows as Neon alone.
@@ -181,7 +263,7 @@ local function refreshLights()
 		return
 	end
 	local eye = camera.CFrame.Position
-	local ranked: { { light: PointLight, distance: number } } = {}
+	local ranked: { { light: Light, distance: number, lamp: Instance, bulb: BasePart } } = {}
 	local settled = os.clock() - switchedAt >= Config.NightSwitchStaggerSeconds
 	for _, lamp in CollectionService:GetTagged(LAMP_TAG) do
 		if night and settled and lampState[lamp] ~= true then
@@ -189,16 +271,17 @@ local function refreshLights()
 		end
 		if lampState[lamp] then
 			local bulb = bulbOf(lamp)
-			local light = bulb and bulb:FindFirstChild("Light")
-			if bulb and light and light:IsA("PointLight") then
-				table.insert(ranked, { light = light, distance = (bulb.Position - eye).Magnitude })
+			local light = bulb and bulb:FindFirstChild("Light", true)
+			if bulb and light and light:IsA("Light") then
+				local share = if light:GetAttribute("Priority") == true then Config.Lamp.PriorityShare else 1
+				table.insert(ranked, { light = light, distance = (bulb.Position - eye).Magnitude * share, lamp = lamp, bulb = bulb })
 			end
 		end
 	end
 	table.sort(ranked, function(a, b)
 		return a.distance < b.distance
 	end)
-	local keep: { [PointLight]: true } = {}
+	local keep: { [Light]: true } = {}
 	for index = 1, math.min(#ranked, Budgets.LightsInViewMax) do
 		keep[ranked[index].light] = true
 	end
@@ -209,13 +292,20 @@ local function refreshLights()
 	end
 	for light in keep do
 		if not lit[light] then
-			light.Range = Config.Lamp.Range
-			light.Brightness = Config.Lamp.Brightness
-			light.Color = LAMP_COLOR
+			local look = if light:IsA("SpotLight") then Config.Lamp.Spot else Config.Lamp
+			local shaped: any = light
+			local range, brightness = light:GetAttribute("Range"), light:GetAttribute("Brightness")
+			shaped.Range = if type(range) == "number" then range else look.Range
+			light.Brightness = if type(brightness) == "number" then brightness else look.Brightness
+			local tint = light:GetAttribute("Color")
+			light.Color = if typeof(tint) == "Color3" then tint elseif light:IsA("SpotLight") then SPOT_COLOR else LAMP_COLOR
 		end
 		light.Enabled = true
 	end
 	lit = keep
+	for _, entry in ranked do
+		showPool(entry.lamp, entry.bulb, entry.light:IsA("SpotLight") and entry.light:GetAttribute("Pool") ~= false and not keep[entry.light])
+	end
 end
 
 function WorldFx.lightStats(): { [string]: number }
@@ -231,7 +321,13 @@ function WorldFx.lightStats(): { [string]: number }
 			lights += 1
 		end
 	end
-	return { Lamps = lamps, On = on, Lights = lights }
+	local shown = 0
+	for _, on in poolShown do
+		if on then
+			shown += 1
+		end
+	end
+	return { Lamps = lamps, On = on, Lights = lights, Pools = shown }
 end
 
 local function refresh()
@@ -333,6 +429,12 @@ function WorldFx.stop()
 		tagConnection:Disconnect()
 	end
 	table.clear(tagConnections)
+	if poolFolder then
+		poolFolder:Destroy()
+		poolFolder = nil
+	end
+	table.clear(pools)
+	table.clear(poolShown)
 	if stopZone then
 		stopZone()
 		stopZone = nil

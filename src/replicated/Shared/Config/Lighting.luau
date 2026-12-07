@@ -10,7 +10,8 @@ return {
 	EnvironmentSpecularScale = 1,
 	GeographicLatitude = 28,
 	ExposureCompensation = 0,
-	Ambient = "#4A5288",
+	-- Ambient lights only what the sky cannot reach, so it sets every interior; a blue one turns warm pets brown on their shaded side.
+	Ambient = "#756E76",
 	EditLook = "Golden",
 	Looks = {
 		Morning = {
@@ -34,18 +35,20 @@ return {
 			ClockTime = 17,
 			Brightness = 3.4,
 			OutdoorAmbient = "#5C5E86",
-			ColorShiftTop = "#FFC890",
-			AtmosphereColor = "#F2DCC2",
-			AtmosphereDecay = "#E8A27A",
-			Density = 0.22,
-			Haze = 0.6,
-			Glare = 0.4,
+			ColorShiftTop = "#FFD098",
+			AtmosphereColor = "#F7D2B0",
+			-- Pinker decay and tint turned the asphalt and the horizon mauve in the golden hour.
+			AtmosphereDecay = "#E8B47E",
+			-- The cream golden air is strong: at 0.27 density and haze 1 it washed the skyline and the hills flat seen from height.
+			Density = 0.2,
+			Haze = 0.55,
+			Glare = 0.8,
 			BloomIntensity = 0.25,
 			BloomSize = 24,
 			BloomThreshold = 1.6,
 			Contrast = 0.1,
 			Saturation = 0.18,
-			Tint = "#FFE2C4",
+			Tint = "#FFEACB",
 		},
 		Dusk = {
 			ClockTime = 18.6,
@@ -66,8 +69,8 @@ return {
 		},
 		Night = {
 			ClockTime = 0,
-			Brightness = 0.9,
-			OutdoorAmbient = "#7886BA",
+			Brightness = 1.05,
+			OutdoorAmbient = "#8794C8",
 			ColorShiftTop = "#AFC4FF",
 			AtmosphereColor = "#4A5C9A",
 			AtmosphereDecay = "#25306A",
@@ -76,7 +79,7 @@ return {
 			Glare = 0,
 			BloomIntensity = 0.45,
 			BloomSize = 28,
-			BloomThreshold = 1.1,
+			BloomThreshold = 1.4,
 			Contrast = 0.08,
 			Saturation = -0.22,
 			Tint = "#DCE2F8",
@@ -94,11 +97,28 @@ return {
 	Sky = { SunAngularSize = 14, MoonAngularSize = 9, StarCount = 2200, DayStarCount = 0 },
 	Clouds = { Cover = 0.55, Density = 0.6, Color = "#FFF9EF" },
 	Water = { Color = "#2A9FB2", Transparency = 0.55, Reflectance = 0.25, WaveSize = 0.12, WaveSpeed = 8 },
-	Lamp = { Range = 34, Brightness = 1.1, Color = "#FFBE78" },
-	LitWindowShare = { Min = 0.6, Max = 0.8 },
+	-- The night grade cools and desaturates everything: a red orange pool lands pink brown on the road, a yellow amber lands warm.
+	Lamp = {
+		Range = 34,
+		Brightness = 1.1,
+		Color = "#FFBE78",
+		Spot = { Range = 40, Brightness = 2.8, AngleDeg = 120, Color = "#FFA82E" },
+		-- A light with the Priority attribute ranks as if this share of its distance away: a stand lights a showcased pet, which outranks a path or porch.
+		PriorityShare = 0.5,
+		Pool = {
+			Color = "#FFB85C",
+			Rings = { { 32, 0.975 }, { 26, 0.97 }, { 20, 0.965 }, { 15, 0.96 }, { 10, 0.955 }, { 6, 0.95 } },
+			LiftStuds = 0.06,
+			StepStuds = 0.02,
+			ThicknessStuds = 0.05,
+			ProbeStuds = 40,
+		},
+	},
+	LitWindowShare = { Min = 0.75, Max = 0.9 },
 	NightSwitchStaggerSeconds = 1.5,
 	LampRefreshSeconds = 0.5,
-	LitWindowTransparency = 0.15,
+	-- At 0.15 a near window bloomed to a flat white block and hid its frame.
+	LitWindowTransparency = 0.3,
 	ZoneGrades = {
 		neon = { Saturation = 0.08, Tint = "#EBDCFF" },
 		ember = { Tint = "#FFE6D2" },

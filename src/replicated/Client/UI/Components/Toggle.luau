@@ -11,6 +11,7 @@ Toggle.__index = Toggle
 
 export type Props = {
 	Text: string,
+	Hint: string?,
 	On: boolean?,
 	OnChanged: ((on: boolean) -> ())?,
 	Parent: Instance?,
@@ -21,7 +22,8 @@ export type Props = {
 local COMPONENT = Theme.Component
 local FILL = "Paper"
 local TRACK_ON = "Teal"
-local TRACK_OFF = "Mist"
+-- Sand, not Mist: the cool grey was the one stray tone on a warm panel. The Ink outline keeps it readable on Paper.
+local TRACK_OFF = "Sand"
 local KNOB = "Paper"
 
 function Toggle.new(props: Props)
@@ -40,7 +42,8 @@ function Toggle.new(props: Props)
 	Make.list(root, "H", Theme.Space.M)
 	local track = Make.fill(TRACK_OFF, { Name = "Track", Size = UDim2.fromOffset(width, height), LayoutOrder = 1 }, root)
 	Make.corner(track, "Pill")
-	Make.stroke(track, "Thin", "Ink")
+	-- Regular, not Thin: with a thin line an off switch on Paper read as disabled.
+	Make.stroke(track, "Regular", "Ink")
 	local knob = Make.fill(KNOB, {
 		Name = "Knob",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -48,8 +51,17 @@ function Toggle.new(props: Props)
 		Size = UDim2.fromOffset(knobSize, knobSize),
 	}, track)
 	Make.corner(knob, "Pill")
-	Make.stroke(knob, "Thin", "Ink")
-	Make.label(props.Text, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, { LayoutOrder = 2 }, root)
+	Make.stroke(knob, "Regular", "Ink")
+	-- A hint sits under the name inside the row: on its own line it floated between two toggles.
+	local words: Instance = root
+	if props.Hint then
+		words = Make.frame({ Name = "Words", Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, root)
+		Make.list(words, "V", Theme.Space.XS)
+	end
+	Make.label(props.Text, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, { LayoutOrder = if props.Hint then 1 else 2 }, words)
+	if props.Hint then
+		Make.label(props.Hint, { Size = "Body", Font = "Body", Text = "TextMuted", On = FILL }, { Name = "Hint", LayoutOrder = 2 }, words)
+	end
 	Focus.attach(hit, "Pill")
 
 	local self = setmetatable({

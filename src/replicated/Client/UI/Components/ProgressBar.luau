@@ -91,6 +91,10 @@ function ProgressBar.set(self: ProgressBar, value: number)
 	end
 end
 
+function ProgressBar.setColor(self: ProgressBar, role: string)
+	self._fill.BackgroundColor3 = Theme.color(role)
+end
+
 function ProgressBar.get(self: ProgressBar): number
 	return self._value
 end

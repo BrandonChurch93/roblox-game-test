@@ -218,6 +218,7 @@ Net.Remotes = {
 	HatchEgg = { Kind = "Function", To = "Server", Args = { t.integer(1, INCUBATOR_SLOT_MAX) } },
 	EggDetails = { Kind = "Function", To = "Server", Args = { t.id() } },
 	Hatched = { Kind = "Event", To = "Client" },
+	SkyBeam = { Kind = "Event", To = "Client" },
 	PlacePet = { Kind = "Function", To = "Server", Args = { t.id(), t.enum(PET_SLOT_KINDS), t.integer(1, PET_SLOT_MAX) } },
 	StorePet = { Kind = "Function", To = "Server", Args = { t.id() } },
 	SellPets = { Kind = "Function", To = "Server", Args = { t.array(t.id(), Balance.PetSellBatchMax) }, Rate = SENSITIVE_RATE },

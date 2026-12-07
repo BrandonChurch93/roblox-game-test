@@ -49,6 +49,9 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 	local look = config.Looks[kind]
 	assert(look, `BuildEggLibrary: no look {kind}`)
 	local shell = config.Shell
+	if look.Shape then
+		shell = { Width = look.Shape.Width, Height = look.Shape.Height, SinkStuds = config.Shell.SinkStuds }
+	end
 	local radii = Vector3.new(shell.Width / 2, shell.Height / 2, shell.Width / 2)
 	local frame = CFrame.new(0, shell.Height / 2 - shell.SinkStuds, 0)
 	local count = 0
@@ -93,15 +96,21 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 			local pitch = speckles.PitchMin + (speckles.PitchMax - speckles.PitchMin) * (index - 0.5) / total
 			local point, normal = Kit.onEllipsoid(frame, radii, index * speckles.YawStep, pitch)
 			local scale = 1 - speckles.Shrink * ((index - 1) % 3) / 2
-			local speck = part({
-				Name = "Speckle",
-				Size = base * Vector3.new(scale, scale, 1),
-				CFrame = Kit.onSurface(point, normal, speckles.SinkStuds),
-				Color = speckleHex,
-				Material = if look.SpeckleGlow then Enum.Material.Neon else Enum.Material.SmoothPlastic,
-				CastShadow = false,
-			})
-			sphere(speck)
+			local at = Kit.onSurface(point, normal, speckles.SinkStuds)
+			local arms = if look.Star then { look.Star.TurnDeg, look.Star.TurnDeg + 90 } else { 0 }
+			for _, turn in arms do
+				local speck = part({
+					Name = "Speckle",
+					Size = if look.Star
+						then Vector3.new(look.Star.Thin * scale, look.Star.Long * scale, speckles.Size[3])
+						else base * Vector3.new(scale, scale, 1),
+					CFrame = at * CFrame.Angles(0, 0, math.rad(turn)),
+					Color = speckleHex,
+					Material = if look.SpeckleGlow then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+					CastShadow = false,
+				})
+				sphere(speck)
+			end
 		end
 	end
 
@@ -112,7 +121,10 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 			Name = "Belt",
 			Shape = Enum.PartType.Cylinder,
 			Size = Vector3.new(belt.Studs, reach, reach),
-			CFrame = frame * CFrame.Angles(math.rad(belt.TiltDeg or 0), 0, 0) * CFrame.Angles(0, 0, math.pi / 2),
+			CFrame = frame
+				* CFrame.new(0, belt.LiftStuds or 0, 0)
+				* CFrame.Angles(math.rad(belt.TiltDeg or 0), 0, 0)
+				* CFrame.Angles(0, 0, math.pi / 2),
 			Color = belt.ColorHex,
 			Material = if belt.Glow then Enum.Material.Neon else Enum.Material.SmoothPlastic,
 			Transparency = belt.Transparency or 0,
@@ -122,14 +134,22 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 	local top = CFrame.new(0, shell.Height - shell.SinkStuds, 0)
 	for _, piece in look.Crown or {} do
 		local turn = piece.Turn or { 0, 0, 0 }
-		local leaf = part({
-			Name = "Crown",
-			Size = vec(piece.Size),
-			CFrame = top * CFrame.new(vec(piece.At)) * CFrame.Angles(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3])),
-			Color = piece.ColorHex,
-			Material = Enum.Material.SmoothPlastic,
-		})
-		sphere(leaf)
+		local copies = piece.Ring or 1
+		for copy = 1, copies do
+			local yaw = math.rad((piece.Yaw or 0) + (copy - 1) * 360 / copies)
+			local leaf = part({
+				Name = "Crown",
+				Size = vec(piece.Size),
+				CFrame = top
+					* CFrame.Angles(0, yaw, 0)
+					* CFrame.new(vec(piece.At))
+					* CFrame.Angles(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3])),
+				Color = piece.ColorHex,
+				Material = if piece.Glow then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+				CastShadow = not piece.Glow,
+			})
+			sphere(leaf)
+		end
 	end
 	if look.Skin then
 		local skin = part({
@@ -150,7 +170,7 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 			Shape = Enum.PartType.Ball,
 			Size = Vector3.one * lump.Studs,
 			CFrame = CFrame.new(point - normal * lump.Studs * config.LumpSinkShare),
-			Color = bodyColor,
+			Color = if look.LumpHex then Kit.color(look.LumpHex) else bodyColor,
 			Material = (Enum.Material :: any)[look.Material],
 		})
 	end
@@ -184,7 +204,7 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 		sphere(gloss)
 	end
 
-	local crackHex = look.Cracks and palette[look.Cracks]
+	local crackHex = look.CrackHex or (look.Cracks and palette[look.Cracks])
 	if crackHex then
 		local size = config.CrackStuds
 		for _, crack in config.Cracks do
@@ -227,7 +247,7 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 		end
 		local light = Instance.new("PointLight")
 		light.Name = "EggLight"
-		light.Color = glow
+		light.Color = if look.Light.ColorHex then Kit.color(look.Light.ColorHex) else glow
 		light.Range = look.Light.Range
 		light.Brightness = look.Light.Brightness
 		light.Shadows = false

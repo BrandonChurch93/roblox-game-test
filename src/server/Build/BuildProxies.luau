@@ -74,6 +74,72 @@ local function shapes(m: any, model: Model, frame: CFrame, list: { any })
 				local pb = { c[1] + radius * math.sin(a1), c[2] + radius * math.cos(a1), c[3] }
 				Kit.rod(at(pa), at(pb), shape[5], look(m, shape[6], nil, model))
 			end
+		elseif kind == "block" then
+			-- A far building in one line: body, a glass band through both street faces, a lit strip per floor, an awning band and a roof cap.
+			local p, s, body, band, floors = shape[2], shape[3], shape[4], shape[5], shape[6]
+			local style = m.World.ProxyBuild.Block
+			local function slab(y: number, size: Vector3, color: string, glow: string?)
+				local props = look(m, color, glow, model)
+				props.Size = size
+				props.CFrame = frame * CFrame.new(p[1], p[2] + y + size.Y / 2, p[3])
+				Kit.part(props)
+			end
+			slab(0, Vector3.new(s[1], s[2], s[3]), body)
+			local glassTop = s[2] - style.BandStuds - style.GlassInsetStuds
+			slab(style.GlassInsetStuds, Vector3.new(s[1] - 2 * style.GlassInsetStuds, glassTop - style.GlassInsetStuds, s[3] + 1), "WindowDay")
+			local storey = glassTop / floors
+			for floor = 1, floors do
+				slab(storey * (floor - 0.5), Vector3.new(s[1] - 2 * style.GlassInsetStuds + 0.4, style.LitStuds, s[3] + 1.4), "WindowLit", "Glow")
+			end
+			slab(s[2] - style.BandStuds, Vector3.new(s[1] + 1, style.BandStuds, s[3] + 2), band)
+			slab(s[2], Vector3.new(s[1] + 2, style.CapStuds, s[3] + 2), "Stone")
+		elseif kind == "tower" then
+			local p, s, body, crown, options = shape[2], shape[3], shape[4], shape[5], shape[6] or {}
+			local style = m.World.ProxyBuild.Tower
+			local function slab(y: number, size: Vector3, color: string, glow: string?)
+				local props = look(m, color, glow, model)
+				props.Size = size
+				props.CFrame = frame * CFrame.new(p[1], p[2] + y + size.Y / 2, p[3])
+				Kit.part(props)
+			end
+			local w, h, d = s[1], s[2], s[3]
+			local inset = style.GlassInsetStuds
+			local setbacks = table.move(style.Setbacks, 1, options.Tiers or #style.Setbacks, 1, {})
+			local shares = 0
+			for _, tier in setbacks do
+				shares += tier.Share
+			end
+			local y, tw, td = 0, w, d
+			for index, tier in setbacks do
+				tw, td = w * tier.Scale, d * tier.Scale
+				local th = h * tier.Share / shares
+				local glassHeight = th - 2 * inset
+				slab(y, Vector3.new(tw, th, td), body)
+				slab(y + inset, Vector3.new(tw + 0.6, glassHeight, td * style.GlassShare), "TowerGlass")
+				slab(y + inset, Vector3.new(tw * style.GlassShare, glassHeight, td + 0.6), "TowerGlass")
+				for band = 1, math.floor(glassHeight / style.BandEveryStuds) do
+					slab(y + inset + band * style.BandEveryStuds - style.LitStuds, Vector3.new(tw + 1, style.LitStuds, td + 1), "WindowLitNeon", "Glow")
+				end
+				y += th
+				if index < #setbacks then
+					slab(y, Vector3.new(tw + style.LedgeStuds[1], style.LedgeStuds[2], td + style.LedgeStuds[1]), crown)
+				end
+			end
+			slab(y, Vector3.new(tw + 3, style.CrownStuds, td + 3), crown)
+			slab(y + style.CrownStuds, Vector3.new(tw * 0.5, style.RoofStuds, td * 0.5), body)
+			local top = y + style.CrownStuds + style.RoofStuds
+			if options.Spire then
+				local spire = style.Spire
+				local piece = spire.Studs / #spire.Diameters
+				for index, diameter in spire.Diameters do
+					Kit.column(at({ p[1], p[2] + top + (index - 1) * piece, p[3] }), piece, diameter, look(m, if index == 1 then crown else "MetalDark", nil, model))
+				end
+				top += spire.Studs
+			else
+				Kit.rod(at({ p[1], p[2] + top, p[3] }), at({ p[1], p[2] + top + style.MastStuds, p[3] }), style.MastDiameterStuds, look(m, "MetalDark", nil, model))
+				top += style.MastStuds
+			end
+			Kit.ball(at({ p[1], p[2] + top, p[3] }), style.BeaconStuds, look(m, "Awning.1", "Neon", model))
 		elseif kind == "ballring" then
 			local c, radius, count = shape[2], shape[3], shape[4]
 			for step = 1, count do
@@ -171,7 +237,9 @@ local function build(m: any, kit: any): { [string]: number }
 			assert(list, `BuildProxies: no shapes for {row.For}`)
 			local landmark = find(World.Landmarks, "Id", row.For)
 			local frame: CFrame
-			if landmark then
+			if row.At then
+				frame = Kit.facing(Vector3.new(row.At[1], World.GroundY, row.At[2]), row.At[3] or 0)
+			elseif landmark then
 				frame = Kit.facing(Vector3.new(landmark.Position[1], landmark.Y, landmark.Position[2]), landmark.RotationDeg)
 			else
 				local land = find(World.Land, "Id", row.For)

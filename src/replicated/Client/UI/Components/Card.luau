@@ -32,6 +32,9 @@ export type Props = {
 	Width: number?,
 	Height: number?,
 	PreviewHeight: number?,
+	Wide: boolean?,
+	PreviewWidth: number?,
+	Note: { Text: string, Fill: string, Glyph: string? }?,
 	OnActivated: (() -> ())?,
 	Parent: Instance?,
 	LayoutOrder: number?,
@@ -105,18 +108,25 @@ local function fullCard(props: Props, root: Frame)
 	Make.shadow(face)
 	local scale = Make.scale(face)
 	Make.padding(face, pad)
-	Make.list(face, "V", Theme.Space.S)
+	local wide = props.Wide == true
+	if wide then
+		Make.list(face, "H", Theme.Space.L, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	else
+		Make.list(face, "V", Theme.Space.S)
+	end
 
 	local well = Make.fill(WELL, {
 		Name = "Preview",
-		Size = UDim2.new(1, 0, 0, props.PreviewHeight or COMPONENT.CardPreviewHeight),
+		Size = if wide
+			then UDim2.new(0, props.PreviewWidth or COMPONENT.WidePreviewWidth, 1, 0)
+			else UDim2.new(1, 0, 0, props.PreviewHeight or COMPONENT.CardPreviewHeight),
 		LayoutOrder = 1,
 	}, face)
 	Make.corner(well, "Small")
 	local finishWell = if props.Finish then COMPONENT.FinishWell[props.Finish] else nil
 	if finishWell then
 		blend(well, finishWell, COMPONENT.FinishWellMix)
-	elseif props.Rarity then
+	elseif props.Rarity and (Rarities.ById[props.Rarity].Order :: number) >= COMPONENT.RarityTintFrom then
 		well.BackgroundColor3 = Theme.color(WELL):Lerp(Theme.rarityFill(props.Rarity), COMPONENT.WellRarityMix)
 	end
 	local chips: { Chip.Chip } = {}
@@ -144,44 +154,58 @@ local function fullCard(props: Props, root: Frame)
 		end
 	end
 
+	local barHeight: number = COMPONENT.RarityBarHeight
 	local bar = Make.new("Frame", {
 		Name = "Rarity",
-		Size = UDim2.new(1, 0, 0, COMPONENT.RarityBarHeight),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -Theme.Space.XS),
+		Size = UDim2.new(1, -2 * Theme.Space.S, 0, barHeight),
 		BackgroundColor3 = if props.Rarity then Theme.rarityFill(props.Rarity) else Theme.color(WELL),
 		BorderSizePixel = 0,
-		LayoutOrder = 2,
-	}, face)
+		ZIndex = 2,
+	}, well)
 	Make.corner(bar, "Pill")
 
-	local lines = Make.frame({ Name = "Lines", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3 }, face)
+	local lines = Make.frame({
+		Name = "Lines",
+		Size = UDim2.fromScale(if wide then 0 else 1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 2,
+	}, face)
+	if wide then
+		Make.flex(lines)
+	end
 	Make.list(lines, "V", 0)
-	local top = Make.frame({ Size = UDim2.new(1, 0, 0, Theme.Size.Label + Theme.Space.XS), LayoutOrder = 1 }, lines)
-	Make.list(top, "H", Theme.Space.S)
-	local name = Make.label(props.Name, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
+	local nameSize = if wide then "Title" else "Label"
+	local captionSize = if wide then "Body" else "Caption"
+	local statSize = if wide then "Headline" else "Label"
+	local top = Make.frame({ Size = UDim2.new(1, 0, 0, Theme.Size[nameSize] + Theme.Space.XS), LayoutOrder = 1 }, lines)
+	local name = Make.label(props.Name, { Size = nameSize, Font = "Heading", Text = "Ink", On = FILL }, {
 		AutomaticSize = Enum.AutomaticSize.None,
-		Size = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 1),
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextScaled = true,
-		LayoutOrder = 1,
 	}, top)
-	Make.new("UITextSizeConstraint", { MinTextSize = Theme.Size.Caption, MaxTextSize = Theme.Size.Label }, name)
-	Make.flex(name)
-	local under = Make.frame({ Name = "Under", Size = UDim2.new(1, 0, 0, Theme.Size.Label + Theme.Space.XS), LayoutOrder = 2 }, lines)
-	Make.list(under, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
-	local caption = Make.label(props.Caption or "", { Size = "Caption", Font = "Body", Text = "InkSoft", On = FILL }, {
+	Make.new("UITextSizeConstraint", { MinTextSize = Theme.Size.Caption, MaxTextSize = Theme.Size[nameSize] }, name)
+	local caption = Make.label(props.Caption or "", { Size = captionSize, Font = "Body", Text = "InkSoft", On = FILL }, {
 		AutomaticSize = Enum.AutomaticSize.None,
-		Size = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, Theme.Size[captionSize] + Theme.Space.XS),
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		LayoutOrder = 1,
-		Visible = props.Caption ~= nil,
-	}, under)
-	Make.flex(caption)
-	local stat = Make.label(props.Stat or "", { Size = "Label", Font = "Numbers", Text = "TextGood", On = FILL }, {
-		Size = UDim2.fromScale(0, 1),
-		AutomaticSize = Enum.AutomaticSize.X,
 		LayoutOrder = 2,
+		Visible = props.Caption ~= nil,
+	}, lines)
+	local stat = Make.label(props.Stat or "", { Size = statSize, Font = "Numbers", Text = "TextGood", On = FILL }, {
+		AutomaticSize = Enum.AutomaticSize.None,
+		Size = UDim2.new(1, 0, 0, Theme.Size[statSize] + Theme.Space.XS),
+		LayoutOrder = 3,
 		Visible = props.Stat ~= nil,
-	}, under)
+	}, lines)
+	local note = props.Note
+	if note then
+		local holder = Make.frame({ Name = "Note", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 4 }, lines)
+		Make.padding(holder, 0, Theme.Space.S, 0, 0)
+		table.insert(chips, Chip.new({ Text = note.Text, Fill = note.Fill, Glyph = note.Glyph, Outline = true, Parent = holder }))
+	end
 	return face, stroke, scale, name, well, stat, caption, chips, stage
 end
 

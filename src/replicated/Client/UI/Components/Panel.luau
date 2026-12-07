@@ -21,6 +21,7 @@ export type Props = {
 	Width: number?,
 	Height: number?,
 	OnClose: (() -> ())?,
+	Back: boolean?,
 	Parent: Instance?,
 	Name: string?,
 }
@@ -86,9 +87,11 @@ function Panel.new(props: Props)
 		glyph.Parent = heading
 	end
 	local title = Make.label(props.Title, { Size = "Headline", Font = "Display", Text = "Ink", On = HEADER }, { LayoutOrder = 2 }, heading)
+	-- A sheet that covers its screen returns to it, so it shows a back arrow, not the close that leaves the screen.
+	local back = props.Back == true and compact
 	local close = IconButton.new({
-		Glyph = "close",
-		Fill = CLOSE_FILL,
+		Glyph = if back then "arrow_left" else "close",
+		Fill = if back then FILL else CLOSE_FILL,
 		Size = COMPONENT.CloseButtonSize,
 		Shadow = false,
 		Sound = "close",

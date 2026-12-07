@@ -26,6 +26,8 @@ type Rig = {
 	HeadPivot: CFrame,
 	Eyes: { { Part: BasePart, Size: Vector3 } },
 	Shines: { BasePart },
+	Glints: { BasePart },
+	Twinkle: { Seconds: number, OnShare: number }?,
 	Point: Attachment,
 	Base: CFrame,
 	Seed: number,
@@ -39,8 +41,37 @@ type Rig = {
 	WasNear: boolean,
 	BlinkAt: number,
 	BlinkUntil: number,
+	GlanceAt: number,
+	GlanceYaw: number,
+	Grounded: { [number]: boolean },
+	Limbs: { Limb },
+	Swim: boolean,
+	FlickAt: number,
+	FlickStart: number?,
+	YawVelocity: number,
+	HeadYaw: number,
+	Tilt: number,
+	GlanceStart: number?,
+	BeatAt: number,
+	BeatStart: number?,
+	BeatKind: string?,
+	CenterY: number,
 	NextTint: number,
 	Frames: { CFrame },
+	Scaled: { CFrame },
+	Joints: { [number]: CFrame },
+	SleepYaw: number,
+}
+type Limb = {
+	Index: number,
+	Hinge: CFrame,
+	Axis: string,
+	Sign: number,
+	FlickRad: number,
+	SwimRad: number,
+	Lag: number,
+	InHead: boolean,
+	Parent: number?,
 }
 type Want = { Key: string, Owner: string, Entry: any, Point: Attachment, Distance: number }
 
@@ -121,6 +152,66 @@ local function headGroup(model: Model, parts: { BasePart }): ({ number }, CFrame
 	return list, CFrame.new(center - Vector3.new(0, head.Size.Y / 2, 0))
 end
 
+local function halfExtent(offset: CFrame, size: Vector3): Vector3
+	local x = offset.RightVector * size.X / 2
+	local y = offset.UpVector * size.Y / 2
+	local z = offset.LookVector * size.Z / 2
+	return Vector3.new(
+		math.abs(x.X) + math.abs(y.X) + math.abs(z.X),
+		math.abs(x.Y) + math.abs(y.Y) + math.abs(z.Y),
+		math.abs(x.Z) + math.abs(y.Z) + math.abs(z.Z)
+	)
+end
+
+local function limbsOf(parts: { BasePart }, offsets: { CFrame }, head: { number }): { Limb }
+	local inHead = {}
+	for _, index in head do
+		inHead[index] = true
+	end
+	local list: { Limb } = {}
+	local byName: { [string]: number } = {}
+	for index, part in parts do
+		local spec = MOTION.Limbs[part.Name]
+		if spec and not spec.Parent then
+			byName[part.Name] = index
+		end
+	end
+	for index, part in parts do
+		local spec = MOTION.Limbs[part.Name]
+		if spec then
+			local offset = offsets[index]
+			local at = offset.Position
+			local half = halfExtent(offset, part.Size)
+			local side = if at.X < 0 then -1 else 1
+			local hinge = if spec.Hinge == "Front"
+				then Vector3.new(at.X, at.Y, at.Z - half.Z)
+				elseif spec.Hinge == "Inner" then Vector3.new(at.X - side * half.X, at.Y + half.Y / 2, at.Z)
+				else Vector3.new(at.X, at.Y - half.Y, at.Z)
+			local limb: Limb = {
+				Index = index,
+				Hinge = CFrame.new(hinge),
+				Axis = spec.Axis,
+				Sign = if spec.Hinge == "Inner" then side else 1,
+				FlickRad = math.rad(spec.FlickDeg),
+				SwimRad = math.rad(spec.SwimDeg),
+				Lag = spec.Lag or 0,
+				InHead = inHead[index] == true,
+				Parent = if spec.Parent then byName[spec.Parent] else nil,
+			}
+			table.insert(list, limb)
+		end
+	end
+	-- A limb that rides on another is moved after it.
+	table.sort(list, function(a, b)
+		local aChild, bChild = a.Parent ~= nil, b.Parent ~= nil
+		if aChild ~= bChild then
+			return bChild
+		end
+		return a.Index < b.Index
+	end)
+	return list
+end
+
 local function destroy(key: string)
 	local rig = rigs[key]
 	if rig then
@@ -147,6 +238,7 @@ local function build(want: Want): Rig?
 	local offsets: { CFrame } = {}
 	local eyes = {}
 	local shines = {}
+	local glints = {}
 	for _, item in model:GetDescendants() do
 		if item:IsA("BasePart") then
 			item.Anchored = true
@@ -155,7 +247,9 @@ local function build(want: Want): Rig?
 			item.CanTouch = false
 			table.insert(parts, item)
 			table.insert(offsets, pivot:ToObjectSpace(item.CFrame))
-			if item:GetAttribute("Role") == "Eye" and string.sub(item.Name, 1, 3) == "Eye" then
+			if item.Name == PetLook.GlintName then
+				table.insert(glints, item)
+			elseif item:GetAttribute("Role") == "Eye" and string.sub(item.Name, 1, 3) == "Eye" then
 				table.insert(eyes, { Part = item, Size = item.Size })
 			elseif item:GetAttribute("Role") == "Shine" then
 				table.insert(shines, item)
@@ -163,6 +257,15 @@ local function build(want: Want): Rig?
 		end
 	end
 	local head, headPivot = headGroup(model, parts)
+	local limbs = limbsOf(parts, offsets, head)
+	local box = model:GetBoundingBox()
+	local centerY = pivot:PointToObjectSpace(box.Position).Y
+	local grounded = {}
+	for index, part in parts do
+		if MOTION.GroundedNames[part.Name] then
+			grounded[index] = true
+		end
+	end
 	model:PivotTo(base)
 	model.Name = want.Key
 	model:SetAttribute("Uid", entry.Uid)
@@ -170,6 +273,7 @@ local function build(want: Want): Rig?
 	model.Parent = container
 	local now = os.clock()
 	local row = Pets.ById[entry.Id]
+	local look = PetBuild.FinishLooks[entry.Finish]
 	return {
 		Key = want.Key,
 		Uid = entry.Uid,
@@ -182,6 +286,8 @@ local function build(want: Want): Rig?
 		HeadPivot = headPivot,
 		Eyes = eyes,
 		Shines = shines,
+		Glints = glints,
+		Twinkle = if look and look.Glints then look.Glints.Twinkle else nil,
 		Point = want.Point,
 		Base = base,
 		Seed = rng:NextNumber(0, 100),
@@ -195,8 +301,26 @@ local function build(want: Want): Rig?
 		WasNear = false,
 		BlinkAt = now + rng:NextNumber(MOTION.BlinkEverySeconds[1], MOTION.BlinkEverySeconds[2]),
 		BlinkUntil = 0,
+		GlanceAt = now + rng:NextNumber(MOTION.GlanceEverySeconds[1], MOTION.GlanceEverySeconds[2]),
+		GlanceYaw = 0,
+		Grounded = grounded,
+		Limbs = limbs,
+		Swim = MOTION.Swim.Rigs[model:GetAttribute("Rig") :: string] == true,
+		FlickAt = now + rng:NextNumber(MOTION.Flick.EverySeconds[1], MOTION.Flick.EverySeconds[2]),
+		FlickStart = nil,
+		YawVelocity = 0,
+		HeadYaw = 0,
+		Tilt = 0,
+		GlanceStart = nil,
+		BeatAt = now + rng:NextNumber(MOTION.Beats.EverySeconds[1], MOTION.Beats.EverySeconds[2]),
+		BeatStart = nil,
+		BeatKind = nil,
+		CenterY = centerY,
 		NextTint = 0,
 		Frames = table.create(#parts),
+		Scaled = table.create(#parts),
+		Joints = {},
+		SleepYaw = 0,
 	}
 end
 
@@ -277,12 +401,131 @@ local function localRoot(): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
+local function glanceToward(rig: Rig, at: Vector3): number
+	local target = rig.Base:PointToObjectSpace(at)
+	local limit = math.rad(MOTION.GlanceMaxDeg)
+	return math.clamp(math.atan2(-target.X, -target.Z), -limit, limit)
+end
+
+local function setGlance(rig: Rig, yaw: number, now: number)
+	rig.GlanceYaw = yaw
+	rig.GlanceStart = now
+	rig.GlanceAt = now + rng:NextNumber(MOTION.GlanceEverySeconds[1], MOTION.GlanceEverySeconds[2])
+end
+
+local function neighborOf(rig: Rig): Rig?
+	local best: Rig? = nil
+	local bestDistance = MOTION.Neighbor.Studs
+	for _, other in rigs do
+		if other ~= rig then
+			local distance = (other.Base.Position - rig.Base.Position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = other, distance
+			end
+		end
+	end
+	return best
+end
+
+local function pickGlance(rig: Rig, now: number)
+	local neighbor = if rng:NextNumber() < MOTION.Neighbor.Chance then neighborOf(rig) else nil
+	if neighbor then
+		setGlance(rig, glanceToward(rig, neighbor.Base.Position), now)
+		setGlance(neighbor, glanceToward(neighbor, rig.Base.Position), now)
+		return
+	end
+	local limit = math.rad(MOTION.GlanceMaxDeg)
+	if rig.Swim then
+		-- A fish has no head to lead, so it swims round to either side; head on it read as a ball.
+		local side = if rng:NextNumber() < 0.5 then -1 else 1
+		setGlance(rig, side * rng:NextNumber(math.rad(MOTION.SwimGlanceMinDeg), math.rad(MOTION.SwimGlanceMaxDeg)), now)
+		return
+	end
+	local step = math.rad(MOTION.GlanceMinStepDeg)
+	local reach = math.rad(MOTION.GlanceMaxStepDeg)
+	local pick = rng:NextNumber(math.max(-limit, rig.GlanceYaw - reach), math.min(limit, rig.GlanceYaw + reach))
+	if math.abs(pick - rig.GlanceYaw) < step then
+		pick = rig.GlanceYaw + (if pick >= rig.GlanceYaw then step else -step)
+		if math.abs(pick) > limit then
+			pick = 2 * rig.GlanceYaw - pick
+		end
+	end
+	setGlance(rig, pick, now)
+end
+
 local function animate(rig: Rig, now: number, dt: number, points: { Vector3 }, mine: Vector3?, night: boolean)
 	local asleep = night and rig.DayPet
 	local phase = (now + rig.Seed) * TAU
-	local lift = math.sin(phase * MOTION.BobHz) * MOTION.BobStuds * (if asleep then MOTION.SleepBobShare else 1)
+	local lift = 0
 	if rig.Hover then
-		lift += MOTION.HoverLiftStuds + math.sin(phase * MOTION.HoverHz) * MOTION.HoverStuds
+		lift = math.sin(phase * MOTION.BobHz) * MOTION.BobStuds * (if asleep then MOTION.SleepBobShare else 1)
+			+ MOTION.HoverLiftStuds
+			+ math.sin(phase * MOTION.HoverHz) * MOTION.HoverStuds
+	end
+
+	local bob = math.sin(phase * MOTION.BobHz)
+	local stretch = 1
+	local rise = 0
+	if asleep then
+		local breath = math.sin((now + rig.Seed) * TAU * MOTION.SleepBreath.Hz)
+		stretch = 1 + MOTION.SleepBreath.Stretch * breath
+		rise = math.rad(MOTION.SleepBreath.HeadRiseDeg) * breath
+	elseif not rig.Swim then
+		local reach = if bob >= 0 then MOTION.BobStretch.High - 1 else 1 - MOTION.BobStretch.Low
+		stretch = 1 + reach * bob
+	end
+
+	local beats = MOTION.Beats
+	local spinYaw, spinRoll, dart, peck = 0, 0, 0, 0
+	if not rig.BeatStart and now >= rig.BeatAt then
+		local kinds = if rig.Swim then beats.Swim else beats.Land
+		local kind = if asleep then "settle" else kinds[rng:NextInteger(1, #kinds)]
+		local every = if asleep then beats.SleepEverySeconds else beats.EverySeconds
+		rig.BeatAt = now + rng:NextNumber(every[1], every[2])
+		if kind == "settle" then
+			rig.SleepYaw = rng:NextNumber(-1, 1) * math.rad(beats.SettleTurnDeg)
+		end
+		if kind == "hop" then
+			if not rig.HopStart then
+				rig.HopStart = now
+			end
+		else
+			rig.BeatStart = now
+			rig.BeatKind = kind
+		end
+	end
+	local beatStart = rig.BeatStart
+	if beatStart then
+		local kind = rig.BeatKind
+		local seconds = if kind == "spin"
+			then beats.SpinCrouchSeconds + beats.SpinSeconds
+			elseif kind == "dart" then beats.DartSeconds
+			elseif kind == "peck" then beats.PeckSeconds
+			elseif kind == "settle" then beats.SettleSeconds
+			else beats.RollSeconds
+		local elapsed = now - beatStart
+		if elapsed >= seconds then
+			rig.BeatStart = nil
+			rig.BeatKind = nil
+		elseif kind == "spin" then
+			if elapsed < beats.SpinCrouchSeconds then
+				stretch = 1 - (1 - beats.SpinCrouchStretch) * math.sin(math.pi * elapsed / beats.SpinCrouchSeconds)
+			else
+				local share = (elapsed - beats.SpinCrouchSeconds) / beats.SpinSeconds
+				spinYaw = TAU * share * share * (3 - 2 * share)
+			end
+		elseif kind == "dart" then
+			dart = beats.DartStuds * math.sin(math.pi * elapsed / seconds)
+		elseif kind == "peck" then
+			peck = math.rad(beats.PeckDeg) * math.sin(math.pi * elapsed / seconds)
+		elseif kind == "settle" then
+			local dip = math.sin(math.pi * elapsed / seconds)
+			peck = math.rad(beats.SettleDeg) * dip
+			stretch *= 1 - (1 - beats.SettleStretch) * dip
+		else
+			local share = elapsed / seconds
+			spinRoll = TAU * share * share * (3 - 2 * share)
+		end
 	end
 
 	local base = rig.Base
@@ -296,17 +539,30 @@ local function animate(rig: Rig, now: number, dt: number, points: { Vector3 }, m
 		rig.WasNear = near
 	end
 	if rig.HopStart then
-		local share = (now - rig.HopStart) / MOTION.HopSeconds
+		local elapsed = now - rig.HopStart
+		local crouch = MOTION.HopCrouchSeconds
+		local share = (elapsed - crouch) / MOTION.HopSeconds
 		if share >= 1 then
-			rig.HopStart = nil
+			local landShare = (elapsed - crouch - MOTION.HopSeconds) / MOTION.HopLandSeconds
+			if landShare >= 1 then
+				rig.HopStart = nil
+			else
+				stretch = 1 - (1 - MOTION.HopStretch.Land) * math.sin(math.pi * landShare)
+			end
+		elseif share < 0 then
+			local dip = math.sin(math.pi * elapsed / crouch)
+			lift -= MOTION.HopCrouchStuds * dip
+			stretch = 1 - (1 - MOTION.HopStretch.Crouch) * dip
 		else
 			lift += 4 * MOTION.HopStuds * share * (1 - share)
+			stretch = 1 + (MOTION.HopStretch.Takeoff - 1) * (1 - share)
 		end
 	end
 
 	local wantYaw, wantPitch = 0, 0
 	if asleep then
 		wantPitch = -math.rad(MOTION.SleepDroopDeg)
+		wantYaw = rig.SleepYaw
 	else
 		local best: Vector3? = nil
 		local bestDistance = MOTION.LookStuds
@@ -322,21 +578,126 @@ local function animate(rig: Rig, now: number, dt: number, points: { Vector3 }, m
 			wantYaw = math.clamp(math.atan2(-localTarget.X, -localTarget.Z), -maxYaw, maxYaw)
 			local maxPitch = math.rad(MOTION.LookPitchMaxDeg)
 			wantPitch = math.clamp(math.atan2(localTarget.Y, math.sqrt(localTarget.X ^ 2 + localTarget.Z ^ 2)), -maxPitch, maxPitch)
+		else
+			-- With nobody in reach a still head read as a statue: a small glance now and then.
+			if now >= rig.GlanceAt then
+				pickGlance(rig, now)
+			end
+			wantYaw = rig.GlanceYaw + math.rad(MOTION.Wander.Deg) * math.sin((now + rig.Seed) * TAU * MOTION.Wander.Hz)
 		end
 	end
 	local blend = 1 - math.exp(-MOTION.LookSharpness * dt)
-	rig.Yaw += (wantYaw - rig.Yaw) * blend
+	local spring = MOTION.TurnSpring
+	local omega = TAU * spring.Hz
+	local step = math.min(dt, MOTION.SpringStepMaxSeconds)
+	local cap = math.rad(MOTION.TurnMaxDegPerSecond)
+	local accel = omega * omega * (wantYaw - rig.Yaw) - 2 * spring.Damping * omega * rig.YawVelocity
+	rig.YawVelocity = math.clamp(rig.YawVelocity + accel * step, -cap, cap)
+	rig.Yaw += rig.YawVelocity * step
+	local headCap = math.rad(MOTION.HeadTurnMaxDegPerSecond) * dt
+	rig.HeadYaw += math.clamp((wantYaw - rig.HeadYaw) * (1 - math.exp(-MOTION.HeadLeadSharpness * dt)), -headCap, headCap)
 	rig.Pitch += (wantPitch - rig.Pitch) * blend
-
-	local root = base * CFrame.new(0, lift, 0)
-	local frames = rig.Frames
-	for index, offset in rig.Offsets do
-		frames[index] = root * offset
+	local glanceStart = rig.GlanceStart
+	if glanceStart then
+		local crouch = MOTION.GlanceCrouch
+		local elapsed = now - glanceStart
+		if elapsed >= crouch.Seconds then
+			rig.GlanceStart = nil
+		else
+			stretch *= 1 - (1 - crouch.Stretch) * math.sin(math.pi * elapsed / crouch.Seconds)
+		end
 	end
+
+	local calm = if asleep then MOTION.SleepBobShare else 1
+	local roll, nod
+	if rig.Swim then
+		roll = math.sin((now + rig.Seed) * TAU * MOTION.HoverHz) * math.rad(MOTION.Swim.RollDeg) * calm
+		nod = 0
+	else
+		roll = math.sin((now + rig.Seed) * TAU * MOTION.RockHz) * math.rad(MOTION.RockDeg) * calm
+		nod = math.sin(phase * MOTION.BobHz) * math.rad(MOTION.NodDeg) * calm
+	end
+	local bodyYaw = rig.Yaw * MOTION.BodyTurnShare
+	local driftX, driftZ = 0, 0
+	if rig.Hover then
+		local wander = (now + rig.Seed) * TAU * MOTION.Drift.Hz
+		driftX = MOTION.Drift.Studs * math.sin(wander) * calm
+		driftZ = MOTION.Drift.Studs * MOTION.Drift.DepthShare * math.sin(2 * wander) * calm
+	end
+	local center = CFrame.new(0, rig.CenterY, 0)
+	local root = base
+		* CFrame.new(driftX, lift, driftZ)
+		* CFrame.Angles(0, bodyYaw + spinYaw, 0)
+		* CFrame.new(0, 0, -dart)
+		* CFrame.Angles(nod, 0, roll)
+		* center
+		* CFrame.Angles(0, 0, spinRoll)
+		* center:Inverse()
+	local offsets = rig.Offsets
+	if stretch ~= 1 then
+		local wide = 1 / math.sqrt(stretch)
+		local scaled = rig.Scaled
+		for index, offset in rig.Offsets do
+			local at = offset.Position
+			scaled[index] = offset + (Vector3.new(at.X * wide, at.Y * stretch, at.Z * wide) - at)
+		end
+		offsets = scaled
+	end
+	local frames = rig.Frames
+	local grounded = rig.Grounded
+	for index, offset in offsets do
+		frames[index] = if grounded[index] then base * rig.Offsets[index] else root * offset
+	end
+	local turn = CFrame.identity
 	if #rig.Head > 0 then
-		local turn = rig.HeadPivot * CFrame.Angles(0, rig.Yaw, 0) * CFrame.Angles(rig.Pitch, 0, 0) * rig.HeadPivot:Inverse()
+		local headMax = math.rad(MOTION.HeadMaxDeg)
+		-- A hard clamp parked the head on its limit like a neck hitting a stop.
+		local headYaw = headMax * math.tanh((rig.HeadYaw - bodyYaw) / headMax)
+		rig.Tilt += (math.rad(MOTION.HeadTiltDeg) * headYaw / headMax - rig.Tilt) * blend
+		turn = rig.HeadPivot
+			* CFrame.Angles(0, headYaw, 0)
+			* CFrame.Angles(rig.Pitch - peck + rise, 0, rig.Tilt)
+			* rig.HeadPivot:Inverse()
 		for _, index in rig.Head do
-			frames[index] = root * turn * rig.Offsets[index]
+			frames[index] = root * turn * offsets[index]
+		end
+	end
+
+	local flick = 0
+	if not rig.Swim and not asleep then
+		if not rig.FlickStart and now >= rig.FlickAt then
+			rig.FlickStart = now
+		end
+		local start = rig.FlickStart
+		if start then
+			local elapsed = now - start
+			if elapsed >= MOTION.Flick.Seconds then
+				rig.FlickStart = nil
+				rig.FlickAt = now + rng:NextNumber(MOTION.Flick.EverySeconds[1], MOTION.Flick.EverySeconds[2])
+			else
+				flick = math.sin(TAU * MOTION.Flick.Hz * elapsed) * math.sin(math.pi * elapsed / MOTION.Flick.Seconds)
+			end
+		end
+	end
+	if rig.Swim or flick ~= 0 then
+		local joints = rig.Joints
+		local limbShare = if rig.BeatKind == "roll" then beats.RollLimbShare else 1
+		for _, limb in rig.Limbs do
+			local angle
+			if rig.Swim then
+				angle = math.sin((now + rig.Seed - limb.Lag) * TAU * MOTION.Swim.Hz) * calm * limbShare * limb.SwimRad
+			elseif limb.Axis == "Roll" then
+				-- A wing swung both ways pushed into the body: on land it only lifts.
+				angle = math.abs(flick) * limb.FlickRad
+			else
+				angle = flick * limb.FlickRad
+			end
+			local swing = if limb.Axis == "Yaw" then CFrame.Angles(0, angle, 0) else CFrame.Angles(0, 0, angle * limb.Sign)
+			local parent = limb.Parent
+			local carrier = if parent and joints[parent] then joints[parent] elseif limb.InHead then root * turn else root
+			local joint = carrier * limb.Hinge * swing * limb.Hinge:Inverse()
+			joints[limb.Index] = joint
+			frames[limb.Index] = joint * offsets[limb.Index]
 		end
 	end
 	workspace:BulkMoveTo(rig.Parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
@@ -357,6 +718,15 @@ local function animate(rig: Rig, now: number, dt: number, points: { Vector3 }, m
 		local transparency = if closed then 1 else 0
 		if shine.Transparency ~= transparency then
 			shine.Transparency = transparency
+		end
+	end
+
+	local twinkle = rig.Twinkle
+	if twinkle then
+		local count = #rig.Glints
+		for index, glint in rig.Glints do
+			local phase = ((now + rig.Seed) / twinkle.Seconds + index / count) % 1
+			glint.Transparency = if phase < twinkle.OnShare then 1 - math.sin(math.pi * phase / twinkle.OnShare) else 1
 		end
 	end
 

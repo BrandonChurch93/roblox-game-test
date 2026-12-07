@@ -92,7 +92,7 @@ local function writeName(index: number, text: string)
 			label.BackgroundTransparency = 1
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label.Position = UDim2.fromScale(0.5, 0.5)
-			label.Size = UDim2.fromScale(0.92, World.Runtime.NamePlateTextShare)
+			label.Size = UDim2.fromScale(World.Runtime.NamePlateTextWidthShare, World.Runtime.NamePlateTextShare)
 			label.TextScaled = true
 			label.TextColor3 = Color3.fromHex(WorldPalette.SignText)
 			label.FontFace = Font.fromName(Theme.Font.Family, (Enum.FontWeight :: any)[Theme.Font.Display])

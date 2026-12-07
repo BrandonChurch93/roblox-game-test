@@ -55,14 +55,16 @@ function Props.lamp(m: Modules, kit: any, name: string, base: Vector3, bearingDe
 		CastShadow = false,
 		Parent = model,
 	})
-	local point = Instance.new("PointLight")
-	point.Name = "Light"
-	point.Enabled = false
-	point.Range = light.Range
-	point.Brightness = light.Brightness
-	point.Color = Kit.color(light.Color)
-	point.Shadows = false
-	point.Parent = glow
+	local spot = Instance.new("SpotLight")
+	spot.Name = "Light"
+	spot.Enabled = false
+	spot.Face = Enum.NormalId.Bottom
+	spot.Angle = light.Spot.AngleDeg
+	spot.Range = light.Spot.Range
+	spot.Brightness = light.Spot.Brightness
+	spot.Color = Kit.color(light.Spot.Color)
+	spot.Shadows = false
+	spot.Parent = glow
 
 	model.PrimaryPart = post
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
@@ -149,15 +151,16 @@ function Props.palm(m: Modules, kit: any, name: string, base: Vector3, seed: num
 	return model
 end
 
-local function puffs(m: Modules, parent: Instance, name: string, center: Vector3, size: number, heading: number, list: { { number } })
+local function puffs(m: Modules, parent: Instance, name: string, center: Vector3, size: number, heading: number, list: { { number } }, tag: string?)
 	local side = Vector3.new(math.cos(heading), 0, math.sin(heading))
 	local across = Vector3.new(-side.Z, 0, side.X)
 	for index, puff in list do
 		m.Kit.ball(center + (side * puff[2] + UP * puff[3] + across * puff[4]) * size, size * puff[1], {
 			Name = name,
-			Color = m.Palette.Foliage[puff[5]],
+			Color = m.Palette[puff[6] or "Foliage"][puff[5]],
 			Decor = true,
 			CastShadow = index == 1,
+			Tag = tag,
 			Parent = parent,
 		})
 	end
@@ -170,12 +173,27 @@ function Props.tree(m: Modules, parent: Instance, base: Vector3, seed: number)
 	local height = random:NextNumber(config.TrunkHeightStuds[1], config.TrunkHeightStuds[2])
 	local crown = random:NextNumber(config.CrownStuds[1], config.CrownStuds[2])
 	local heading = random:NextNumber(0, math.pi * 2)
+	local shape = config.Puffs
+	if config.Variants then
+		local total = 0
+		for _, variant in config.Variants do
+			total += variant.Weight
+		end
+		local pick = random:NextNumber(0, total)
+		for _, variant in config.Variants do
+			pick -= variant.Weight
+			shape = variant.Puffs
+			if pick <= 0 then
+				break
+			end
+		end
+	end
 	m.Kit.column(base, height + crown * config.CrownLift, config.TrunkStuds, {
 		Name = "Trunk",
-		Color = m.Palette.PalmTrunk,
+		Color = m.Palette[config.TrunkColor or "PalmTrunk"],
 		Parent = parent,
 	})
-	puffs(m, parent, "Crown", base + UP * (height + crown * config.CrownLift), crown, heading, config.Puffs)
+	puffs(m, parent, "Crown", base + UP * (height + crown * config.CrownLift), crown, heading, shape, m.World.Canopy.Tag)
 end
 
 function Props.bush(m: Modules, parent: Instance, base: Vector3, seed: number)

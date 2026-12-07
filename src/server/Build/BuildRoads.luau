@@ -18,6 +18,7 @@ local function modules(ctx: Ctx)
 		Layout = ctx.load(Build.RoadLayout),
 		Plan = ctx.load(Build.Plan),
 		Props = ctx.load(Build.Props),
+		Ground = ctx.load(Build.Ground),
 		Decks = {} :: { Deck },
 		Zones = {} :: { [string]: string },
 	}
@@ -26,7 +27,7 @@ local function modules(ctx: Ctx)
 		table.insert(ids, row.Id)
 		m.Zones[row.Id] = row.Zone
 	end
-	m.Decks = m.Layout.decks(m.World, ids)
+	m.Decks = m.Layout.decks(m.World, ids, m.Plan.PointLimits)
 	return m
 end
 
@@ -72,7 +73,7 @@ local function span(m: any, deck: Deck, t0: number, t1: number, o0: number, o1: 
 	return m.Kit.slab(ax, az, bx, bz, top, thickness, props)
 end
 
-local function inPlotCorridor(m: any, x: number, z: number, clear: number): boolean
+local function inPlotCorridor(m: any, x: number, z: number, clear: number, frontage: boolean?): boolean
 	local World = m.World
 	local layout = World.PlotLayout
 	local gateHalf = World.RoadBuild.GateCorridorHalfStuds
@@ -84,6 +85,10 @@ local function inPlotCorridor(m: any, x: number, z: number, clear: number): bool
 				return true
 			end
 			if math.abs(localX - layout.FrontGate[1]) <= gateHalf + clear then
+				return true
+			end
+			-- A lamp between the driveway and the gate stood dead center in front of the home in every yard shot.
+			if frontage and localX >= layout.Driveway[1] - clear and localX <= layout.FrontGate[1] + gateHalf + clear then
 				return true
 			end
 		end
@@ -120,13 +125,33 @@ local function straight(m: any, id: string)
 			span(m, deck, piece[1], piece[2], -half, half, level.DeckTop, build.DeckThicknessStuds, {
 				Name = "Deck",
 				Color = Palette.Asphalt,
+				Tag = build.DeckTag,
 				Parent = roads,
 			})
 		end
 
 		for _, side in { -1, 1 } do
+			if not build.SidewalkKinds[deck.Kind] then
+				break
+			end
 			local curbIn, curbOut = side * half, side * (half + build.CurbWidthStuds)
 			local walkOut = side * (half + World.SidewalkWidth)
+			for _, ending in { { deck.End0, deck.T0, -1 }, { deck.End1, deck.T1, 1 } } do
+				local corner = ending[1]
+				if corner and corner.Side == side then
+					local at, toward = ending[2], ending[3]
+					span(m, deck, at, at + toward * corner.Reach, curbIn, curbOut, level.CurbTop, level.CurbThickness, {
+						Name = "Curb",
+						Color = Palette.Curb,
+						Parent = roads,
+					})
+					span(m, deck, at, at + toward * (corner.Reach + World.SidewalkWidth), curbOut, walkOut, level.WalkTop, level.WalkThickness, {
+						Name = "Sidewalk",
+						Color = Palette.Sidewalk,
+						Parent = roads,
+					})
+				end
+			end
 			for _, strip in strips[side] do
 				for _, piece in pieces(strip[1], strip[2], section) do
 					span(m, deck, piece[1], piece[2], curbIn, curbOut, level.CurbTop, level.CurbThickness, {
@@ -332,7 +357,7 @@ local function ring(m: any, id: string)
 	end
 
 	local curb, walk = build.CurbWidthStuds, World.SidewalkWidth
-	sector(roads, deck.Inner, deck.Outer, 0, 360, level.DeckTop, build.DeckThicknessStuds, { Name = "Deck", Color = Palette.Asphalt })
+	sector(roads, deck.Inner, deck.Outer, 0, 360, level.DeckTop, build.DeckThicknessStuds, { Name = "Deck", Color = Palette.Asphalt, Tag = build.DeckTag })
 	sector(roads, deck.Inner - curb, deck.Inner, 0, 360, level.CurbTop, level.CurbThickness, { Name = "Curb", Color = Palette.Curb })
 	sector(roads, deck.Inner - walk, deck.Inner - curb, 0, 360, level.WalkTop, level.WalkThickness, { Name = "Sidewalk", Color = Palette.Sidewalk })
 	task.wait()
@@ -384,11 +409,11 @@ local function ring(m: any, id: string)
 	end
 	task.wait()
 
-	local function place(radius: number, bearingDeg: number, clear: number): number?
+	local function place(radius: number, bearingDeg: number, clear: number, frontage: boolean?): number?
 		for _, nudge in { 0, 1.5, -1.5, 3, -3, 4.5, -4.5 } do
 			local direction = Kit.direction(bearingDeg + nudge)
 			local at = center + direction * radius
-			if not inPlotCorridor(m, at.X, at.Z, clear) then
+			if not inPlotCorridor(m, at.X, at.Z, clear, frontage) then
 				return bearingDeg + nudge
 			end
 		end
@@ -409,7 +434,7 @@ local function ring(m: any, id: string)
 		local clearDeg = math.deg(build.LampJunctionClearStuds / outerRadius)
 		local strideDeg = math.deg(World.BlockLampSpacing / outerRadius)
 		for _, wanted in spread(arc[1] + clearDeg, arc[2] - clearDeg, strideDeg) do
-			local bearing = place(outerRadius, wanted, build.LampJunctionClearStuds / 2)
+			local bearing = place(outerRadius, wanted, build.LampJunctionClearStuds / 2, true)
 			if bearing then
 				local at = center + Kit.direction(bearing) * outerRadius + Vector3.yAxis * level.WalkTop
 				lamps += 1
@@ -461,6 +486,7 @@ local function corners(m: any)
 		Kit.slab(patch[1], patch[2], patch[3], patch[4], level.DeckTop, build.DeckThicknessStuds, {
 			Name = "Deck",
 			Color = Palette.Asphalt,
+			Tag = build.DeckTag,
 			Parent = model,
 		})
 		local from, to = corner.From, corner.To
@@ -504,6 +530,226 @@ local function corners(m: any)
 	return report
 end
 
+-- The pier: planks on piles, from street level up its ramp to the raised deck and the square pier head.
+local function pier(m: any, id: string)
+	local World, Kit, Layout, Palette = m.World, m.Kit, m.Layout, m.Palette
+	local build, config = World.RoadBuild, World.PierBuild
+	local level = Layout.levels(World)
+	local kit = Kit.new(`{BUILDER}:{id}`)
+	local removed = kit:clear()
+	local zone = m.Zones[id]
+	local model = Kit.static(kit:model(id, nil))
+	local propsFolder = Kit.folder(zone, "Props")
+	local deck: Deck = nil
+	for _, candidate in m.Decks do
+		if candidate.Id == id then
+			deck = candidate
+		end
+	end
+	assert(deck and deck.Points, `BuildRoads: {id} is not a pier`)
+	local half = deck.Half
+	local points = deck.Points :: { { number } }
+	local thickness = config.DeckThicknessStuds
+	local head: any = nil
+	for _, row in World.Landmarks do
+		if row.Id == config.HeadLandmark then
+			head = row
+		end
+	end
+	assert(head, "BuildRoads: no pier head landmark")
+	local lamps, piles = 0, 0
+
+	local function along(point: { number }): number
+		return if deck.Axis == "x" then point[1] else point[2]
+	end
+	local function topAt(t: number): number
+		for index = 1, #points - 1 do
+			local a, b = points[index], points[index + 1]
+			local ta, tb = along(a), along(b)
+			if t >= math.min(ta, tb) - 1e-6 and t <= math.max(ta, tb) + 1e-6 then
+				local share = if tb == ta then 0 else (t - ta) / (tb - ta)
+				return level.DeckTop + a[3] + (b[3] - a[3]) * share
+			end
+		end
+		return level.DeckTop + points[#points][3]
+	end
+	local function at(t: number, offset: number, y: number): Vector3
+		local x, z = Layout.point(deck, t, offset)
+		return Vector3.new(x, y, z)
+	end
+	local function plank(name: string, props: { [string]: any }): { [string]: any }
+		props.Name = name
+		props.Color = Palette.Wood
+		props.Material = Enum.Material.WoodPlanks
+		props.Parent = model
+		return props
+	end
+	local function sloped(a: Vector3, b: Vector3, width: number, height: number, props: { [string]: any }): Part
+		local up = CFrame.lookAt(a, b).UpVector
+		return Kit.beam(a - up * (height / 2), b - up * (height / 2), width, height, props)
+	end
+
+	for index = 1, #points - 1 do
+		local ta, tb = along(points[index]), along(points[index + 1])
+		local ya, yb = topAt(ta), topAt(tb)
+		if math.abs(ya - yb) < 1e-6 then
+			for _, piece in pieces(math.min(ta, tb), math.max(ta, tb), build.SectionStuds) do
+				span(m, deck, piece[1], piece[2], -half, half, ya, thickness, plank("Deck", { Tag = build.DeckTag }))
+			end
+		else
+			sloped(at(ta, 0, ya), at(tb, 0, yb), half * 2, thickness, plank("Deck", { Tag = build.DeckTag }))
+		end
+	end
+	task.wait()
+
+	local headTop = level.DeckTop + head.Y
+	local hx, hz = head.Position[1], head.Position[2]
+	local hw, hd = head.Size[1] / 2, head.Size[2] / 2
+	Kit.slab(hx - hw, hz - hd, hx + hw, hz + hd, headTop, thickness, plank("HeadDeck", { Tag = build.DeckTag }))
+
+	local railFrom = along(points[config.Rail.FromPoint])
+	local railTo = along(points[#points])
+	local rail = config.Rail
+	local function railRun(a: Vector3, b: Vector3)
+		for _, height in rail.HeightsStuds do
+			Kit.beam(a + Vector3.yAxis * height, b + Vector3.yAxis * height, rail.RailStuds[1], rail.RailStuds[2], {
+				Name = "Rail",
+				Color = Palette.BuildingWhite,
+				Parent = model,
+			})
+		end
+	end
+	local function post(base: Vector3)
+		Kit.column(base, rail.HeightsStuds[#rail.HeightsStuds] + rail.RailStuds[2] / 2, rail.PostStuds, {
+			Name = "RailPost",
+			Color = Palette.BuildingWhite,
+			Parent = model,
+		})
+	end
+	for _, side in { -1, 1 } do
+		local offset = side * (half - rail.InsetStuds)
+		for index = config.Rail.FromPoint, #points - 1 do
+			local ta, tb = along(points[index]), along(points[index + 1])
+			railRun(at(ta, offset, topAt(ta)), at(tb, offset, topAt(tb)))
+		end
+		local count = math.max(1, math.floor((railTo - railFrom) / rail.PostEveryStuds))
+		for step = 0, count do
+			local t = railFrom + (railTo - railFrom) * step / count
+			post(at(t, offset, topAt(t)))
+		end
+		local fascia = config.Fascia
+		for index = config.Rail.FromPoint, #points - 1 do
+			local ta, tb = along(points[index]), along(points[index + 1])
+			local out = side * (half + fascia[1] / 2)
+			sloped(at(ta, out, topAt(ta)), at(tb, out, topAt(tb)), fascia[1], fascia[2], {
+				Name = "Fascia",
+				Color = Palette.BuildingWhite,
+				CastShadow = false,
+				Parent = model,
+			})
+		end
+	end
+
+	local inset = rail.InsetStuds
+	local corners = {
+		Vector3.new(hx - hw + inset, headTop, hz - hd + inset),
+		Vector3.new(hx + hw - inset, headTop, hz - hd + inset),
+		Vector3.new(hx + hw - inset, headTop, hz + hd - inset),
+		Vector3.new(hx - hw + inset, headTop, hz + hd - inset),
+	}
+	local joinAt = at(railTo, 0, headTop)
+	for index = 1, 4 do
+		local a, b = corners[index], corners[index % 4 + 1]
+		local direction = (b - a).Unit
+		local toJoin = joinAt - a
+		local sideways = toJoin - direction * toJoin:Dot(direction)
+		local runs: { { Vector3 } } = { { a, b } }
+		if sideways.Magnitude < inset * 2 then
+			local middle = a + direction * toJoin:Dot(direction)
+			runs = { { a, middle - direction * half }, { middle + direction * half, b } }
+		end
+		for _, run in runs do
+			railRun(run[1], run[2])
+			local length = (run[2] - run[1]).Magnitude
+			local count = math.max(1, math.floor(length / rail.PostEveryStuds))
+			for step = 0, count do
+				post(run[1]:Lerp(run[2], step / count))
+			end
+		end
+	end
+	task.wait()
+
+	local function pile(x: number, z: number, top: number)
+		local ground = m.Ground.surfaceAt(World, x, z)
+		local bottom = ground - config.PileSinkStuds
+		if top - ground < config.PileMinClearStuds then
+			return
+		end
+		Kit.column(Vector3.new(x, bottom, z), top - bottom, config.PileDiameterStuds, {
+			Name = "Pile",
+			Color = Palette.PalmTrunk,
+			Material = Enum.Material.Wood,
+			Parent = model,
+		})
+		piles += 1
+	end
+	local pileFrom, pileTo = along(points[config.Rail.FromPoint]), railTo
+	local pileCount = math.max(1, math.floor((pileTo - pileFrom) / config.PileEveryStuds))
+	for step = 0, pileCount do
+		local t = pileFrom + (pileTo - pileFrom) * step / pileCount
+		local bottom = topAt(t) - thickness
+		for _, side in { -1, 1 } do
+			local x, z = Layout.point(deck, t, side * (half - config.PileInsetStuds))
+			pile(x, z, bottom)
+		end
+		local ax, az = Layout.point(deck, t, -half)
+		local bx, bz = Layout.point(deck, t, half)
+		if bottom - m.Ground.surfaceAt(World, (ax + bx) / 2, (az + bz) / 2) >= config.PileMinClearStuds then
+			Kit.beam(Vector3.new(ax, bottom - config.CapBeamStuds / 2, az), Vector3.new(bx, bottom - config.CapBeamStuds / 2, bz), config.CapBeamStuds, config.CapBeamStuds, {
+				Name = "CapBeam",
+				Color = Palette.PalmTrunk,
+				Material = Enum.Material.Wood,
+				CastShadow = false,
+				Parent = model,
+			})
+		end
+	end
+	local headBottom = headTop - thickness
+	for x = hx - hw + config.PileInsetStuds, hx + hw - config.PileInsetStuds + 1e-6, config.HeadPileEveryStuds do
+		for z = hz - hd + config.PileInsetStuds, hz + hd - config.PileInsetStuds + 1e-6, config.HeadPileEveryStuds do
+			pile(x, z, headBottom)
+		end
+	end
+	task.wait()
+
+	local levelFrom = along(points[#points - 1])
+	for _, side in { -1, 1 } do
+		local offset = side * (half - config.LampInsetStuds)
+		local stagger = if side > 0 then World.BlockLampSpacing / 2 else 0
+		for _, t in spread(levelFrom + stagger, railTo, World.BlockLampSpacing) do
+			local x, z = Layout.point(deck, t, offset)
+			local cx, cz = Layout.point(deck, t, 0)
+			lamps += 1
+			m.Props.lamp(m, kit, `Lamp_{id}_{lamps}`, Vector3.new(x, topAt(t), z), math.deg(math.atan2(cx - x, -(cz - z))), propsFolder)
+		end
+	end
+	for index, corner in corners do
+		local toward = Vector3.new(hx, corner.Y, hz) - corner
+		lamps += 1
+		local base = corner + toward.Unit * (config.LampInsetStuds - inset) * math.sqrt(2)
+		m.Props.lamp(m, kit, `Lamp_{id}_head_{index}`, base, math.deg(math.atan2(toward.X, -toward.Z)), propsFolder)
+	end
+
+	model.Parent = Kit.folder(zone, "Roads")
+	local report = kit:report()
+	report.Step = "road"
+	report.Road = id
+	report.Removed = removed
+	report.Lamps = lamps
+	report.Piles = piles
+	return report
+end
+
 local function steps(ctx: Ctx): { Args }
 	local Plan = ctx.load(game.ServerScriptService.Source.Build.Plan)
 	local list: { Args } = {}
@@ -523,6 +769,9 @@ local function run(ctx: Ctx, args: Args?)
 		local id = args.Road :: string
 		for _, deck in m.Decks do
 			if deck.Id == id then
+				if deck.Kind == "pier" then
+					return pier(m, id)
+				end
 				return if deck.Shape == "ring" then ring(m, id) else straight(m, id)
 			end
 		end

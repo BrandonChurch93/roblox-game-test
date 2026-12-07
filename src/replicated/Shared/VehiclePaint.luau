@@ -11,13 +11,18 @@ end
 
 function VehiclePaint.apply(model: Model, look: Look, looks: any)
 	local finish = look.Finish
-	local base = Color3.fromHex(look.Color)
+	local raw = Color3.fromHex(look.Color)
+	local base = raw
 	local accent = Color3.fromHex(look.Accent)
 	if finish.Lighten then
 		base = base:Lerp(Color3.fromHex(looks.Colors.Rim), finish.Lighten)
 	end
 	if finish.Darken then
 		base = base:Lerp(Color3.fromHex(looks.Colors.Trim), finish.Darken)
+	end
+	if finish.Desaturate then
+		local h, s, v = base:ToHSV()
+		base = Color3.fromHSV(h, s * (1 - finish.Desaturate), v)
 	end
 	local material = (Enum.Material :: any)[finish.Material]
 	local paint = model:FindFirstChild(looks.Groups.Paint)
@@ -28,16 +33,13 @@ function VehiclePaint.apply(model: Model, look: Look, looks: any)
 				table.insert(parts, part)
 			end
 		end
-		table.sort(parts, function(a, b)
-			return a.Position.Z < b.Position.Z
-		end)
-		for index, part in parts do
-			local color = base
-			if finish.ShiftHue then
-				local t = if #parts > 1 then (index - 1) / (#parts - 1) else 0
-				color = shifted(base, finish.ShiftHue * t, finish.ShiftValue * t)
-			end
-			part.Color = color
+		local toned: { [string]: boolean } = {}
+		for _, name in finish.ToneParts or {} do
+			toned[name] = true
+		end
+		local tone = if finish.ShiftHue then shifted(base, finish.ShiftHue, finish.ShiftValue) else base
+		for _, part in parts do
+			part.Color = if toned[part.Name] then tone else base
 			part.Material = material
 			part.Reflectance = finish.Reflectance
 		end
@@ -46,8 +48,20 @@ function VehiclePaint.apply(model: Model, look: Look, looks: any)
 	if accents then
 		for _, part in accents:GetDescendants() do
 			if part:IsA("BasePart") then
-				part.Color = accent
-				part.Material = if finish.NeonAccent then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				if finish.NeonAccent then
+					-- Neon trim glows in the paint's own color over the darkened body.
+					part.Color = raw
+					part.Material = Enum.Material.Neon
+					part.Reflectance = 0
+				elseif finish.ChromeAccent then
+					part.Color = Color3.fromHex(looks.Colors.Rim)
+					part.Material = (Enum.Material :: any)[finish.Material]
+					part.Reflectance = finish.Reflectance
+				else
+					part.Color = accent
+					part.Material = Enum.Material.SmoothPlastic
+					part.Reflectance = 0
+				end
 			end
 		end
 	end

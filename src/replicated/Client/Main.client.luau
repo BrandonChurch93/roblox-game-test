@@ -1,6 +1,9 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Loading = require(script.Parent:WaitForChild("UI"):WaitForChild("Loading") :: any)
+local loading = Loading.show()
+
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
@@ -28,6 +31,10 @@ local ORDER = {
 	"VehicleController",
 	"InteractionController",
 	"RevealController",
+	"TutorialController",
+	"SoundController",
+	"FxController",
+	"GoalController",
 }
 
 local Controllers = script.Parent:WaitForChild("Controllers")
@@ -38,6 +45,7 @@ Log.info(TAG, "First state snapshot received")
 
 local clean = Lifecycle.run(TAG, Controllers, ORDER)
 Net.send("ClientBooted")
+task.spawn(Loading.hide, loading)
 if clean then
 	Log.info(TAG, "Boot complete: %d controllers", #ORDER)
 end

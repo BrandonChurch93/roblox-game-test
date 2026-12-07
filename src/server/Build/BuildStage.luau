@@ -1,6 +1,6 @@
 --!strict
 type Ctx = { load: (ModuleScript) -> any }
-type Args = { Source: string?, Columns: number?, Match: string?, Clear: boolean? }
+type Args = { Source: string?, Columns: number?, Match: string?, Clear: boolean?, Turn: number? }
 
 local STAGE = "Stage"
 -- A SurfaceGui on a Top face runs its width along the part's Z, so the plate is built long in Z and turned.
@@ -90,7 +90,7 @@ local function run(ctx: Ctx, args: Args?)
 		local spot = origin + Vector3.new((column + 0.5) * cellX, 0, row * cellZ + config.GapStuds / 2 + deepest / 2)
 		local clone = item:Clone()
 		if clone:IsA("PVInstance") then
-			clone:PivotTo(CFrame.new(spot) * FACE_CAMERA)
+			clone:PivotTo(CFrame.new(spot) * FACE_CAMERA * CFrame.Angles(0, math.rad(args.Turn or 0), 0))
 		end
 		clone.Parent = stage
 

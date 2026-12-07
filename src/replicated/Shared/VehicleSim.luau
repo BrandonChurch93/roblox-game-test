@@ -37,6 +37,10 @@ export type Sim = {
 	GripFactor: number,
 	Forward: number,
 	Rest: number,
+	SlideExit: number,
+	Airborne: boolean,
+	Flown: number,
+	LandHold: number,
 }
 
 local SUSPENSION = Physics.Suspension
@@ -116,6 +120,10 @@ function VehicleSim.new(model: Model): Sim
 		GripFactor = 1,
 		Forward = 0,
 		Rest = 0,
+		SlideExit = 0,
+		Airborne = false,
+		Flown = 0,
+		LandHold = 0,
 	}
 end
 
@@ -160,9 +168,11 @@ local function suspend(sim: Sim, up: Vector3): number
 	local reach = length + SUSPENSION.DroopStuds
 	local most = SUSPENSION.MaxForceG * quarter * workspace.Gravity
 	local grounded = 0
+	local total = Vector3.zero
 	for _, wheel in sim.Wheels do
 		local origin = wheel.Point.WorldPosition
 		local hit = workspace:Raycast(origin, -up * reach, sim.Params)
+		local force = Vector3.zero
 		if hit then
 			grounded += 1
 			wheel.Grounded = true
@@ -170,14 +180,21 @@ local function suspend(sim: Sim, up: Vector3): number
 			local compression = length - hit.Distance
 			if compression > 0 then
 				local along = chassis:GetVelocityAtPosition(origin):Dot(up)
-				wheel.Spring.Force = up * math.clamp(stiffness * compression - damping * along, 0, most)
-			else
-				wheel.Spring.Force = Vector3.zero
+				force = up * math.clamp(stiffness * compression - damping * along, 0, most)
 			end
 		else
 			wheel.Grounded = false
 			wheel.Distance = reach
-			wheel.Spring.Force = Vector3.zero
+		end
+		wheel.Spring.Force = force
+		total += force
+	end
+	-- With some wheels off the ground the springs only lift: the grounded ones alone would flip a car off a ramp lip nose first.
+	-- The centre of mass sits over the middle of the four wheel points, so an even share adds no torque.
+	if grounded > 0 and grounded < #sim.Wheels then
+		local share = total / #sim.Wheels
+		for _, wheel in sim.Wheels do
+			wheel.Spring.Force = share
 		end
 	end
 	sim.Grounded = grounded
@@ -245,26 +262,54 @@ local function drive(sim: Sim, input: Input, cframe: CFrame, boosting: boolean, 
 		accel *= DRIVE.NitroAccelFactor
 	end
 
-	local vf = forwardSpeed(sim, input, velocity:Dot(ahead), top, accel, dt)
+	local along = velocity:Dot(ahead)
+	if sim.Airborne then
+		sim.Airborne = false
+		sim.LandHold = DRIVE.LandHoldSeconds
+	end
+	if sim.LandHold > 0 then
+		-- A hard landing lost a quarter of the speed (48 mph off a ramp, 36 just after): the fall read as braking along the tilted heading and the chassis scraped the road before the springs caught it. For a moment the tires keep the speed the car flew at.
+		sim.LandHold = math.max(sim.LandHold - dt, 0)
+		if math.abs(sim.Flown) > math.abs(along) then
+			along = sim.Flown
+		end
+	end
+	local vf = forwardSpeed(sim, input, along, top, accel, dt)
+	if sim.LandHold > 0 then
+		sim.Flown = vf
+	end
 	local vu = velocity:Dot(up)
 	local grip = (GRIP.BaseRate + GRIP.PerHandling * stats.Handling) * sim.GripFactor
 	if input.Handbrake then
 		grip *= GRIP.HandbrakeShare
 	end
-	local vr = velocity:Dot(right) * math.exp(-grip * dt)
+	local slide = velocity:Dot(right)
+	local vr = slide * math.exp(-grip * dt)
+	-- Arcade grip: just after a handbrake slide, with the throttle held, part of the sideways speed the tires take away comes back as forward speed, so the slide ends in a pull away instead of a near stop.
+	-- Only then: in ordinary weaving the same gain made fast cars overshoot (the Gull GT hit the slalom cones).
+	if input.Handbrake then
+		sim.SlideExit = GRIP.RedirectSeconds
+	else
+		sim.SlideExit = math.max(sim.SlideExit - dt, 0)
+		if sim.SlideExit > 0 and deadzone(input.Throttle) > 0 and vf > 0 and vf < top then
+			vf = math.min(vf + (math.abs(slide) - math.abs(vr)) * GRIP.RedirectShare, top)
+		end
+	end
 
 	sim.Steer += (deadzone(input.Steer) - sim.Steer) * blend(STEER.ReturnRate, dt)
 	local most = VehicleSim.steerLimit(sim, vf)
 	local yawTarget = -vf / sim.Wheelbase * math.tan(sim.Steer * most)
 	if input.Handbrake then
 		yawTarget *= STEER.HandbrakeYawBoost
+	elseif sim.SlideExit > 0 and math.abs(vf) > TINY then
+		-- Just after a slide the nose turns toward where the car is going, so a short counter steer leaves it in its lane.
+		yawTarget -= math.atan2(vr, math.abs(vf)) * GRIP.ExitAlignRate
 	end
 	yawTarget = math.clamp(yawTarget, -STEER.MaxYawRate, STEER.MaxYawRate)
 	local yaw = spin:Dot(up)
 	local response = STEER.YawResponseBase + STEER.YawResponsePerHandling * stats.Handling
 	yaw += (yawTarget - yaw) * blend(response, dt)
 	local tilt = (spin - up * spin:Dot(up)) * math.exp(-GROUND.TiltDamping * dt)
-	-- A long car leaving a ramp lip pivots on its rear axle and lands nose first, so a car with a wheel off the ground levels like it does in the air.
 	if sim.Grounded < #sim.Wheels then
 		tilt += (level(up) - tilt) * blend(AIR.UprightResponse, dt)
 	end
@@ -291,6 +336,13 @@ local function air(sim: Sim, up: Vector3, dt: number)
 	chassis.AssemblyAngularVelocity = tilt + Vector3.yAxis * yaw
 	sim.Forward = chassis.AssemblyLinearVelocity:Dot(chassis.CFrame.LookVector)
 	sim.Rest = 0
+	sim.Airborne = true
+	local look = chassis.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude > TINY then
+		local velocity = chassis.AssemblyLinearVelocity
+		sim.Flown = Vector3.new(velocity.X, 0, velocity.Z):Dot(flat.Unit)
+	end
 end
 
 function VehicleSim.step(sim: Sim, input: Input, dt: number)

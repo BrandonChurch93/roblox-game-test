@@ -34,7 +34,7 @@ return {
 		{ Id = "snatches", CountsWhen = "A snatched pet is scored at the snatcher's own gate" },
 		{
 			Id = "pets_saved",
-			CountsWhen = "The player bonks a carrier or a raccoon that holds a pet, or frees a pet from the raccoon stash. Saving your own pet counts",
+			CountsWhen = "The player bonks a carrier or a raccoon that holds a pet, frees a pet from the raccoon stash, or bonks a Sneak on a call. Saving your own pet counts",
 		},
 		{ Id = "auras_gained", CountsWhen = "One of the player's showcased pets gains an aura" },
 		{
@@ -54,6 +54,13 @@ return {
 			CountsWhen = "The player takes part in a city event: opens a crate, picks up a Meteor egg, starts the Grand Prix, bonks a raccoon or bonks the rampaging guardian. Once per event",
 		},
 		{ Id = "vehicles_bought", CountsWhen = "A car is bought with cash" },
+		{ Id = "sneaks_caught", CountsWhen = "The player bonks a Sneak on a call, as Bay Patrol or as a helper" },
+		{ Id = "fires_out", CountsWhen = "A fire call ends with every flame out and the player is paid for it" },
+		{ Id = "lost_pets_found", CountsWhen = "The player brings a lost pet to its resident's gate on a call" },
+		{
+			Id = "calls_done",
+			CountsWhen = "The player is paid as the role holder of a call: a Sneak caught as Bay Patrol, a fire put out as a Firefighter, a lost pet brought home as a Rescuer. Helper pay does not count",
+		},
 	},
 	Leaderboards = {
 		{ Id = "richest", Name = "Richest", Source = "LifetimeCash", PerRoute = false },

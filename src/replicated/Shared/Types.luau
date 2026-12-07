@@ -43,6 +43,7 @@ export type SeasonEntry = {
 }
 
 export type Settings = {
+	Master: number,
 	Music: number,
 	Effects: number,
 	ReduceMotion: boolean,
@@ -121,7 +122,7 @@ export type PlayerData = {
 	Codes: { [string]: boolean },
 	Trades: { any },
 	Settings: Settings,
-	Tutorial: { Step: number, Done: boolean },
+	Tutorial: { Step: number, Done: boolean, Count: number },
 	NewsSeen: string,
 	SavedIncome: number,
 }

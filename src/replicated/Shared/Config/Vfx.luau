@@ -1,0 +1,257 @@
+--!nonstrict
+-- Constants for the effects library (`05-ART-DIRECTION.md` section 12). Each value lives here once; read it from this module.
+-- Templates are built by `Build/BuildVfxLibrary` into `ReplicatedStorage.Assets.Vfx` and played through `UI/Vfx`.
+-- Colors are Theme color names; the rarity color comes from the hatched pet.
+return {
+	Folder = "Vfx",
+	-- A built in Roblox particle texture: a soft round spark. No uploads.
+	SparkTexture = "rbxasset://textures/particles/sparkles_main.dds",
+	Coin = {
+		Color = "Sun",
+		Rim = "SunDeep",
+		-- Larger and half lit: at 0.8 studs and full light the burst at night was two faint points (G6.1 effects round 1).
+		Count = 8,
+		-- Gold coins tossed up from the head, spinning, that land and fade: sparkles alone read as a generic flare (G6.1 effects round 3).
+		Pieces = 10,
+		PieceStuds = { 0.13, 0.75 },
+		FaceShare = 0.78,
+		PieceUpSpeed = { 11, 15 },
+		PieceOutSpeed = { 3, 6 },
+		PieceGravity = 45,
+		PieceFallSpeed = 40,
+		PieceDrag = 0.5,
+		PieceSpinDegPerSecond = { 600, 1000 },
+		-- Landed coins gone fast; a "$" on both faces like the coins in the HUD: blank discs on the lawn read as cookies (G6.1 effects round 4).
+		PieceLifeSeconds = { 1, 1.3 },
+		PieceFadeShare = 0.45,
+		PieceFloorDropStuds = 3,
+		PieceMark = "coin",
+		PieceMarkColor = "SunDeep",
+		PieceMarkPx = 64,
+		-- Over the head: at 2.5 the burst sat behind it from the follow camera (G6.1 effects round 2).
+		LiftStuds = 4.2,
+		SizeStuds = 1.3,
+		LightEmission = 0.45,
+		Speed = { 10, 16 },
+		LifeSeconds = { 0.55, 0.85 },
+		SpreadDeg = 40,
+		Gravity = 40,
+	},
+	CoinStream = {
+		Count = 6,
+		Seconds = 0.6,
+		GapSeconds = 0.06,
+		ArcPx = 110,
+		SizePx = 30,
+	},
+	StandTick = {
+		Seconds = 5,
+		RangeStuds = 70,
+		-- Above a hovering pet's wings and larger: at lift 3.4 and scale 1 the wings crossed it (G6.1 effects round 2).
+		LiftStuds = 5.4,
+		RiseStuds = 2.4,
+		LifeSeconds = 1.3,
+		WidthPx = 160,
+		HeightPx = 44,
+		Scale = 1.4,
+		-- Pops in from half size: a tick that only rose read as a default billboard (G6.1 effects round 3).
+		PopFromShare = 0.5,
+		PopSeconds = 0.2,
+		MaxPerTick = 8,
+	},
+	-- Over the dome, under a porch roof: the dome's top is 4.1 studs over the egg point and a porch roof 10.2. Inside the glass the burst read as a smudge (G6.1 effects round 2).
+	-- Every reach is kept under 4.5 studs from the burst point so nothing clips the roof.
+	Hatch = {
+		LiftStuds = 5.4,
+		-- Drawn stars, a rarity star on an Ink edge, that fly out spinning and pop away: the built in sparkle texture is a soft halo, so any pile of them read as a cloud (G6.1 effects round 3).
+		StarGlyph = "star_solid",
+		StarRim = "Ink",
+		StarFillShare = 0.74,
+		StarCount = { 4, 5, 5, 6, 7, 8, 9 },
+		StarStuds = { 1.8, 2, 2.2, 2.5, 2.9, 3.2, 3.6 },
+		StarSpeed = { 20, 28 },
+		StarDrag = 3,
+		StarGravity = 8,
+		StarLifeSeconds = { 0.7, 1 },
+		StarGrowSeconds = 0.12,
+		StarShrinkShare = 0.35,
+		StarSpinDegPerSecond = 360,
+		-- Hero stars and a Paper accent, so a high tier burst has a hierarchy: all one gold, one size, it read as a sticker pile (G6.1 effects round 4).
+		StarHeroCount = { 0, 0, 1, 1, 1, 2, 2 },
+		StarHeroScale = 1.8,
+		StarAccent = "Paper",
+		StarAccentShare = 0.3,
+		-- Stars fan out evenly round the burst in the camera's plane, flattened and drawn toward the viewer: a random spread rose into the porch roof (round 5) and clumped behind the post (round 6).
+		StarRiseShare = 0.55,
+		StarForward = { 0.1, 0.4 },
+		StarJitterDeg = 14,
+		-- A soft Paper halo behind each star, so the burst glows after dark and parts from a warm wall by day (a gold halo sank into a yellow wall, round 7).
+		StarGlow = "Paper",
+		StarGlowShare = 2,
+		StarGlowTransparency = 0.35,
+		-- A few soft sparks under the stars for glitter.
+		SparkCount = { 4, 5, 6, 7, 8, 10, 12 },
+		SparkSize = { 0.9, 1.6 },
+		SparkGrowthPerTier = 0.1,
+		SparkSolidShare = 0.5,
+		-- At full light the night bloom turned the rarity color white; at 0.5 a midday burst washed the porch (G6.1 effects round 3).
+		SparkLightEmission = 0.3,
+		-- Born small and fast, full size a quarter of the way through: born full size at 9 to 14 studs a second, they overlapped into one ball by day.
+		SparkSpeed = { 16, 24 },
+		SparkDrag = 5,
+		SparkBirthShare = 0.4,
+		SparkPeakAt = 0.25,
+		SparkLifeSeconds = { 0.6, 1.1 },
+		-- Streaks along their own flight, out from the burst point: wide and short, thin ones read as hairs.
+		-- White hot at birth, cooling to the rarity color: in one color the burst said only "bright" (G6.1 effects round 3).
+		RayHotColor = "Paper",
+		RayCount = { 6, 8, 8, 10, 12, 14, 16 },
+		RaySize = { 3.4, 1 },
+		RaySquash = 1.6,
+		RaySpeed = { 18, 24 },
+		RayLifeSeconds = { 0.3, 0.4 },
+		RayDrag = 4,
+		-- A Neon flash in the rarity color that pops and fades, lighting the porch. Larger or slower, by day it read as a solid ball hiding the stars.
+		FlashStuds = { 1, 1.2, 1.4, 1.6, 2.4, 2.8, 3.2 },
+		FlashSeconds = 0.3,
+		-- The day haze came from the sparks, not the light; at half this a night burst lit nothing (G6.1 effects round 4).
+		LightRangeStuds = { 10, 12, 14, 16, 26, 30, 34 },
+		LightBrightness = { 2, 2.5, 3, 3.5, 6, 7, 8 },
+		LightSeconds = 0.9,
+		-- A see through Neon shell behind the flash: the ForceField shell barely showed (G6.1 effects round 2).
+		RingFromStuds = 1,
+		RingToStuds = { 5, 6, 6.5, 7, 8, 9, 10 },
+		RingSeconds = 0.5,
+		-- Faint: at 0.55 the shell filled the burst with a yellow haze once the deck ring gave it a shape (G6.1 effects round 4).
+		RingFromTransparency = 0.8,
+		-- A glowing ring that runs out from the incubator's collar and fades as it grows: the burst had no silhouette (G6.1 effects round 3).
+		-- Raised and closed: 20 gapped segments flat on the deck read as caution tape (G6.1 effects round 4).
+		WaveSegments = 36,
+		WaveSegmentStuds = { 0.32, 0.22 },
+		-- At one times the segment the deck ring read as a flat stripe (G6.1 effects round 7).
+		WaveThickScale = 1.8,
+		WaveChordShare = 1.08,
+		WaveFromStuds = 3.2,
+		WaveToStuds = { 6, 6.5, 7, 8, 9, 10, 11 },
+		WaveSeconds = 0.6,
+		WaveLiftStuds = 2.1,
+		-- Flat pieces lit by the scene that tumble down and lie on the ground: as sprites they read as glitter, in Neon as chips lit from inside (G6.1 effects round 3).
+		ConfettiFromRarity = "Legendary",
+		-- More and wider: 48 pieces at 5 to 11 studs a second stayed by the domes (G6.1 effects round 4).
+		ConfettiCount = 120,
+		ConfettiColors = { "Sun", "Coral", "Teal", "Mint", "Sky", "Violet" },
+		ConfettiPieceStuds = { 0.5, 0.05, 0.32 },
+		ConfettiScale = { 0.7, 1.4 },
+		ConfettiOutSpeed = { 9, 19 },
+		ConfettiUpSpeed = { 4, 9 },
+		ConfettiGravity = 24,
+		ConfettiFallSpeed = 4.5,
+		ConfettiDrag = 0.9,
+		ConfettiSpinDegPerSecond = { 180, 540 },
+		ConfettiLifeSeconds = { 2.4, 3.2 },
+		ConfettiFadeShare = 0.25,
+		-- The ground under the egg point: a porch deck sits a stud below it.
+		ConfettiFloorDropStuds = 1,
+	},
+	SkyBeam = {
+		FromRarity = "Mythic",
+		HeightStuds = 600,
+		-- A beam samples its transparency only at segment ends: with one segment the foot and mid fades never drew (G6.1 effects round 7).
+		Segments = 60,
+		-- Six nested beams, wide and faint to narrow and bright, for a soft edge: three made hard bands (G6.1 effects round 2), five still read as stripes (round 3), an 18 stud halo showed hard side slabs (round 6).
+		-- A layer without Color takes the rarity color.
+		Layers = {
+			{ Name = "Outer", WidthStuds = 13, Transparency = 0.9 },
+			{ Name = "Wide", WidthStuds = 10.5, Transparency = 0.75 },
+			{ Name = "Glow", WidthStuds = 7.5, Transparency = 0.6 },
+			{ Name = "Inner", WidthStuds = 5, Transparency = 0.42 },
+			{ Name = "Hot", WidthStuds = 2.8, Transparency = 0.35 },
+			{ Name = "Core", WidthStuds = 1.2, Transparency = 0.25, Color = "Paper" },
+		},
+		TopWidthShare = 0.45,
+		-- Half way up the beam is half faded; the top is gone.
+		MidFadeAt = 0.55,
+		MidFadeShare = 0.5,
+		-- The foot fades in over this share of the height: drawn from the incubator, its white core hid the incubators (G6.1 effects round 6).
+		FootFadeShare = 0.02,
+		Seconds = 7,
+		FadeSeconds = 1.2,
+		LightEmission = 1,
+		PulseHz = 0.8,
+		PulseShare = 0.08,
+		-- Sparkles rising inside the beam: at 1.6 studs and 30 to 48 studs a second none showed from the street (G6.1 effects round 3).
+		MoteRate = 40,
+		MoteSpeed = { 14, 26 },
+		MoteLifeSeconds = { 3, 4.5 },
+		MoteSize = { 2.6, 1 },
+		MoteSpreadDeg = 4,
+		-- A light at the beam's foot and rings running out from it: a plain pillar seemed to come from nowhere (G6.1 effects round 4).
+		-- The rings ride high on the beam: run out along the floor they cut through walls and roofs (round 6).
+		LightRangeStuds = 30,
+		LightBrightness = 4,
+		RingEverySeconds = 1.2,
+		RingStuds = 11,
+		RingThickScale = 3,
+		RingLiftStuds = 26,
+	},
+	-- Glyph stars on billboards: balls, small or large, read as a glow or as orbs, never as stars (G6.1 grab rounds 1 and 2).
+	BonkStars = {
+		Count = 4,
+		RadiusStuds = 1.7,
+		AboveHeadStuds = 1.8,
+		TurnsPerSecond = 1.1,
+		SizeStuds = 0.2,
+		GlintStuds = 0.9,
+		GlintRate = 8,
+		GlintLifeSeconds = 0.2,
+		BobStuds = 0.25,
+		Color = "Sun",
+		-- Solid: outline stars over a lying player read as thin and faint (G6.1 grab round 7).
+		Glyph = "star_solid",
+		GlyphPx = 56,
+		MaxDistanceStuds = 120,
+	},
+	-- A burst at the player's shoulder on the guardian's side, where her beak lands.
+	-- Smaller since the shared spark template holds solid for half its life: at 30 by 1.6 studs it hid the shoulders (G6.1 effects round 2).
+	BonkHit = {
+		Count = 20,
+		LiftStuds = 1.6,
+		AheadShare = 0.12,
+		Color = "Sun",
+		SizeStuds = { 1, 0.25 },
+	},
+	-- Sparks off the egg as it comes up into the arms: the grab had no beat of its own.
+	GrabSparkle = { Count = 14, Color = "Sun", SizeStuds = { 0.7, 0.15 } },
+	-- A comic burst over the hit: a Paper star behind an Ink edged Sun star, turned apart for ten points, landing squashed and springing round.
+	-- A half see through Coral disc read as a muddy badge at night (G6.1 effects round 2).
+	BonkPop = {
+		SizePx = 140,
+		Glyph = "star_solid",
+		-- Coral behind: Paper petals vanished against a bright sky (G6.1 effects round 4).
+		Back = "Coral",
+		BackShare = 1.35,
+		BackTurnDeg = 36,
+		Rim = "Ink",
+		Fill = "Sun",
+		FillShare = 0.84,
+		RiseStuds = 0.5,
+		FromScale = 0.3,
+		GrowSeconds = 0.08,
+		SquashFrom = { 1.35, 0.7 },
+		SquashSeconds = 0.35,
+		HoldSeconds = 0.2,
+		ShrinkSeconds = 0.25,
+		MaxDistanceStuds = 150,
+	},
+	-- A soft puff of Sand at a running guardian's feet.
+	Dust = {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = "Sand",
+		Rate = 40,
+		SizeStuds = { 4, 7 },
+		LifeSeconds = { 0.45, 0.75 },
+		Speed = { 2, 5 },
+		Transparency = 0.05,
+		SpreadDeg = 60,
+	},
+}

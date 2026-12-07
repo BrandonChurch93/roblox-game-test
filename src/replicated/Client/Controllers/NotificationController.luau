@@ -23,7 +23,13 @@ local NOTICE_TONES: { [string]: Toast.Tone } = {
 	["Eggs.Sold"] = "cash",
 	["Eggs.Returned"] = "bad",
 	["Guardian.Bonked"] = "bad",
+	["Guardian.BonkedOne"] = "bad",
 	["Sprint.LevelUp"] = "good",
+}
+-- A bonk is a comic beat, not an error: it wears the pop's star, not the warning triangle (G6.1 grab round 7).
+local NOTICE_GLYPHS: { [string]: string } = {
+	["Guardian.Bonked"] = "star",
+	["Guardian.BonkedOne"] = "star",
 }
 
 local stack: Frame? = nil
@@ -155,7 +161,7 @@ function NotificationController.start()
 	Net.listen("Notice", function(key: string, values: { [string]: any }?)
 		local text = noticeText(key, values)
 		if text then
-			NotificationController.toast(text, NOTICE_TONES[key] or "info")
+			NotificationController.toast(text, NOTICE_TONES[key] or "info", NOTICE_GLYPHS[key])
 		end
 	end)
 end

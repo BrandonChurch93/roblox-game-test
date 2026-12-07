@@ -7,6 +7,7 @@ local Runner = require(Shared.Tests.Runner)
 local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
 local Sprint = require(Shared.Config.Sprint) :: any
+local GuardianBuild = require(Shared.Config.GuardianBuild) :: any
 local Services = script.Parent.Parent.Services
 local ActorService = require(Services.ActorService)
 local ClockService = require(Services.ClockService)
@@ -87,6 +88,24 @@ return function(t: Runner.Context)
 			t.expect(g.State).equal("chase")
 			EggService.dropCarried(actor)
 			ActorService.remove(actor)
+		end)
+
+		t.test("her reach counts: a carrier at her beak is bonked, one as far behind her is not", function()
+			local reach = GuardianBuild.Guardians[GuardianBuild.ByDistrict[DISTRICT]].ReachStuds
+			local far = reach + Balance.GuardianTouchStuds - 1
+			local g = fresh()
+			g.Facing = 0
+			g.State = "chase"
+			g.ChaseStart = os.clock()
+			g.NextLunge = math.huge
+			local ahead = carrier(Vector3.new(0, 0, -far))
+			carry(ahead)
+			g.Target = ahead.UserId
+			t.expect(GuardianService.testTouches(g, ahead)).equal(true)
+			ActorService.setSimulatedPosition(ahead, CENTER + Vector3.new(0, 0, far))
+			t.expect(GuardianService.testTouches(g, ahead)).equal(false)
+			EggService.dropCarried(ahead)
+			ActorService.remove(ahead)
 		end)
 
 		t.test("the leash ends a chase and the guardian rests before the next one", function()

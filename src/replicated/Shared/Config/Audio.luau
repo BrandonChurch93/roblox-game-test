@@ -3,8 +3,58 @@
 -- Nonstrict on purpose: rows differ in shape, so strict inference would flag valid data.
 return {
 	Verified = false,
-	Volume = { Music = 0.35, Effects = 0.8, Ui = 0.6 },
+	-- Music at 0.35 ran a mean level above the coin jingle's peak, so it masked the payouts (G6.1 sound).
+	Volume = { Music = 0.28, Effects = 0.8, Ui = 0.6, Ambient = 0.5 },
 	MusicFadeSeconds = 2,
+	-- The share the music drops by under a reveal: 0.3 keeps it at 70 percent, the "duck 30 percent" of the art direction.
+	DuckShare = 0.3,
+	-- From Epic (rarity order 4) the sting is the moment, so the music steps further back while it plays.
+	DeepDuck = { FromOrder = 4, Share = 0.5 },
+	-- Seated, the engine is the bed: the music steps back so the engine sits over it, as effects sit over music (G6.1 sound round 7).
+	DriveDuckShare = 0.25,
+	DuckFadeSeconds = 0.4,
+	-- The crack lands first and the sting follows, so the sting does not mask it (G6.1 sound round 7).
+	RevealStingDelaySeconds = 0.15,
+	-- While a guardian chases this player, a chase tune plays over a music bed pulled back to 30 percent (G6.1 sound round 8).
+	Chase = { Track = "chase_tune", DuckShare = 0.7, FadeSeconds = 0.4 },
+	-- Moods name the track pairs; a mood's tracks alternate, each played to its end.
+	Moods = {
+		day = { "music_day_a", "music_day_b" },
+		night = { "music_night_a", "music_night_b" },
+		calm = { "music_calm_a", "music_calm_b" },
+		shop = { "music_shop_a", "music_shop_b" },
+		event = { "music_event" },
+	},
+	ShopScreens = { "Shop" },
+	-- Ambient beds fade by distance from the Loop's center: the park bed inside the Green, the street bed outside.
+	Beds = {
+		Park = { Day = "ambient_birds", Night = "ambient_city_night", NightShare = 0.4 },
+		Street = { Day = "ambient_city", Night = "ambient_city_night" },
+		ParkFullStuds = 120,
+		ParkNoneStuds = 200,
+		StreetInParkShare = 0.25,
+		FadeSeconds = 1.5,
+		RefreshSeconds = 0.5,
+	},
+	Emitters = {
+		{ Track = "fountain_loop", Landmark = "splash_park", HeightStuds = 4, MinStuds = 12, MaxStuds = 90 },
+		{ Track = "pond_loop", Habitat = "green", HeightStuds = 1, MinStuds = 20, MaxStuds = 110 },
+	},
+	World = { MinStuds = 10, MaxStuds = 140 },
+	-- One step per tier, every step above the egg crack (mixed peaks in kit/quality/sound-g6.md): shared sounds made a Rare sound like a Common (G6.1 sound round 1).
+	Reveal = { "hatch_reveal_common", "hatch_reveal_uncommon", "hatch_reveal_rare", "hatch_reveal_epic", "hatch_reveal_legendary", "hatch_reveal_mythic", "hatch_reveal_secret" },
+	Events = {
+		grab = "egg_grab",
+		stash = "trunk_stash",
+		crack = "egg_crack",
+	},
+	-- Server notices that carry a sound of their own, by notice key.
+	Notices = {
+		["Eggs.Delivered"] = "chime",
+		["Eggs.DeliveredMany"] = "chime",
+		["Eggs.OverflowSold"] = "coin",
+		["Eggs.Sold"] = "coin",
+	},
 	Ui = {
 		click = "ui_click",
 		open = "menu_open",
@@ -13,49 +63,80 @@ return {
 		error = "error_soft",
 		success = "sparkle",
 	},
+	-- Loop = { start, stop } in seconds of the file: a looped bed plays and loops only that window, past a silent or fading head and tail (G6.1 sound round 7).
+	-- Each music Volume brings its measured mean to one level under the effects: the raw means ran 89 to 287 (G6.1 sound round 1).
+	-- No compressor on the music: at -20 dB it cut the bed's mean by 65 percent and missed the short peaks, so peaks are held by the tracks chosen (G6.1 sound round 6).
 	Tracks = {
-		music_day_a = { AssetId = 1842914685, Title = "Summer Feels Good", Source = "APM" },
-		music_day_b = { AssetId = 1847758889, Title = "We Go Round And Round C", Source = "APM" },
-		music_calm_a = { AssetId = 9043887091, Title = "Lo-fi Chill A", Source = "APM" },
-		music_calm_b = { AssetId = 9046862941, Title = "Sunset Chill (Bed Version)", Source = "APM" },
-		music_night_a = { AssetId = 1837257253, Title = "Night Drive", Source = "APM" },
-		music_night_b = { AssetId = 1842960025, Title = "Infinite Void", Source = "APM" },
-		music_shop_a = { AssetId = 1840383905, Title = "Happy Shoppers", Source = "APM" },
-		music_shop_b = { AssetId = 1845764031, Title = "Bossa Nova Party", Source = "APM" },
-		music_event = { AssetId = 1837301451, Title = "Epic Battle Simulator", Source = "APM" },
+		music_day_a = { AssetId = 1842914685, Title = "Summer Feels Good", Source = "APM", Volume = 0.6 },
+		music_day_b = { AssetId = 1847758889, Title = "We Go Round And Round C", Source = "APM", Volume = 0.6 },
+		music_calm_a = { AssetId = 9043887091, Title = "Lo-fi Chill A", Source = "APM", Volume = 0.61 },
+		music_calm_b = { AssetId = 1837953051, Title = "Evening Grace Underscore", Source = "APM" },
+		music_night_a = { AssetId = 1837257253, Title = "Night Drive", Source = "APM", Volume = 0.7 },
+		music_night_b = { AssetId = 1847057478, Title = "Warm Flow A", Source = "APM" },
+		music_shop_a = { AssetId = 1840383905, Title = "Happy Shoppers", Source = "APM", Volume = 1.5 },
+		music_shop_b = { AssetId = 1845764031, Title = "Bossa Nova Party", Source = "APM", Volume = 0.66 },
+		music_event = { AssetId = 1837301451, Title = "Epic Battle Simulator", Source = "APM", Volume = 0.7 },
 		stinger_levelup = { AssetId = 139130415724627, Title = "In the Game to Win (stinger)", Source = "APM" },
-		ui_click = { AssetId = 9119717529, Title = "Switch Click On Or Off Toggle Button 1", Source = "ProSoundEffects" },
+		-- The UI set sits over the day music's peaks (85 to 101), the success over the error over the click (G6.1 sound round 8).
+		ui_click = { AssetId = 9119717529, Title = "Switch Click On Or Off Toggle Button 1", Source = "ProSoundEffects", Volume = 1.3 },
 		ui_click_alt = { AssetId = 9120231959, Title = "Trackball Mouse Clicking 2", Source = "ProSoundEffects" },
-		menu_open = { AssetId = 9119668978, Title = "Suction Pop 3", Source = "ProSoundEffects", Volume = 0.7 },
-		menu_close = { AssetId = 9119227893, Title = "Slow Whoosh Beefy Airy Pass By 2", Source = "ProSoundEffects", Volume = 0.5, Speed = 1.3 },
-		tab_switch = { AssetId = 9113885761, Title = "Computer Track Ball 57", Source = "ProSoundEffects" },
-		error_soft = { AssetId = 9119981676, Title = "Temple Blocks Impact Some Double Hits 21", Source = "ProSoundEffects", Speed = 0.8 },
+		menu_open = { AssetId = 9119668978, Title = "Suction Pop 3", Source = "ProSoundEffects", Volume = 0.8 },
+		-- Close and tab had raw peaks under 30 and needed Volume 4; these sources need no boost (G6.1 sound round 2).
+		menu_close = { AssetId = 9116402961, Title = "Magic Movement Airy Whips Swooshes 67", Source = "ProSoundEffects", Volume = 1.4 },
+		tab_switch = { AssetId = 9119717529, Title = "Switch Click On Or Off Toggle Button 1", Source = "ProSoundEffects", Volume = 1.2, Speed = 1.3 },
+		error_soft = { AssetId = 9119981676, Title = "Temple Blocks Impact Some Double Hits 21", Source = "ProSoundEffects", Volume = 0.95, Speed = 0.8 },
 		purchase = { AssetId = 9113728049, Title = "Cash Register 2", Source = "ProSoundEffects" },
-		coin = { AssetId = 9113849492, Title = "Coins Or Keys Jingle 6", Source = "ProSoundEffects" },
-		sparkle = { AssetId = 9126073001, Title = "Synth Sparkle Tone High Pitch Bell Tone Ding", Source = "ProSoundEffects" },
-		chime = { AssetId = 9116395089, Title = "Magic Glows Soft Clusters Of Chiming Hits 4", Source = "ProSoundEffects" },
+		coin = { AssetId = 9113849492, Title = "Coins Or Keys Jingle 6", Source = "ProSoundEffects", Volume = 2.8 },
+		-- The success ding; in the Effects group it is also the getaway, over her honk and bonk (G6.1 sound round 8).
+		sparkle = { AssetId = 9126073001, Title = "Synth Sparkle Tone High Pitch Bell Tone Ding", Source = "ProSoundEffects", Volume = 2.6 },
+		-- A delivery ding of its own: on the reveal's chime a hatch sounded like a delivery (G6.1 sound round 1).
+		chime = { AssetId = 9114302180, Title = "Elevator Bell Synth Chimes 3", Source = "ProSoundEffects", Volume = 1.8 },
 		engine = { AssetId = 9125556863, Title = "Ferrari 308 Car Hollow Ticking Engine Start", Source = "ProSoundEffects" },
-		horn_classic = { AssetId = 9114402619, Title = "Ferrari 308 Car Honking Dual Air Horns 9", Source = "ProSoundEffects" },
-		door = { AssetId = 9114539628, Title = "Front Door Latch 1", Source = "ProSoundEffects" },
-		ambient_city = { AssetId = 9112758500, Title = "City Ambience 3", Source = "ProSoundEffects" },
-		ambient_city_night = { AssetId = 9112759731, Title = "City Night Ambience 3", Source = "ProSoundEffects" },
-		ambient_birds = { AssetId = 9119383684, Title = "Sonoma Morning Birds California Chirping 2", Source = "ProSoundEffects" },
+		-- An old-car ahooga and a small car's door fit a toy car; an air horn and a house door did not (G6.1 sound round 6).
+		horn_classic = { AssetId = 9116942696, Title = "Model A Horn 2", Source = "ProSoundEffects", Volume = 0.7 },
+		door = { AssetId = 9112952572, Title = "1965 Jaguar E- Type Car Driver Door 1", Source = "ProSoundEffects", Volume = 1.1 },
+		-- The first birds bed measured a mean of 9 against 25 for the city bed; this one measures 15 over its whole length (G6.1 sound rounds 1 and 6).
+		ambient_city = { AssetId = 9112758500, Title = "City Ambience 3", Source = "ProSoundEffects", Volume = 1.5, Loop = { 0.25, 47.95 } },
+		ambient_city_night = { AssetId = 9112759731, Title = "City Night Ambience 3", Source = "ProSoundEffects", Loop = { 0.25, 62.05 } },
+		ambient_birds = { AssetId = 9117064941, Title = "Neighborhood Quiet Suburbs Happy Birds 1", Source = "ProSoundEffects", Volume = 2.1, Loop = { 0.5, 115.2 } },
 		rain = { AssetId = 9112852836, Title = "Rain Continuous Drizzle 2", Source = "ProSoundEffects" },
 		thunder = { AssetId = 9120016037, Title = "Thunder Cracks Big Rumbling Blasts Booming 1", Source = "ProSoundEffects" },
 		alarm = { AssetId = 9113085764, Title = "Alarm Buzzer 5", Source = "ProSoundEffects" },
 		siren = { AssetId = 9117810961, Title = "Police Siren Slow Vehicle Away 2", Source = "ProSoundEffects" },
-		egg_crack = { AssetId = 9113959343, Title = "Crack Egg Crunchy 11", Source = "ProSoundEffects" },
-		goose_honk = { AssetId = 138096010, Title = "Goose Honk", Source = "Creator Store", Volume = 0.9 },
-		bonk = { AssetId = 3765689841, Title = "Cartoon Bonk", Source = "Creator Store" },
+		egg_crack = { AssetId = 9113959343, Title = "Crack Egg Crunchy 11", Source = "ProSoundEffects", Volume = 1.4 },
+		-- The loss stays under the delivery, the getaway and the Uncommon reveal and up (G6.1 sound rounds 7 and 8).
+		goose_honk = { AssetId = 138096010, Title = "Goose Honk", Source = "Creator Store", Volume = 0.55 },
+		bonk = { AssetId = 3765689841, Title = "Cartoon Bonk", Source = "Creator Store", Volume = 0.42 },
+		chase_tune = { AssetId = 1844630869, Title = "Comedic Chase", Source = "APM", Volume = 0.4 },
+		guardian_lunge = { AssetId = 9126229255, Title = "Whoosh By Fast Airy Swooshing Whipping Thuds", Source = "ProSoundEffects", Volume = 0.5 },
+		engine_loop_small = { AssetId = 9112787518, Title = "Go Kart Engine Constant 2", Source = "ProSoundEffects", Volume = 0.75, Loop = { 0.25, 41.05 } },
+		-- The squeal holds from 1.1 s to 4.0 s; the file around it is silence and a fade, which a held slide heard as a dropout. Raised a step so a heavy squeal reads light.
+		tire_skid = { AssetId = 9120399191, Title = "Vehicle Skids Long Heavy Tire Squeal 4", Source = "ProSoundEffects", Volume = 0.7, Speed = 1.2, Loop = { 1.1, 4 } },
+		car_land = { AssetId = 9113480915, Title = "Body Fall Thud 2", Source = "ProSoundEffects", Volume = 1.4 },
+		car_bump = { AssetId = 9117447963, Title = "Plastic Break Impact Plastic Window Thud 2", Source = "ProSoundEffects", Volume = 0.5 },
+		nitro_whoosh = { AssetId = 9114439997, Title = "Fire Whoosh 14", Source = "ProSoundEffects", Volume = 0.8 },
+		-- The bubble pops measured near silent (peak loudness 1 to 8, against 300 to 400 for the bonk); G6.1 sound.
+		egg_grab = { AssetId = 9113537815, Title = "Boink Wet Suction Pop Blip Hollow 3", Source = "ProSoundEffects", Volume = 0.4 },
+		trunk_stash = { AssetId = 9113205534, Title = "Audi Car Trunk Opening Closing 1", Source = "ProSoundEffects", Volume = 1.2 },
+		-- The soft chime family peaked near 19, under the egg crack it follows; these step up by tier (G6.1 sound round 1).
+		hatch_reveal_common = { AssetId = 9116423786, Title = "Magic Transformation 33", Source = "ProSoundEffects", Volume = 1.7 },
+		hatch_reveal_uncommon = { AssetId = 9116426026, Title = "Magic Transformation 7", Source = "ProSoundEffects", Volume = 1.3 },
+		hatch_reveal_rare = { AssetId = 9116421639, Title = "Magic Transformation 8", Source = "ProSoundEffects", Volume = 0.9 },
+		-- From Epic up each tier is its own sting, so a Secret never sounds like a louder Legendary (G6.1 sound round 2).
+		-- Each sting's peak amplitude times its Volume times the Ui group stays under 0.9; at 1.7 the Secret reached 1.02 and clipped (G6.1 sound round 8).
+		hatch_reveal_epic = { AssetId = 1845399641, Title = "Ta Dah", Source = "APM", Volume = 1.55 },
+		hatch_reveal_legendary = { AssetId = 1841977084, Title = "Happy Daydream (sting)", Source = "APM", Volume = 0.87 },
+		hatch_reveal_mythic = { AssetId = 1845411858, Title = "Top Prize", Source = "APM", Volume = 1.55 },
+		hatch_reveal_secret = { AssetId = 1844584907, Title = "Glamour Fanfare 7", Source = "APM", Volume = 1.48 },
+		fountain_loop = { AssetId = 9120557629, Title = "Water Fountain 1", Source = "ProSoundEffects", Volume = 0.6 },
+		-- Lapping water for a still pond; the waterfall bed measured a mean of 18 and needed a boost (G6.1 sound round 4).
+		pond_loop = { AssetId = 9120571708, Title = "Water Lap Light Water Onto Rocks 2", Source = "ProSoundEffects", Volume = 0.32, Loop = { 0.25, 39.6 } },
 	},
 	SearchNeeded = {
 		"footstep_pavement",
 		"footstep_sand",
 		"footstep_grass",
-		"engine_loop_small",
 		"engine_loop_sport",
-		"tire_skid",
-		"nitro_whoosh",
 		"crab_click",
 		"walrus_bark",
 		"cat_hiss",
@@ -66,9 +147,6 @@ return {
 		"whale_call",
 		"raccoon_chitter",
 		"treadmill_loop",
-		"hatch_reveal_common",
-		"hatch_reveal_rare",
-		"hatch_reveal_legendary",
 		"rank_up_fanfare",
 		"gate_lock_on",
 		"gate_lock_off",
@@ -79,6 +157,13 @@ return {
 		"arcade_ambience",
 		"airport_ambience",
 		"lava_rumble_loop",
-		"fountain_loop",
+		"call_chirp",
+		"fire_bell",
+		"fire_crackle_loop",
+		"hose_spray_loop",
+		"steam_hiss",
+		"siren_engine",
+		"sneak_alert",
+		"lost_pet_cry",
 	},
 }

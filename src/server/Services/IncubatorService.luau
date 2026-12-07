@@ -19,6 +19,7 @@ local Pets = require(Shared.Config.Pets) :: any
 local Rarities = require(Shared.Config.Rarities) :: any
 local Rewards = require(Shared.Config.Rewards) :: any
 local Upgrades = require(Shared.Config.Upgrades) :: any
+local Vfx = require(Shared.Config.Vfx) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
 local ClockService = require(script.Parent.ClockService)
@@ -44,6 +45,7 @@ export type Hatch = {
 	Egg: string,
 	Slot: string?,
 	Income: number,
+	Incubator: number,
 }
 
 local TAG = "IncubatorService"
@@ -54,6 +56,7 @@ local RARE_ORDER: number = Rarities.ById.Rare.Order
 local LEGENDARY_ORDER: number = Rarities.ById.Legendary.Order
 local LONG_REVEAL_ORDER: number = Rarities.ById[Balance.HatchRevealLongFromRarity].Order
 local ANNOUNCE_ORDER: number = Rarities.ById[Balance.HatchAnnounceFromRarity].Order
+local BEAM_ORDER: number = Rarities.ById[Vfx.SkyBeam.FromRarity].Order
 
 local nextRevealAt: { [number]: number } = {}
 local connections: { any } = {}
@@ -373,6 +376,7 @@ function IncubatorService.reveal(actor: Actor, index: number, forced: Roll?): (b
 		Egg = entry.EggId,
 		Slot = if record.Slot then `{record.Slot.Kind}_{record.Slot.Index}` else nil,
 		Income = PetService.income(actor, record) * EconomyService.multiplier(actor),
+		Incubator = index,
 	}
 	nextRevealAt[actor.UserId] = os.clock() + revealSeconds(roll.Pet)
 	if actor.Player then
@@ -381,6 +385,9 @@ function IncubatorService.reveal(actor: Actor, index: number, forced: Roll?): (b
 	if rarityOrder >= ANNOUNCE_ORDER then
 		local pet = Pets.ById[roll.Pet]
 		Net.fireAll("Notice", "Hatch.Announce", { player = actor.Name, rarity = pet.Rarity, pet = pet.Name })
+	end
+	if rarityOrder >= BEAM_ORDER then
+		Net.fireAll("SkyBeam", actor.UserId, index, Pets.ById[roll.Pet].Rarity)
 	end
 	IncubatorService.Hatched:Fire(actor, hatch)
 	Log.info(TAG, "%s hatched %s (%s, %s, %s)", actor.Name, roll.Pet, roll.Finish, roll.Size, roll.Paid)
