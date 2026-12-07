@@ -499,6 +499,25 @@ local function shell(lot: Lot)
 	panes("x", x0, -1, z0, z1)
 	panes("x", x1, 1, z0, z1)
 
+	local balcony = spec.Balconies
+	if balcony then
+		local rail = balcony.RailStuds
+		local half = balcony.WidthStuds / 2
+		local front = z0 - balcony.DepthStuds
+		local slabColor, railColor = lot.color(balcony.Color), lot.color(balcony.Rail)
+		for story = 2, stories do
+			local floorY = top + ground + (story - 2) * defaults.StoryStuds
+			for _, bx in balcony.X do
+				lot.box(bx - half, front, bx + half, z0, floorY - balcony.SlabStuds, floorY, { Name = "Balcony", Color = slabColor })
+				lot.box(bx - half, front, bx + half, front + rail[1], floorY, floorY + rail[2], { Name = "BalconyRail", Color = railColor })
+				for _, side in { -1, 1 } do
+					local sx = bx + side * (half - rail[1] / 2)
+					lot.box(sx - rail[1] / 2, front + rail[1], sx + rail[1] / 2, z0, floorY, floorY + rail[2], { Name = "BalconyRail", Color = railColor, Decor = true })
+				end
+			end
+		end
+	end
+
 	lot.box(x0 - 0.15, z0 - 0.15, x1 + 0.15, z1 + 0.15, top, top + defaults.BaseStuds, { Name = "Base", Color = trimColor, Decor = true, CastShadow = false })
 	lot.box(x0, z0, x1, z1, top + height - defaults.CeilingStuds, top + height, { Name = "Roof", Color = lot.color("Concrete") })
 	if height > ground then
@@ -519,7 +538,8 @@ local function shell(lot: Lot)
 	-- Inside: the floor, a warm light, the counter and its ServicePoint, the furniture.
 	lot.box(x0 + wallT, z0 + wallT, x1 - wallT, z1 - wallT, top, top + 0.1, { Name = "Floor", Color = lot.color("Sidewalk"), CastShadow = false })
 	local lightConfig = defaults.Light
-	local bulb = lot.box(-0.5, (z0 + z1) / 2 - 0.5, 0.5, (z0 + z1) / 2 + 0.5, top + ground - lightConfig.DropStuds - 0.5, top + ground - lightConfig.DropStuds, {
+	local lampX = (x0 + x1) / 2
+	local bulb = lot.box(lampX - 0.5, (z0 + z1) / 2 - 0.5, lampX + 0.5, (z0 + z1) / 2 + 0.5, top + ground - lightConfig.DropStuds - 0.5, top + ground - lightConfig.DropStuds, {
 		Name = "Lamp",
 		Transparency = 1,
 		Decor = true,
@@ -588,15 +608,15 @@ local function shell(lot: Lot)
 	local sign = spec.Sign
 	if sign then
 		local signX = spec.SignX or (if door then door[1] else 0)
-		local bottom = if spec.SignAbove then height + defaults.Sign.LiftStuds else glassTop + defaults.Sign.LiftStuds
-		if not spec.SignAbove and spec.Bays and not spec.Glass then
+		local bottom = if spec.SignBottomStuds then spec.SignBottomStuds elseif spec.SignAbove then height + defaults.Sign.LiftStuds else glassTop + defaults.Sign.LiftStuds
+		if not spec.SignBottomStuds and not spec.SignAbove and spec.Bays and not spec.Glass then
 			bottom = 0
 			for _, bay in spec.Bays do
 				bottom = math.max(bottom, bay[3])
 			end
 			bottom += defaults.Sign.LiftStuds + 1
 		end
-		signBoard(lot, lot.at(signX, top + bottom + sign[2] / 2, z0 - defaults.Sign.DepthStuds / 2 - 0.05), sign[1], sign[2], lot.row.Name)
+		signBoard(lot, lot.at(signX, top + bottom + sign[2] / 2, z0 - defaults.Sign.DepthStuds / 2 - 0.05), sign[1], sign[2], spec.SignText or lot.row.Name)
 	end
 	local awning = spec.Awning
 	if awning then

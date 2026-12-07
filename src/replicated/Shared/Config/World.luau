@@ -22,9 +22,7 @@ return {
 		Seed = 300,
 	},
 	-- Woods on the districts not built yet, so no wide bare lawn shows from above. A district's phase deletes its entry when it builds the real one.
-	PlaceholderGroves = {
-		westside = { Area = { -1240, -504, -504, 504 }, CellStuds = 22, JitterStuds = 8, ClearStuds = 11, ProbeLiftStuds = 3, NoiseScaleStuds = 160, NoiseKeep = -0.04, BushShare = 0.5, BushOffsetStuds = { 5, 9 }, Seed = 310, GrassOnly = true },
-	},
+	PlaceholderGroves = {},
 	ParkRadius = 150,
 	RingRoadRadius = 182,
 	RingRoadWidth = 44,
@@ -2289,6 +2287,15 @@ return {
 		{ Id = "quay_yard", Name = "Quay", Zone = "harbor", Position = { 1166, 0 }, Y = 0, Size = { 66, 890 }, RotationDeg = 0 },
 		{ Id = "north_yard", Name = "North Yard", Zone = "harbor", Position = { 950, -239 }, Y = 0, Size = { 234, 412 }, RotationDeg = 0 },
 		{ Id = "south_yard", Name = "South Yard", Zone = "harbor", Position = { 950, 239 }, Y = 0, Size = { 234, 412 }, RotationDeg = 0 },
+		-- Westside: each block's strips around its landmark, from sidewalk to landmark. Low shop rows face the boulevards; a parking lot, the school courts and a pocket park fill the rest.
+		{ Id = "ws_row_nw", Name = "Boulevard Shops", Zone = "westside", Position = { -950, -390 }, Y = 0, Size = { 234, 110 }, RotationDeg = 0 },
+		{ Id = "ws_row_ne", Name = "Market Corner", Zone = "westside", Position = { -641, -390 }, Y = 0, Size = { 252, 110 }, RotationDeg = 0 },
+		{ Id = "kickoff_parking", Name = "Kickoff Parking", Zone = "westside", Position = { -950, -99 }, Y = 0, Size = { 234, 132 }, RotationDeg = 0 },
+		{ Id = "ws_row_market", Name = "Market Row Shops", Zone = "westside", Position = { -641, -99 }, Y = 0, Size = { 252, 132 }, RotationDeg = 0 },
+		{ Id = "ws_row_sw", Name = "Marina Row Shops", Zone = "westside", Position = { -950, 99 }, Y = 0, Size = { 234, 132 }, RotationDeg = 0 },
+		{ Id = "academy_courts", Name = "Academy Courts", Zone = "westside", Position = { -641, 99 }, Y = 0, Size = { 252, 132 }, RotationDeg = 0 },
+		{ Id = "seabreeze_green", Name = "Seabreeze Green", Zone = "westside", Position = { -950, 390 }, Y = 0, Size = { 234, 110 }, RotationDeg = 0 },
+		{ Id = "ws_row_se", Name = "Ocean Drive Shops", Zone = "westside", Position = { -641, 390 }, Y = 0, Size = { 252, 110 }, RotationDeg = 0 },
 	},
 	-- The Bay Eye turns once per period. A slow start keeps riders in their seats.
 	Wheel = { PeriodSeconds = 150, AccelerationRadPerSec2 = 0.02 },
