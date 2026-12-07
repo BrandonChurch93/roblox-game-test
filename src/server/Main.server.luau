@@ -16,6 +16,7 @@ local ORDER = {
 	"PolicyFlags",
 	"ZoneService",
 	"LiftService",
+	"WheelService",
 	"EconomyService",
 	"SettingsService",
 	"AdminService",

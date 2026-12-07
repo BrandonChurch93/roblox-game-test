@@ -606,9 +606,226 @@ local function downtown(m: any, kit: any, habitat: any, folder: Instance)
 	return { Nests = #build.Nests, Posts = #build.GuardianPosts }
 end
 
+-- Tide Pools: a slate shelf lifted clear of the spit's uneven rock, terraces, shallow pools with rocky rims, shells, starfish, driftwood, a wrecked rowboat.
+local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
+	local World, Kit, Palette = m.World, m.Kit, m.Palette
+	local build = World.HabitatBuild.boardwalk
+	local level = m.Layout.levels(World)
+	local lawn = habitat.Y + level.WalkTop - World.GroundY
+	local cx, cz = habitat.Center[1], habitat.Center[2]
+	local center = Vector3.new(cx, 0, cz)
+	local function at(x: number, z: number, y: number): Vector3
+		return Vector3.new(cx + x, y, cz + z)
+	end
+	local function color(path: string): string
+		return colorOf(Palette, path)
+	end
+	local shelf = build.Shelf
+	local top = lawn + shelf.LiftStuds
+	local function topAt(x: number, z: number): number
+		local y = top
+		for _, terrace in build.Terraces do
+			if (x - terrace[1]) ^ 2 + (z - terrace[2]) ^ 2 <= terrace[3] ^ 2 then
+				y = math.max(y, top + terrace[4])
+			end
+		end
+		return y
+	end
+	local function inPool(x: number, z: number, margin: number): boolean
+		for _, pool in build.Pools do
+			if (x - pool[1]) ^ 2 + (z - pool[2]) ^ 2 <= (pool[3] + margin) ^ 2 then
+				return true
+			end
+		end
+		return false
+	end
+	local slate = (Enum.Material :: any)[shelf.Material]
+
+	local model: Model = kit:model("TidePools", nil)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local base = Kit.disc(cx, cz, shelf.RadiusStuds, top, shelf.ThicknessStuds, { Name = "Shelf", Color = color(shelf.Color), Material = slate, Parent = model })
+	for _, terrace in build.Terraces do
+		Kit.disc(cx + terrace[1], cz + terrace[2], terrace[3], top + terrace[4], terrace[4] + 0.2, { Name = "Terrace", Color = color(shelf.Color), Material = slate, Parent = model })
+	end
+
+	local rocks = build.EdgeRocks
+	local rockRandom = Random.new(rocks.Seed)
+	for index = 1, rocks.Count do
+		local bearing = (index - 0.5) * 360 / rocks.Count + rockRandom:NextNumber(-rocks.BearingJitterDeg, rocks.BearingJitterDeg)
+		local size = rockRandom:NextNumber(rocks.SizeStuds[1], rocks.SizeStuds[2])
+		local tone = rocks.Colors[rockRandom:NextInteger(1, #rocks.Colors)]
+		local skip = false
+		for _, gap in rocks.GapBearingsDeg do
+			local off = math.abs((bearing - gap + 180) % 360 - 180)
+			if off < rocks.GapDeg then
+				skip = true
+			end
+		end
+		if skip then
+			continue
+		end
+		local spot = center + Kit.direction(bearing) * (rocks.RadiusStuds + rockRandom:NextNumber(rocks.RadialJitterStuds[1], rocks.RadialJitterStuds[2]))
+		local height = size * rocks.SquashShare
+		local tilt = rocks.TiltDeg
+		Kit.part({
+			Name = "EdgeRock",
+			Size = Vector3.new(size, height, size * rockRandom:NextNumber(0.6, 1)),
+			CFrame = CFrame.new(spot.X, top - height * rocks.SinkShare, spot.Z) * CFrame.Angles(math.rad(rockRandom:NextNumber(-tilt, tilt)), math.rad(rockRandom:NextNumber(0, 360)), math.rad(rockRandom:NextNumber(-tilt, tilt))),
+			Color = color(tone),
+			Material = slate,
+			Parent = model,
+		})
+	end
+
+	local p = build.Pool
+	local poolRandom = Random.new(p.Seed)
+	local weed = build.Seaweed
+	local weedRandom = Random.new(weed.Seed)
+	for _, pool in build.Pools do
+		local px, pz, radius = pool[1], pool[2], pool[3]
+		local floorY = topAt(px, pz)
+		local poolCenter = Vector3.new(cx + px, 0, cz + pz)
+		local segment = 30
+		local rimRadius = radius + p.RimStuds / 2
+		for bearing = 0, 360 - segment, segment do
+			arcBox(Kit, poolCenter, rimRadius, bearing + segment / 2, chord(rimRadius + p.RimStuds / 2, segment), p.RimStuds, floorY - 0.2, p.RimLiftStuds + 0.2, {
+				Name = "PoolRim",
+				Color = Palette.Stone,
+				Material = slate,
+				Parent = model,
+			})
+		end
+		Kit.disc(cx + px, cz + pz, radius + 0.2, floorY + p.BedLiftStuds, 0.2, { Name = "PoolBed", Color = color(p.Color), CastShadow = false, Parent = model })
+		Kit.disc(cx + px, cz + pz, radius * p.DeepShare, floorY + p.BedLiftStuds + 0.01, 0.2, { Name = "PoolDeep", Color = color(p.Deep), Decor = true, CastShadow = false, Tag = "NeonSign", Parent = model })
+		Kit.disc(cx + px, cz + pz, radius + 0.2, floorY + p.WaterLiftStuds, p.WaterLiftStuds, {
+			Name = "PoolWater",
+			Color = Palette.Water,
+			Transparency = p.Transparency,
+			Reflectance = 0.15,
+			Decor = true,
+			CastShadow = false,
+			Parent = model,
+		})
+		for _ = 1, p.RimRocks do
+			local bearing = poolRandom:NextNumber(0, 360)
+			local size = poolRandom:NextNumber(p.RimRockStuds[1], p.RimRockStuds[2])
+			local spot = poolCenter + Kit.direction(bearing) * (rimRadius + p.RimStuds * 0.3)
+			Kit.ball(Vector3.new(spot.X, floorY + size * 0.15, spot.Z), size, { Name = "RimRock", Color = color(shelf.Color), Material = slate, Parent = model })
+		end
+		for _ = 1, weed.PerPool do
+			local bearing = weedRandom:NextNumber(0, 360)
+			local spot = poolCenter + Kit.direction(bearing) * (radius - 0.6)
+			local height = weedRandom:NextNumber(weed.HeightStuds[1], weed.HeightStuds[2])
+			local lean = Vector3.new(weedRandom:NextNumber(-0.25, 0.25), 1, weedRandom:NextNumber(-0.25, 0.25)).Unit
+			local foot = Vector3.new(spot.X, floorY, spot.Z)
+			Kit.rod(foot, foot + lean * height, weed.WidthStuds, {
+				Name = "Seaweed",
+				Color = color(weed.Colors[weedRandom:NextInteger(1, #weed.Colors)]),
+				Decor = true,
+				CastShadow = false,
+				Parent = model,
+			})
+		end
+	end
+
+	local shells = build.Shells
+	local shellRandom = Random.new(shells.Seed)
+	local placed, tries = 0, 0
+	while placed < shells.Count and tries < shells.Count * 30 do
+		tries += 1
+		local radius = math.sqrt(shellRandom:NextNumber()) * (shelf.RadiusStuds - 6)
+		local spot = Kit.direction(shellRandom:NextNumber(0, 360)) * radius
+		if inPool(spot.X, spot.Z, 1) then
+			continue
+		end
+		placed += 1
+		local size = shellRandom:NextNumber(shells.SizeStuds[1], shells.SizeStuds[2])
+		local part = Kit.part({
+			Name = "Shell",
+			Size = Vector3.new(size, size * 0.45, size * 0.8),
+			CFrame = CFrame.new(at(spot.X, spot.Z, topAt(spot.X, spot.Z) + size * 0.12)) * CFrame.Angles(0, math.rad(shellRandom:NextNumber(0, 360)), 0),
+			Color = color(shells.Colors[shellRandom:NextInteger(1, #shells.Colors)]),
+			Decor = true,
+			CastShadow = false,
+			Parent = model,
+		})
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = part
+	end
+
+	local star = build.Star
+	for _, row in build.Starfish do
+		local sx, sz, yaw = row[1], row[2], row[3]
+		local y = topAt(sx, sz) + star.ArmStuds[2] / 2
+		local arm = star.ArmStuds
+		for k = 0, 4 do
+			local bearing = yaw + k * 72
+			local out = Kit.direction(bearing) * (arm[1] / 2)
+			Kit.part({
+				Name = "Starfish",
+				Size = Vector3.new(arm[3], arm[2], arm[1]),
+				CFrame = Kit.facing(at(sx + out.X, sz + out.Z, y), bearing),
+				Color = color(star.Color),
+				Decor = true,
+				CastShadow = false,
+				Parent = model,
+			})
+		end
+	end
+
+	for _, log in build.Driftwood do
+		local a, b, size = log[1], log[2], log[3]
+		local from = at(a[1], a[2], topAt(a[1], a[2]) + size * 0.4)
+		local to = at(b[1], b[2], topAt(b[1], b[2]) + size * 0.4)
+		Kit.rod(from, to, size, { Name = "Driftwood", Color = color(build.DriftColor), Parent = model })
+		local middle = from:Lerp(to, 0.6)
+		local across = UP:Cross(to - from).Unit
+		Kit.rod(middle, middle + across * size * 2.2 + UP * size * 0.4, size * 0.45, { Name = "Driftwood", Color = color(build.DriftColor), Decor = true, CastShadow = false, Parent = model })
+	end
+
+	local boat = build.Rowboat
+	local boatY = topAt(boat.At[1], boat.At[2])
+	local frame = CFrame.new(at(boat.At[1], boat.At[2], boatY)) * CFrame.Angles(0, -math.rad(boat.YawDeg), 0) * CFrame.Angles(0, 0, math.rad(boat.RollDeg))
+	local half, beam, depth, plank = boat.LengthStuds / 2, boat.BeamStuds, boat.DepthStuds, boat.PlankStuds
+	local function boatPart(name: string, size: Vector3, offset: CFrame, tone: string, decor: boolean?)
+		Kit.part({ Name = name, Size = size, CFrame = frame * offset, Color = color(tone), Decor = decor, Parent = model })
+	end
+	boatPart("Hull", Vector3.new(beam * 0.7, plank, boat.LengthStuds * 0.85), CFrame.new(0, plank / 2, 0), boat.Inside)
+	boatPart("Hull", Vector3.new(plank, depth, boat.LengthStuds * 0.85), CFrame.new(-beam / 2 + 0.3, depth / 2, 0) * CFrame.Angles(0, 0, math.rad(-12)), boat.Hull)
+	-- The broken side: shorter, with a gap where the planks gave way.
+	boatPart("Hull", Vector3.new(plank, depth, boat.LengthStuds * 0.45), CFrame.new(beam / 2 - 0.3, depth / 2, half * 0.35) * CFrame.Angles(0, 0, math.rad(12)), boat.Hull)
+	boatPart("Hull", Vector3.new(plank, depth * 0.5, boat.LengthStuds * 0.2), CFrame.new(beam / 2 - 0.3, depth * 0.25, -half * 0.6) * CFrame.Angles(0, 0, math.rad(12)), boat.Hull)
+	boatPart("Stripe", Vector3.new(plank + 0.05, 0.3, boat.LengthStuds * 0.85), CFrame.new(-beam / 2 + 0.15, depth - 0.2, 0) * CFrame.Angles(0, 0, math.rad(-12)), boat.Stripe, true)
+	boatPart("Transom", Vector3.new(beam * 0.9, depth, plank), CFrame.new(0, depth / 2, half * 0.85), boat.Hull)
+	Kit.wedge({
+		Name = "Bow",
+		Size = Vector3.new(beam * 0.8, depth, half * 0.35),
+		CFrame = frame * CFrame.new(0, depth / 2, -half * 0.85 - half * 0.175) * CFrame.Angles(0, math.pi, 0),
+		Color = color(boat.Hull),
+		Parent = model,
+	})
+	boatPart("Thwart", Vector3.new(beam * 0.8, plank, 1.1), CFrame.new(0, depth * 0.6, 0), boat.Inside)
+	local oarFrom = at(boat.Oar[1][1], boat.Oar[1][2], topAt(boat.Oar[1][1], boat.Oar[1][2]) + 0.2)
+	local oarTo = at(boat.Oar[2][1], boat.Oar[2][2], topAt(boat.Oar[2][1], boat.Oar[2][2]) + 0.2)
+	Kit.rod(oarFrom, oarTo, 0.3, { Name = "Oar", Color = color(boat.Inside), Decor = true, Parent = model })
+	Kit.part({ Name = "OarBlade", Size = Vector3.new(1, 0.15, 2.2), CFrame = CFrame.lookAt(oarTo, oarTo + (oarTo - oarFrom).Unit) * CFrame.new(0, 0, -1.1), Color = color(boat.Inside), Decor = true, CastShadow = false, Parent = model })
+
+	model.PrimaryPart = base
+	model.Parent = folder
+
+	for index, spot in build.Nests do
+		nest(m, kit, habitat.District, index, at(spot[1], spot[2], topAt(spot[1], spot[2])), folder)
+	end
+	posts(m, kit, habitat, build.GuardianPosts, top, folder)
+	blocker(m, kit, center, habitat.Radius, top, folder)
+	return { Nests = #build.Nests, Posts = #build.GuardianPosts }
+end
+
 local builders: { [string]: (m: any, kit: any, habitat: any, folder: Instance) -> { [string]: number } } = {
 	green = green,
 	downtown = downtown,
+	boardwalk = boardwalk,
 }
 
 local function district(m: any, id: string)

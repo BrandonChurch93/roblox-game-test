@@ -349,4 +349,904 @@ function Custom.woods(lot: Lot, _helpers: Helpers)
 	lot.model:SetAttribute("Trees", count)
 end
 
+local UP = Vector3.yAxis
+
+-- The height of the terrain under a lot point, for lots that follow the sand.
+local function sand(lot: Lot, x: number, z: number): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.Terrain }
+	params.IgnoreWater = true
+	local point = lot.at(x, 0, z)
+	local hit = workspace:Raycast(Vector3.new(point.X, 400, point.Z), Vector3.new(0, -800, 0), params)
+	assert(hit, `CityCustom: no ground under {lot.id} at {x}, {z}`)
+	return hit.Position.Y
+end
+
+local function onSand(lot: Lot, x: number, z: number, lift: number): Vector3
+	return lot.at(x, sand(lot, x, z) + lift, z)
+end
+
+-- A flat piece laid on the sand from a to b (lot x, z), tilted with the slope under its ends.
+local function laid(lot: Lot, name: string, ax: number, az: number, bx: number, bz: number, width: number, height: number, color: string)
+	lot.m.Kit.beam(onSand(lot, ax, az, height / 2), onSand(lot, bx, bz, height / 2), width, height, {
+		Name = name,
+		Color = lot.color(color),
+		CastShadow = false,
+		Parent = lot.model,
+	})
+end
+
+local function rowById(World: any, id: string): any
+	for _, row in World.Landmarks do
+		if row.Id == id then
+			return row
+		end
+	end
+	error(`CityCustom: no landmark {id}`, 0)
+end
+
+-- Scoops and the Surf Shack: a stand with a serving window toward the sea, a striped awning, a sign each side of the roof.
+function Custom.stand(lot: Lot, helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local s = spec.Stand
+	local x0, z0, x1, z1 = s.Body[1], s.Body[2], s.Body[3], s.Body[4]
+	local top, h = lot.top, s.HeightStuds
+	local wallT = m.City.Shell.WallStuds
+	local wallColor, trim = lot.color(s.Wall), lot.color(s.Trim)
+	local material = if s.Material then (Enum.Material :: any)[s.Material] else nil
+	local function wall(ax0: number, az0: number, ax1: number, az1: number, y0: number, y1: number)
+		local props: { [string]: any } = { Name = "Wall", Color = wallColor }
+		if material then
+			props.Material = material
+		end
+		lot.box(ax0, az0, ax1, az1, top + y0, top + y1, props)
+	end
+	local w = s.Window
+	wall(x0, z0, w[1], z0 + wallT, 0, h)
+	wall(w[2], z0, x1, z0 + wallT, 0, h)
+	wall(w[1], z0, w[2], z0 + wallT, 0, w[3])
+	wall(w[1], z0, w[2], z0 + wallT, w[4], h)
+	wall(x0, z1 - wallT, x1, z1, 0, h)
+	wall(x0, z0 + wallT, x0 + wallT, z1 - wallT, 0, h)
+	wall(x1 - wallT, z0 + wallT, x1, z1 - wallT, 0, h)
+	local counter = s.Counter
+	lot.box(w[1] - 0.4, z0 - counter.ReachStuds, w[2] + 0.4, z0 + wallT, top + w[3] - counter.ThicknessStuds, top + w[3], { Name = "Counter", Color = trim })
+	for _, edge in { w[1], w[2] } do
+		lot.box(edge - 0.3, z0 - 0.15, edge + 0.3, z0 + wallT, top + w[3], top + w[4], { Name = "Frame", Color = trim, Decor = true, CastShadow = false })
+	end
+	local roof = s.Roof
+	local o = roof.OverhangStuds
+	lot.box(x0 - o, z0 - o, x1 + o, z1 + o, top + h, top + h + roof.ThicknessStuds, { Name = "Roof", Color = trim })
+	lot.box(x0 - 0.15, z0 - 0.15, x1 + 0.15, z1 + 0.15, top, top + m.City.Shell.BaseStuds, { Name = "Base", Color = trim, Decor = true, CastShadow = false })
+	lot.box(x0 + wallT, z0 + wallT, x1 - wallT, z1 - wallT, top, top + 0.1, { Name = "Floor", Color = lot.color("Sidewalk"), CastShadow = false })
+
+	local a = s.Awning
+	local from, to = w[1] - 1, w[2] + 1
+	local count = math.max(1, math.floor((to - from) / a.StripeStuds))
+	local each = (to - from) / count
+	local slope = math.atan2(a.High - a.Low, a.Reach)
+	local length = math.sqrt(a.Reach ^ 2 + (a.High - a.Low) ^ 2)
+	for stripe = 1, count do
+		Kit.part({
+			Name = "Awning",
+			Size = Vector3.new(each, a.ThicknessStuds, length),
+			CFrame = lot.frame * CFrame.new(from + (stripe - 0.5) * each, top + (a.High + a.Low) / 2, z0 - a.Reach / 2) * CFrame.Angles(-slope, 0, 0),
+			Color = if stripe % 2 == 1 then trim else lot.color("BuildingWhite"),
+			Parent = lot.model,
+		})
+	end
+
+	local sign = s.SignStuds
+	local signY = top + h + roof.ThicknessStuds + sign[2] / 2
+	local depth = m.City.Shell.Sign.DepthStuds
+	helpers.signBoard(lot, lot.at(0, signY, z0 - o + depth), sign[1], sign[2], lot.row.Name)
+	local backAt = lot.at(0, signY, z1 + o - depth)
+	local back = helpers.signBoard(lot, backAt, sign[1], sign[2], lot.row.Name)
+	back.CFrame = CFrame.lookAt(backAt, backAt - lot.frame.LookVector)
+
+	local bulb = lot.box(-0.5, (z0 + z1) / 2 - 0.5, 0.5, (z0 + z1) / 2 + 0.5, top + h - 1.5, top + h - 0.5, { Name = "Lamp", Transparency = 1, Decor = true, CastShadow = false })
+	local light = Instance.new("PointLight")
+	light.Range = s.Light.Range
+	light.Brightness = s.Light.Brightness
+	light.Color = Kit.color(lot.color("WindowLit"))
+	light.Shadows = false
+	light.Parent = bulb
+
+	if spec.Furniture then
+		lot.shapes(spec.Furniture, top + 0.1)
+	end
+	for _, row in spec.Umbrellas or {} do
+		m.Props.umbrella(m, lot.model, lot.at(row[1], top, row[2]), lot.color(row[3]))
+	end
+	local size = m.City.Shell.DoorPointStuds
+	lot.tagPoint("DoorPoint", "DoorPoint", lot.at(0, top + size / 2, z0 - counter.ReachStuds - size * 2), lot.frame.LookVector, { Zone = lot.row.Zone })
+end
+
+-- The promenade: a plank deck from the sidewalk to the sand with a sea rail, lanterns, benches and palms; the beach below it; the walkway to the Tide Pools.
+function Custom.promenade(lot: Lot, _helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local deck, rail, fascia = spec.Deck, spec.Rail, spec.Fascia
+	local top, hw, hd = lot.top, lot.hw, lot.hd
+	local function gapCuts(): { { number } }
+		local cuts = {}
+		for _, gap in deck.Gaps do
+			table.insert(cuts, { gap[1], gap[2] })
+		end
+		return cuts
+	end
+	for _, piece in m.Layout.subtract(-hw, hw, gapCuts()) do
+		lot.box(piece[1], -hd, piece[2], hd, top - deck.ThicknessStuds, top, { Name = "Deck", Color = lot.color(deck.Color), Material = (Enum.Material :: any)[deck.Material] })
+		lot.box(piece[1], hd, piece[2], hd + fascia.ThicknessStuds, top - fascia.DropStuds, top, { Name = "Fascia", Color = lot.color(fascia.Color) })
+	end
+
+	local function inGap(x: number, pad: number): boolean
+		for _, gap in deck.Gaps do
+			if x > gap[1] - pad and x < gap[2] + pad then
+				return true
+			end
+		end
+		return false
+	end
+	local function inOpening(x: number, pad: number): boolean
+		for _, center in rail.Openings do
+			if math.abs(x - center) < rail.OpeningStuds / 2 + pad then
+				return true
+			end
+		end
+		return false
+	end
+
+	local cuts = gapCuts()
+	for _, center in rail.Openings do
+		table.insert(cuts, { center - rail.OpeningStuds / 2, center + rail.OpeningStuds / 2 })
+	end
+	local post, bar = rail.PostStuds, rail.BarStuds
+	local railColor = lot.color(rail.Color)
+	for _, run in m.Layout.subtract(-hw, hw, cuts) do
+		local length = run[2] - run[1]
+		local posts = math.max(1, math.round(length / rail.PostEveryStuds))
+		for index = 0, posts do
+			local x = math.clamp(run[1] + length * index / posts, run[1] + post[1] / 2, run[2] - post[1] / 2)
+			lot.box(x - post[1] / 2, rail.Z - post[1] / 2, x + post[1] / 2, rail.Z + post[1] / 2, top, top + post[2], { Name = "RailPost", Color = railColor })
+		end
+		for _, y in rail.HeightsStuds do
+			lot.box(run[1], rail.Z - bar[2] / 2, run[2], rail.Z + bar[2] / 2, top + y - bar[1] / 2, top + y + bar[1] / 2, { Name = "Rail", Color = railColor })
+		end
+	end
+
+	local clear = spec.ClearStuds
+	local x = -hw + spec.LanternEveryStuds / 2
+	while x < hw do
+		if not inGap(x, clear) and not inOpening(x, clear) then
+			m.Props.lantern(m, lot.model, lot.at(x, top, spec.LanternZ))
+		end
+		x += spec.LanternEveryStuds
+	end
+	x = -hw + spec.BenchEveryStuds
+	while x < hw do
+		if not inGap(x, clear * 2) and not inOpening(x, clear * 2) then
+			m.Props.bench(m, lot.model, lot.frame * CFrame.new(x, top, spec.BenchZ) * CFrame.Angles(0, math.pi, 0))
+			m.Props.bin(m, lot.model, lot.at(x + spec.BinOffsetStuds, top, spec.BenchZ))
+		end
+		x += spec.BenchEveryStuds
+	end
+	local palm = spec.Palm
+	local function kept(px: number): boolean
+		for _, range in spec.Keep do
+			if px > range[1] and px < range[2] then
+				return true
+			end
+		end
+		return false
+	end
+	local palms = 0
+	x = -hw + palm.EveryStuds / 2
+	while x < hw do
+		if not kept(x) and not inGap(x, clear) then
+			palms += 1
+			local base = lot.at(x, top, palm.Z)
+			Kit.column(base, palm.Planter[2], palm.Planter[1], { Name = "PalmPlanter", Color = lot.color("Sandstone"), Parent = lot.model })
+			m.Props.palm(m, lot.kit, `Palm{palms}`, base + UP * palm.Planter[2], palm.Seed + palms, lot.model)
+		end
+		x += palm.EveryStuds
+	end
+
+	-- The land's grass ends under the deck's sea edge; smooth terrain blends it into the sand past the rail unless the seam moves under the deck.
+	local under = spec.SandUnder
+	local c0 = lot.at(-hw, -under.DepthStuds, under.FromZ)
+	local c1 = lot.at(hw, under.DepthStuds, hd + under.PastStuds)
+	workspace.Terrain:ReplaceMaterial(Region3.new(c0:Min(c1), c0:Max(c1)):ExpandToGrid(4), 4, Enum.Material.Grass, Enum.Material.Sand)
+
+	-- The walkway lands on the Tide Pools shelf, whose top the habitat config sets.
+	local walk = spec.Walkway
+	local habitat: any = nil
+	for _, row in m.World.Habitats do
+		if row.District == lot.row.Zone then
+			habitat = row
+		end
+	end
+	assert(habitat, `CityCustom: no habitat in {lot.row.Zone}`)
+	local level = m.Layout.levels(m.World)
+	local shelfTop = habitat.Y + level.WalkTop - m.World.GroundY + m.World.HabitatBuild[habitat.District].Shelf.LiftStuds
+	local a = lot.at(walk.X, top, walk.FromZ)
+	local b = lot.at(walk.X, shelfTop, walk.ToZ)
+	Kit.part({
+		Name = "Walkway",
+		Size = Vector3.new(walk.WidthStuds, walk.ThicknessStuds, (b - a).Magnitude),
+		CFrame = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -walk.ThicknessStuds / 2, 0),
+		Color = lot.color(walk.Color),
+		Material = Enum.Material.WoodPlanks,
+		Parent = lot.model,
+	})
+	local z = walk.FromZ + walk.PostEveryStuds
+	while z < walk.ToZ do
+		local share = (z - walk.FromZ) / (walk.ToZ - walk.FromZ)
+		local y = top + (shelfTop - top) * share - walk.ThicknessStuds
+		for _, side in { -1, 1 } do
+			local px = walk.X + side * (walk.WidthStuds / 2 - walk.PostStuds)
+			Kit.rod(lot.at(px, sand(lot, px, z) - 0.6, z), lot.at(px, y, z), walk.PostStuds, { Name = "WalkwayPost", Color = lot.color("PalmTrunk"), Decor = true, CastShadow = false, Parent = lot.model })
+		end
+		z += walk.PostEveryStuds
+	end
+
+	-- Umbrellas and towels on the sand, on spots a seeded draw keeps clear of the pier, the court and the towers.
+	local beach = spec.Beach
+	local random = Random.new(beach.Seed)
+	local spots: { Vector2 } = {}
+	local tries = 0
+	while #spots < beach.Count and tries < beach.Count * 80 do
+		tries += 1
+		local spot = Vector2.new(random:NextNumber(beach.Rect[1], beach.Rect[3]), random:NextNumber(beach.Rect[2], beach.Rect[4]))
+		local open = true
+		for _, rect in beach.Avoid do
+			if spot.X > rect[1] and spot.X < rect[3] and spot.Y > rect[2] and spot.Y < rect[4] then
+				open = false
+			end
+		end
+		for _, other in spots do
+			if (other - spot).Magnitude < beach.GapStuds then
+				open = false
+			end
+		end
+		if open then
+			table.insert(spots, spot)
+		end
+	end
+	local tones = beach.TowelColors
+	local towel = beach.Towel
+	for index, spot in spots do
+		local sx, sz = spot.X, spot.Y
+		m.Props.umbrella(m, lot.model, onSand(lot, sx, sz, -0.4), lot.color(tones[index % #tones + 1]))
+		local turn = random:NextNumber(-0.35, 0.35)
+		local along = Vector2.new(math.sin(turn), math.cos(turn)) * towel[3] / 2
+		laid(lot, "Towel", sx + 2.6 - along.X, sz + 1 - along.Y, sx + 2.6 + along.X, sz + 1 + along.Y, towel[1], towel[2], tones[(index + 2) % #tones + 1])
+		if index % 2 == 0 then
+			laid(lot, "Towel", sx - 2.6 - along.X, sz + 1.4 - along.Y, sx - 2.6 + along.X, sz + 1.4 + along.Y, towel[1], towel[2], tones[(index + 4) % #tones + 1])
+		end
+		if index % 3 == 0 then
+			local lounger = beach.Lounger
+			laid(lot, "Lounger", sx - 4.4, sz - 3, sx - 4.4, sz - 3 + lounger[3], lounger[1], lounger[2], "BuildingWhite")
+		end
+		if index % 5 == 1 then
+			local y = sand(lot, sx + 4, sz - 5)
+			for _, tier in beach.Castle do
+				Kit.column(lot.at(sx + 4, y, sz - 5), tier[2], tier[1], { Name = "Sandcastle", Color = lot.color("PathEdge"), Parent = lot.model })
+				y += tier[2]
+			end
+			Kit.part({ Name = "CastleFlag", Size = Vector3.new(0.1, 0.6, 0.9), CFrame = CFrame.new(lot.at(sx + 4, y + 0.6, sz - 4.6)), Color = lot.color("Awning.1"), Decor = true, CastShadow = false, Parent = lot.model })
+		end
+		if index % 4 == 2 then
+			Kit.ball(onSand(lot, sx - 3, sz - 4, beach.BallStuds / 2 - 0.1), beach.BallStuds, { Name = "BeachBall", Color = lot.color(if index % 8 == 2 then "Awning.4" else "Blossom.2"), Parent = lot.model })
+		end
+	end
+	lot.model:SetAttribute("BeachSpots", #spots)
+end
+
+-- Beach parking: a paved lot off Ocean Drive with a row of bays facing the sand.
+function Custom.parking(lot: Lot, helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local top, hw, hd = lot.top, lot.hw, lot.hd
+	local bays = spec.Bays
+	local line = bays.LineStuds
+	local z0, z1 = bays.Z[1], bays.Z[2]
+	local paint = lot.color(bays.Color)
+	for index = 0, bays.Count do
+		local x = bays.FromX + index * bays.WidthStuds
+		lot.box(x - line[1] / 2, z0, x + line[1] / 2, z1, top, top + line[2], { Name = "BayLine", Color = paint, Decor = true, CastShadow = false })
+	end
+	lot.box(bays.FromX, z1 - line[1], bays.FromX + bays.Count * bays.WidthStuds, z1, top, top + line[2], { Name = "BayLine", Color = paint, Decor = true, CastShadow = false })
+	local stop = bays.Stop
+	for index = 1, bays.Count do
+		local x = bays.FromX + (index - 0.5) * bays.WidthStuds
+		lot.box(x - stop[1] / 2, bays.StopZ - stop[3] / 2, x + stop[1] / 2, bays.StopZ + stop[3] / 2, top, top + stop[2], { Name = "WheelStop", Color = lot.color("Concrete") })
+		lot.tagPoint("ParkingBay", "ParkingBay", lot.at(x, top + 1, (z0 + z1) / 2), -lot.frame.LookVector, { Zone = lot.row.Zone, Index = index })
+	end
+
+	local edge = spec.Edge
+	local seed = 0
+	local function run(ax0: number, az0: number, ax1: number, az1: number)
+		lot.box(ax0, az0, ax1, az1, top, top + edge.HeightStuds, { Name = "Planter", Color = lot.color(edge.Color) })
+		local alongX = ax1 - ax0 > az1 - az0
+		local from, to = if alongX then ax0 else az0, if alongX then ax1 else az1
+		local at = from + edge.BushEveryStuds / 2
+		while at < to do
+			seed += 1
+			local bx = if alongX then at else (ax0 + ax1) / 2
+			local bz = if alongX then (az0 + az1) / 2 else at
+			m.Props.bush(m, lot.model, lot.at(bx, top + edge.HeightStuds - 0.6, bz), #lot.id * 11 + seed)
+			at += edge.BushEveryStuds
+		end
+	end
+	local t = edge.ThicknessStuds
+	run(-hw, hd - t, hw, hd)
+	run(-hw, edge.SideFromZ, -hw + t, hd - t)
+	run(hw - t, edge.SideFromZ, hw, hd - t)
+	run(edge.FrontX[1], -hd, edge.FrontX[2], -hd + t)
+
+	local post = spec.SignPost
+	local foot = lot.at(post.At[1], top, post.At[2])
+	Kit.column(foot, post.PostStuds[2], post.PostStuds[1], { Name = "SignPost", Color = lot.color("MetalDark"), Parent = lot.model })
+	helpers.signBoard(lot, foot + UP * (post.PostStuds[2] + post.SizeStuds[2] / 2), post.SizeStuds[1], post.SizeStuds[2], lot.row.Name)
+	for _, spot in spec.Lanterns do
+		m.Props.lantern(m, lot.model, lot.at(spot[1], top, spot[2]))
+	end
+end
+
+-- The Raccoon Hideout on the sand under the pier: crates, the stash cage, a hanging lantern, a rug, a tire bed and the trinkets.
+function Custom.hideout(lot: Lot, helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	-- Everything stands on the levelled sand of the pad, which dressing places the trinkets on too.
+	lot.top = lot.row.Y + m.World.GroundY
+	local base = lot.top
+	local metal = lot.color("MetalDark")
+
+	for index, crate in spec.Crates do
+		local edge = crate[3]
+		for layer = 0, crate[4] - 1 do
+			local frame = lot.frame * CFrame.new(crate[1], base + edge * layer + edge / 2, crate[2]) * CFrame.Angles(0, math.rad(crate[5] + layer * 17), 0)
+			Kit.part({
+				Name = "Crate",
+				Size = Vector3.new(edge, edge, edge),
+				CFrame = frame,
+				Color = lot.color(spec.CrateColors[(index + layer) % #spec.CrateColors + 1]),
+				Material = Enum.Material.WoodPlanks,
+				Parent = lot.model,
+			})
+			Kit.part({
+				Name = "CrateBand",
+				Size = Vector3.new(edge + 0.1, spec.CrateBandStuds, edge + 0.1),
+				CFrame = frame,
+				Color = lot.color("PalmTrunk"),
+				Decor = true,
+				CastShadow = false,
+				Parent = lot.model,
+			})
+		end
+	end
+
+	local cage = spec.Cage
+	local cw, ch, cd = cage.SizeStuds[1], cage.SizeStuds[2], cage.SizeStuds[3]
+	local cx, cz = cage.At[1], cage.At[2]
+	local fr = cage.FrameStuds
+	local floor = lot.box(cx - cw / 2, cz - cd / 2, cx + cw / 2, cz + cd / 2, base, base + 0.4, { Name = "CageFloor", Color = lot.color(cage.Floor) })
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local px, pz = cx + sx * cw / 2, cz + sz * cd / 2
+			lot.box(px - fr / 2, pz - fr / 2, px + fr / 2, pz + fr / 2, base, base + ch, { Name = "CagePost", Color = metal })
+		end
+	end
+	local high = base + ch
+	lot.box(cx - cw / 2, cz - cd / 2 - fr / 2, cx + cw / 2, cz - cd / 2 + fr / 2, high - fr, high, { Name = "CageFrame", Color = metal })
+	lot.box(cx - cw / 2, cz + cd / 2 - fr / 2, cx + cw / 2, cz + cd / 2 + fr / 2, high - fr, high, { Name = "CageFrame", Color = metal })
+	lot.box(cx - cw / 2 - fr / 2, cz - cd / 2, cx - cw / 2 + fr / 2, cz + cd / 2, high - fr, high, { Name = "CageFrame", Color = metal })
+	lot.box(cx + cw / 2 - fr / 2, cz - cd / 2, cx + cw / 2 + fr / 2, cz + cd / 2, high - fr, high, { Name = "CageFrame", Color = metal })
+	local function bars(alongX: boolean, fixed: number, from: number, to: number)
+		local at = from + cage.BarEveryStuds
+		while at < to - cage.BarEveryStuds / 2 do
+			local bx, bz = if alongX then at else fixed, if alongX then fixed else at
+			Kit.rod(lot.at(bx, base + 0.4, bz), lot.at(bx, high - fr, bz), cage.BarStuds, { Name = "CageBar", Color = metal, Parent = lot.model })
+			at += cage.BarEveryStuds
+		end
+	end
+	bars(true, cz - cd / 2, cx - cw / 2, cx + cw / 2)
+	bars(true, cz + cd / 2, cx - cw / 2, cx + cw / 2)
+	bars(false, cx - cw / 2, cz - cd / 2, cz + cd / 2)
+	bars(false, cx + cw / 2, cz - cd / 2, cz + cd / 2)
+	local slatAt = cz - cd / 2 + cage.BarEveryStuds
+	while slatAt < cz + cd / 2 do
+		lot.box(cx - cw / 2, slatAt - cage.BarStuds / 2, cx + cw / 2, slatAt + cage.BarStuds / 2, high - fr, high - fr + cage.BarStuds, { Name = "CageTop", Color = metal, Decor = true, CastShadow = false })
+		slatAt += cage.BarEveryStuds * 2
+	end
+	local lock = cage.Lock
+	lot.box(cx - lock[1] / 2, cz - cd / 2 - lock[3] - 0.2, cx + lock[1] / 2, cz - cd / 2 - 0.2, base + ch * 0.45, base + ch * 0.45 + lock[2], { Name = "CageLock", Color = lot.color(cage.LockColor) })
+	local stash = lot.box(cx - cw / 2, cz - cd / 2, cx + cw / 2, cz + cd / 2, base, high, { Name = "Stash", Transparency = 1, CanCollide = false, CastShadow = false, Tag = "RaccoonStash" })
+	stash:SetAttribute("Holds", cage.Holds)
+	for index = 1, cage.Holds do
+		local hold = Instance.new("Attachment")
+		hold.Name = `Hold{index}`
+		hold.Parent = floor
+		local col, row = (index - 1) % 2, (index - 1) // 2
+		hold.WorldCFrame = lot.frame * CFrame.new(cx + (col - 0.5) * cw / 2, base + 0.4, cz + (row - 0.5) * cd / 2)
+	end
+
+	local lantern = spec.Lantern
+	local head = rowById(m.World, m.World.PierBuild.HeadLandmark)
+	local level = m.Layout.levels(m.World)
+	local under = head.Y + level.DeckTop - m.World.GroundY - m.World.PierBuild.DeckThicknessStuds
+	local hang = lot.at(lantern.At[1], under, lantern.At[2])
+	local low = hang - UP * lantern.DropStuds
+	Kit.rod(hang, low, lantern.RodStuds, { Name = "LanternChain", Color = metal, Decor = true, CastShadow = false, Parent = lot.model })
+	local lamp = Kit.group("Lantern", lot.model)
+	local body = lantern.BodyStuds
+	Kit.column(low - UP * 0.3, 0.3, body[1] + 0.4, { Name = "LanternCap", Color = metal, Decor = true, CastShadow = false, Parent = lamp })
+	local bulb = Kit.part({
+		Name = "Bulb",
+		Size = Vector3.new(body[1], body[2], body[1]),
+		CFrame = CFrame.new(low - UP * (0.3 + body[2] / 2)),
+		Color = lot.color("WindowLit"),
+		Material = Enum.Material.Neon,
+		Decor = true,
+		CastShadow = false,
+		Parent = lamp,
+	})
+	-- Lit by day as well: it is dim under the deck. The night switch adds the Light.
+	local glow = Instance.new("PointLight")
+	glow.Name = "Glow"
+	glow.Range = lantern.Glow.Range
+	glow.Brightness = lantern.Glow.Brightness
+	glow.Color = Kit.color(lot.color("WindowLit"))
+	glow.Shadows = false
+	glow.Parent = bulb
+	local light = Instance.new("PointLight")
+	light.Name = "Light"
+	light.Enabled = false
+	light.Range = m.Lighting.Lamp.Range
+	light.Brightness = m.Lighting.Lamp.Brightness
+	light.Color = Kit.color(m.Lighting.Lamp.Color)
+	light.Shadows = false
+	light.Parent = bulb
+	lamp.PrimaryPart = bulb
+	lamp.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	lamp:AddTag("Lamp")
+
+	local rug = spec.Rug
+	local rx, rz, rs = rug.At[1], rug.At[2], rug.SizeStuds
+	lot.box(rx - rs[1] / 2, rz - rs[3] / 2, rx + rs[1] / 2, rz + rs[3] / 2, base, base + rs[2], { Name = "Rug", Color = lot.color(rug.Color), CastShadow = false })
+	for _, side in { -1, 1 } do
+		local sx = rx + side * rs[1] / 4
+		lot.box(sx - rug.StripeStuds / 2, rz - rs[3] / 2, sx + rug.StripeStuds / 2, rz + rs[3] / 2, base + rs[2], base + rs[2] + 0.02, { Name = "RugStripe", Color = lot.color(rug.Stripe), Decor = true, CastShadow = false })
+	end
+
+	local bed = spec.Bed
+	local bedAt = lot.at(bed.At[1], base, bed.At[2])
+	Kit.column(bedAt, bed.TireStuds[2], bed.TireStuds[1], { Name = "Tire", Color = metal, Parent = lot.model })
+	Kit.column(bedAt, bed.TireStuds[2] + 0.02, bed.HoleStuds, { Name = "TireHole", Color = lot.color("PalmTrunk"), Decor = true, CastShadow = false, Parent = lot.model })
+	for _, rag in bed.Rags do
+		Kit.ball(lot.at(bed.At[1] + rag[1], base + bed.TireStuds[2], bed.At[2] + rag[2]), bed.RagStuds, { Name = "Rag", Color = lot.color(rag[3]), Decor = true, CastShadow = false, Parent = lot.model })
+	end
+
+	local sign = spec.Sign
+	local reach = m.World.PierBuild.PileDiameterStuds / 2 + m.City.Shell.Sign.DepthStuds / 2 + 0.05
+	for _, pile in sign.Piles do
+		local out = Kit.direction(pile[3])
+		local center = lot.at(pile[1], base + sign.LiftStuds, pile[2]) + out * reach
+		local board = helpers.signBoard(lot, center, sign.SizeStuds[1], sign.SizeStuds[2], lot.row.Name)
+		board.CFrame = CFrame.lookAt(center, center + out)
+		board.Color = Kit.color(lot.color("Wood"))
+		board:RemoveTag("NeonSign")
+	end
+end
+
+-- A lifeguard tower: stilts into the sloping sand, a deck with a rail, a striped cabin facing the sea, a ramp up the back.
+function Custom.lifeguard(lot: Lot, _helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local t = spec.Tower
+	local hx, hz = t.DeckStuds[1] / 2, t.DeckStuds[3] / 2
+	local deckTop = sand(lot, 0, 0) + t.DeckY
+	lot.top = deckTop
+	local wood = lot.color("Wood")
+	local underDeck = deckTop - t.DeckStuds[2]
+	local inset = t.StiltInsetStuds
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local x, z = sx * (hx - inset), sz * (hz - inset)
+			Kit.rod(lot.at(x, sand(lot, x, z) - t.SinkStuds, z), lot.at(x, underDeck, z), t.StiltStuds, { Name = "Stilt", Color = wood, Parent = lot.model })
+		end
+		local x = sx * (hx - inset)
+		local za, zb = -(hz - inset), hz - inset
+		local low = math.max(sand(lot, x, za), sand(lot, x, zb)) + 1
+		Kit.rod(lot.at(x, low, za), lot.at(x, underDeck - 0.5, zb), t.BraceStuds, { Name = "Brace", Color = wood, Decor = true, CastShadow = false, Parent = lot.model })
+		Kit.rod(lot.at(x, low, zb), lot.at(x, underDeck - 0.5, za), t.BraceStuds, { Name = "Brace", Color = wood, Decor = true, CastShadow = false, Parent = lot.model })
+	end
+	lot.box(-hx, -hz, hx, hz, underDeck, deckTop, { Name = "Deck", Color = wood, Material = Enum.Material.WoodPlanks })
+
+	local c = t.Cabin
+	local cx, cz0, cz1 = c.HalfStuds[1], c.CenterZ - c.HalfStuds[2], c.CenterZ + c.HalfStuds[2]
+	local wt, height = c.WallStuds, c.HeightStuds
+	local win = c.Window
+	local white = lot.color(t.Wall)
+	local function wall(ax0: number, az0: number, ax1: number, az1: number, y0: number, y1: number)
+		lot.box(ax0, az0, ax1, az1, deckTop + y0, deckTop + y1, { Name = "CabinWall", Color = white })
+	end
+	wall(-cx, cz0, -win[1], cz0 + wt, 0, height)
+	wall(win[1], cz0, cx, cz0 + wt, 0, height)
+	wall(-win[1], cz0, win[1], cz0 + wt, 0, win[2])
+	wall(-win[1], cz0, win[1], cz0 + wt, win[3], height)
+	local door = t.Door
+	wall(-cx, cz1 - wt, -door.HalfStuds, cz1, 0, height)
+	wall(door.HalfStuds, cz1 - wt, cx, cz1, 0, height)
+	wall(-door.HalfStuds, cz1 - wt, door.HalfStuds, cz1, door.HeightStuds, height)
+	wall(-cx, cz0 + wt, -cx + wt, cz1 - wt, 0, height)
+	wall(cx - wt, cz0 + wt, cx, cz1 - wt, 0, height)
+	local stripe = t.StripeStuds
+	local red = lot.color(t.Stripe)
+	local s0, s1 = deckTop + stripe[2] - stripe[1], deckTop + stripe[2]
+	if s1 > deckTop + win[2] then
+		s0, s1 = deckTop + 0.4, deckTop + 0.4 + stripe[1]
+	end
+	lot.box(-cx - 0.06, cz0 - 0.06, cx + 0.06, cz0, s0, s1, { Name = "Stripe", Color = red, Decor = true, CastShadow = false })
+	lot.box(-cx - 0.06, cz1, cx + 0.06, cz1 + 0.06, s0, s1, { Name = "Stripe", Color = red, Decor = true, CastShadow = false })
+	lot.box(-cx - 0.06, cz0, -cx, cz1, s0, s1, { Name = "Stripe", Color = red, Decor = true, CastShadow = false })
+	lot.box(cx, cz0, cx + 0.06, cz1, s0, s1, { Name = "Stripe", Color = red, Decor = true, CastShadow = false })
+
+	local roof = t.Roof
+	local half = (cz1 - cz0) / 2 + roof.OverhangStuds
+	local slope = math.atan2(roof.RiseStuds, half)
+	local length = math.sqrt(half * half + roof.RiseStuds * roof.RiseStuds)
+	local eave = deckTop + height
+	for _, side in { -1, 1 } do
+		Kit.part({
+			Name = "Roof",
+			Size = Vector3.new(cx * 2 + roof.OverhangStuds * 2, roof.ThicknessStuds, length),
+			CFrame = lot.frame * CFrame.new(0, eave + roof.RiseStuds / 2, c.CenterZ + side * half / 2) * CFrame.Angles(side * slope, 0, 0),
+			Color = lot.color(roof.Color),
+			Parent = lot.model,
+		})
+	end
+	for _, sx in { -1, 1 } do
+		local gx = sx * (cx - wt / 2)
+		Kit.wedge({
+			Name = "Gable",
+			Size = Vector3.new(wt, roof.RiseStuds, (cz1 - cz0) / 2),
+			CFrame = lot.frame * CFrame.new(gx, eave + roof.RiseStuds / 2, c.CenterZ - (cz1 - cz0) / 4),
+			Color = white,
+			Parent = lot.model,
+		})
+		Kit.wedge({
+			Name = "Gable",
+			Size = Vector3.new(wt, roof.RiseStuds, (cz1 - cz0) / 2),
+			CFrame = lot.frame * CFrame.new(gx, eave + roof.RiseStuds / 2, c.CenterZ + (cz1 - cz0) / 4) * CFrame.Angles(0, math.pi, 0),
+			Color = white,
+			Parent = lot.model,
+		})
+	end
+
+	local cross = t.Cross
+	for _, sx in { -1, 1 } do
+		local face = sx * (cx + 0.08)
+		local cz = c.CenterZ + cross.At[1]
+		local y = deckTop + cross.At[2]
+		local board, bar = cross.BoardStuds, cross.BarStuds
+		lot.box(face - 0.05, cz - board[1] / 2, face + 0.05, cz + board[1] / 2, y - board[2] / 2, y + board[2] / 2, { Name = "CrossBoard", Color = lot.color(cross.Board), Decor = true, CastShadow = false })
+		lot.box(face - 0.08, cz - bar[1] / 2, face + 0.08, cz + bar[1] / 2, y - bar[2] / 2, y + bar[2] / 2, { Name = "Cross", Color = lot.color(cross.Color), Decor = true, CastShadow = false })
+		lot.box(face - 0.08, cz - bar[2] / 2, face + 0.08, cz + bar[2] / 2, y - bar[1] / 2, y + bar[1] / 2, { Name = "Cross", Color = lot.color(cross.Color), Decor = true, CastShadow = false })
+	end
+
+	local rail = t.Rail
+	local rx, rz = hx - rail.InsetStuds, hz - rail.InsetStuds
+	local railColor = lot.color(rail.Color)
+	local function railRun(ax: number, az: number, bx: number, bz: number)
+		Kit.rod(lot.at(ax, deckTop + rail.HeightStuds, az), lot.at(bx, deckTop + rail.HeightStuds, bz), rail.BarStuds, { Name = "Rail", Color = railColor, Parent = lot.model })
+		Kit.rod(lot.at(ax, deckTop + rail.HeightStuds / 2, az), lot.at(bx, deckTop + rail.HeightStuds / 2, bz), rail.BarStuds * 0.8, { Name = "Rail", Color = railColor, Decor = true, Parent = lot.model })
+		for _, point in { { ax, az }, { bx, bz } } do
+			Kit.column(lot.at(point[1], deckTop, point[2]), rail.HeightStuds, rail.PostStuds, { Name = "RailPost", Color = railColor, Parent = lot.model })
+		end
+	end
+	local steps = t.Ramp
+	local rw = steps.WidthStuds / 2
+	railRun(-rx, -rz, rx, -rz)
+	railRun(-rx, -rz, -rx, rz)
+	railRun(rx, -rz, rx, rz)
+	railRun(-rx, rz, -rw, rz)
+	railRun(rw, rz, rx, rz)
+	local bottom = sand(lot, 0, hz + steps.RunStuds)
+	ramp(lot, "Ramp", -rw, rw, hz, deckTop, hz + steps.RunStuds, bottom + steps.ThicknessStuds / 2, steps.ThicknessStuds, steps.Color)
+
+	local flag = t.Flag
+	local pole = lot.at(flag.At[1], deckTop, flag.At[2])
+	Kit.column(pole, flag.PoleStuds[2], flag.PoleStuds[1], { Name = "FlagPole", Color = railColor, Parent = lot.model })
+	local f = flag.FlagStuds
+	Kit.part({
+		Name = "Flag",
+		Size = Vector3.new(f[1], f[2], f[3]),
+		CFrame = lot.frame.Rotation + pole + UP * (flag.PoleStuds[2] - f[2] / 2) + lot.frame.RightVector * (f[1] / 2),
+		Color = lot.color(flag.Color),
+		CastShadow = false,
+		Parent = lot.model,
+	})
+
+	local buoy = t.Buoy
+	local center = lot.at(buoy.At[1], deckTop + buoy.At[2], -rz - rail.BarStuds)
+	local radius = (buoy.DiameterStuds - buoy.TubeStuds) / 2
+	for index = 1, buoy.Segments do
+		local angle = (index - 0.5) * 2 * math.pi / buoy.Segments
+		local chordLength = 2 * (radius + buoy.TubeStuds / 2) * math.tan(math.pi / buoy.Segments)
+		Kit.part({
+			Name = "Buoy",
+			Size = Vector3.new(chordLength, buoy.TubeStuds, buoy.TubeStuds),
+			CFrame = lot.frame.Rotation + center + lot.frame:VectorToWorldSpace(Vector3.new(math.sin(angle), -math.cos(angle), 0)) * radius,
+			Color = lot.color(buoy.Colors[index % #buoy.Colors + 1]),
+			Decor = true,
+			CastShadow = false,
+			Parent = lot.model,
+		}).CFrame *= CFrame.Angles(0, 0, angle)
+	end
+end
+
+-- The volleyball court: rope lines laid on the sloping sand, a net between two posts.
+function Custom.court(lot: Lot, _helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local court, net = spec.Court, spec.Net
+	local hx, hz = court.HalfStuds[1], court.HalfStuds[2]
+	local width, height = court.LineStuds[1], court.LineStuds[2]
+	local function rope(ax: number, az: number, bx: number, bz: number)
+		laid(lot, "Line", ax, az, bx, bz, width, height + court.LiftStuds, court.Color)
+	end
+	local e = width / 2
+	rope(-hx - e, -hz, hx + e, -hz)
+	rope(-hx - e, hz, hx + e, hz)
+	rope(-hx, -hz, -hx, hz)
+	rope(hx, -hz, hx, hz)
+	rope(0, -hz, 0, hz)
+
+	local topY = sand(lot, 0, 0) + net.TopStuds
+	local span = hz + net.PostOutStuds
+	local white = lot.color(net.Color)
+	for _, side in { -1, 1 } do
+		local z = side * span
+		Kit.rod(lot.at(0, sand(lot, 0, z) - net.SinkStuds, z), lot.at(0, topY + 0.3, z), net.PostStuds[1], { Name = "NetPost", Color = white, Parent = lot.model })
+	end
+	local inner = span - net.PostStuds[1]
+	local bottom = topY - net.DepthStuds
+	lot.box(-0.08, -inner, 0.08, inner, topY - net.BandStuds, topY, { Name = "NetBand", Color = white })
+	lot.box(-0.06, -inner, 0.06, inner, bottom, bottom + net.BandStuds * 0.6, { Name = "NetBand", Color = white, Decor = true, CastShadow = false })
+	lot.box(-0.03, -inner, 0.03, inner, bottom, topY - net.BandStuds, { Name = "Net", Color = lot.color(net.Mesh), Transparency = 0.7, CastShadow = false })
+	local mesh = net.MeshStuds
+	local z = -inner + net.MeshEveryStuds
+	while z < inner do
+		lot.box(-mesh, z - mesh, mesh, z + mesh, bottom, topY - net.BandStuds, { Name = "NetString", Color = lot.color(net.Mesh), Decor = true, CastShadow = false })
+		z += net.MeshEveryStuds
+	end
+	local y = bottom + net.MeshEveryStuds
+	while y < topY - net.BandStuds do
+		lot.box(-mesh, -inner, mesh, inner, y - mesh, y + mesh, { Name = "NetString", Color = lot.color(net.Mesh), Decor = true, CastShadow = false })
+		y += net.MeshEveryStuds
+	end
+
+	local ball = spec.Ball
+	Kit.ball(onSand(lot, ball.At[1], ball.At[2], ball.DiameterStuds / 2 - 0.1), ball.DiameterStuds, { Name = "Volleyball", Color = lot.color(ball.Color), Parent = lot.model })
+	for _, row in spec.Towels do
+		local turn = math.rad(row[3])
+		local along = Vector2.new(math.sin(turn), math.cos(turn)) * 3.1
+		laid(lot, "Towel", row[1] - along.X, row[2] - along.Y, row[1] + along.X, row[2] + along.Y, 3, 0.12, row[4])
+	end
+end
+
+-- The Bay Eye: a static frame on the pier head and a rotor that WheelService sets turning at runtime.
+-- Every rotor part is welded to the hub and every gondola part to its floor, so freeing them makes one wheel and twelve cabins.
+function Custom.wheel(lot: Lot, helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local w = spec.Wheel
+	local level = m.Layout.levels(m.World)
+	local base = lot.row.Y + level.DeckTop - m.World.GroundY
+	lot.top = base
+	-- A rotor that moves must not draw as a frozen composite.
+	lot.model.LevelOfDetail = Enum.ModelLevelOfDetail.Disabled
+	local hub = w.Hub
+	local hy = base + hub.HeightStuds
+	local R, rz = w.RadiusStuds, w.RimZStuds
+	local function point(r: number, theta: number, z: number): Vector3
+		return lot.at(r * math.sin(theta), hy - r * math.cos(theta), z)
+	end
+	local function tangent(r: number, theta: number, z: number): CFrame
+		return lot.frame * CFrame.new(r * math.sin(theta), hy - r * math.cos(theta), z) * CFrame.Angles(0, 0, theta)
+	end
+
+	local legs = w.Legs
+	local legColor = lot.color(legs.Color)
+	for _, sz in { -1, 1 } do
+		local head = lot.at(0, hy, sz * legs.HeadZStuds)
+		for _, sx in { -1, 1 } do
+			local fx, fz = sx * legs.FootXStuds, sz * legs.FootZStuds
+			Kit.rod(lot.at(fx, base, fz), head, legs.DiameterStuds, { Name = "Leg", Color = legColor, Parent = lot.model })
+			local plinth = legs.Plinth
+			lot.box(fx - plinth[1] / 2, fz - plinth[3] / 2, fx + plinth[1] / 2, fz + plinth[3] / 2, base, base + plinth[2], { Name = "Plinth", Color = lot.color(legs.PlinthColor) })
+		end
+		for _, y in legs.BraceY do
+			local share = y / hub.HeightStuds
+			local bz = sz * (legs.FootZStuds + (legs.HeadZStuds - legs.FootZStuds) * share)
+			local bx = legs.FootXStuds * (1 - share)
+			Kit.rod(lot.at(-bx, base + y, bz), lot.at(bx, base + y, bz), legs.BraceStuds, { Name = "Brace", Color = legColor, Parent = lot.model })
+		end
+	end
+	local axleSpec = w.Axle
+	local axle = Kit.rod(lot.at(0, hy, -axleSpec.LengthStuds / 2), lot.at(0, hy, axleSpec.LengthStuds / 2), axleSpec.DiameterStuds, { Name = "Axle", Color = lot.color(axleSpec.Color), Parent = lot.model })
+	local drive = Instance.new("Attachment")
+	drive.Name = "Drive"
+	drive.Parent = axle
+	for _, sz in { -1, 1 } do
+		Kit.ball(lot.at(0, hy, sz * axleSpec.LengthStuds / 2), axleSpec.CapStuds, { Name = "AxleCap", Color = lot.color(axleSpec.Cap), Decor = true, Parent = lot.model })
+	end
+
+	local rotor = Kit.group("Rotor", lot.model)
+	rotor:AddTag("WheelRotor")
+	local function rotorPart(props: { [string]: any }): Part
+		props.Parent = props.Parent or rotor
+		props.Decor = true
+		return Kit.part(props)
+	end
+	local barrel = Kit.rod(lot.at(0, hy, -hub.BarrelStuds[2] / 2), lot.at(0, hy, hub.BarrelStuds[2] / 2), hub.BarrelStuds[1], { Name = "Hub", Color = lot.color(hub.Color), Decor = true, Parent = rotor })
+	local hubDrive = Instance.new("Attachment")
+	hubDrive.Name = "Drive"
+	hubDrive.Parent = barrel
+	rotor.PrimaryPart = barrel
+	local disc = hub.DiscStuds
+	for _, sz in { -1, 1 } do
+		Kit.rod(lot.at(0, hy, sz * rz - disc[2] / 2), lot.at(0, hy, sz * rz + disc[2] / 2), disc[1], { Name = "HubDisc", Color = lot.color(hub.Color), Decor = true, Parent = rotor })
+	end
+	local function ring(radius: number, segments: number, size: { number }, color: string, light: string?)
+		for _, sz in { -1, 1 } do
+			for index = 0, segments - 1 do
+				local theta = (index + 0.5) * 2 * math.pi / segments
+				local lit = light ~= nil and index % 2 == 1
+				rotorPart({
+					Name = "Rim",
+					Size = Vector3.new(2 * (radius + size[1] / 2) * math.tan(math.pi / segments), size[1], size[2]),
+					CFrame = tangent(radius, theta, sz * rz),
+					Color = lot.color(if lit then light :: string else color),
+					Tag = if lit then "NeonSign" else nil,
+				})
+			end
+		end
+	end
+	ring(R, w.RimSegments, w.RimStuds, w.Rim, w.RimLight)
+	ring(w.InnerRadiusStuds, w.InnerSegments, w.InnerStuds, w.Inner, nil)
+	local hubRadius = disc[1] / 2 - 0.5
+	for _, sz in { -1, 1 } do
+		for index = 0, w.Spokes - 1 do
+			local theta = index * 2 * math.pi / w.Spokes
+			Kit.rod(point(hubRadius, theta, sz * rz), point(R - w.RimStuds[1] / 2, theta, sz * rz), w.SpokeStuds, {
+				Name = "Spoke",
+				Color = lot.color(w.Spoke),
+				Decor = true,
+				Tag = "NeonSign",
+				Parent = rotor,
+			})
+		end
+	end
+
+	local g = w.Gondola
+	local ghx, ghz = g.HalfStuds[1], g.HalfStuds[2]
+	local axis = lot.frame:VectorToWorldSpace(Vector3.zAxis)
+	local gondolas: { Model } = {}
+	for index = 1, g.Count do
+		local phi = (index - 1) * 2 * math.pi / g.Count
+		local pin = Kit.rod(point(R, phi, -rz), point(R, phi, rz), g.PinStuds, { Name = `Pin{index}`, Color = lot.color(w.Rim), Decor = true, Parent = rotor })
+		local pinPoint = Instance.new("Attachment")
+		pinPoint.Name = "Pin"
+		pinPoint.Parent = pin
+
+		local gx, gy = R * math.sin(phi), hy - R * math.cos(phi)
+		local cabin = Kit.group(`Gondola{index}`, rotor)
+		cabin:AddTag("WheelGondola")
+		cabin:SetAttribute("Pin", pin.Name)
+		local floorBottom = gy - g.DropStuds
+		local floorTop = floorBottom + g.FloorStuds
+		local floor = lot.box(gx - ghx, -ghz, gx + ghx, ghz, floorBottom, floorTop, { Name = "Floor", Color = lot.color(g.Floor), Parent = cabin })
+		local upright = Instance.new("Attachment")
+		upright.Name = "Upright"
+		upright.Parent = floor
+		local roofTop = gy - g.HangerStuds
+		local roofBottom = roofTop - g.Roof.ThicknessStuds
+		local o = g.Roof.OverhangStuds
+		local roof = lot.box(gx - ghx - o, -ghz - o, gx + ghx + o, ghz + o, roofBottom, roofTop, { Name = "Roof", Color = lot.color(g.Roofs[(index - 1) % #g.Roofs + 1]), Parent = cabin })
+		local hang = Instance.new("Attachment")
+		hang.Name = "Hang"
+		hang.Parent = roof
+		hang.WorldCFrame = CFrame.fromMatrix(lot.at(gx, gy, 0), axis, UP)
+		Kit.rod(lot.at(gx, roofTop, 0), lot.at(gx, gy, 0), g.PostStuds, { Name = "Hanger", Color = lot.color("MetalDark"), Decor = true, Parent = cabin })
+		local p = g.PostStuds
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				local px, pz = gx + sx * (ghx - p / 2), sz * (ghz - p / 2)
+				lot.box(px - p / 2, pz - p / 2, px + p / 2, pz + p / 2, floorTop, roofBottom, { Name = "Post", Color = lot.color(g.Walls), Decor = true, Parent = cabin })
+			end
+			local wall = g.WallStuds
+			local wx = gx + sx * (ghx - wall[1] / 2)
+			lot.box(wx - wall[1] / 2, -ghz, wx + wall[1] / 2, ghz, floorTop, floorTop + wall[2], { Name = "Wall", Color = lot.color(g.Walls), Parent = cabin })
+			local seat = g.Seat
+			local seatX = gx + sx * (ghx - wall[1] - seat.DepthStuds / 2)
+			local seatY = floorTop + seat.HeightStuds - seat.ThicknessStuds / 2
+			local at = lot.at(seatX, seatY, 0)
+			local chair = Instance.new("Seat")
+			chair.Name = "Seat"
+			chair.Anchored = true
+			chair.Size = Vector3.new(ghz * 2 - 0.8, seat.ThicknessStuds, seat.DepthStuds)
+			chair.CFrame = CFrame.lookAt(at, at - lot.frame.RightVector * sx)
+			chair.Color = Kit.color(lot.color(g.SeatColor))
+			chair.Material = Enum.Material.SmoothPlastic
+			chair.TopSurface = Enum.SurfaceType.Smooth
+			chair.BottomSurface = Enum.SurfaceType.Smooth
+			chair.CanTouch = true
+			chair.Parent = cabin
+		end
+		cabin.PrimaryPart = floor
+		table.insert(gondolas, cabin)
+	end
+
+	for _, item in rotor:GetDescendants() do
+		if item:IsA("BasePart") and item ~= barrel then
+			local cabin = item:FindFirstAncestorWhichIsA("Model")
+			local root = if cabin and cabin ~= rotor then cabin.PrimaryPart else barrel
+			if item ~= root then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = root
+				weld.Part1 = item
+				weld.Parent = item
+			end
+		end
+	end
+	-- Gondola parts collide so riders can stand and sit; the rotor itself passes through everything.
+	for _, cabin in gondolas do
+		for _, item in cabin:GetDescendants() do
+			if item:IsA("BasePart") and item.Name ~= "Post" and item.Name ~= "Hanger" then
+				item.CanCollide = true
+				item.CanQuery = true
+			end
+		end
+	end
+
+	local fence = spec.Fence
+	local fx, fz = fence.HalfStuds[1], fence.HalfStuds[2]
+	local function fenceRun(ax: number, az: number, bx: number, bz: number)
+		local length = math.max(math.abs(bx - ax), math.abs(bz - az))
+		local posts = math.max(1, math.round(length / fence.PostEveryStuds))
+		local previous: Vector3? = nil
+		for index = 0, posts do
+			local share = index / posts
+			local foot = lot.at(ax + (bx - ax) * share, base, az + (bz - az) * share)
+			Kit.column(foot, fence.PostStuds[2], fence.PostStuds[1], { Name = "FencePost", Color = lot.color(fence.Post), Parent = lot.model })
+			local ropeAt = foot + UP * fence.RopeY
+			if previous then
+				Kit.rod(previous, ropeAt, fence.RopeStuds, { Name = "FenceRope", Color = lot.color(fence.Rope), Decor = true, CastShadow = false, Parent = lot.model })
+			end
+			previous = ropeAt
+		end
+	end
+	local gap = fence.GapStuds / 2
+	for _, sz in { -1, 1 } do
+		fenceRun(-fx, sz * fz, -gap, sz * fz)
+		fenceRun(gap, sz * fz, fx, sz * fz)
+	end
+	fenceRun(-fx, -fz, -fx, fz)
+	fenceRun(fx, -fz, fx, fz)
+
+	local arch = spec.Arch
+	local archColor = lot.color(arch.Color)
+	for _, sx in { -1, 1 } do
+		Kit.column(lot.at(sx * arch.HalfSpanStuds, base, arch.Z), arch.HeightStuds, arch.PostStuds, { Name = "ArchPost", Color = archColor, Parent = lot.model })
+	end
+	local beam = arch.BeamStuds
+	local span = arch.HalfSpanStuds + arch.PostStuds / 2
+	lot.box(-span, arch.Z - beam[1] / 2, span, arch.Z + beam[1] / 2, base + arch.HeightStuds - beam[2], base + arch.HeightStuds, { Name = "ArchBeam", Color = archColor })
+	lot.box(-arch.HalfSpanStuds, arch.Z - beam[1] / 2 - 0.05, arch.HalfSpanStuds, arch.Z + beam[1] / 2 + 0.05, base + arch.HeightStuds - beam[2] - 0.4, base + arch.HeightStuds - beam[2], { Name = "ArchBand", Color = lot.color(arch.Band), Decor = true, CastShadow = false, Tag = "NeonSign" })
+	local signY = base + arch.HeightStuds + arch.SignStuds[2] / 2
+	helpers.signBoard(lot, lot.at(0, signY, arch.Z - beam[1] / 2), arch.SignStuds[1], arch.SignStuds[2], lot.row.Name)
+	local backAt = lot.at(0, signY, arch.Z + beam[1] / 2)
+	local back = helpers.signBoard(lot, backAt, arch.SignStuds[1], arch.SignStuds[2], lot.row.Name)
+	back.CFrame = CFrame.lookAt(backAt, backAt - lot.frame.LookVector)
+	lot.model:SetAttribute("Gondolas", #gondolas)
+end
+
 return Custom

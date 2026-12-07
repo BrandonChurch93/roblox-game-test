@@ -265,11 +265,43 @@ function RoadLayout.levels(world: any): { [string]: number }
 	}
 end
 
+-- The height of a deck's points at the place along it nearest (x, z); 0 for a deck whose points carry no height.
+function RoadLayout.pointY(deck: Deck, x: number, z: number): number
+	local points = deck.Points
+	if not points or not points[1][3] then
+		return 0
+	end
+	local t = if deck.Axis == "x" then x else z
+	local function along(point: { number }): number
+		return if deck.Axis == "x" then point[1] else point[2]
+	end
+	local nearest, best = points[1][3], math.huge
+	for index = 1, #points - 1 do
+		local a, b = points[index], points[index + 1]
+		local ta, tb = along(a), along(b)
+		local lo, hi = math.min(ta, tb), math.max(ta, tb)
+		if t >= lo and t <= hi and hi > lo then
+			return a[3] + (b[3] - a[3]) * (t - ta) / (tb - ta)
+		end
+		for _, point in { a, b } do
+			local gap = math.abs(t - along(point))
+			if gap < best then
+				nearest, best = point[3], gap
+			end
+		end
+	end
+	return nearest
+end
+
 function RoadLayout.cutAt(world: any, decks: { Deck }, x: number, z: number): number
 	local build = world.RoadBuild
 	local cut, full, finish = build.TerrainCutStuds, build.TerrainCutFullStuds, build.TerrainCutEndStuds
 	local depth, near = 0, 0
 	for _, deck in decks do
+		-- A raised deck clears the ground by itself; cutting under the pier sank the beach below the water.
+		if RoadLayout.pointY(deck, x, z) - world.GroundY >= build.TerrainCutRaisedStuds then
+			continue
+		end
 		local distance = RoadLayout.outside(deck, x, z, true)
 		if distance <= full then
 			return cut

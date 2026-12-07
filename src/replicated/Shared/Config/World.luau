@@ -59,6 +59,8 @@ return {
 	MarkingThicknessStuds = 0.1,
 	FunShortcutsMin = 6,
 	DealershipTurntables = 6,
+	-- Landmarks whose Y differs from the ground under them, so BuildTerrain levels a pad. The rest stand within a stud of their ground.
+	TerrainPads = { { Landmark = "raccoon_hideout" } },
 	HeightCheckToleranceStuds = 3,
 	HeightCheckMathToleranceStuds = 0.01,
 	ProxyInsetStuds = 20,
@@ -115,6 +117,7 @@ return {
 		TerrainCutStuds = 1.6,
 		TerrainCutFullStuds = 2,
 		TerrainCutEndStuds = 8,
+		TerrainCutRaisedStuds = 3,
 		JunctionOverlapStuds = 6,
 		RingSegmentDeg = 5,
 		CornerArcPieces = 5,
@@ -235,6 +238,27 @@ return {
 			Loft = { BodyStuds = { 8, 5, 6 }, LegStuds = 4, RoofStuds = { 9, 0.6, 7 }, Slots = 3, SlotStuds = { 1.4, 1, 0.2 }, PerchStuds = 0.3 },
 			Nests = { { 0, -38 }, { 38, -6 }, { -38, 2 }, { -26, 26 }, { -16, -16 }, { 28, -20 }, { 6, 36 }, { 12, 2 } },
 			GuardianPosts = { { -12, -36 } },
+		},
+		-- Tide Pools on the rock spit. Offsets from the habitat center in world axes; the walkway from the promenade lands at the north edge.
+		boardwalk = {
+			-- The spit's rock rises and falls by up to a stud, so the shelf is a slab lifted clear of it.
+			Shelf = { RadiusStuds = 80, LiftStuds = 0.9, ThicknessStuds = 3, Color = "Rock", Material = "Slate" },
+			Terraces = { { -34, 22, 22, 0.5 }, { 36, -26, 18, 0.4 }, { 30, 40, 14, 0.3 } },
+			EdgeRocks = { Count = 72, RadiusStuds = 80, SizeStuds = { 3, 8 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "BuildingShadow", "Terrain.Basalt" }, GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -3, 2.5 }, TiltDeg = 24, SinkShare = 0.4 },
+			-- x, z, radius
+			Pools = { { -18, -22, 13 }, { 26, 12, 10 }, { -40, 34, 9 }, { 8, 46, 8 }, { 46, -36, 9 }, { -8, 16, 6 } },
+			Pool = { RimStuds = 1.2, RimLiftStuds = 0.35, WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 7, RimRockStuds = { 1.2, 2.4 }, Seed = 61 },
+			Shells = { Count = 44, SizeStuds = { 0.6, 1.3 }, Seed = 71, Colors = { "Blossom.3", "Blossom.4", "Sand", "Blossom.1" } },
+			-- x, z, yaw
+			Starfish = { { 18, -40, 20 }, { -46, -8, 75 }, { 34, 30, 140 }, { -12, 60, 200 }, { 56, 4, 300 } },
+			Star = { ArmStuds = { 1.4, 0.3, 0.6 }, Color = "Blossom.1" },
+			Seaweed = { PerPool = 4, HeightStuds = { 1.4, 2.8 }, WidthStuds = 0.35, Seed = 81, Colors = { "Foliage.2", "Foliage.1" } },
+			-- from, to, diameter
+			Driftwood = { { { -62, -10 }, { -50, 8 }, 1.4 }, { { 52, 32 }, { 64, 14 }, 1.1 }, { { -30, -58 }, { -14, -64 }, 1.2 }, { { -66, 30 }, { -58, 44 }, 0.9 } },
+			DriftColor = "Sandstone",
+			Rowboat = { At = { 46, 50 }, YawDeg = 35, RollDeg = 16, LengthStuds = 12, BeamStuds = 4.4, DepthStuds = 1.8, PlankStuds = 0.35, Hull = "Awning.1", Stripe = "BuildingWhite", Inside = "Wood", Oar = { { 40, 42 }, { 34, 50 } } },
+			Nests = { { 0, -40 }, { 40, -14 }, { -36, -2 }, { -16, 44 }, { 24, 30 }, { -52, 18 }, { 10, -6 }, { 54, 22 } },
+			GuardianPosts = { { 0, -24 } },
 		},
 	},
 	Tree = {
@@ -2204,7 +2228,12 @@ return {
 	Fillers = {
 		{ Id = "skyline_a", Name = "Harbor Trust", Zone = "downtown", Position = { -169, -1030 }, Y = 0, Size = { 78, 156 }, RotationDeg = 0 },
 		{ Id = "skyline_b", Name = "Bayview Center", Zone = "downtown", Position = { 169, -1030 }, Y = 0, Size = { 78, 156 }, RotationDeg = 0 },
+		-- The wooden promenade from the Ocean Drive sidewalk to the sand, past the west end where the walkway leads to the Tide Pools.
+		{ Id = "promenade", Name = "Promenade", Zone = "boardwalk", Position = { -100, 540 }, Y = 0, Size = { 1200, 52 }, RotationDeg = 0 },
+		{ Id = "beach_parking", Name = "Beach Parking", Zone = "boardwalk", Position = { 590, 537 }, Y = 0, Size = { 140, 46 }, RotationDeg = 0 },
 	},
+	-- The Bay Eye turns once per period. A slow start keeps riders in their seats.
+	Wheel = { PeriodSeconds = 150, AccelerationRadPerSec2 = 0.02 },
 	-- Lift pads carry a player to the LiftArrival whose Id is the pad's To. The cooldown stops a pad bouncing a player who lands near another pad.
 	Lifts = { CooldownSeconds = 2, LiftStuds = 3 },
 	Proxies = {

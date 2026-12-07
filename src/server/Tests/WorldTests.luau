@@ -83,6 +83,23 @@ return function(t: Runner.Context)
 			t.expect(onLand).truthy()
 		end)
 
+		t.test("a terrain pad levels its landmark's footprint to the landmark's height", function()
+			for _, pad in World.TerrainPads do
+				local row: any = nil
+				for _, landmark in World.Landmarks do
+					if landmark.Id == pad.Landmark then
+						row = landmark
+					end
+				end
+				t.expect(row ~= nil).truthy()
+				local x, z = row.Position[1], row.Position[2]
+				local hx, hz = row.Size[1] / 2, row.Size[2] / 2
+				t.expect((Ground.surfaceAt(World, x, z))).near(row.Y)
+				t.expect((Ground.surfaceAt(World, x - hx, z + hz))).near(row.Y)
+				t.expect((Ground.surfaceAt(World, x + hx, z - hz))).near(row.Y)
+			end
+		end)
+
 		t.test("the surface is never under the sea floor", function()
 			for x = World.Bounds.MinX, World.Bounds.MaxX, SAMPLE_STEP do
 				for z = World.Bounds.MinZ, World.Bounds.MaxZ, SAMPLE_STEP do
@@ -212,6 +229,21 @@ return function(t: Runner.Context)
 				end
 			end
 			t.expect(hill.T1 - hill.T0).near(math.abs(road.Points[limit][2] - road.Points[1][2]))
+		end)
+
+		t.test("the pier's height follows its points and its raised part is not cut", function()
+			local pier = deckOf("pier")
+			local points = (pier.Points :: any) :: { { number } }
+			for _, point in points do
+				t.expect(RoadLayout.pointY(pier, point[1], point[2])).near(point[3])
+			end
+			local a, b = points[2], points[3]
+			t.expect(RoadLayout.pointY(pier, a[1], (a[2] + b[2]) / 2)).near((a[3] + b[3]) / 2)
+			local high = points[#points]
+			t.expect(high[3] - World.GroundY >= World.RoadBuild.TerrainCutRaisedStuds).truthy()
+			t.expect(RoadLayout.cutAt(World, decks, high[1], high[2] - 1)).equal(0)
+			t.expect(RoadLayout.cutAt(World, decks, a[1], a[2] - 1)).near(cut)
+			t.expect(RoadLayout.pointY(deckOf("west_ave"), 0, 0)).equal(0)
 		end)
 
 		t.test("an avenue's sidewalk runs from the ring corner to the boulevard corner", function()

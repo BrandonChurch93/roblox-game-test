@@ -76,7 +76,8 @@ local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot
 	assert(spec, `BuildCity: no Config/City.Lots entry for {id}`)
 	local level = m.Layout.levels(World)
 	local facing = spec.FrontDeg or 0
-	local frame = Kit.facing(Vector3.new(row.Position[1], row.Y or 0, row.Position[2]), facing)
+	-- The frame stays at height 0: every height in a lot is absolute, like top.
+	local frame = Kit.facing(Vector3.new(row.Position[1], 0, row.Position[2]), facing)
 	local swap = facing % 180 == 90
 	local model = Kit.static(kit:model(id, nil))
 	model:SetAttribute("LandmarkId", id)

@@ -108,7 +108,43 @@ function Ground.floatingAt(world: any, x: number, z: number): number?
 	return nil
 end
 
--- The built surface: the ground of heightAt, plus shore skirts and the sea bed, with the material of each.
+local padCache: { [any]: { { number } } } = setmetatable({} :: any, { __mode = "k" })
+
+local function padsOf(world: any): { { number } }
+	local cached = padCache[world]
+	if cached then
+		return cached
+	end
+	local list: { { number } } = {}
+	for _, pad in world.TerrainPads or {} do
+		for _, row in world.Landmarks do
+			if row.Id == pad.Landmark then
+				local margin = world.PadMarginStuds
+				table.insert(list, { row.Position[1], row.Position[2], row.Size[1] / 2 + margin, row.Size[2] / 2 + margin, row.Y })
+			end
+		end
+	end
+	padCache[world] = list
+	return list
+end
+
+-- A pad levels the ground to its Y over its footprint and meets the land around it with a bank.
+local function padded(world: any, x: number, z: number, height: number): number
+	for _, pad in padsOf(world) do
+		local dx = math.max(math.abs(x - pad[1]) - pad[3], 0)
+		local dz = math.max(math.abs(z - pad[2]) - pad[4], 0)
+		local distance = math.sqrt(dx * dx + dz * dz)
+		local y = pad[5]
+		if height > y then
+			height = math.min(height, y + distance * world.BankSlope)
+		else
+			height = math.max(height, y - distance * world.BankSlope)
+		end
+	end
+	return height
+end
+
+-- The built surface: the ground of heightAt with the pads of World.TerrainPads, plus shore skirts and the sea bed, with the material of each.
 function Ground.surfaceAt(world: any, x: number, z: number): (number, string, boolean)
 	local height: number = world.SeaFloorY
 	local material = world.Sea.BedMaterial
@@ -147,6 +183,9 @@ function Ground.surfaceAt(world: any, x: number, z: number): (number, string, bo
 				land = false
 			end
 		end
+	end
+	if land then
+		height = padded(world, x, z, height)
 	end
 	return height, material, land
 end
