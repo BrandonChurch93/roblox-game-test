@@ -1571,7 +1571,9 @@ function Custom.lighthouse(lot: Lot, _helpers: Helpers)
 	Kit.column(lot.at(0, deck, 0), lantern.BaseStuds, lantern.DiameterStuds + lantern.MullionStuds, { Name = "LanternBase", Color = frame, Parent = lot.model })
 	local glassBottom = deck + lantern.BaseStuds
 	local glassTop = glassBottom + lantern.HeightStuds
-	Kit.column(lot.at(0, glassBottom, 0), lantern.HeightStuds, lantern.DiameterStuds, { Name = "LanternGlass", Color = lot.color(lantern.Glass), Transparency = lantern.GlassTransparency, CastShadow = false, Parent = lot.model })
+	local glass = Kit.column(lot.at(0, glassBottom, 0), lantern.HeightStuds, lantern.DiameterStuds, { Name = "LanternGlass", Color = lot.color(lantern.Glass), Transparency = lantern.GlassTransparency, CastShadow = false, Parent = lot.model })
+	glass:AddTag("LitWindow")
+	glass:SetAttribute("AlwaysLit", true)
 	local mullionRadius = lantern.DiameterStuds / 2
 	for index = 1, lantern.Mullions do
 		local a = index * 2 * math.pi / lantern.Mullions
@@ -1666,6 +1668,54 @@ function Custom.lighthouse(lot: Lot, _helpers: Helpers)
 	end
 	local sd = shed.Door
 	lot.box(sx - sd[1] / 2, sz + d / 2, sx + sd[1] / 2, sz + d / 2 + sd[3], base, base + sd[2], { Name = "ShedDoor", Color = lot.color(shed.DoorColor) })
+	local sw = shed.Window
+	local pane = lot.box(sx + sw.X - sw.Size[1] / 2, sz + d / 2, sx + sw.X + sw.Size[1] / 2, sz + d / 2 + sd[3], base + sw.Sill, base + sw.Sill + sw.Size[2], { Name = "ShedWindow", Color = lot.color("WindowDay"), CastShadow = false })
+	pane:AddTag("LitWindow")
+	pane:SetAttribute("AlwaysLit", true)
+	local lanternAt = lot.at(sx - sd[1] / 2 - shed.LanternStuds, base + sd[2] - shed.LanternStuds / 2, sz + d / 2 + shed.LanternStuds / 2)
+	Kit.ball(lanternAt, shed.LanternStuds, { Name = "ShedLantern", Color = lot.color("WindowLit"), Decor = true, CastShadow = false, Tag = "NeonSign", Parent = lot.model })
+
+	local rocks = spec.Rocks
+	local rng = Random.new(rocks.Seed)
+	local material = (Enum.Material :: any)[rocks.Material]
+	local function clear(x: number, z: number, reach: number): boolean
+		local bearing = math.deg(math.atan2(x, -z)) % 360
+		for _, gap in rocks.Gaps do
+			local off = math.abs((bearing - gap[1] + 180) % 360 - 180)
+			if off < gap[2] then
+				return false
+			end
+		end
+		local keep = rocks.ShedKeepStuds + reach
+		return math.abs(x - sx) > w / 2 + keep or math.abs(z - sz) > d / 2 + keep
+	end
+	local function boulder(index: number, ring: { number }, size: { number }, count: number)
+		local angle = (index + rng:NextNumber(-0.35, 0.35)) / count * 2 * math.pi
+		local radius = rng:NextNumber(ring[1], ring[2])
+		local x, z = math.sin(angle) * radius, -math.cos(angle) * radius
+		local across = rng:NextNumber(size[1], size[2])
+		if not clear(x, z, across / 2) then
+			return
+		end
+		local dims = Vector3.new(across * rng:NextNumber(1, 1.5), across * rocks.Squash, across * rng:NextNumber(0.8, 1.2))
+		local rock = Kit.part({
+			Name = "Boulder",
+			Size = dims,
+			CFrame = lot.frame * CFrame.new(x, base - dims.Y * rocks.SinkShare, z) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0),
+			Color = lot.color(rocks.Colors[index % #rocks.Colors + 1]),
+			Material = material,
+			Parent = lot.model,
+		})
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = rock
+	end
+	for index = 1, rocks.Count do
+		boulder(index, rocks.Ring, rocks.Size, rocks.Count)
+	end
+	for index = 1, rocks.Inner do
+		boulder(index, rocks.InnerRing, rocks.InnerSize, rocks.Inner)
+	end
 end
 
 -- Ferry Terminal: the ticket hall on the quay, bollards along the edge, a gangway to the ferry moored alongside with its mooring lines.
