@@ -97,6 +97,7 @@ return {
 		Best = "Your best: {speed} MPH",
 		Where = "Faster cars at {place}",
 	},
+	Stand = { Taxi = "BayCab" },
 	Prompt = {
 		Drive = "Hop in",
 		GrabEgg = "Grab egg",

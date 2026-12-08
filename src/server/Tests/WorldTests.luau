@@ -323,6 +323,85 @@ return function(t: Runner.Context)
 		end)
 	end)
 
+	t.describe("Job points and races", function()
+		local Jobs = require(Shared.Config.Jobs) :: any
+		local Races = require(Shared.Config.Races) :: any
+		local function road(id: string): any
+			for _, row in World.Roads do
+				if row.Id == id then
+					return row
+				end
+			end
+			return nil
+		end
+		local function onLine(row: any, x: number, z: number): boolean
+			local a, b = row.Points[1], row.Points[2]
+			local dx, dz = b[1] - a[1], b[2] - a[2]
+			local length = math.sqrt(dx * dx + dz * dz)
+			local along = ((x - a[1]) * dx + (z - a[2]) * dz) / length
+			local off = math.abs((x - a[1]) * dz - (z - a[2]) * dx) / length
+			return off < 1 and along > 0 and along < length
+		end
+
+		t.test("there are as many taxi stands as the job needs, each on its road's centerline", function()
+			local stands = World.JobPoints.Taxi.Stands
+			t.expect(#stands).equal(Jobs.taxi.Stands)
+			for _, row in stands do
+				local found = road(row.Road)
+				t.expect(found ~= nil).truthy()
+				t.expect(#found.Points).equal(2)
+				t.expect(onLine(found, row.At[1], row.At[2])).truthy()
+				t.expect(row.Side == 1 or row.Side == -1).truthy()
+			end
+		end)
+
+		t.test("stray rows cover the minimum with all five challenges and unique ids", function()
+			local strays = World.JobPoints.Strays
+			t.expect(#strays >= Jobs.rescue.MinStraySpots).truthy()
+			local kinds, ids = {}, {}
+			for _, row in strays do
+				kinds[row.Challenge] = true
+				t.expect(ids[row.Id] == nil).truthy()
+				ids[row.Id] = true
+				if row.Challenge == "roof" then
+					t.expect(row.Ladder ~= nil).truthy()
+				end
+			end
+			for _, kind in { "roof", "tree", "boat", "fence", "skittish" } do
+				t.expect(kinds[kind]).equal(true)
+			end
+		end)
+
+		t.test("every built race route runs along straight roads, and a ring route has its ring road", function()
+			for _, route in Races.Routes do
+				local extra = World.RaceBuild.Routes[route.Id]
+				if not extra then
+					continue
+				end
+				if route.Ring then
+					t.expect(extra.StartBearingDeg ~= nil).truthy()
+					local ring = road("sunset_loop")
+					t.expect(ring.Radius).equal(route.Ring.Radius)
+				else
+					t.expect(extra.StartInsetStuds > 0).truthy()
+					for index = 1, #route.Points - 1 do
+						local a, b = route.Points[index], route.Points[index + 1]
+						local any = false
+						for _, row in World.Roads do
+							if row.Points and #row.Points == 2 and row.Kind ~= "hill" then
+								local mx, mz = (a[1] + b[1]) / 2, (a[2] + b[2]) / 2
+								if onLine(row, mx, mz) then
+									any = true
+								end
+							end
+						end
+						t.expect(any).truthy()
+					end
+				end
+			end
+		end)
+	end)
+
 	t.describe("Plot frame", function()
 		t.test("the center of every plot is half its depth behind its front", function()
 			for _, plot in World.Plots do

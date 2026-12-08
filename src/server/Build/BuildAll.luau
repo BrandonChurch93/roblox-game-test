@@ -2,7 +2,7 @@
 type Ctx = { load: (ModuleScript) -> any }
 export type Step = { Generator: string, Args: { [string]: any }? }
 
--- Asset builders first, so the world generators that clone from the libraries get the new ones. Nature after everything it must keep clear of.
+-- Asset builders first, so the world generators that clone from the libraries get the new ones. Nature after everything it must keep clear of; job points after nature, since strays sit in its trees and need clear ground.
 local ORDER = {
 	"BuildLibrary",
 	"BuildHomeLibrary",
@@ -21,7 +21,9 @@ local ORDER = {
 	"BuildCity",
 	"BuildStations",
 	"BuildGates",
+	"BuildRaces",
 	"BuildNature",
+	"BuildJobPoints",
 	"BuildProxies",
 	"BuildLighting",
 }

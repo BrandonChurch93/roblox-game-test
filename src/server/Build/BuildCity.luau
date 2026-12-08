@@ -294,14 +294,11 @@ local function dressing(lot: Lot)
 			end
 		end
 	end
-	if spec.TaxiStand then
-		local spot = spec.TaxiStand
-		lot.shapes({
-			{ "box", { spot[1], 0, spot[2] }, { 8, 0.2, 4 }, "Awning.3", { Name = "TaxiBay" } },
-			{ "rod", { spot[1] - 4, 0, spot[2] }, { spot[1] - 4, 8, spot[2] }, 0.4, "MetalDark" },
-			{ "box", { spot[1] - 4, 8, spot[2] }, { 3.4, 2, 0.3 }, "Awning.3", { Name = "TaxiSign", Tag = "NeonSign" } },
-		}, lot.top)
-		lot.tagPoint("TaxiStand", "TaxiStand", lot.at(spot[1], lot.top + 1, spot[2]), frontOf(lot), { Zone = lot.row.Zone })
+	local door = spec.DoorPoint
+	if door then
+		local size = m.City.Shell.DoorPointStuds
+		local frame = lot.frame * CFrame.new(door[1], (door[4] or lot.top) + size / 2, door[2]) * CFrame.Angles(0, -math.rad(door[3]), 0)
+		lot.tagPoint("DoorPoint", "DoorPoint", frame.Position, frame.LookVector, { Zone = lot.row.Zone })
 	end
 end
 

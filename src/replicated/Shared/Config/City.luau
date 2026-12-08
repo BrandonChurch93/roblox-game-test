@@ -292,7 +292,6 @@ return {
 				{ "box", { 3, 0, -10 }, { 0.6, 18, 90 }, "Sand", { Name = "Partition" } },
 			},
 			CurbCuts = { { 22, 24 }, { 54, 24 } },
-			TaxiStand = { -70, -66 },
 			FirePoint = { 40, 60, 90 },
 		},
 		patrol_hq = {
@@ -1098,6 +1097,7 @@ return {
 		fuel_depot = {
 			Kind = "depot",
 			FrontDeg = 90,
+			DoorPoint = { 0, -64, 0 },
 			Pad = "Concrete",
 			PadRect = { -55, -108, 55, 65 },
 			-- x, z, diameter, height, band color
@@ -1173,6 +1173,7 @@ return {
 		lighthouse = {
 			Kind = "lighthouse",
 			FrontDeg = 0,
+			DoorPoint = { -16, 19.5, 180 },
 			Plinth = { DiameterStuds = 24, HeightStuds = 2, SinkStuds = 3, Color = "Stone" },
 			-- Each band is drawn as StepsPerBand short cylinders, so the taper reads smooth.
 			Tower = { Bands = 6, BandStuds = 6.5, StepsPerBand = 3, BaseStuds = 18, TopStuds = 12, Colors = { "Awning.1", "BuildingWhite" } },
@@ -1859,6 +1860,7 @@ return {
 		marina = {
 			Kind = "marina",
 			FrontDeg = 270,
+			DoorPoint = { 132, 12.4, 0 },
 			Quay = { X = { -160, 160 }, Z = { -16, 6 }, TopY = 0.6, ThicknessStuds = 1.2, Color = "Wood", Material = "WoodPlanks", FaceBottomY = -7, FaceStuds = 0.8, Face = "PalmTrunk", CapStuds = { 1, 0.5 }, Cap = "TreeTrunk" },
 			Bollard = { EveryStuds = 16, DiameterStuds = 1.2, HeightStuds = 1.4, InStuds = 1.2, Color = "MetalDark" },
 			Jetty = { X = { -110, -20, 70 }, ToZ = -92, HalfWidthStuds = 3, ThicknessStuds = 0.8, PileEveryStuds = 10, PileStuds = 0.9, PileBottomY = -16, PileTopStuds = 1, Pile = "TreeTrunk", Fingers = { -38, -60, -82 }, FingerStuds = { 12, 1.5 } },
