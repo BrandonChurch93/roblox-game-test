@@ -304,42 +304,48 @@ local function ownLift(pet: any): number
 	return petHeight(pet) + LABEL.ClearStuds + LABEL.HeightStuds / 2
 end
 
--- Each label sits over its own pet; a row only sets the lowest a label behind it may sit, a full label above the tallest one in front (one height per row floated short pets' labels far up, G10.9 round 2).
-local function rowFloors(owners: { [number]: SlotOwner }): { [number]: { [number]: number } }
-	local base: { [number]: { [number]: number } } = {}
-	local last: { [number]: number } = {}
-	for _, stand in stands do
+-- Each label sits over its own pet and only rises to clear a label in a nearer row that it would overlap side to side (one height per row floated short pets' labels far up, G10.9 round 2).
+local function standFloors(owners: { [number]: SlotOwner }): { [string]: number }
+	type Entry = { Key: string, Stand: Stand, Own: number, Lat: number, Top: number }
+	local byPlot: { [number]: { Entry } } = {}
+	for key, stand in stands do
 		local pet = standPet(owners, stand)
 		if pet then
-			local rows = base[stand.Plot] or {}
-			base[stand.Plot] = rows
-			rows[stand.Row] = math.max(rows[stand.Row] or 0, ownLift(pet))
-			last[stand.Plot] = math.max(last[stand.Plot] or 0, stand.Row)
+			local list = byPlot[stand.Plot] or {}
+			byPlot[stand.Plot] = list
+			local side = Vector3.yAxis:Cross(stand.Facing)
+			table.insert(list, { Key = key, Stand = stand, Own = ownLift(pet), Lat = stand.Point.WorldPosition:Dot(side), Top = 0 })
 		end
 	end
-	local floors: { [number]: { [number]: number } } = {}
-	for plot, rows in base do
-		local out: { [number]: number } = {}
-		local floor = 0
-		for row = 0, last[plot] do
-			if rows[row] then
-				out[row] = floor
-				floor = math.max(rows[row], floor) + LABEL.HeightStuds + LABEL.RowGapStuds
+	local floors: { [string]: number } = {}
+	for _, list in byPlot do
+		table.sort(list, function(a, b)
+			return a.Stand.Row < b.Stand.Row
+		end)
+		for index, entry in list do
+			local y = entry.Stand.Point.WorldPosition.Y
+			local floor = 0
+			for other = 1, index - 1 do
+				local front = list[other]
+				if front.Stand.Row < entry.Stand.Row and math.abs(front.Lat - entry.Lat) < LABEL.WidthStuds + LABEL.RowGapStuds then
+					floor = math.max(floor, front.Top + LABEL.HeightStuds + LABEL.RowGapStuds - y)
+				end
 			end
+			entry.Top = y + math.max(entry.Own, floor)
+			floors[entry.Key] = floor
 		end
-		floors[plot] = out
 	end
 	return floors
 end
 
 local function refreshLabels(owners: { [number]: SlotOwner }, now: number)
 	local keep: { [string]: boolean } = {}
-	local floors = rowFloors(owners)
+	local floors = standFloors(owners)
 	for key, stand in stands do
 		local pet = standPet(owners, stand)
 		if pet then
 			local locked = pet.NoSnatch ~= nil or safeUntil(stand.Plot, stand.Slot) > now
-			local lift = math.max(ownLift(pet), floors[stand.Plot][stand.Row])
+			local lift = math.max(ownLift(pet), floors[key] or 0)
 			local look = `{pet.Uid}|{pet.Id}|{pet.Size}|{pet.Income}|{locked}|{math.round(lift * 100)}`
 			local label = labels[key]
 			if label and (label.Key ~= look or label.Stand ~= stand) then
