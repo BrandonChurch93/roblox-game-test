@@ -500,6 +500,18 @@ local function shell(lot: Lot)
 					pane = lot.box(fixed, c - width / 2, fixed + outward * window.ProudStuds, c + width / 2, y0, y1, { Name = "Window", Color = lot.color("WindowDay"), CastShadow = false })
 				end
 				pane:AddTag("LitWindow")
+				if not window.Ribbon then
+					local trim = defaults.WindowTrim
+					local half = width / 2 + trim.WideStuds
+					for _, band in { { y0 - trim.HeightStuds, y0 }, { y1, y1 + trim.HeightStuds } } do
+						local props = { Name = "WindowTrim", Color = trimColor, Decor = true, CastShadow = false }
+						if faceAxis == "z" then
+							lot.box(c - half, fixed, c + half, fixed + outward * trim.ProudStuds, band[1], band[2], props)
+						else
+							lot.box(fixed, c - half, fixed + outward * trim.ProudStuds, c + half, band[1], band[2], props)
+						end
+					end
+				end
 			end
 			lot.box(x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2, top + base - defaults.BandStuds / 2, top + base + defaults.BandStuds / 2, { Name = "Band", Color = trimColor, Decor = true, CastShadow = false })
 		end
