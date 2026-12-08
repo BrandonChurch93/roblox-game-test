@@ -34,7 +34,7 @@ local VehicleController = require(script.Parent.VehicleController)
 
 local ShowcaseController = {}
 
-type Stand = { Plot: number, Slot: number, Model: Model, Point: Attachment, Facing: Vector3 }
+type Stand = { Plot: number, Slot: number, Model: Model, Point: Attachment, Facing: Vector3, Row: number }
 type Label = { Part: Part, Key: string, Guis: { SurfaceGui }, Stand: Stand }
 type Fence = { Model: Model, Bars: { BasePart } }
 type Alarm = { Until: number, Slot: number, Highlight: Highlight?, Sound: Sound? }
@@ -170,14 +170,32 @@ local function scanStands()
 			local look = -home:GetPivot().LookVector
 			local facing = flat(look)
 			facing = if facing.Magnitude > 1e-3 then facing.Unit else Vector3.zAxis
+			local found: { Stand } = {}
 			for _, item in home:GetDescendants() do
 				local slot = item:GetAttribute("Slot")
 				if item.Name == "Stand" and item:IsA("Model") and type(slot) == "number" then
 					local point = item:FindFirstChild("PetPoint", true)
 					if point and point:IsA("Attachment") then
-						stands[`{plot}_{slot}`] = { Plot = plot, Slot = slot, Model = item, Point = point, Facing = facing }
+						local stand: Stand = { Plot = plot, Slot = slot, Model = item, Point = point, Facing = facing, Row = 0 }
+						stands[`{plot}_{slot}`] = stand
+						table.insert(found, stand)
 					end
 				end
+			end
+			-- Stands further from the street lift their labels a row higher, so a back row never hides behind the front one.
+			table.sort(found, function(a, b)
+				return a.Point.WorldPosition:Dot(facing) > b.Point.WorldPosition:Dot(facing)
+			end)
+			local row, rowDepth = 0, nil
+			for _, stand in found do
+				local depth = stand.Point.WorldPosition:Dot(facing)
+				if rowDepth and rowDepth - depth > LABEL.RowToleranceStuds then
+					row += 1
+				end
+				if not rowDepth or rowDepth - depth > LABEL.RowToleranceStuds then
+					rowDepth = depth
+				end
+				stand.Row = row
 			end
 		end
 	end
@@ -279,7 +297,8 @@ local function refreshLabels(owners: { [number]: SlotOwner }, now: number)
 				label = nil
 			end
 			if not label then
-				local at = stand.Point.WorldPosition + Vector3.new(0, petHeight(pet) + LABEL.ClearStuds + LABEL.HeightStuds / 2, 0)
+				local lift = petHeight(pet) + LABEL.ClearStuds + LABEL.HeightStuds / 2 + stand.Row * (LABEL.HeightStuds + LABEL.RowGapStuds)
+				local at = stand.Point.WorldPosition + Vector3.new(0, lift, 0)
 				local part = Instance.new("Part")
 				part.Name = `StandLabel{key}`
 				part.Size = Vector3.new(LABEL.WidthStuds, LABEL.HeightStuds, 0.05)

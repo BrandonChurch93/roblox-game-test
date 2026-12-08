@@ -661,6 +661,8 @@ return {
 			HeightStuds = 4.4,
 			-- A fixed lift put the label behind a showcase scaled pet (p10_gatelock_on): it now clears the pet's own height.
 			ClearStuds = 1.2,
+			RowToleranceStuds = 2,
+			RowGapStuds = 0.6,
 			PixelsPerStud = 36,
 			MaxDistanceStuds = 80,
 			Fill = "Shade",
