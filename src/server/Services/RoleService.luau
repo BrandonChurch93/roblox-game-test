@@ -103,9 +103,16 @@ local function hang(folder: Folder, character: Model, piece: any, role: any, loo
 	local scale = (if host.Name == "Head" then host.Size.Y else host.Size.X) / reference
 	local part = Instance.new("Part")
 	part.Name = piece.Name or piece.Shape
-	part.Shape = Enum.PartType[piece.Shape]
 	local size = piece.Size
 	part.Size = Vector3.new(size[1], size[2], size[3]) * scale
+	-- A Ball part is always round; a sphere mesh on a block takes the block's three sizes, so domes and brims keep their shape.
+	if piece.Shape == "Ball" then
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = part
+	else
+		part.Shape = Enum.PartType[piece.Shape]
+	end
 	part.Color = colorOf(piece.Color, role, look)
 	part.Material = Enum.Material.SmoothPlastic
 	part.TopSurface = Enum.SurfaceType.Smooth

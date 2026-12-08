@@ -10,37 +10,39 @@ return {
 	-- Pieces scale with the part they hang on, against these sizes of a standard R15 body.
 	RefHeadStuds = 1.2,
 	RefTorsoStuds = 2,
+	-- Crowns reach about half a stud above the hat point and run deep front to back, so they sit over common hair.
 	Hats = {
 		cap = {
-			{ Shape = "Ball", On = "HatAttachment", At = { 0, -0.05, 0.05 }, Size = { 1.32, 0.62, 1.34 }, Color = "Role" },
-			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, -0.24, -0.5 }, Size = { 0.08, 0.95, 0.95 }, Turn = { 0, 0, 90 }, Color = "Role" },
-			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.24, 0.05 }, Size = { 0.2, 0.2, 0.2 }, Color = "Paper" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.04, 0.06 }, Size = { 1.5, 0.96, 1.76 }, Color = "Role" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, -0.16, -0.78 }, Size = { 1.2, 0.12, 0.9 }, Color = "Role" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.5, 0.06 }, Size = { 0.22, 0.14, 0.22 }, Color = "Paper" },
 		},
 		patrol_cap = {
-			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, -0.12, 0.02 }, Size = { 0.42, 1.3, 1.3 }, Turn = { 0, 0, 90 }, Color = "Role" },
-			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, 0.14, 0.02 }, Size = { 0.16, 1.52, 1.52 }, Turn = { 0, 0, 90 }, Color = "Role" },
-			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, -0.3, -0.5 }, Size = { 0.07, 0.9, 0.9 }, Turn = { 0, 0, 90 }, Color = "InkSoft" },
-			{ Shape = "Block", On = "HatAttachment", At = { 0, -0.02, -0.66 }, Size = { 0.32, 0.36, 0.08 }, Turn = { 0, 0, 45 }, Color = "Sun" },
+			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, 0.02, 0.04 }, Size = { 0.46, 1.6, 1.6 }, Turn = { 0, 0, 90 }, Color = "Role" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.3, 0.04 }, Size = { 1.86, 0.4, 1.96 }, Color = "Role" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, -0.18, -0.74 }, Size = { 1.1, 0.1, 0.8 }, Color = "InkSoft" },
+			{ Shape = "Block", On = "HatAttachment", At = { 0, 0.06, -0.82 }, Size = { 0.32, 0.32, 0.06 }, Turn = { 0, 0, 45 }, Color = "Sun" },
 		},
 		helmet = {
-			{ Shape = "Ball", On = "HatAttachment", At = { 0, -0.12, 0.04 }, Size = { 1.46, 0.98, 1.5 }, Color = "Role" },
-			{ Shape = "Block", On = "HatAttachment", At = { 0, 0.3, 0.04 }, Size = { 0.24, 0.26, 1.36 }, Color = "Paper" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.0, 0.04 }, Size = { 1.62, 1.12, 1.84 }, Color = "Role" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.03, 0.04 }, Size = { 0.3, 1.12, 1.86 }, Color = "Paper" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, -0.2, -0.76 }, Size = { 1.2, 0.32, 0.34 }, Color = "InkSoft" },
 		},
 		fire_helmet = {
-			{ Shape = "Ball", On = "HatAttachment", At = { 0, -0.1, 0.04 }, Size = { 1.42, 0.96, 1.46 }, Color = "Role" },
-			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, -0.36, 0.2 }, Size = { 0.08, 1.85, 1.85 }, Turn = { 0, 0, 90 }, Color = "Role" },
-			{ Shape = "Block", On = "HatAttachment", At = { 0, 0.32, 0 }, Size = { 0.22, 0.42, 1.34 }, Color = "Paper" },
-			{ Shape = "Block", On = "HatAttachment", At = { 0, -0.02, -0.74 }, Size = { 0.44, 0.5, 0.08 }, Color = "Paper" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.02, 0.06 }, Size = { 1.58, 1.04, 1.82 }, Color = "Role" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, -0.28, 0.3 }, Size = { 2.0, 0.1, 2.3 }, Color = "Role" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.06, 0.06 }, Size = { 0.22, 1.04, 1.86 }, Color = "Paper" },
+			{ Shape = "Block", On = "HatAttachment", At = { 0, 0.02, -0.9 }, Size = { 0.46, 0.5, 0.08 }, Turn = { -12, 0, 0 }, Color = "Sun" },
 		},
 		beanie = {
-			{ Shape = "Ball", On = "HatAttachment", At = { 0, -0.08, 0.04 }, Size = { 1.36, 0.86, 1.38 }, Color = "Role" },
-			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, -0.4, 0.04 }, Size = { 0.22, 1.42, 1.42 }, Turn = { 0, 0, 90 }, Color = "InkSoft" },
-			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.42, 0.04 }, Size = { 0.42, 0.42, 0.42 }, Color = "Paper" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.02, 0.06 }, Size = { 1.54, 1.04, 1.8 }, Color = "Role" },
+			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, -0.3, 0.06 }, Size = { 0.24, 1.6, 1.6 }, Turn = { 0, 0, 90 }, Color = "InkSoft" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.56, 0.06 }, Size = { 0.42, 0.42, 0.42 }, Color = "Paper" },
 		},
 		sun_hat = {
-			{ Shape = "Ball", On = "HatAttachment", At = { 0, -0.02, 0.04 }, Size = { 1.3, 0.66, 1.3 }, Color = "Role" },
-			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, -0.22, 0.04 }, Size = { 0.07, 2.2, 2.2 }, Turn = { 0, 0, 90 }, Color = "Role" },
-			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, -0.12, 0.04 }, Size = { 0.16, 1.34, 1.34 }, Turn = { 0, 0, 90 }, Color = "Paper" },
+			{ Shape = "Ball", On = "HatAttachment", At = { 0, 0.04, 0.06 }, Size = { 1.5, 0.94, 1.76 }, Color = "Role" },
+			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, -0.18, 0.06 }, Size = { 0.07, 2.5, 2.5 }, Turn = { 0, 0, 90 }, Color = "Role" },
+			{ Shape = "Cylinder", On = "HatAttachment", At = { 0, -0.08, 0.06 }, Size = { 0.16, 1.56, 1.56 }, Turn = { 0, 0, 90 }, Color = "Paper" },
 		},
 	},
 	Bodies = {

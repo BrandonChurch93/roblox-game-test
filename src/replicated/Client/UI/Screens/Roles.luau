@@ -273,6 +273,11 @@ local function build(context: { close: () -> (), args: any })
 		for index, roleId in Roles.Order do
 			roleCard(grid, index, roleId, current, stats, claimed)
 		end
+		-- On a wide screen every card shows at once, so the panel takes the grid's height; a phone sheet scrolls.
+		if not Layers.isSheet() then
+			local rows = math.ceil(#Roles.Order / columns)
+			panel:fit(rows * COMPONENT.RoleCardHeight + (rows - 1) * gap)
+		end
 		refreshFooter()
 	end
 

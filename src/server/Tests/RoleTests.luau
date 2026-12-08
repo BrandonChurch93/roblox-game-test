@@ -8,6 +8,7 @@ local Types = require(Shared.Types)
 local Formulas = require(Shared.Formulas)
 local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance) :: any
+local Pets = require(Shared.Config.Pets) :: any
 local Roles = require(Shared.Config.Roles) :: any
 local Vehicles = require(Shared.Config.Vehicles) :: any
 local ClockService = require(Services.ClockService)
@@ -36,6 +37,19 @@ local function fakeActor(): Types.Actor
 		end,
 	}
 end
+
+local fillerPet: Types.PetRecord = {
+	Id = Pets.ByDistrict.green[1],
+	Finish = "Normal",
+	Size = "Regular",
+	Auras = {},
+	Favorite = false,
+	Bonded = false,
+	Paid = "none",
+	Origin = "test",
+	HatchedAt = 0,
+	Slot = nil,
+}
 
 local function data(actor: Types.Actor): any
 	return actor.Data :: any
@@ -207,6 +221,13 @@ return function(t: Runner.Context)
 			local roleId = masteredRole()
 			local row = Roles.ById[roleId]
 			data(actor).PetStorageExtra = -(Balance.PetStorageBase + PetService.storageCount(actor))
+			-- A free home slot takes a new pet before storage is counted, so the slots are filled first.
+			local filler = table.clone(fillerPet)
+			local guard = 0
+			while PetService.add(actor, filler) do
+				guard += 1
+				assert(guard < 100, "the home slots never filled")
+			end
 			RoleService.switch(actor, roleId, true)
 			RoleService.count(actor, row.MasteryMetric, row.MasteryGoal)
 			t.expect(countPets(actor, row.MasteryPet)).equal(0)
