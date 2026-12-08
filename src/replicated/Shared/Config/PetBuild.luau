@@ -628,8 +628,9 @@ return {
 	Aura = { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 6, Lifetime = { 1.4, 2 }, Speed = { 0.3, 0.6 }, Size = { 1, 2.2 }, Spread = 180, Transparency = 0.55 },
 	Light = { Range = 9, Brightness = 1.2 },
 	SecretRimRole = "Paper",
-	-- Per pet: Pieces replaces fields of a rig piece by Name (Remove = true drops it), Add adds pieces, Eyes replaces eye fields, Roles maps Wing,
-	-- Extras adds extra kinds to the ones in Config/Pets and RemoveExtras drops some, Tail replaces the tail kind, Material and Reflectance go on every body colored part, Scale sizes the whole pet.
+	-- Per pet: Pieces replaces fields of a rig piece by Name (Remove = true drops it), Add adds pieces (with an Anchor, on an Eye, or as a patch), Eyes replaces eye fields
+	-- (Color and Neon too), Roles maps Wing, Extras adds extra kinds to the ones in Config/Pets and RemoveExtras drops some, Ears and Tail replace those kinds, TailRole colors the tail,
+	-- EarScale sizes the ears, Hover and Swim replace the rig's, Material and Reflectance go on every body colored part, Scale sizes the whole pet.
 	Pets = {
 		green_duckling = {
 			Pieces = {
@@ -814,6 +815,11 @@ return {
 		-- Boardwalk Beach
 		boardwalk_seagull = {
 			Pieces = { Beak = { Color = "Bill" }, Wing = { Role = "Accent" }, Foot = { Color = "Bill" } },
+			-- Grey wings alone hid against the white body: a grey back says gull from the front too.
+			Add = {
+				{ Name = "Mantle", Shape = "ell", At = { 0, 1.5, 0.5 }, Size = { 1.5, 0.7, 1.4 }, Role = "Accent" },
+				{ Name = "WingTip", Shape = "ell", At = { -0.9, 0.95, 0.85 }, Size = { 0.2, 0.5, 0.6 }, Turn = { 10, 0, -8 }, Color = "#3E4654", Mirror = true },
+			},
 		},
 		boardwalk_starfish = {
 			Pieces = {
@@ -827,9 +833,10 @@ return {
 			Eyes = { Spread = 0.28, Lift = 0.2 },
 		},
 		-- A red crab carrying a pale spiral shell; on the rig's colors it read as a red tortoise.
+		-- Balls round the shell read as a spiked ball: whorls that shrink up and back to a point read as a conch.
 		boardwalk_hermit_crab = {
 			Pieces = {
-				Shell = { Role = "Accent", At = { 0, 1.3, 0.35 }, Size = { 1.9, 2.1, 2.2 }, Turn = { 15, 0, 0 } },
+				Shell = { Role = "Accent", At = { 0, 1.2, 0.4 }, Size = { 1.95, 1.7, 2.1 } },
 				Rim = { Remove = true },
 				Plate = { Role = "Body", At = { 0, 0.42, 0.25 }, Size = { 1.6, 0.36, 1.9 } },
 				Head = { Role = "Body", At = { 0, 1.2, -1.15 }, Size = { 1.15, 1.05, 1.0 } },
@@ -838,7 +845,9 @@ return {
 				BackFoot = { Role = "Body" },
 			},
 			Add = {
-				{ Name = "Swirl", Shape = "arc", At = { -0.88, 1.35, 0.45 }, Radius = 0.55, From = 0, To = 300, Count = 5, Size = { 0.2, 0.32 }, Turn = { 0, 90, 0 }, Role = "Belly", Mirror = true },
+				{ Name = "Whorl", Shape = "ell", At = { 0, 1.95, 0.7 }, Size = { 1.4, 1.2, 1.45 }, Turn = { 25, 0, 0 }, Color = "#E7B98A" },
+				{ Name = "Whorl", Shape = "ell", At = { 0, 2.55, 0.95 }, Size = { 0.85, 0.8, 0.9 }, Turn = { 30, 0, 0 }, Role = "Accent" },
+				{ Name = "Whorl", Shape = "ell", At = { 0, 2.98, 1.12 }, Size = { 0.42, 0.5, 0.45 }, Turn = { 35, 0, 0 }, Color = "#E7B98A" },
 				{ Name = "Claw", Shape = "ell", At = { -0.5, 0.62, -1.6 }, Size = { 0.55, 0.45, 0.6 }, Role = "Body", Mirror = true },
 			},
 			Anchors = { Top = { 0, 1.72, -1.15 }, Snout = { 0, 1.15, -1.65 } },
@@ -849,39 +858,54 @@ return {
 		boardwalk_pelican = {
 			Pieces = { Beak = { Remove = true }, Foot = { Color = "Bill" }, Wing = { Color = "#D9DEE6" } },
 		},
+		-- A round body with a small bump read as a blue blob: a long tapered body, a tall swept fin and a beak.
 		boardwalk_dolphin = {
 			Tail = "fluke",
 			Pieces = {
-				Body = { Size = { 1.25, 1.3, 2.3 } },
-				Lip = { At = { 0, 1.32, -1.32 }, Size = { 0.42, 0.32, 0.62 }, Role = "Body" },
-				Dorsal = { At = { 0, 2.2, 0.35 }, Size = { 0.12, 0.85, 0.9 }, Turn = { -30, 0, 0 }, Role = "Body" },
+				Body = { At = { 0, 1.5, 0.2 }, Size = { 1.2, 1.25, 2.5 } },
+				Taper = { At = { 0, 1.55, 1.25 }, Size = { 0.7, 0.8, 1.7 }, Turn = { -8, 0, 0 } },
+				Face = { At = { 0, 1.55, -0.75 }, Size = { 1.15, 1.1, 1.15 } },
+				Belly = { At = { 0, 1.2, -0.25 }, Size = { 0.85, 0.6, 1.9 } },
+				Lip = { At = { 0, 1.3, -1.45 }, Size = { 0.48, 0.36, 0.85 }, Role = "Body" },
+				Dorsal = { At = { 0, 2.3, 0.45 }, Size = { 0.14, 1.05, 1.0 }, Turn = { -38, 0, 0 }, Role = "Accent" },
 				Fin = { Remove = true },
 			},
+			Anchors = { Tail = { 0, 1.62, 2.0 } },
 		},
+		-- A pale pearl on a cream otter was lost: a larger lilac pearl that glows.
 		boardwalk_pearl_otter = {
 			EarScale = 0.75,
 			Pieces = {
 				Body = { At = { 0, 0.9, 0.3 }, Size = { 1.45, 1.2, 2.1 } },
 				Muzzle = { Size = { 0.9, 0.5, 0.42 } },
 			},
+			RemoveExtras = { "pearl" },
+			Add = {
+				{ Name = "Pearl", Shape = "ball", Anchor = "Neck", At = { 0, -0.32, -0.62 }, Size = { 0.9 }, Color = "#D9CCFF", Neon = true },
+				{ Name = "Paw", Shape = "ball", Anchor = "Neck", At = { -0.46, -0.3, -0.55 }, Size = { 0.4 }, Role = "Accent", Mirror = true },
+			},
 		},
 		-- A bell over hanging glowing strands: arms splayed on the ground read as an octopus.
 		boardwalk_glow_jelly = {
 			RemoveExtras = { "tentacles" },
+			-- Pale thin strands vanished on a light floor and the bell read as a slime: a taller bell, a scalloped rim and longer strands in the body color.
 			Pieces = {
-				Head = { At = { 0, 2.05, 0 }, Size = { 2.0, 1.6, 2.0 } },
-				Body = { At = { 0, 1.45, 0 }, Size = { 1.9, 0.5, 1.9 }, Role = "Belly" },
+				Head = { At = { 0, 2.15, 0 }, Size = { 2.0, 1.9, 2.0 } },
+				Body = { At = { 0, 1.42, 0 }, Size = { 2.05, 0.4, 2.05 }, Role = "Accent", Glow = true },
 				Belly = { Remove = true },
 				Glowtail = { Remove = true },
 			},
 			Add = {
-				{ Name = "Strand", Shape = "ring", At = { 0, 0.85, 0 }, Radius = 0.55, Count = 6, Size = { 0.16, 1.2, 0.16 }, Role = "Accent", Glow = true },
-				{ Name = "Strand", Shape = "ring", At = { 0, 0.95, 0 }, Radius = 0.2, Count = 3, Size = { 0.2, 1.0, 0.2 }, Role = "Accent", Glow = true },
+				{ Name = "Scallop", Shape = "ring", At = { 0, 1.3, 0 }, Radius = 0.95, Count = 8, Size = { 0.5, 0.3, 0.32 }, Role = "Body" },
+				{ Name = "Strand", Shape = "ring", At = { 0, 0.62, 0 }, Radius = 0.55, Count = 5, Size = { 0.2, 1.5, 0.2 }, Role = "Body", Glow = true },
+				{ Name = "Strand", Shape = "ring", At = { 0, 0.8, 0 }, Radius = 0.18, Count = 2, Size = { 0.24, 1.1, 0.24 }, Role = "Accent", Glow = true },
 			},
 			Eyes = { Spread = 0.3, Lift = -0.05 },
 		},
+		-- A yellow forked tail behind a dark ball read as bee wings: the tail and fins take the body color.
 		boardwalk_angler = {
-			Pieces = { Lip = { Size = { 0.75, 0.3, 0.2 }, Role = "Belly" } },
+			TailRole = "Body",
+			Pieces = { Lip = { Size = { 0.75, 0.3, 0.2 }, Role = "Belly" }, Fin = { Role = "Body" }, Dorsal = { Role = "Body" } },
 			Add = {
 				{ Name = "Tooth", Shape = "ell", Anchor = "Snout", At = { -0.22, 0.02, -0.02 }, Size = { 0.1, 0.22, 0.1 }, Turn = { 0, 0, 180 }, Role = "Paper", Mirror = true },
 				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.6, 0.68, 0.12 }, Role = "Belly" },
@@ -899,10 +923,13 @@ return {
 				Fin = { Remove = true },
 				Dorsal = { Remove = true },
 			},
+			-- Side on, narrow wings read as a jet or an eel: wide wings lifted toward their tips show their top to a camera above, and a thin whip replaces the beaded tail.
+			Tail = "none",
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -1.25, 1.55, 0.1 }, Size = { 1.9, 0.18, 1.35 }, Turn = { 0, -22, -10 }, Role = "Body", Mirror = true },
-				{ Name = "Wing", Shape = "ell", At = { -2.0, 1.66, 0.35 }, Size = { 0.6, 0.16, 0.5 }, Turn = { 0, -30, -14 }, Role = "Accent", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.45, 1.75, 0.15 }, Size = { 2.5, 0.2, 1.75 }, Turn = { 0, -18, -20 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -2.45, 2.15, 0.45 }, Size = { 0.75, 0.18, 0.6 }, Turn = { 0, -30, -24 }, Role = "Accent", Mirror = true },
 				{ Name = "Horn", Shape = "ell", At = { -0.45, 1.6, -1.1 }, Size = { 0.18, 0.2, 0.6 }, Turn = { 0, 10, 0 }, Role = "Accent", Mirror = true },
+				{ Name = "Whip", Shape = "rod", From = { 0, 1.5, 1.5 }, To = { 0, 1.75, 3.0 }, Size = { 0.1 }, Role = "Accent" },
 			},
 			Eyes = { Spread = 0.5, Lift = 0.2 },
 			Anchors = { Tail = { 0, 1.5, 1.5 } },
@@ -914,17 +941,39 @@ return {
 				LegMid = { Role = "Body" },
 				LegBack = { Role = "Body" },
 			},
+			-- In front of the face the big claw hid the sunglasses: it is held out to the side.
 			Add = {
-				{ Name = "Claw", Shape = "ell", At = { 1.25, 1.25, -0.95 }, Size = { 1.05, 0.95, 1.15 }, Role = "Body" },
-				{ Name = "Pincer", Shape = "ell", At = { 1.3, 1.65, -1.35 }, Size = { 0.5, 0.3, 0.7 }, Turn = { -25, 0, 0 }, Role = "Body" },
-				{ Name = "Claw", Shape = "ell", At = { -1.05, 1.0, -1.0 }, Size = { 0.55, 0.5, 0.6 }, Role = "Body" },
+				{ Name = "Claw", Shape = "ell", At = { 1.75, 1.15, -0.55 }, Size = { 1.0, 0.95, 1.1 }, Role = "Body" },
+				{ Name = "Pincer", Shape = "ell", At = { 1.85, 1.55, -0.95 }, Size = { 0.45, 0.3, 0.65 }, Turn = { -25, 0, 0 }, Role = "Body" },
+				{ Name = "Claw", Shape = "ell", At = { -1.3, 0.95, -0.8 }, Size = { 0.55, 0.5, 0.6 }, Role = "Body" },
 			},
 		},
 
 		-- Harbor Docks
+		-- Round ball ears read as a teddy bear: thin wide discs with pink inside, a pointed nose and a thin pink tail.
 		harbor_wharf_mouse = {
-			EarScale = 1.5,
-			Pieces = { Nose = { Color = "Pink" }, Muzzle = { Size = { 0.7, 0.5, 0.55 } } },
+			Tail = "none",
+			Pieces = {
+				Nose = { At = { 0, 1.84, -1.62 }, Color = "Pink" },
+				Muzzle = { At = { 0, 1.8, -1.2 }, Size = { 0.62, 0.5, 0.78 } },
+			},
+			Add = {
+				{ Name = "Ear", Shape = "ell", Anchor = "Ear", At = { -0.15, 0.2, 0.05 }, Size = { 0.95, 0.95, 0.16 }, Turn = { 0, 12, 18 }, Role = "Body", Mirror = true },
+				{ Name = "Ear", Shape = "ell", Anchor = "Ear", At = { -0.15, 0.2, -0.03 }, Size = { 0.66, 0.66, 0.1 }, Turn = { 0, 12, 18 }, Color = "Pink", Mirror = true },
+				{ Name = "Tail", Shape = "rod", Anchor = "Tail", From = { 0, 0, 0 }, To = { 0, 0.3, 1.3 }, Size = { 0.12 }, Color = "Pink" },
+				{ Name = "Tail", Shape = "rod", Anchor = "Tail", From = { 0, 0.3, 1.3 }, To = { 0, 1.0, 1.85 }, Size = { 0.1 }, Color = "Pink" },
+			},
+		},
+		-- Face on, the round fish rig read as a ball: a slim body with a dark stripe along its side.
+		harbor_sardine = {
+			Pieces = {
+				Body = { Size = { 0.95, 1.25, 2.4 } },
+				Taper = { Size = { 0.7, 0.9, 1.5 } },
+				Face = { At = { 0, 1.55, -0.7 }, Size = { 0.95, 1.1, 1.15 } },
+			},
+			Add = {
+				{ Name = "Stripe", Shape = "patch", On = "Body", Yaw = -90, Pitch = 12, Size = { 1.9, 0.16, 0.2 }, Turn = { 0, 0, 0 }, Role = "Accent", Mirror = true },
+			},
 		},
 		-- Seals and walruses lie on the ground on flippers: on the fish rig they floated like balloons.
 		harbor_seal = {
@@ -982,23 +1031,30 @@ return {
 			},
 			Anchors = { Core = { 0, 1.05, 0 } },
 		},
+		-- A short pale beak read as a duck in a cap: a deep hooked beak and a pale face patch say parrot.
 		harbor_admiral_parrot = {
 			Pieces = {
-				Beak = { Color = "#F2E6C8", At = { 0, 1.92, -1.0 }, Size = { 0.55, 0.6, 0.55 }, Turn = { 30, 0, 0 } },
+				Beak = { Color = "#3B3F4A", At = { 0, 1.95, -1.08 }, Size = { 0.6, 0.78, 0.62 }, Turn = { 38, 0, 0 } },
 				Wing = { Role = "Accent" },
 				Foot = { Color = "#7C8490" },
+			},
+			Add = {
+				{ Name = "Hook", Shape = "ell", At = { 0, 1.66, -1.3 }, Size = { 0.3, 0.42, 0.3 }, Turn = { 20, 0, 0 }, Color = "#3B3F4A" },
+				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { -0.05, 0, 0.05 }, Size = { 0.62, 0.66, 0.12 }, Role = "Paper" },
 			},
 		},
 		harbor_ink_squid = {
 			Pieces = {
 				Body = { At = { 0, 1.55, 0.05 }, Size = { 1.7, 2.6, 1.7 } },
 				Belly = { At = { 0, 1.1, -0.5 }, Size = { 1.2, 1.2, 0.8 } },
-				Smile = { At = { 0, 1.05, -0.82 } },
+				Smile = { At = { 0, 1.05, -0.76 } },
 				Foot = { Remove = true },
 				Hand = { Remove = true },
 			},
+			-- A plain tall oval read as a bean: the mantle narrows to a point with a fin each side.
 			Add = {
-				{ Name = "Fin", Shape = "ell", At = { -0.75, 2.6, 0.1 }, Size = { 0.7, 0.16, 0.6 }, Turn = { 0, 0, 30 }, Role = "Accent", Mirror = true },
+				{ Name = "Mantle", Shape = "ell", At = { 0, 2.85, 0.1 }, Size = { 1.1, 1.3, 1.1 }, Role = "Body" },
+				{ Name = "Fin", Shape = "ell", At = { -0.7, 3.05, 0.1 }, Size = { 0.95, 0.16, 0.8 }, Turn = { 0, 0, 35 }, Role = "Body", Mirror = true },
 				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.6, 0.68, 0.12 }, Role = "Belly" },
 			},
 			Eyes = { Spread = 0.32, Lift = -0.05 },
@@ -1013,12 +1069,18 @@ return {
 			},
 			Eyes = { Spread = 0.36, Lift = 0.12, Size = { 0.44, 0.5, 0.16 } },
 		},
+		-- A round face read as a baby fish: a pointed snout over a wide grin, gill marks and a tall back fin.
 		harbor_phantom_shark = {
 			Pieces = {
-				Face = { At = { 0, 1.55, -0.7 }, Size = { 1.2, 1.15, 1.3 } },
-				Lip = { At = { 0, 1.3, -1.22 }, Size = { 0.6, 0.14, 0.2 }, Color = "Paper" },
-				Dorsal = { At = { 0, 2.35, 0.2 }, Size = { 0.14, 1.0, 0.85 }, Turn = { -28, 0, 0 }, Glow = true },
+				Face = { At = { 0, 1.58, -0.75 }, Size = { 1.1, 1.05, 1.45 } },
+				Lip = { At = { 0, 1.27, -1.28 }, Size = { 0.7, 0.12, 0.2 }, Color = "Paper" },
+				Dorsal = { At = { 0, 2.4, 0.2 }, Size = { 0.14, 1.15, 0.95 }, Turn = { -32, 0, 0 }, Glow = true },
 				Fin = { Remove = true },
+			},
+			Add = {
+				{ Name = "Snout", Shape = "ell", At = { 0, 1.72, -1.35 }, Size = { 0.72, 0.6, 0.85 }, Role = "Body" },
+				{ Name = "Gill", Shape = "patch", On = "Body", Yaw = -120, Pitch = 8, Size = { 0.08, 0.5, 0.1 }, Role = "Accent", Mirror = true },
+				{ Name = "Gill", Shape = "patch", On = "Body", Yaw = -108, Pitch = 8, Size = { 0.08, 0.5, 0.1 }, Role = "Accent", Mirror = true },
 			},
 		},
 		harbor_beacon_narwhal = {
@@ -1029,14 +1091,17 @@ return {
 				Dorsal = { Remove = true },
 			},
 		},
+		-- A round body under a crown read as a frog prince: a tall mantle above the eyes says octopus.
 		harbor_kraken_kid = {
 			Pieces = {
-				Body = { At = { 0, 1.3, 0 }, Size = { 2.1, 2.1, 2.0 } },
+				Body = { At = { 0, 1.6, 0.1 }, Size = { 1.95, 2.6, 1.95 } },
 				Belly = { At = { 0, 1.0, -0.6 } },
+				Smile = { At = { 0, 1.02, -0.8 } },
 				Foot = { Remove = true },
 				Hand = { Remove = true },
 			},
-			Anchors = { Core = { 0, 1.05, 0 }, Top = { 0, 2.3, 0 } },
+			Eyes = { Spread = 0.34, Lift = -0.12 },
+			Anchors = { Core = { 0, 1.05, 0 }, Top = { 0, 2.88, 0.1 } },
 		},
 		harbor_walrus_pup = {
 			Hover = false,
@@ -1062,6 +1127,20 @@ return {
 				{ Name = "Sheen", Shape = "ell", Anchor = "Neck", At = { 0, 0.05, 0 }, Size = { 1.25, 0.55, 1.15 }, Role = "Accent" },
 			},
 		},
+		downtown_sparrow = {
+			Add = {
+				{ Name = "Cap", Shape = "ell", At = { 0, 2.6, -0.25 }, Size = { 1.25, 0.55, 1.15 }, Role = "Accent" },
+				{ Name = "Bib", Shape = "ell", At = { 0, 1.55, -0.82 }, Size = { 0.55, 0.42, 0.2 }, Color = "#3E3328" },
+			},
+		},
+		downtown_alley_cat = {
+			RemoveExtras = { "stripes" },
+			Add = {
+				{ Name = "Stripe", Shape = "patch", Yaw = 0, Pitch = 55, Size = { 0.34, 0.95, 0.4 }, Role = "Accent" },
+				{ Name = "Stripe", Shape = "patch", Yaw = 55, Pitch = 35, Size = { 0.3, 0.85, 0.4 }, Role = "Accent", Mirror = true },
+				{ Name = "Stripe", Shape = "patch", On = "Head", Yaw = 180, Pitch = 62, Size = { 0.22, 0.5, 0.3 }, Role = "Accent" },
+			},
+		},
 		downtown_pug = {
 			EarScale = 0.9,
 			Pieces = { Muzzle = { Role = "Accent", Size = { 0.95, 0.6, 0.4 } } },
@@ -1078,10 +1157,24 @@ return {
 			EarScale = 1.35,
 			Pieces = { Body = { At = { 0, 0.85, 0.3 }, Size = { 1.55, 1.1, 2.2 } } },
 		},
+		-- The round bird with a big dark fan read as a duck: an upright slim body, folded dark wings, a short tail, a barred pale chest and a hooked bill.
 		downtown_city_falcon = {
-			Pieces = { Beak = { Color = "Bill", Size = { 0.5, 0.36, 0.5 }, Turn = { 25, 0, 0 } }, Wing = { Role = "Accent" } },
+			TailRole = "Body",
+			Tail = "stub",
+			Pieces = {
+				Body = { At = { 0, 1.0, 0.2 }, Size = { 1.4, 1.7, 1.55 }, Turn = { -12, 0, 0 } },
+				Belly = { At = { 0, 1.0, -0.42 }, Size = { 1.0, 1.3, 0.7 } },
+				Head = { At = { 0, 2.2, -0.25 }, Size = { 1.4, 1.35, 1.35 } },
+				Beak = { At = { 0, 2.0, -0.95 }, Color = "Bill", Size = { 0.42, 0.42, 0.5 }, Turn = { 32, 0, 0 } },
+				Wing = { Role = "Accent", At = { -0.7, 1.15, 0.4 }, Size = { 0.24, 1.2, 1.4 }, Turn = { 20, 0, -4 } },
+			},
+			Add = {
+				{ Name = "Bar", Shape = "patch", On = "Belly", Yaw = 180, Pitch = 10, Size = { 0.55, 0.08, 0.1 }, Role = "Accent" },
+				{ Name = "Bar", Shape = "patch", On = "Belly", Yaw = 180, Pitch = -15, Size = { 0.6, 0.08, 0.1 }, Role = "Accent" },
+			},
 		},
 		downtown_penthouse_poodle = {
+			Tail = "none",
 			Pieces = { Muzzle = { Size = { 0.7, 0.5, 0.55 } } },
 			Add = {
 				{ Name = "Pom", Shape = "ball", At = { 0, 2.95, -0.4 }, Size = { 0.95 }, Role = "Body" },
@@ -1091,26 +1184,42 @@ return {
 			},
 			Anchors = { Top = { 0, 3.3, -0.42 } },
 		},
+		-- Small folded wings on the back hid behind the head: wide membranes spread to the sides with a scalloped edge.
 		downtown_bat = {
-			Roles = { Wing = "Accent" },
+			RemoveExtras = { "wings" },
 			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -1.35, 1.85, 0.3 }, Size = { 1.9, 1.2, 0.12 }, Turn = { 0, -10, -12 }, Role = "Accent", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.7, 1.42, 0.38 }, Size = { 0.9, 0.55, 0.1 }, Turn = { 0, -10, 20 }, Role = "Accent", Mirror = true },
 				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.6, 0.68, 0.12 }, Role = "Belly" },
 			},
 		},
+		-- A pale body with ball ears read as a polar bear: grey fur, a white face, dark leaf ears, a pink nose and a thin pink tail.
 		downtown_subway_possum = {
+			Ears = "none",
+			Tail = "none",
 			Pieces = {
 				Muzzle = { At = { 0, 1.78, -1.2 }, Size = { 0.6, 0.5, 0.85 } },
 				Nose = { At = { 0, 1.86, -1.64 }, Color = "Pink" },
 				Head = { Role = "Belly" },
+				Body = { Role = "Accent" },
+			},
+			Add = {
+				{ Name = "Ear", Shape = "ell", Anchor = "Ear", At = { -0.05, 0.1, 0 }, Size = { 0.6, 0.62, 0.14 }, Turn = { 0, 10, 20 }, Color = "#3E4250", Mirror = true },
+				{ Name = "Tail", Shape = "rod", Anchor = "Tail", From = { 0, 0, 0 }, To = { 0, 0.2, 1.4 }, Size = { 0.16 }, Color = "Pink" },
+				{ Name = "Tail", Shape = "rod", Anchor = "Tail", From = { 0, 0.2, 1.4 }, To = { 0, 0.85, 1.85 }, Size = { 0.13 }, Color = "Pink" },
 			},
 		},
+		-- A navy body and tail read as a skunk: a white tail tip and chest, orange ears and legs, a long snout.
 		downtown_midnight_fox = {
 			Pieces = {
-				Muzzle = { At = { 0, 1.78, -1.15 }, Size = { 0.75, 0.5, 0.7 } },
+				Muzzle = { At = { 0, 1.75, -1.2 }, Size = { 0.7, 0.48, 0.85 } },
+				Nose = { At = { 0, 1.85, -1.62 } },
+				Belly = { Size = { 1.05, 1.05, 0.75 } },
 				FrontFoot = { Role = "Accent" },
 				BackFoot = { Role = "Accent" },
 			},
 			Add = {
+				{ Name = "Tip", Shape = "ell", Anchor = "Tail", At = { 0, 2.15, 1.2 }, Size = { 0.95, 0.75, 1.05 }, Turn = { 30, 0, 0 }, Role = "Belly" },
 				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.6, 0.68, 0.12 }, Role = "Belly" },
 			},
 		},
@@ -1120,9 +1229,16 @@ return {
 		downtown_chrome_bulldog = {
 			Material = "Metal",
 			Reflectance = 0.15,
+			-- A plain head read as any dog: a wide body, heavy jowls either side of a black nose, a low brow.
 			Pieces = {
-				Head = { Size = { 1.95, 1.6, 1.55 } },
-				Muzzle = { At = { 0, 1.72, -1.1 }, Size = { 1.2, 0.72, 0.5 } },
+				Body = { At = { 0, 0.95, 0.2 }, Size = { 1.85, 1.35, 1.8 } },
+				Head = { Size = { 2.0, 1.55, 1.55 } },
+				Muzzle = { At = { 0, 1.7, -1.12 }, Size = { 0.7, 0.55, 0.45 } },
+				Nose = { At = { 0, 1.92, -1.32 }, Size = { 0.3 } },
+			},
+			Add = {
+				{ Name = "Jowl", Shape = "ell", At = { -0.34, 1.6, -1.1 }, Size = { 0.6, 0.62, 0.5 }, Role = "Belly", Mirror = true },
+				{ Name = "Brow", Shape = "ell", At = { 0, 2.45, -1.0 }, Size = { 1.3, 0.3, 0.4 }, Role = "Accent" },
 			},
 		},
 		downtown_tiny_tom = {

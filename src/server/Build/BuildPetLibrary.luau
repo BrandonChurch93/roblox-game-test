@@ -516,8 +516,9 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	end
 	p.EyeMid = mid
 
-	local ears = m.Build.EarKinds[row.Ears]
-	assert(ears, `BuildPetLibrary: unknown ears {row.Ears} on {id}`)
+	local earKind = over.Ears or row.Ears
+	local ears = m.Build.EarKinds[earKind]
+	assert(ears, `BuildPetLibrary: unknown ears {earKind} on {id}`)
 	for _, piece in ears do
 		place(p, scaled(piece, over.EarScale or 1), "Ear", anchor("Ear"), true)
 	end
@@ -525,7 +526,7 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	local tail = m.Build.TailKinds[tailKind]
 	assert(tail, `BuildPetLibrary: unknown tail {tailKind} on {id}`)
 	for _, piece in tail do
-		place(p, piece, "Tail", anchor("Tail"), piece.Mirror)
+		place(p, if over.TailRole then merged(piece, { Role = over.TailRole }) else piece, "Tail", anchor("Tail"), piece.Mirror)
 	end
 	local dropped = {}
 	for _, kind in over.RemoveExtras or {} do
