@@ -663,6 +663,8 @@ return {
 			ClearStuds = 1.2,
 			RowToleranceStuds = 2,
 			RowGapStuds = 0.6,
+			-- A street camera sits below the labels, so a fixed row lift still let the back row hide behind the front (p10_resident_t9_c).
+			RiseMaxStuds = 8,
 			PixelsPerStud = 36,
 			MaxDistanceStuds = 80,
 			Fill = "Shade",

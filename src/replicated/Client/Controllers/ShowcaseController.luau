@@ -35,7 +35,7 @@ local VehicleController = require(script.Parent.VehicleController)
 local ShowcaseController = {}
 
 type Stand = { Plot: number, Slot: number, Model: Model, Point: Attachment, Facing: Vector3, Row: number }
-type Label = { Part: Part, Key: string, Guis: { SurfaceGui }, Stand: Stand }
+type Label = { Part: Part, Key: string, Guis: { SurfaceGui }, Stand: Stand, Lift: number }
 type Fence = { Model: Model, Bars: { BasePart } }
 type Alarm = { Until: number, Slot: number, Highlight: Highlight?, Sound: Sound? }
 type Carried = { Key: string, Look: string, Model: Model?, Glow: Highlight?, Hot: boolean }
@@ -348,7 +348,7 @@ local function refreshLabels(owners: { [number]: SlotOwner }, now: number)
 				part.CastShadow = false
 				local guis = { labelFace(part, Enum.NormalId.Front, pet, locked), labelFace(part, Enum.NormalId.Back, pet, locked) }
 				part.Parent = container
-				labels[key] = { Part = part, Key = look, Guis = guis, Stand = stand }
+				labels[key] = { Part = part, Key = look, Guis = guis, Stand = stand, Lift = lift }
 			end
 			keep[key] = true
 		end
@@ -356,6 +356,57 @@ local function refreshLabels(owners: { [number]: SlotOwner }, now: number)
 	for key in labels do
 		if not keep[key] then
 			dropLabel(key)
+		end
+	end
+end
+
+-- Seen from below, a row further back drops toward eye level, so each row rises until its bottom clears the top of the row in front.
+local function liftLabels()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local eye = camera.CFrame.Position
+	local look = camera.CFrame.LookVector
+	local byPlot: { [number]: { [number]: { Label } } } = {}
+	local lastRow: { [number]: number } = {}
+	for _, label in labels do
+		local plot = label.Stand.Plot
+		local rows = byPlot[plot] or {}
+		byPlot[plot] = rows
+		local list = rows[label.Stand.Row] or {}
+		rows[label.Stand.Row] = list
+		table.insert(list, label)
+		lastRow[plot] = math.max(lastRow[plot] or 0, label.Stand.Row)
+	end
+	for plot, rows in byPlot do
+		local frontTop: number? = nil
+		local frontDepth = 0
+		for row = 0, lastRow[plot] do
+			local list = rows[row]
+			if list then
+				local rest, depth = -math.huge, 0
+				for _, label in list do
+					local point = label.Stand.Point.WorldPosition
+					rest = math.max(rest, point.Y + label.Lift)
+					depth += (point - eye):Dot(look)
+				end
+				depth /= #list
+				local center = rest
+				if frontTop and frontDepth > 0 and depth > frontDepth then
+					local bottom = eye.Y + (frontTop - eye.Y) * depth / frontDepth
+					center = math.clamp(bottom + LABEL.HeightStuds / 2, rest, rest + LABEL.RiseMaxStuds)
+				end
+				for _, label in list do
+					local part = label.Part
+					local shift = center - part.Position.Y
+					if math.abs(shift) > 0.01 then
+						part.CFrame += Vector3.new(0, shift, 0)
+					end
+				end
+				frontTop = center + LABEL.HeightStuds / 2 + LABEL.RowGapStuds
+				frontDepth = depth
+			end
 		end
 	end
 end
@@ -1131,6 +1182,7 @@ function ShowcaseController.start()
 			end
 		end
 		followCarried(now)
+		liftLabels()
 		waveFlag(now)
 		pointAlert()
 	end))
