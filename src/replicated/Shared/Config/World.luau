@@ -756,7 +756,7 @@ return {
 			loop = { FacingDeg = 225, Path = { { 300, -300 }, { 261, -348.6 }, { 334.5, -422.1 }, { 358.4, -446.5 } } },
 			downtown = { FacingDeg = 180, BaseY = 0.3, Path = {} },
 			boardwalk = { FacingDeg = 0, BaseY = 0.24, Path = {} },
-			harbor = { FacingDeg = 270, Path = { { 540, 40 }, { 506, 40 } } },
+			harbor = { FacingDeg = 270, Path = { { 540, 40 }, { 514.5, 40 } } },
 			westside = { FacingDeg = 180, BaseY = 0.24, Path = {} },
 		},
 	},
