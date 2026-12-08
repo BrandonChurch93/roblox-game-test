@@ -182,7 +182,6 @@ local function scanStands()
 					end
 				end
 			end
-			-- Stands further from the street lift their labels a row higher, so a back row never hides behind the front one.
 			table.sort(found, function(a, b)
 				return a.Point.WorldPosition:Dot(facing) > b.Point.WorldPosition:Dot(facing)
 			end)
@@ -283,21 +282,59 @@ local function petHeight(pet: any): number
 	return height * (if ok then size else 1) * (PetBuild.SlotScale.showcase or 1)
 end
 
+local function standPet(owners: { [number]: SlotOwner }, stand: Stand): any?
+	local owner = owners[stand.Plot]
+	local pet = owner and owner.Slots[SHOWCASE_PREFIX .. stand.Slot]
+	if pet and type(pet) == "table" and Pets.ById[pet.Id] and stand.Point.Parent then
+		return pet
+	end
+	return nil
+end
+
+-- One height per stand row, always a full label above the row in front, so a tall pet in front never pushes its label into the row behind.
+local function rowLifts(owners: { [number]: SlotOwner }): { [number]: { [number]: number } }
+	local base: { [number]: { [number]: number } } = {}
+	local last: { [number]: number } = {}
+	for _, stand in stands do
+		local pet = standPet(owners, stand)
+		if pet then
+			local rows = base[stand.Plot] or {}
+			base[stand.Plot] = rows
+			rows[stand.Row] = math.max(rows[stand.Row] or 0, petHeight(pet) + LABEL.ClearStuds + LABEL.HeightStuds / 2)
+			last[stand.Plot] = math.max(last[stand.Plot] or 0, stand.Row)
+		end
+	end
+	local lifts: { [number]: { [number]: number } } = {}
+	for plot, rows in base do
+		local out: { [number]: number } = {}
+		local floor: number? = nil
+		for row = 0, last[plot] do
+			if rows[row] then
+				local lift = if floor then math.max(rows[row], floor) else rows[row]
+				out[row] = lift
+				floor = lift + LABEL.HeightStuds + LABEL.RowGapStuds
+			end
+		end
+		lifts[plot] = out
+	end
+	return lifts
+end
+
 local function refreshLabels(owners: { [number]: SlotOwner }, now: number)
 	local keep: { [string]: boolean } = {}
+	local lifts = rowLifts(owners)
 	for key, stand in stands do
-		local owner = owners[stand.Plot]
-		local pet = owner and owner.Slots[SHOWCASE_PREFIX .. stand.Slot]
-		if pet and type(pet) == "table" and Pets.ById[pet.Id] and stand.Point.Parent then
+		local pet = standPet(owners, stand)
+		if pet then
 			local locked = pet.NoSnatch ~= nil or safeUntil(stand.Plot, stand.Slot) > now
-			local look = `{pet.Uid}|{pet.Id}|{pet.Size}|{pet.Income}|{locked}`
+			local lift = lifts[stand.Plot][stand.Row]
+			local look = `{pet.Uid}|{pet.Id}|{pet.Size}|{pet.Income}|{locked}|{math.round(lift * 100)}`
 			local label = labels[key]
 			if label and (label.Key ~= look or label.Stand ~= stand) then
 				dropLabel(key)
 				label = nil
 			end
 			if not label then
-				local lift = petHeight(pet) + LABEL.ClearStuds + LABEL.HeightStuds / 2 + stand.Row * (LABEL.HeightStuds + LABEL.RowGapStuds)
 				local at = stand.Point.WorldPosition + Vector3.new(0, lift, 0)
 				local part = Instance.new("Part")
 				part.Name = `StandLabel{key}`
