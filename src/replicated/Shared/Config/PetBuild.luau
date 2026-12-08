@@ -1098,14 +1098,20 @@ return {
 		-- A round body under a crown read as a frog prince: a tall mantle above the eyes says octopus.
 		harbor_kraken_kid = {
 			Pieces = {
-				Body = { At = { 0, 1.6, 0.1 }, Size = { 1.95, 2.6, 1.95 } },
-				Belly = { At = { 0, 1.0, -0.6 } },
-				Smile = { At = { 0, 1.02, -0.8 } },
+				Body = { At = { 0, 1.75, 0.1 }, Size = { 1.95, 2.6, 1.95 } },
+				Belly = { At = { 0, 1.55, -0.55 }, Size = { 1.45, 1.25, 0.95 } },
+				Smile = { At = { 0, 1.3, -0.98 } },
 				Foot = { Remove = true },
 				Hand = { Remove = true },
 			},
-			Eyes = { Spread = 0.34, Lift = -0.12 },
-			Anchors = { Core = { 0, 1.05, 0 }, Top = { 0, 2.88, 0.1 } },
+			Eyes = { Spread = 0.34, Lift = 0.0 },
+			Anchors = { Core = { 0, 1.05, 0 }, Top = { 0, 3.03, 0.1 } },
+			-- Under a tall mantle the stock tentacle ring hid: a wider skirt tilted out so the arms show from the side.
+			RemoveExtras = { "tentacles" },
+			Add = {
+				{ Name = "Tentacle", Shape = "ring", Anchor = "Core", At = { 0, -0.62, 0 }, Radius = 1.2, Count = 8, Turn = { 0, 22.5, 0 }, Tilt = 28, Size = { 0.5, 0.36, 1.45 }, Role = "Body" },
+				{ Name = "Tip", Shape = "ring", Anchor = "Core", At = { 0, -0.85, 0 }, Radius = 1.9, Count = 8, Turn = { 0, 22.5, 0 }, Size = { 0.36, 0.3, 0.36 }, Role = "Accent" },
+			},
 		},
 		harbor_walrus_pup = {
 			Hover = false,
@@ -1197,10 +1203,10 @@ return {
 		downtown_bat = {
 			RemoveExtras = { "wings" },
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -1.45, 1.9, 0.3 }, Size = { 2.2, 1.35, 0.1 }, Turn = { 0, -15, -12 }, Role = "Body", Mirror = true },
-				{ Name = "Wing", Shape = "ell", At = { -1.85, 1.4, 0.4 }, Size = { 1.0, 0.6, 0.09 }, Turn = { 0, -15, 20 }, Role = "Body", Mirror = true },
-				{ Name = "Finger", Shape = "rod", From = { -0.55, 2.0, 0.22 }, To = { -2.5, 2.45, 0.6 }, Size = { 0.1 }, Role = "Accent", Mirror = true },
-				{ Name = "Finger", Shape = "rod", From = { -0.55, 2.0, 0.22 }, To = { -2.3, 1.15, 0.6 }, Size = { 0.09 }, Role = "Accent", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.45, 1.9, 0.3 }, Size = { 2.2, 1.35, 0.1 }, Turn = { 0, 0, -12 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.85, 1.4, 0.3 }, Size = { 1.0, 0.6, 0.09 }, Turn = { 0, 0, 20 }, Role = "Body", Mirror = true },
+				{ Name = "Finger", Shape = "rod", From = { -0.55, 2.0, 0.3 }, To = { -2.3, 2.3, 0.3 }, Size = { 0.12 }, Role = "Accent", Mirror = true },
+				{ Name = "Finger", Shape = "rod", From = { -0.55, 2.0, 0.3 }, To = { -2.05, 1.3, 0.3 }, Size = { 0.11 }, Role = "Accent", Mirror = true },
 				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.6, 0.68, 0.12 }, Role = "Belly" },
 			},
 		},
