@@ -107,3 +107,18 @@ Staging: the simulated rival stands beside and behind the stand, not between the
 Shots: r4_alarm, r4_gatelock, r4_resident_t2, r4_resident_t4, r4_resident_t5, r4_snatch_alert, r4_carrier. The yard passed in round 3 and is not retaken.
 
 My notes: alarm 7 (one red, beam and stand tint and banner agree, thief beside the stand; weak: the idle Mythic ring is still loud); Gate Lock 7 (opening filled, big lock disc, coral pool on the path, 3:51; weak: the mailbox stays out of frame); residents 7 (every plate readable, Otis seen next door, varied pets at tier 5; weak: at tier 4 a label clips Dev's plate's lower line); snatch alert 7 (named pet, halo on Bonk, no competing card); carrier 7 (profile pet, name, halo; weak: the avatar is plain).
+
+| Surface | Shots | Mine | Critic | Final |
+|---|---|---|---|---|
+| Alarm | r4_alarm | 7 | 6 | 6 |
+| Gate Lock on | r4_gatelock | 7 | 6 | 6 |
+| Resident homes, three tiers | r4_resident_t2, t4, t5 | 7 | 6 | 6 |
+| Snatch alert | r4_snatch_alert | 7 | 6 | 6 |
+| Carrier | r4_carrier | 7 | 6 | 6 |
+
+Critics' changes, in short:
+
+- Alarm and snatch alert: the idle Mythic ring under the Gold drake is still the loudest thing in the yard (dim the other stands while an alarm runs); a thicker mark on the thief; the banner's picture is small; the marker should say Your Corgi to the owner.
+- Gate Lock: the slats read as dull red-brown wood at night with a decal; make the barrier glow; a popup behind the name board is cut; no mailbox in frame.
+- Residents: plates still meet labels (Dev, Sol); signs cut by posts and hedge; bare lawns; residents small in the doorway.
+- Carrier: the pet sits low against the head; scale it up and outline it; nothing reads from far away.

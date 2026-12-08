@@ -92,6 +92,7 @@ return {
 		Feed = "{player} is snatching a {rarity} {pet} from {owner}.",
 		Alert = "A neighbor is carrying your {pet}. Bonk them.",
 		Snatching = "Someone is snatching your {pet}.",
+		CarriedYours = "Your {pet}",
 		LockOn = "Gate Lock on for {seconds} s.",
 		LockRecharge = "The Gate Lock recharges in {seconds} s.",
 		LockOffPlot = "Stand on your plot to use the Gate Lock.",

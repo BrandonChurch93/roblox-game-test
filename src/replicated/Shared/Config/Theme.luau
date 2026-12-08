@@ -687,7 +687,9 @@ return {
 			Income = "Mint",
 		},
 		Fence = {
-			Color = "Coral",
+			Color = "CoralDeep",
+			Material = "Neon",
+			CurtainColor = "Coral",
 			-- Three bars to 3.8 read as a low rail anyone could step over (G10.9 round 3): four bars and the sheet to 6 fill the opening.
 			HeightsStuds = { 1.2, 2.7, 4.2, 5.7 },
 			-- Thin bars, and Neon made see-through for the pulse, all but vanished from the street (p10_yard_day_wide, p10_gatelock_night_b): opaque bars pulse in color, a faint sheet fills the opening.
@@ -698,19 +700,20 @@ return {
 			PostStuds = { 0.5, 6 },
 			Transparency = 0,
 			PulseHz = 1.6,
-			PulseColor = "Paper",
-			-- At 0.45 the bloom washed the bars to white and the lock read as neon trim (G10.9 round 1): the pulse stays coral.
-			PulseShare = 0.15,
+			PulseColor = "Coral",
+			-- Toward Paper at 0.45 the bloom washed the bars to white (G10.9 round 1); toward Coral the pulse can run wide and stay red.
+			PulseShare = 0.6,
 			FrontStuds = 2,
 			GateModel = "Gate",
-			Plate = { Studs = 3.4, ProudStuds = 0.2, LiftStuds = 3.2, Px = 160, GlyphPx = 104, Fill = "Coral", Glyph = "Ink", Light = { Brightness = 3, RangeStuds = 14 } },
+			Plate = { Studs = 3.4, ProudStuds = 0.2, LiftStuds = 3.2, Px = 160, GlyphPx = 104, Fill = "Coral", Glyph = "Ink", Ring = "Paper", RingPx = 10, Light = { Brightness = 3, RangeStuds = 14 } },
 		},
 		-- The on and off flash was dark half the time and missed in a still (G10.9 round 1): the stand pulses between two fills and a beam rises from it.
 		-- Round 2: the beam and ring were weaker than a Mythic's everyday glow, so the alarm got lost in the yard.
-		Alarm = { Color = "Coral", FlashHz = 2, FillTransparency = 0.15, FillLow = 0.55, BeamStuds = { 2.2, 18 }, BeamMinStuds = 2, BeamTransparency = 0.1, BeamColor = "CoralDeep", Sound = "alarm", SoundRangeStuds = 120, SoundSeconds = 3 },
+		Alarm = { Color = "Coral", FlashHz = 2, FillTransparency = 0.15, FillLow = 0.55, BeamStuds = { 2.2, 18 }, BeamMinStuds = 2, RingHush = 0.8, BeamTransparency = 0.1, BeamColor = "CoralDeep", Sound = "alarm", SoundRangeStuds = 120, SoundSeconds = 3 },
 		-- A thin outline over a pet hovering clear of the head read as a pet floating near someone (G10.9 round 1): arms up, a stronger glow and a marker over the pet.
 		-- Round 2: a fill of 0.5 flattened the carrier into one pink mass and the marker was too small to find; the outline carries the color now.
-		Carry = { AboveHeadStuds = 1.1, OnHandsStuds = 0.1, BobStuds = 0.25, BobHz = 1.4, SpinDegPerSecond = 45, Scale = 0.9, Glow = "Coral", HotGlow = "Sun", GlowFill = 0.8, GlowOutline = 0, ArmsUpDeg = 165, Marker = { Px = 64, GlyphPx = 40, LiftStuds = 1.2, Fill = "Coral", Glyph = "Ink", RangeStuds = 300, NamePx = 40, GapPx = 6, NameWidthPx = 240, NameFill = "Ink" } },
+		-- Round 4: at 0.9 scale and 0.1 studs over the hands the pet sank against the head and read as a lump.
+		Carry = { AboveHeadStuds = 1.1, OnHandsStuds = 0.6, BobStuds = 0.25, BobHz = 1.4, SpinDegPerSecond = 45, Scale = 1.25, Glow = "Coral", HotGlow = "Sun", GlowFill = 0.8, GlowOutline = 0, ArmsUpDeg = 165, Marker = { Px = 64, GlyphPx = 40, LiftStuds = 1.2, Fill = "Coral", Glyph = "Ink", RangeStuds = 300, NamePx = 40, GapPx = 6, NameWidthPx = 240, NameFill = "Ink" } },
 		Mallet = { HandleStuds = { 0.3, 2.4, 0.3 }, HeadStuds = { 1.5, 1, 1 }, Head = "Coral", Handle = "Sand", RestDeg = -20, SwingDeg = 95, SwingSeconds = 0.12, ReturnSeconds = 0.22 },
 		AlertSeconds = 6,
 		AlertPicturePx = 36,

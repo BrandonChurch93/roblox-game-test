@@ -30,6 +30,7 @@ local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
 local MinimapController = require(script.Parent.MinimapController)
 local NotificationController = require(script.Parent.NotificationController)
+local PetRenderer = require(script.Parent.PetRenderer)
 local StateController = require(script.Parent.StateController)
 local VehicleController = require(script.Parent.VehicleController)
 local WorldFx = require(script.Parent.WorldFx)
@@ -79,6 +80,7 @@ local bonking = false
 local lockShown = false
 local guideHeld = false
 local bonkCalled = false
+local ringsHushed = false
 
 local function serverNow(): number
 	return StateController.serverNow()
@@ -485,8 +487,13 @@ local function lockPlate(at: CFrame, parent: Instance)
 			ResetOnSpawn = false,
 		}, disc) :: SurfaceGui
 		-- The face is painted unlit too: the lit part went dark red at night and the lock glyph sank into it (G10.9 round 2).
-		local face = Make.fill(plate.Fill, { Size = UDim2.fromScale(1, 1) }, gui)
+		local face = Make.fill(plate.Fill, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, -2 * plate.RingPx, 1, -2 * plate.RingPx),
+		}, gui)
 		Make.corner(face, "Full")
+		Make.new("UIStroke", { Color = Theme.color(plate.Ring), Thickness = plate.RingPx, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, face)
 		local glyph = Glyph.new("lock", plate.GlyphPx, Theme.text(plate.Glyph, plate.Fill))
 		glyph.AnchorPoint = Vector2.new(0.5, 0.5)
 		glyph.Position = UDim2.fromScale(0.5, 0.5)
@@ -507,13 +514,13 @@ local function buildFence(plot: number): Fence
 	local bars: { BasePart } = {}
 	local color = Theme.color(FENCE.Color)
 	local z = FENCE.FrontStuds
-	-- Solid plastic, not Neon: neon bars bloomed to pale white and spilled orange light across lawns, reading as laser streaks (G10.9 round 2).
+	-- Coral Neon pulsed toward Paper bloomed to white (round 2); plain plastic went dull brown at night (round 4). Deep coral Neon pulsing toward coral stays red and glows.
 	local function part(size: Vector3, cframe: CFrame, barrier: boolean): Part
 		local made = Instance.new("Part")
 		made.Size = size
 		made.CFrame = cframe
 		made.Color = if barrier then color else Theme.color("InkSoft")
-		made.Material = Enum.Material.SmoothPlastic
+		made.Material = if barrier then Enum.Material[FENCE.Material] else Enum.Material.SmoothPlastic
 		made.Transparency = if barrier then FENCE.Transparency else 0
 		made.Anchored = true
 		made.CanCollide = false
@@ -538,6 +545,8 @@ local function buildFence(plot: number): Fence
 		local curtainHeight = FENCE.PostStuds[2]
 		local curtain = part(Vector3.new(FENCE.CurtainStuds, curtainHeight, length), frame * CFrame.new(0, curtainHeight / 2, 0), true)
 		curtain.Name = "Curtain"
+		curtain.Material = Enum.Material.SmoothPlastic
+		curtain.Color = Theme.color(FENCE.CurtainColor)
 		curtain.Transparency = FENCE.CurtainTransparency
 		if span == spans[1] then
 			lockPlate(frame * CFrame.new(0, FENCE.Plate.LiftStuds, 0), model)
@@ -808,12 +817,24 @@ local function refreshCarried(now: number)
 						made.Lift = if bottom < math.huge then model:GetPivot().Position.Y - bottom else 0
 						tall = if top > bottom then top - bottom else 0
 						model.Name = `Carried{key}`
+						-- Its own outline: against a house front the brown pet melted into the wall behind it (G10.9 round 4).
+						Make.new("Highlight", {
+							Name = "CarriedOutline",
+							FillTransparency = 1,
+							OutlineColor = Theme.color(CARRY.Glow),
+							OutlineTransparency = CARRY.GlowOutline,
+							DepthMode = Enum.HighlightDepthMode.Occluded,
+						}, model)
 						model.Parent = container
 						made.Model = model
 					end
 					made.Tall = tall
 					local row = Pets.ById[carrying.Id]
-					made.Marker = carrierMarker(character, tall, if row then row.Name else nil)
+					local name = if row then row.Name else nil
+					if name and carrying.Owner == tonumber(myKey()) then
+						name = Copy.named(Text.Showcase.CarriedYours, { pet = name })
+					end
+					made.Marker = carrierMarker(character, tall, name)
 					made.Arms = carryArms(character)
 				end
 				made.Glow = glowFor(character, if made.Hot then CARRY.HotGlow else CARRY.Glow)
@@ -1090,6 +1111,20 @@ local function onOwnPlot(): boolean
 	return math.abs(x) <= row.Width / 2 and z >= 0 and z <= row.Depth
 end
 
+-- While your pet is in danger your other pets' rarity rings step back: an idle Mythic ring outshone the alarm (G10.9 round 4).
+local function hushRings(on: boolean)
+	local mine = myKey()
+	for _, rig in PetRenderer.rigs() do
+		if rig.Owner == mine then
+			for _, part in rig.Parts do
+				if part:GetAttribute("Fx") == "Ring" then
+					part.LocalTransparencyModifier = if on then ALARM.RingHush else 0
+				end
+			end
+		end
+	end
+end
+
 local function refresh()
 	local now = serverNow()
 	if standsDirty then
@@ -1112,6 +1147,12 @@ local function refresh()
 	if chase ~= bonkCalled then
 		bonkCalled = chase
 		HudController.setQuickAlert("Bonk", chase)
+	end
+	local home = ownPlot()
+	local hush = chase or (home ~= nil and alarms[home] ~= nil)
+	if hush or hush ~= ringsHushed then
+		ringsHushed = hush
+		hushRings(hush)
 	end
 	local showLock = onOwnPlot() and not VehicleController.isDriving()
 	if showLock ~= lockShown then
