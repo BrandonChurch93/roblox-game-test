@@ -75,7 +75,8 @@ return {
 		Light = { Range = 36, Brightness = 1.2, Color = "WindowLit", DropStuds = 2 },
 		RollDoorStuds = { 1.6, 0.5 },
 		FrontToDeckStuds = 11,
-		RampRunStuds = 3,
+		-- At 3 the widest car dropped off the fire station ramp with a 0.247 jolt (GA7.3). A lot whose shoulder is narrower sets its own, so the ramp never reaches a lane.
+		RampRunStuds = 5,
 		ApronLiftStuds = 0.02,
 		RoofUnits = { { -14, 14, 8, 5, 3 }, { 16, 30, 6, 4, 2.5 } },
 		Treadmill = { DeckStuds = { 3.4, 0.8, 7 }, PostStuds = { 0.3, 4 }, ConsoleStuds = { 3, 1.4, 0.6 } },
@@ -218,6 +219,7 @@ return {
 				{ "cyl", { 30, 2.4, 44 }, 1.2, 4.4, "MetalDark" },
 			},
 			CurbCuts = { { -18, 24 }, { 18, 24 } },
+			RampRunStuds = 4,
 			FirePoint = { 14, 64, 90 },
 		},
 		gym = {
@@ -328,6 +330,7 @@ return {
 				{ "box", { 3, 0, -10 }, { 0.6, 18, 90 }, "Sand", { Name = "Partition" } },
 			},
 			CurbCuts = { { 22, 24 }, { 54, 24 } },
+			RampRunStuds = 4,
 			FirePoint = { 40, 60, 90 },
 		},
 		patrol_hq = {
@@ -792,6 +795,7 @@ return {
 			FrontDeg = 0,
 			Pad = "Asphalt",
 			CurbCuts = { { -52, 16 }, { 52, 16 } },
+			RampRunStuds = 3,
 			Bays = { FromX = -60, Count = 12, WidthStuds = 10, Z = { 4, 21 }, LineStuds = { 0.4, 0.05 }, Color = "LanePaint", Stop = { 5, 0.5, 0.8 }, StopZ = 19 },
 			Edge = { Color = "Sandstone", HeightStuds = 1.2, ThicknessStuds = 1.4, BushEveryStuds = 9, FrontX = { -42, 42 }, SideFromZ = -12 },
 			SignPost = { At = { -64, -19 }, PostStuds = { 0.5, 7 }, SizeStuds = { 11, 2.6 } },
@@ -1127,6 +1131,7 @@ return {
 			},
 			Bins = { { -24, 34 }, { -19, 34 } },
 			CurbCuts = { { 0, 20 } },
+			RampRunStuds = 4,
 			FrontToDeckStuds = 51,
 			FirePoint = { 8, 33, 90 },
 		},

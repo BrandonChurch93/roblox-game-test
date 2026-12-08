@@ -325,7 +325,7 @@ local function curbCuts(lot: Lot)
 	for _, cut in lot.spec.CurbCuts or {} do
 		local x, width = cut[1], cut[2]
 		local edge = -lot.hd - (lot.spec.FrontToDeckStuds or shell.FrontToDeckStuds)
-		local foot = edge - shell.RampRunStuds
+		local foot = edge - (lot.spec.RampRunStuds or shell.RampRunStuds)
 		local apronTop = level.CurbTop + shell.ApronLiftStuds
 		local rise = apronTop - level.DeckTop
 		local run = edge - foot
