@@ -101,13 +101,20 @@ function Minimap.new(props: Props)
 		end
 	end
 	-- Rings move with the map but sit outside the road group, which would fade them with the roads.
+	-- A rounded frame clips to its square, so a ring off the view showed in the corners; a round group clips to the disc.
+	local ringClip: CanvasGroup = Make.new("CanvasGroup", {
+		Name = "RingClip",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 2,
+	}, map)
+	Make.corner(ringClip, "Full")
 	local ringPan = Make.frame({
 		Name = "Rings",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(zoom, zoom),
-		ZIndex = 2,
-	}, map)
+	}, ringClip)
 	local dots = Make.frame({ Name = "Dots", Size = UDim2.fromScale(1, 1), ZIndex = 3 }, map)
 	-- A dot resting on the rim at north slid under the letter, so the letter sits on its own disc above the dots.
 	local northSize: number = Theme.Component.GlyphSize.Small
