@@ -40,6 +40,7 @@ return {
 			TimeOutSeconds = 120,
 			BenchSeats = 3,
 			StandOffsetStuds = 3,
+			WaitOutsideStuds = 3,
 		},
 		fire = {
 			Name = "Fire Call",

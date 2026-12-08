@@ -832,8 +832,11 @@ local function sneakRoute(plot: number, slot: number, start: Point, exit: Point)
 	-- It stops on the gate side of the stand, so it reaches the pet without walking onto the stand.
 	local towardGate = Vector3.new(gate.X - stand.X, 0, gate.Z - stand.Z)
 	local besideStand = groundAt(stand + (if towardGate.Magnitude > 1e-3 then towardGate.Unit else Vector3.zero) * SNEAK.StandOffsetStuds)
+	-- It waits on the pavement in front of the gate, not inside the closed gate leaves.
+	local front = World.PlotLayout.FrontGate
+	local outside = groundAt(plotPoint(plot, front[1], front[2] - SNEAK.WaitOutsideStuds))
 	local legs = {
-		pathBetween(`{start.Id}>gate{plot}`, start.Position, gate),
+		pathBetween(`{start.Id}>front{plot}`, start.Position, outside),
 		pathBetween(`gate{plot}>stand{plot}.{slot}`, gate, besideStand),
 		pathBetween(`stand{plot}.{slot}>gate{plot}`, besideStand, gate),
 		pathBetween(`gate{plot}>{exit.Id}`, gate, exit.Position),
@@ -843,6 +846,9 @@ local function sneakRoute(plot: number, slot: number, start: Point, exit: Point)
 			return nil
 		end
 	end
+	local inward: Path = { outside }
+	table.move(legs[2] :: Path, 1, #(legs[2] :: Path), 2, inward)
+	legs[2] = inward
 	return legs :: { Path }
 end
 

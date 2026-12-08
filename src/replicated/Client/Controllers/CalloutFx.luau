@@ -150,7 +150,11 @@ local function setBeacon(kind: string, at: Vector3?)
 		beacons[kind] = made
 		beacon = made
 	end
-	(beacon :: BasePart).CFrame = CFrame.new(at + Vector3.new(0, Callouts.BeaconHeightStuds / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	local here = rootPosition()
+	local near = here ~= nil and flat(here, at) <= LOOK.BeaconHideStuds
+	local column = beacon :: BasePart
+	column.Transparency = if near then 1 else LOOK.BeaconTransparency
+	column.CFrame = CFrame.new(at + Vector3.new(0, Callouts.BeaconHeightStuds / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 end
 
 local function marker(kind: string, at: Vector3?, radius: number?)
@@ -201,10 +205,15 @@ local function buildFire(row: any): FireView
 		CFrame = CFrame.new(anchorAt + Vector3.new(0, 1, 0)),
 	}, model)
 	local smoke = emitter(anchor, hexColor("Smoke"), {
+		Texture = LOOK.SoftTexture,
 		Lifetime = NumberRange.new(LOOK.SmokeLifetime[1], LOOK.SmokeLifetime[2]),
 		Speed = NumberRange.new(LOOK.SmokeSpeed[1], LOOK.SmokeSpeed[2]),
 		Size = NumberSequence.new(LOOK.SmokeSize[1], LOOK.SmokeSize[2]),
-		Transparency = NumberSequence.new(LOOK.SmokeTransparency, 1),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, LOOK.SmokeTransparency.Start),
+			NumberSequenceKeypoint.new(LOOK.SmokeTransparency.PeakAt, LOOK.SmokeTransparency.Peak),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
 		SpreadAngle = Vector2.new(LOOK.SmokeSpreadDegrees, LOOK.SmokeSpreadDegrees),
 		Acceleration = Vector3.new(0, FIRE.SmokeHeightStuds / (LOOK.SmokeLifetime[2] ^ 2), 0),
 		RotSpeed = NumberRange.new(-LOOK.SmokeSpinDegrees, LOOK.SmokeSpinDegrees),
@@ -252,6 +261,7 @@ local function flameView(view: FireView, index: number): FlameView
 	lick.Parent = holder
 	local steamPart = Make.new("Part", { Name = "Steam", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one }, view.Model)
 	local steam = emitter(steamPart, hexColor("Steam"), {
+		Texture = LOOK.SoftTexture,
 		Lifetime = NumberRange.new(LOOK.SteamLifetime[1], LOOK.SteamLifetime[2]),
 		Speed = NumberRange.new(LOOK.SteamSpeed[1], LOOK.SteamSpeed[2]),
 		Size = NumberSequence.new(LOOK.SteamSize[1], LOOK.SteamSize[2]),

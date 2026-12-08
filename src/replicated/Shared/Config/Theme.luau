@@ -704,6 +704,10 @@ return {
 		MapFill = { sneak = "Sky", fire = "Warn", lost_pet = "Mint" },
 		BeaconWidthStuds = 2,
 		BeaconTransparency = 0.5,
+		-- Within this flat distance the player is at the call, and the column would only hide what it points at.
+		BeaconHideStuds = 45,
+		-- Built into every Studio install, so no upload. The default sparkle texture reads as hair when tinted grey.
+		SoftTexture = "rbxasset://textures/particles/smoke_main.dds",
 		-- A flame is three nested teardrops; each layer is this share of the outer one's width and height.
 		-- The outer layers are see-through so the bright core shows from every side.
 		FlameLayers = {
@@ -733,11 +737,12 @@ return {
 		HeatLerpPerSecond = 4,
 		LightRange = 26,
 		LightBrightness = 2.2,
-		SmokeRate = 7,
+		SmokeRate = 10,
 		SmokeLifetime = { 4, 7 },
 		SmokeSpeed = { 6, 9 },
-		SmokeSize = { 5, 14 },
-		SmokeTransparency = 0.45,
+		SmokeSize = { 4, 16 },
+		-- A puff fades in from Start, is thickest at PeakAt of its life, then fades out.
+		SmokeTransparency = { Start = 0.6, Peak = 0.2, PeakAt = 0.15 },
 		WaterWidthStuds = 0.7,
 		WaterCurveStuds = 4,
 		WaterEndShare = 1.6,
