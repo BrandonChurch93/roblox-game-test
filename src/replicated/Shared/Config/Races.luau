@@ -94,6 +94,11 @@ return {
 		GrandPrixGems = { 25, 15, 10 },
 	},
 	CountdownSeconds = 3,
+	-- A checkpoint counts only for a car moving along its road: two routes cross, and Harbor Dash runs through one of its own checkpoints on another road.
+	HeadingDot = 0.5,
+	-- A run longer than the route at this share of the car's top speed is out of time: half of Bronze pace.
+	TimeLimitPace = 0.25,
+	ProgressWindowStuds = 120,
 	Rivals = {
 		Enabled = true,
 		List = {
