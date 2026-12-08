@@ -34,7 +34,7 @@ local World = require(Config.World) :: any
 local CalloutFx = {}
 
 type FlameView = { Fx: Vfx.Flame?, Base: number, Shown: number, Out: boolean, Root: BasePart? }
-type Gear = { Nozzle: BasePart, Tip: Attachment, Tank: Attachment?, Clipped: BasePart?, Spray: Sound?, Shoulder: Motor6D?, ShoulderRest: CFrame? }
+type Gear = { Nozzle: BasePart, Tip: Attachment, Tank: Attachment?, Clipped: BasePart?, Spray: Sound?, Shoulder: Instance?, Aim: Vector3? }
 type FireView = {
 	Key: number,
 	Model: Model,
@@ -358,19 +358,41 @@ local function gearFor(view: FireView, userKey: string): Gear?
 	local gear: Gear = { Nozzle = nozzle, Tip = tip, Tank = tank, Clipped = if clipped and clipped:IsA("BasePart") then clipped else nil, Spray = loop("hose_spray_loop", nozzle) }
 	local upperArm = character:FindFirstChild("RightUpperArm")
 	local shoulder = upperArm and upperArm:FindFirstChild("RightShoulder")
-	if shoulder and shoulder:IsA("Motor6D") then
+	if shoulder and (shoulder:IsA("Motor6D") or shoulder:IsA("AnimationConstraint")) then
 		gear.Shoulder = shoulder
-		gear.ShoulderRest = shoulder.C0
-		shoulder.C0 = shoulder.C0 * CFrame.Angles(math.rad(FX.HoldArmDeg), 0, 0)
 	end
 	view.Gear[userKey] = gear
 	return gear
 end
 
-local function dropGear(gear: Gear)
-	if gear.Shoulder and gear.ShoulderRest then
-		gear.Shoulder.C0 = gear.ShoulderRest
+-- The shoulder's frame before its Transform: a Motor6D's Part0 and C0, or an AnimationConstraint's first attachment.
+local function shoulderFrame(joint: Instance): CFrame?
+	if joint:IsA("Motor6D") then
+		return if joint.Part0 then joint.Part0.CFrame * joint.C0 else nil
+	elseif joint:IsA("AnimationConstraint") then
+		return if joint.Attachment0 then joint.Attachment0.WorldCFrame else nil
 	end
+	return nil
+end
+
+-- Runs after the animator each step, so the spraying arm points at its flame whatever the walk cycle does.
+local function aimArms()
+	local view = fireView
+	if not view then
+		return
+	end
+	for _, gear in view.Gear do
+		local joint = gear.Shoulder
+		local frame = joint and shoulderFrame(joint)
+		if joint and frame then
+			local toward = if gear.Aim then frame:VectorToObjectSpace((gear.Aim - frame.Position).Unit) else nil
+			local turn = if toward then CFrame.fromRotationBetweenVectors(-Vector3.yAxis, toward) else CFrame.Angles(math.rad(FX.HoldArmDeg), 0, 0);
+			(joint :: any).Transform = turn
+		end
+	end
+end
+
+local function dropGear(gear: Gear)
 	gear.Nozzle:Destroy()
 	if gear.Tank then
 		gear.Tank:Destroy()
@@ -439,6 +461,7 @@ local function renderFire(row: any, dt: number, now: number)
 				made.Parent = flame.Root
 				target = made
 			end
+			gear.Aim = (target :: Attachment).WorldPosition
 			local beam = view.Beams[userKey]
 			if not beam then
 				beam = Vfx.callWater(gear.Tip, target :: Attachment, view.Model)
@@ -958,6 +981,7 @@ function CalloutFx.start()
 		end)
 	)
 	table.insert(connections, RunService.RenderStepped:Connect(frame))
+	table.insert(connections, RunService.PreSimulation:Connect(aimArms))
 	changed()
 end
 
