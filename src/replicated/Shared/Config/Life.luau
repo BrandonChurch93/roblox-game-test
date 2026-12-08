@@ -54,6 +54,11 @@ return {
 		-- Keeps spawned cars off junctions.
 		SpawnJunctionClearStuds = 20,
 		SpawnGapStuds = 30,
+		SpawnTries = 12,
+		-- A car spawns rolling at this share of cruise speed, not from a standstill.
+		SpawnSpeedShare = 0.5,
+		-- Under this speed a car counts as still.
+		StillStuds = 0.5,
 	},
 	Parked = {
 		Kinds = { street = true },
@@ -86,6 +91,14 @@ return {
 		ProbeAheadStuds = 5,
 		ProbeLiftStuds = 1.6,
 		AvoidSharpness = 5,
+		-- Extra room between two side probes, and how long a sidestep is held past the obstacle.
+		ProbeStepGapStuds = 0.6,
+		AvoidHoldSeconds = 0.5,
+		SpawnTries = 8,
+		-- Under this speed a pedestrian stands and looks around.
+		MovingStuds = 0.4,
+		IdleLookDeg = 15,
+		IdleLookHz = 0.3,
 		HonkWaveStuds = 45,
 		WaveSeconds = 2.2,
 		-- Past this, a pedestrian moves without its pose being worked out every frame.
@@ -171,7 +184,12 @@ return {
 		FoldDeg = -72,
 		MaxPerFlock = 6,
 		AwayCircleStuds = 6,
+		AwayCircleSeconds = 3,
 		LandArcStuds = 6,
+		-- A landing pigeon flaps for this first share of the descent, then glides in.
+		LandFlapShare = 0.6,
+		FleeSpreadDeg = 60,
+		HopLiftStuds = 0.3,
 	},
 	Boats = {
 		Templates = { "Motorboat", "Sailboat" },
@@ -186,6 +204,9 @@ return {
 		BobHz = 0.25,
 		RollDeg = 2.5,
 		PitchDeg = 1.5,
+		-- Pitch and roll run at these multiples of the bob so the two never line up.
+		PitchRate = 0.8,
+		RollRate = 1.3,
 		CurveStepStuds = 6,
 		ShowStuds = 1400,
 	},
@@ -198,11 +219,14 @@ return {
 		BobStuds = 2,
 		BobHz = 0.05,
 		PitchDeg = 2,
+		PitchRate = 2,
 	},
 	Flags = {
 		Tag = "WindFlag",
 		-- Sway about the pole, scaled by Workspace.GlobalWind's length over WindFull.
 		WindFull = 5,
+		-- Strong wind turns the flag at most this many times its full sway.
+		WindMaxShare = 1.5,
 		SwayDeg = 9,
 		FlutterDeg = 3,
 		SwayHz = 0.35,

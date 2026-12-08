@@ -246,7 +246,7 @@ local function scatter(flock: Flock, threat: Vector3, now: number)
 		if away.Magnitude < 1e-3 then
 			away = Vector3.new(1, 0, 0)
 		end
-		local spread = math.rad(rng:NextNumber(-60, 60))
+		local spread = math.rad(rng:NextNumber(-PIGEONS.FleeSpreadDeg, PIGEONS.FleeSpreadDeg))
 		local direction = CFrame.Angles(0, spread, 0):VectorToWorldSpace(away.Unit)
 		pigeon.State = "flee"
 		pigeon.Since = now
@@ -289,7 +289,7 @@ local function stepPigeon(pigeon: Pigeon, dt: number, now: number)
 			pigeon.Since = now
 		end
 	elseif pigeon.State == "away" then
-		local angle = since * TAU / 3 + pigeon.Seed
+		local angle = since * TAU / PIGEONS.AwayCircleSeconds + pigeon.Seed
 		local center = pigeon.To
 		pigeon.Position = center + Vector3.new(math.cos(angle) * PIGEONS.AwayCircleStuds, 0, math.sin(angle) * PIGEONS.AwayCircleStuds)
 		pigeon.Yaw = yawOf(Vector3.new(-math.sin(angle), 0, math.cos(angle)))
@@ -309,7 +309,7 @@ local function stepPigeon(pigeon: Pigeon, dt: number, now: number)
 		if Vector3.new(moved.X, 0, moved.Z).Magnitude > 1e-3 then
 			pigeon.Yaw = yawOf(moved)
 		end
-		flapping = share < 0.6
+		flapping = share < PIGEONS.LandFlapShare
 		if share >= 1 then
 			pigeon.State = "ground"
 			pigeon.Position = pigeon.Home
@@ -326,7 +326,7 @@ local function stepPigeon(pigeon: Pigeon, dt: number, now: number)
 		local hopFrom, hopTo = pigeon.HopFrom, pigeon.HopTo
 		if hopFrom and hopTo then
 			local share = math.clamp((now - pigeon.HopStart) / PIGEONS.HopSeconds, 0, 1)
-			pigeon.Position = hopFrom:Lerp(hopTo, share) + Vector3.yAxis * (math.sin(share * math.pi) * 0.3)
+			pigeon.Position = hopFrom:Lerp(hopTo, share) + Vector3.yAxis * (math.sin(share * math.pi) * PIGEONS.HopLiftStuds)
 			if share >= 1 then
 				pigeon.HopFrom, pigeon.HopTo = nil, nil
 				pigeon.Home = hopTo
@@ -441,7 +441,7 @@ local function stepBoat(boat: Boat, dt: number, now: number, camera: CFrame)
 	local phase = (now + boat.Seed) * TAU * BOATS.BobHz
 	local base = CFrame.new(position + Vector3.yAxis * math.sin(phase) * BOATS.BobStuds)
 		* CFrame.Angles(0, yawOf(forward), 0)
-		* CFrame.Angles(math.rad(math.sin(phase * 0.8) * BOATS.PitchDeg), 0, math.rad(math.sin(phase * 1.3) * BOATS.RollDeg))
+		* CFrame.Angles(math.rad(math.sin(phase * BOATS.PitchRate) * BOATS.PitchDeg), 0, math.rad(math.sin(phase * BOATS.RollRate) * BOATS.RollDeg))
 	boat.Model:PivotTo(base)
 end
 
@@ -457,7 +457,7 @@ local function stepBlimp()
 	local center = BLIMP.Center
 	local position = Vector3.new(center[1] + math.cos(angle) * BLIMP.RadiusStuds, BLIMP.Y + math.sin(now * TAU * BLIMP.BobHz) * BLIMP.BobStuds, center[2] + math.sin(angle) * BLIMP.RadiusStuds)
 	local tangent = Vector3.new(-math.sin(angle), 0, math.cos(angle))
-	model:PivotTo(CFrame.new(position) * CFrame.Angles(0, yawOf(tangent), 0) * CFrame.Angles(math.rad(math.sin(now * TAU * BLIMP.BobHz * 2) * BLIMP.PitchDeg), 0, 0))
+	model:PivotTo(CFrame.new(position) * CFrame.Angles(0, yawOf(tangent), 0) * CFrame.Angles(math.rad(math.sin(now * TAU * BLIMP.BobHz * BLIMP.PitchRate) * BLIMP.PitchDeg), 0, 0))
 end
 
 local function addFlag(item: Instance)
@@ -484,7 +484,7 @@ local function stepFlags(now: number, camera: CFrame)
 			continue
 		end
 		local sway = math.sin((now + flag.Seed) * TAU * FLAGS.SwayHz) * FLAGS.SwayDeg + math.sin((now + flag.Seed) * TAU * FLAGS.FlutterHz) * FLAGS.FlutterDeg
-		local turn = CFrame.Angles(0, math.rad(sway * math.min(wind, 1.5)), 0)
+		local turn = CFrame.Angles(0, math.rad(sway * math.min(wind, FLAGS.WindMaxShare)), 0)
 		table.insert(frameParts, part)
 		table.insert(frameCFrames, flag.Rest * flag.Hinge * turn * flag.Hinge:Inverse())
 	end

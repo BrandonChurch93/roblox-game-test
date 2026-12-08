@@ -362,17 +362,17 @@ local function stepCar(car: Car, dt: number, now: number, obstacles: { LifeCommo
 			if car.S >= path.Length - 1e-3 then
 				finishPath(car, now)
 			end
-			if byPlayer and car.Speed < 0.5 then
+			if byPlayer and car.Speed < CONFIG.StillStuds then
 				car.YieldSince = car.YieldSince or now
 			else
 				car.YieldSince = nil
 			end
 		end
-		if car.Speed > 0.5 then
+		if car.Speed > CONFIG.StillStuds then
 			car.StillSince = now
 		end
 		local yielded = car.YieldSince
-		if (car.Speed < 0.5 and now - car.StillSince > CONFIG.YieldSeconds and blocking(car, obstacles)) or (yielded and now - yielded > CONFIG.YieldSeconds) then
+		if (car.Speed < CONFIG.StillStuds and now - car.StillSince > CONFIG.YieldSeconds and blocking(car, obstacles)) or (yielded and now - yielded > CONFIG.YieldSeconds) then
 			leave(car, true)
 		elseif now - car.StillSince > CONFIG.StuckSeconds then
 			leave(car, true)
@@ -410,7 +410,7 @@ end
 
 local function spawnCar(camera: CFrame, folder: Folder): Car?
 	local g = graph :: TrafficLanes.Graph
-	for _ = 1, 12 do
+	for _ = 1, CONFIG.SpawnTries do
 		local road = g.Roads[LifeCommon.pick(rng, roadWeights)]
 		local dir = if rng:NextNumber() < 0.5 then 1 else -1
 		local t = openSpot(road, dir)
@@ -450,7 +450,7 @@ local function spawnCar(camera: CFrame, folder: Folder): Car?
 			T = t,
 			Path = pathOf({ at }),
 			S = 0,
-			Speed = CONFIG.CruiseStuds * 0.5,
+			Speed = CONFIG.CruiseStuds * CONFIG.SpawnSpeedShare,
 			Node = nil,
 			TurnBack = false,
 			Waiting = false,
@@ -636,7 +636,7 @@ function Traffic.report(): { [string]: any }
 		end
 		if car.Waiting then
 			waiting += 1
-		elseif car.Speed > 0.5 then
+		elseif car.Speed > CONFIG.StillStuds then
 			moving += 1
 		end
 		local road = car.Road

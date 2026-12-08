@@ -1049,6 +1049,7 @@ function Custom.lifeguard(lot: Lot, _helpers: Helpers)
 		CFrame = lot.frame.Rotation + pole + UP * (flag.PoleStuds[2] - f[2] / 2) + lot.frame.RightVector * (f[1] / 2),
 		Color = lot.color(flag.Color),
 		CastShadow = false,
+		Tag = lot.m.Life.Flags.Tag,
 		Parent = lot.model,
 	})
 
@@ -2483,7 +2484,8 @@ function Custom.pitch(lot: Lot, _helpers: Helpers)
 			local f = flag.FlagStuds
 			local fx0 = gx - side * 0.1
 			local fx1 = fx0 - side * f[1]
-			lot.box(math.min(fx0, fx1), pz - f[3] / 2, math.max(fx0, fx1), pz + f[3] / 2, ground + flag.PoleStuds[2] - f[2], ground + flag.PoleStuds[2], { Name = "CornerFlag", Color = lot.color(flag.Color), Decor = true, CastShadow = false })
+			local cornerFlag = lot.box(math.min(fx0, fx1), pz - f[3] / 2, math.max(fx0, fx1), pz + f[3] / 2, ground + flag.PoleStuds[2] - f[2], ground + flag.PoleStuds[2], { Name = "CornerFlag", Color = lot.color(flag.Color), Decor = true, CastShadow = false, Tag = lot.m.Life.Flags.Tag })
+			cornerFlag:SetAttribute("Hinge", Vector3.new(side * f[1] / 2, 0, 0))
 		end
 	end
 

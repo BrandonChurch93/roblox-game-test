@@ -19,6 +19,7 @@ local function modules(ctx: Ctx)
 		Text = ctx.load(Shared.Config.Text),
 		Sprint = ctx.load(Shared.Config.Sprint),
 		Callouts = ctx.load(Shared.Config.Callouts),
+		Life = ctx.load(Shared.Config.Life),
 		Kit = ctx.load(Build.Kit),
 		Layout = ctx.load(Shared.RoadLayout),
 		Props = ctx.load(Build.Props),
@@ -156,6 +157,9 @@ local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot
 		local function finish(part: BasePart, opts: any)
 			if opts and opts.Tag then
 				part:AddTag(opts.Tag)
+			end
+			if opts and opts.Wind then
+				part:AddTag(m.Life.Flags.Tag)
 			end
 			if opts and opts.Index then
 				part:SetAttribute("Index", opts.Index)

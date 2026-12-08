@@ -51,6 +51,7 @@ type Walker = {
 	AvoidUntil: number,
 	NextProbe: number,
 	Phase: number,
+	Seed: number,
 	PauseUntil: number?,
 	WaveSince: number?,
 	WaveFrom: Vector3?,
@@ -208,6 +209,7 @@ local function makeWalker(walk: Sidewalks.Walk, s: number): Walker?
 		AvoidUntil = 0,
 		NextProbe = 0,
 		Phase = rng:NextNumber(0, TAU),
+		Seed = rng:NextNumber(0, 1 / CONFIG.IdleLookHz),
 		PauseUntil = nil,
 		WaveSince = nil,
 		WaveFrom = nil,
@@ -308,7 +310,7 @@ local function resync(camera: CFrame)
 		local missing = (wanted[walk] or 0) - #(have[walk] or {})
 		for _ = 1, missing do
 			local s = rng:NextNumber(0, walk.Length)
-			for _ = 1, 8 do
+			for _ = 1, CONFIG.SpawnTries do
 				local at = Sidewalks.at(walk, s, 0)
 				local distance = LifeCommon.flatDistance(at, camera.Position)
 				if distance >= Life.SpawnInViewStuds or not LifeCommon.inView(camera, at) then
@@ -388,7 +390,7 @@ local function probe(walker: Walker, now: number)
 	end
 	local across = Vector3.new(-walker.Forward.Z, 0, walker.Forward.X)
 	local low, high = lateralLimits(walker.Walk)
-	local step = CONFIG.ProbeRadiusStuds * 2 + 0.6
+	local step = CONFIG.ProbeRadiusStuds * 2 + CONFIG.ProbeStepGapStuds
 	local best: number? = nil
 	for _, sign in { 1, -1 } do
 		local shifted = walker.Offset + walker.Avoid + sign * step * walker.Dir
@@ -403,7 +405,7 @@ local function probe(walker: Walker, now: number)
 	end
 	if best then
 		walker.AvoidGoal = walker.Avoid + best
-		walker.AvoidUntil = now + CONFIG.ProbeAheadStuds / math.max(walker.Pace, 1) + 0.5
+		walker.AvoidUntil = now + CONFIG.ProbeAheadStuds / math.max(walker.Pace, 1) + CONFIG.AvoidHoldSeconds
 	else
 		walker.Speed = 0
 	end
@@ -438,13 +440,13 @@ local function poses(walker: Walker, now: number, dt: number): { [string]: CFram
 		out.Head = rz(-wave.HeadTiltDeg)
 		return out
 	end
-	if walker.Speed > 0.4 then
+	if walker.Speed > CONFIG.MovingStuds then
 		walker.Phase = PersonRig.walk(out, walker.Phase, dt, walker.Speed, false)
 		return out
 	end
 	local idle = MOTION.Idle
 	out.Hips = CFrame.new(0, (math.sin(now * TAU * idle.BreatheHz) * 0.5 + 0.5) * idle.BreatheStuds, 0)
-	out.Head = CFrame.Angles(0, math.rad(math.sin(now * TAU * idle.HeadSwayHz * 2) * idle.HeadSwayDeg * 3), 0)
+	out.Head = CFrame.Angles(0, math.rad(math.sin((now + walker.Seed) * TAU * CONFIG.IdleLookHz) * CONFIG.IdleLookDeg), 0)
 	out.ArmL = rz(-idle.ArmOutDeg)
 	out.ArmR = rz(idle.ArmOutDeg)
 	return out

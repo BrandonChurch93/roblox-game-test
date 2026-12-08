@@ -28,6 +28,7 @@ local ORDER = {
 	"PetRenderer",
 	"FollowerRenderer",
 	"EggRenderer",
+	"AmbientLife",
 	"CameraController",
 	"UIController",
 	"InputController",
