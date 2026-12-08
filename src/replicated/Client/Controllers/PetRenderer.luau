@@ -305,7 +305,7 @@ local function build(want: Want): Rig?
 		GlanceYaw = 0,
 		Grounded = grounded,
 		Limbs = limbs,
-		Swim = MOTION.Swim.Rigs[model:GetAttribute("Rig") :: string] == true,
+		Swim = if model:GetAttribute("Swim") ~= nil then model:GetAttribute("Swim") == true else MOTION.Swim.Rigs[model:GetAttribute("Rig") :: string] == true,
 		FlickAt = now + rng:NextNumber(MOTION.Flick.EverySeconds[1], MOTION.Flick.EverySeconds[2]),
 		FlickStart = nil,
 		YawVelocity = 0,

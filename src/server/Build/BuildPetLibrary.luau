@@ -15,6 +15,8 @@ type Pet = {
 	Material: Enum.Material?,
 	Named: { [string]: { Placed } },
 	Count: number,
+	Eyes: { { Frame: CFrame, Side: number } },
+	EyeMid: Vector3,
 }
 
 local BUILDER = "BuildPetLibrary"
@@ -129,12 +131,17 @@ local function remember(p: Pet, name: string, placed: Placed)
 	table.insert(list, placed)
 end
 
-local function placeOne(p: Pet, spec: any, name: string, origin: Vector3, mirrored: boolean)
+-- A piece's points are local to its anchor frame. A mirrored copy takes the mirrored anchor frame and flips x inside it,
+-- which is the exact mirror image both for a plain point anchor and for a lookAt frame such as an eye's.
+local function placeOne(p: Pet, spec: any, name: string, frame: CFrame, mirrored: boolean)
 	local shape = spec.Shape
 	local side = if mirrored then 1 else -1
+	local function point(list: { number }): Vector3
+		return frame * flip(vec(list), mirrored)
+	end
 	if shape == "rod" then
-		local a = flip(origin + vec(spec.From), mirrored)
-		local b = flip(origin + vec(spec.To), mirrored)
+		local a = point(spec.From)
+		local b = if spec.ToMid then p.EyeMid else point(spec.To)
 		local axis = (b - a).Unit
 		local reference = if math.abs(axis.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
 		local cframe = CFrame.fromMatrix((a + b) / 2, axis, axis:Cross(reference).Unit)
@@ -143,8 +150,8 @@ local function placeOne(p: Pet, spec: any, name: string, origin: Vector3, mirror
 		remember(p, name, { Part = part, Side = side, Frame = cframe, Radii = part.Size / 2 })
 		return
 	end
-	local at = flip(origin + vec(spec.At), mirrored)
-	local turn = turnOf(spec.Turn, mirrored)
+	local at = point(spec.At)
+	local turn = frame.Rotation * turnOf(spec.Turn, mirrored)
 	if shape == "ring" then
 		local size = vec(spec.Size)
 		local tilt = CFrame.Angles(math.rad(spec.Tilt or 0), 0, 0)
@@ -185,10 +192,34 @@ local function placeOne(p: Pet, spec: any, name: string, origin: Vector3, mirror
 end
 
 local function place(p: Pet, spec: any, name: string, origin: Vector3, mirror: boolean?)
-	placeOne(p, spec, name, origin, false)
+	placeOne(p, spec, name, CFrame.new(origin), false)
 	if mirror then
-		placeOne(p, spec, name, origin, true)
+		placeOne(p, spec, name, CFrame.new(flip(origin, true)), true)
 	end
+end
+
+local function onEyes(p: Pet, spec: any, name: string)
+	assert(#p.Eyes > 0, `BuildPetLibrary: {name} needs the eyes first`)
+	for _, at in p.Eyes do
+		placeOne(p, spec, name, at.Frame, at.Side > 0)
+	end
+end
+
+local function scaled(spec: any, factor: number): any
+	local copy = table.clone(spec)
+	for _, key in { "At", "Size", "From", "To" } do
+		if copy[key] then
+			local list = {}
+			for index, value in copy[key] do
+				list[index] = value * factor
+			end
+			copy[key] = list
+		end
+	end
+	if copy.Radius then
+		copy.Radius *= factor
+	end
+	return copy
 end
 
 local function eye(p: Pet, placed: Placed, shareX: number, shareY: number, eyes: any)
@@ -197,7 +228,8 @@ local function eye(p: Pet, placed: Placed, shareX: number, shareY: number, eyes:
 	local point, normal = p.m.Kit.ellipsoidPoint(placed.Frame, r, Vector3.new(shareX * r.X, shareY * r.Y, shareZ * r.Z))
 	local size = vec(eyes.Size)
 	local frame = p.m.Kit.onSurface(point, normal, p.Build.Eyes.Inset)
-	make(p, { Role = "Eye" }, "Eye", frame, size, "ell")
+	table.insert(p.Eyes, { Frame = frame, Side = if shareX > 0 then 1 else -1 })
+	make(p, { Role = "Eye", Color = eyes.Color, Neon = eyes.Neon }, "Eye", frame, size, "ell")
 	local config = p.Build.Eyes
 	local ox, oy = config.ShineOffset[1], config.ShineOffset[2]
 	local depth = size.Z / 2 * math.sqrt(math.max(0, 1 - (ox / (size.X / 2)) ^ 2 - (oy / (size.Y / 2)) ^ 2))
@@ -221,13 +253,18 @@ local function eyes(p: Pet, config: any)
 	end
 end
 
+-- A patch lies on a piece's surface (On, else the rig's Surface): Out lifts it along the normal, Turn turns it in the surface frame (-z out), Mirror adds a copy at -Yaw.
 local function patch(p: Pet, spec: any, name: string)
-	local surfaceName = p.Rig.Surface or p.Build.SurfaceFallback
+	local surfaceName = spec.On or p.Rig.Surface or p.Build.SurfaceFallback
 	local list = p.Named[surfaceName]
 	assert(list, `BuildPetLibrary: no surface piece {surfaceName}`)
 	local placed = list[1]
-	local point, normal = p.m.Kit.onEllipsoid(placed.Frame, placed.Radii, spec.Yaw, spec.Pitch)
-	make(p, spec, name, p.m.Kit.onSurface(point, normal, 0), vec(spec.Size), "ell")
+	for _, mirrored in (if spec.Mirror then { false, true } else { false }) do
+		local yaw = if mirrored then -spec.Yaw else spec.Yaw
+		local point, normal = p.m.Kit.onEllipsoid(placed.Frame, placed.Radii, yaw, spec.Pitch)
+		local frame = p.m.Kit.onSurface(point, normal, -(spec.Out or 0)) * turnOf(spec.Turn, mirrored)
+		make(p, spec, name, frame, vec(spec.Size), "ell")
+	end
 end
 
 local function emitterColor(p: Pet, value: string?): ColorSequence
@@ -422,6 +459,8 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		Material = if over.Material then (Enum.Material :: any)[over.Material] else nil,
 		Named = {},
 		Count = 0,
+		Eyes = {},
+		EyeMid = Vector3.zero,
 	}
 	local root = m.Kit.part({
 		Name = "Root",
@@ -434,7 +473,9 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	})
 	model.PrimaryPart = root
 
+	-- Pieces on the body come first, then the eyes, then everything that hangs on an anchor, an eye or a surface piece.
 	local pieces = {}
+	local later = {}
 	for _, piece in rig.Pieces do
 		local change = over.Pieces and over.Pieces[piece.Name]
 		if not (change and change.Remove) then
@@ -442,7 +483,11 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		end
 	end
 	for _, piece in over.Add or {} do
-		table.insert(pieces, piece)
+		if piece.Anchor or piece.Shape == "patch" then
+			table.insert(later, piece)
+		else
+			table.insert(pieces, piece)
+		end
 	end
 	for _, piece in pieces do
 		place(p, piece, piece.Name, Vector3.zero, piece.Mirror)
@@ -454,17 +499,33 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		assert(at, `BuildPetLibrary: rig {row.Rig} has no {name} anchor`)
 		return vec(at)
 	end
+	local function hang(piece: any, name: string)
+		if piece.Shape == "patch" then
+			patch(p, piece, name)
+		elseif piece.Anchor == "Eye" then
+			onEyes(p, piece, name)
+		else
+			place(p, piece, name, anchor(piece.Anchor), piece.Mirror)
+		end
+	end
+
+	eyes(p, merged(rig.Eyes, over.Eyes))
+	local mid = Vector3.zero
+	for _, at in p.Eyes do
+		mid += at.Frame.Position / #p.Eyes
+	end
+	p.EyeMid = mid
 
 	local ears = m.Build.EarKinds[row.Ears]
 	assert(ears, `BuildPetLibrary: unknown ears {row.Ears} on {id}`)
 	for _, piece in ears do
-		place(p, piece, "Ear", anchor("Ear"), true)
+		place(p, scaled(piece, over.EarScale or 1), "Ear", anchor("Ear"), true)
 	end
 	local tailKind = over.Tail or row.Tail
 	local tail = m.Build.TailKinds[tailKind]
 	assert(tail, `BuildPetLibrary: unknown tail {tailKind} on {id}`)
 	for _, piece in tail do
-		place(p, piece, "Tail", anchor("Tail"), false)
+		place(p, piece, "Tail", anchor("Tail"), piece.Mirror)
 	end
 	local dropped = {}
 	for _, kind in over.RemoveExtras or {} do
@@ -483,14 +544,12 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		local extra = m.Build.ExtraKinds[kind]
 		assert(extra, `BuildPetLibrary: unknown extra {kind} on {id}`)
 		for _, piece in extra do
-			if piece.Shape == "patch" then
-				patch(p, piece, kind)
-			else
-				place(p, piece, kind, anchor(piece.Anchor), piece.Mirror)
-			end
+			hang(piece, piece.Name or kind)
 		end
 	end
-	eyes(p, merged(rig.Eyes, over.Eyes))
+	for _, piece in later do
+		hang(piece, piece.Name)
+	end
 
 	-- Parts are scaled in place, not with ScaleTo: runtime sizes call ScaleTo with an absolute factor, which would replace this one.
 	local scale = over.Scale or 1
@@ -517,7 +576,8 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	model:SetAttribute("Rig", row.Rig)
 	model:SetAttribute("Rarity", row.Rarity)
 	model:SetAttribute("District", row.District)
-	model:SetAttribute("Hover", rig.Hover == true)
+	model:SetAttribute("Hover", if over.Hover ~= nil then over.Hover == true else rig.Hover == true)
+	model:SetAttribute("Swim", if over.Swim ~= nil then over.Swim == true else m.Build.Motion.Swim.Rigs[row.Rig] == true)
 	model:SetAttribute("Parts", p.Count)
 	model:SetAttribute("Height", top)
 	model.Parent = folder
