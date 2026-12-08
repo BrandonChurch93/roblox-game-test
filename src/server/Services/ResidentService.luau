@@ -102,7 +102,7 @@ local function groundAt(position: Vector3, rise: number): Vector3
 end
 
 local function spot(plot: number, point: { number }): Vector3
-	return groundAt(PlotFrame.point(World.Plots[plot], World.GroundY, point[1], point[2]), LIFE.ProbeStuds / 2)
+	return groundAt(PlotFrame.point(World.Plots[plot], World.GroundY, point[1], point[2]), LIFE.SpotRiseStuds)
 end
 
 -- Rolled from the district's day egg with every row above the resident cap left out, weights as the egg gives them.

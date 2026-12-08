@@ -49,6 +49,8 @@ return {
 		ProbeStuds = 40,
 		ProbeTries = 4,
 		StepStuds = 3,
+		-- Above the highest porch deck (5.7) and under the lowest entrance canopy (about 12.8), so a spot never lands on a canopy.
+		SpotRiseStuds = 9,
 		HonkRangeStuds = 45,
 		HonkSeconds = 2,
 		CatchStuds = 4.5,
