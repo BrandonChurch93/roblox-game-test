@@ -63,3 +63,13 @@ Critics' changes, in short:
 - Residents: the driveway bars read as laser streaks along the front and spill orange light; stands sit behind the hedge; tier sign text touches the plank ends; labels cut by gate posts.
 - Snatch alert: the carrier's outline barely shows on a coral tinted body; the yellow goal pin competes with the chase.
 - Carrier: the pet floats above the hands; the fill flattens the avatar into one pink mass; the marker is small.
+
+## Round 3 · 2026-12-08, commit 14b4977
+
+Fixes from round 2: stand ticks start at the pedestal and rise in front of the label (Vfx StandTick LiftStuds 0.6, RiseStuds 1.8, toward the camera 4 studs); per plot stand floors so a back row label clears only a front label it overlaps; carried pet on the hands (arms up by Transform), its marker riding the pet's top; lock plate disc drawn unlit with a Full corner, no posts at the gate span, fence bars SmoothPlastic; sim bodies in theme colors standing on the ground; the owner banner without the paw glyph; toasts wrap; owner sign text at 80 percent of the plank (home library rebuilt, tiers 1 to 10 inside their part limits).
+
+Staging this round: the tutorial set done (tutorial Step 1 Done true; Skip only skips one step), so no path dots and no tracker; givePet takes Id; the clock is stepped in small advanceTime amounts read back through the clock command (day and night run at different rates, so one big step overshoots); the camera follows an invisible anchor 6 studs in front of the camera on the view line, which keeps the popper camera from pulling in on gate plates; zoom limits are set Min low, then Max, then Min.
+
+Shots: r3_yard_day, r3_yard_night, r3_alarm, r3_gatelock, r3_resident_t2, r3_resident_t4, r3_resident_t5, r3_snatch_alert, r3_carrier.
+
+My notes: yard 7 (clean of tutorial clutter, labels over their pets, night lit; weak: the Koi hovers 3 studs over its stand by design, PetBuild Motion HoverLiftStuds, and several ticks fire at once); alarm 7 (beam, coral stand, banner with the pet's picture and an arrow; weak: the staged rival stands inside the pedestal, no time left cue); Gate Lock 7 (coral bars and lock disc, HUD countdown; weak: a tick cut by a post); residents 7 (Pilar on the porch, Dev in his chair, Sol; weak: a gate ball clips a label at tier 4, three Pigeons at tier 5); snatch alert 7 (copy says who, what and what to do, arrow and picture; weak: the beam stays on after the channel); carrier 7 (arms up, pet overhead, paw marker; weak: the pet faces away from a chaser behind).

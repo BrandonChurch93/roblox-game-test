@@ -8,7 +8,7 @@ Builder: keep every item as an exact click path with the value to enter. Put new
 
 Builder fills this. One item per line: date, what is needed, the click path, why.
 
-- 2026-12-06 · Save the place once (started in Phase 0). In Studio: File > Save to Roblox, any name. Why: `save_place` answers "This place has never been saved" until a person saves it once (probe P8). Until then the whole place lives only in the open Studio window named "Place1". Do not close that window without saving. If it is ever lost, the Builder rebuilds the place from the repo.
+- Done 2026-12-08 · Save the place once (started in Phase 0). Brandon saved it to `/Users/brandonchurch/HatchBay.rbxl`; the Builder's `save_place` wrote to that file at 11:44 MST. Nothing left to do.
 - 2026-12-06 · A macOS prompt is waiting on screen: "Visual Studio Code would like to access the microphone". Choose **Don't Allow**. Why: the Builder caused it at 01:07 by starting a second copy of Studio from the terminal while trying to fix the blank view; macOS put Studio's microphone request under VS Code's name. That copy of Studio was closed a minute later. Nothing in the build needs the microphone.
 - 2026-12-06 · Your clipboard was overwritten with the word "hatch" at 01:04. Why: a second copy of Studio froze while reading the clipboard, and replacing the clipboard was what released it. Whatever you had copied before is gone.
 - 2026-12-06 · Keep the Studio window open and not minimized. If you minimize it, the Builder's captures turn blank (this was the whole cause of the blank 3D view on the first night). The Builder can bring it back by itself, so this is only so you know why the window keeps coming back.
