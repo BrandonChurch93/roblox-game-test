@@ -281,8 +281,10 @@ return {
 				{ "ball", { 4.6, 40, -5 }, 2.4, "Awning.2", { Name = "EggSpot" } },
 				{ "ball", { 1, 49, -4.4 }, 2, "Awning.2", { Name = "EggSpot" } },
 			},
-			Benches = { { 24, -68, 0 } },
-			Planters = { { -36, -70 }, { 36, -70 } },
+			-- The Main Street side (local -x) gets planters, benches and a bin: the strip read as empty at eye level (Phase 7).
+			Benches = { { 24, -68, 0 }, { -40, -24, 90 }, { -40, 14, 90 } },
+			Planters = { { -36, -70 }, { 36, -70 }, { -40, -44 }, { -40, -6 }, { -40, 32 } },
+			Bins = { { -40, 22 } },
 		},
 		dealership = {
 			Kind = "shell",
@@ -319,8 +321,10 @@ return {
 			},
 			-- Strings of pennants between the flag poles' tops, { x0, x1 } at PennantZ.
 			Pennants = { Spans = { { -72, -44 }, { -44, -16 }, { 16, 44 }, { 44, 72 } }, Z = -61, Y = 16.6, SagStuds = 2.2, EveryStuds = 2, SizeStuds = { 1.3, 1.6, 0.1 }, WireStuds = 0.08, Wire = "MetalDark", Colors = { "Awning.1", "Awning.3", "Awning.2", "Awning.4" } },
-			Planters = { { -60, -66 }, { 60, -66 } },
-			Benches = { { -30, -66, 0 }, { 30, -66, 0 } },
+			-- The Main Street side (local +x) gets planters, a bench and a bin, clear of the side bay and its test drive pad.
+			Planters = { { -60, -66 }, { 60, -66 }, { 85, -48 }, { 85, 10 }, { 85, 38 } },
+			Benches = { { -30, -66, 0 }, { 30, -66, 0 }, { 85, 24, 270 } },
+			Bins = { { 85, -2 } },
 		},
 		job_center = {
 			Kind = "shell",
@@ -470,7 +474,9 @@ return {
 			},
 			Planters = { { -12, -30 }, { 12, -30 }, { -12, -58 }, { 12, -58 } },
 			Benches = { { -30, -50, 0 }, { 30, -50, 0 } },
-			Trees = { { -100, -45 }, { 100, -45 }, { -90, -30 }, { 90, -30 } },
+			-- The lawn read as one empty field from Civic Street (Phase 7, eye level).
+			Trees = { { -100, -45 }, { 100, -45 }, { -90, -30 }, { 90, -30 }, { -38, -60 }, { 38, -60 }, { -84, -58 }, { 84, -58 } },
+			LawnBeds = { { -24, -40 }, { 24, -40 }, { -46, -46 }, { 46, -46 }, { -78, -40 }, { 78, -40 } },
 		},
 		apartments_c1 = {
 			Kind = "mesh",

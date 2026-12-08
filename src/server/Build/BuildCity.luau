@@ -270,6 +270,9 @@ local function dressing(lot: Lot)
 	for index, tree in spec.Trees or {} do
 		m.Props.tree(m, lot.model, lot.at(tree[1], lot.top, tree[2]), #lot.id * 31 + index)
 	end
+	for index, spot in spec.LawnBeds or {} do
+		m.Props.flowerBed(m, lot.model, lot.at(spot[1], lot.top, spot[2]), #lot.id * 17 + index)
+	end
 	if spec.Extras then
 		lot.shapes(spec.Extras, lot.top)
 	end
@@ -525,9 +528,13 @@ local function shell(lot: Lot)
 		end
 		for _, piece in m.Layout.subtract(from, to, cuts) do
 			local za, zb = piece[1], piece[2]
-			local pane = slab(sideGlass.ProudStuds, za, zb, glassBottom, glassTop, { Name = "Glass", Color = lot.color("WindowDay"), CastShadow = false })
-			pane:AddTag("LitWindow")
 			local count = math.max(1, math.round((zb - za) / sideGlass.EveryStuds))
+			-- One pane per bay, lit at the storefront level: a single long pane bloomed to a white slab at night.
+			for index = 0, count - 1 do
+				local pane = slab(sideGlass.ProudStuds, za + index * (zb - za) / count, za + (index + 1) * (zb - za) / count, glassBottom, glassTop, { Name = "Glass", Color = lot.color("WindowDay"), CastShadow = false })
+				pane:AddTag("LitWindow")
+				pane:SetAttribute("Storefront", true)
+			end
 			for index = 0, count do
 				local at = za + index * (zb - za) / count
 				slab(sideGlass.MullionProudStuds, at - defaults.MullionStuds / 2, at + defaults.MullionStuds / 2, glassBottom, glassTop, { Name = "Mullion", Color = lot.color("MetalDark"), Decor = true, CastShadow = false })
