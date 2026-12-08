@@ -24,8 +24,12 @@ return {
 		{ Shape = "box", Joint = "Arm", Color = "Sleeve", At = { -1.42, 2.6, 0 }, Size = { 0.72, 0.95, 0.72 }, Mirror = true },
 		{ Shape = "ball", Joint = "Arm", Color = "Skin", At = { -1.42, 2.02, 0 }, Size = { 0.72 }, Mirror = true },
 		{ Shape = "ell", Joint = "Head", Color = "Skin", At = { 0, 4.95, 0 }, Size = { 1.5, 1.6, 1.45 } },
-		{ Shape = "ell", Joint = "Head", Color = "Eye", At = { -0.32, 5.05, -0.63 }, Size = { 0.2, 0.32, 0.12 }, Mirror = true },
-		{ Shape = "box", Joint = "Head", Color = "Mouth", At = { 0, 4.62, -0.66 }, Size = { 0.42, 0.08, 0.06 } },
+		{ Shape = "ell", Joint = "Head", Color = "Eye", At = { -0.3, 5.05, -0.63 }, Size = { 0.23, 0.36, 0.12 }, Mirror = true },
+		{ Shape = "ball", Joint = "Head", Color = "Shine", At = { -0.27, 5.13, -0.69 }, Size = { 0.08 }, Mirror = true },
+		-- A plain bar read as a flat mouth; the lower half of a small oval under a skin cap reads as a smile.
+		{ Shape = "ell", Joint = "Head", Color = "Mouth", At = { 0, 4.62, -0.64 }, Size = { 0.44, 0.22, 0.08 } },
+		{ Shape = "ell", Joint = "Head", Color = "Skin", At = { 0, 4.68, -0.655 }, Size = { 0.5, 0.16, 0.08 } },
+		{ Shape = "ell", Joint = "Head", Color = "Blush", At = { -0.46, 4.76, -0.55 }, Size = { 0.3, 0.17, 0.06 }, Transparency = 0.35, Mirror = true },
 	},
 	Hair = {
 		short = {
@@ -106,6 +110,8 @@ return {
 	Colors = {
 		Eye = "#2A2633",
 		Mouth = "#B5493F",
+		Shine = "#FFF9EF",
+		Blush = "#F08A7E",
 		Frame = "#3A4158",
 		Can = "#1FB5AC",
 		CanDeep = "#12857E",
