@@ -807,7 +807,7 @@ return {
 			{ Id = "yard_gap", Zone = "harbor", Kind = "gap", Look = "steel", At = { 926, -157 }, FacingDeg = 180 },
 			{ Id = "yard_kicker", Zone = "harbor", Kind = "kicker", Look = "steel", At = { 930, 287 }, FacingDeg = 90 },
 			{ Id = "shore_kicker", Zone = "harbor", Kind = "kicker", Look = "dirt", At = { 600, -550 }, FacingDeg = 90 },
-			{ Id = "lot_tabletop", Zone = "westside", Kind = "tabletop", Look = "steel", At = { -990, -108 }, FacingDeg = 90 },
+			{ Id = "lot_tabletop", Zone = "westside", Kind = "tabletop", Look = "steel", At = { -986, -108 }, FacingDeg = 90 },
 			{ Id = "dune_gap", Zone = "boardwalk", Kind = "gap", Look = "wood", At = { -200, 730 }, FacingDeg = 270 },
 		},
 	},
