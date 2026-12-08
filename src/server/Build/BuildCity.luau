@@ -500,6 +500,9 @@ local function shell(lot: Lot)
 					pane = lot.box(fixed, c - width / 2, fixed + outward * window.ProudStuds, c + width / 2, y0, y1, { Name = "Window", Color = lot.color("WindowDay"), CastShadow = false })
 				end
 				pane:AddTag("LitWindow")
+				if spec.AllLit then
+					pane:SetAttribute("AlwaysLit", true)
+				end
 				if not window.Ribbon then
 					local trim = defaults.WindowTrim
 					local half = width / 2 + trim.WideStuds

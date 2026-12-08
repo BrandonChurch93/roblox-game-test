@@ -31,8 +31,9 @@ local function beams(model: Model): { BasePart }
 end
 
 local function show(model: Model, on: boolean, instant: boolean)
-	local goal = if on then Config.Beacon.NightTransparency else 1
 	for _, part in beams(model) do
+		local own = part:GetAttribute("NightTransparency")
+		local goal = if not on then 1 elseif type(own) == "number" then own else Config.Beacon.NightTransparency
 		if instant then
 			part.Transparency = goal
 		else

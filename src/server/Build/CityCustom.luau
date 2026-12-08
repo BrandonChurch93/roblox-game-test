@@ -1607,18 +1607,29 @@ function Custom.lighthouse(lot: Lot, _helpers: Helpers)
 	local beacon = Kit.group("Beacon", lot.model)
 	beacon.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local hub = Kit.part({ Name = "Hub", Size = Vector3.new(0.4, 0.4, 0.4), CFrame = lot.frame.Rotation + lampAt, Transparency = 1, Decor = true, CastShadow = false, Parent = beacon })
+	local count = beamSpec.Segments
+	local piece = beamSpec.LengthStuds / count
+	local nearClear = m.Lighting.Beacon.NightTransparency
 	for _, side in { -1, 1 } do
-		Kit.part({
-			Name = "Beam",
-			Size = Vector3.new(beamSpec.LengthStuds, beamSpec.HeightStuds, beamSpec.WidthStuds),
-			CFrame = lot.frame.Rotation + lampAt + lot.frame.RightVector * (side * (beamSpec.LengthStuds / 2 + lampSpec.DiameterStuds / 2)),
-			Color = lot.color(beamSpec.Color),
-			Material = Enum.Material.Neon,
-			Transparency = 1,
-			Decor = true,
-			CastShadow = false,
-			Parent = beacon,
-		})
+		for index = 1, count do
+			local share = (index - 0.5) / count
+			local part = Kit.part({
+				Name = "Beam",
+				Size = Vector3.new(
+					piece,
+					beamSpec.StartStuds[2] + (beamSpec.HeightStuds - beamSpec.StartStuds[2]) * share,
+					beamSpec.StartStuds[1] + (beamSpec.WidthStuds - beamSpec.StartStuds[1]) * share
+				),
+				CFrame = lot.frame.Rotation + lampAt + lot.frame.RightVector * (side * (lampSpec.DiameterStuds / 2 + piece * (index - 0.5))),
+				Color = lot.color(beamSpec.Color),
+				Material = Enum.Material.Neon,
+				Transparency = 1,
+				Decor = true,
+				CastShadow = false,
+				Parent = beacon,
+			})
+			part:SetAttribute("NightTransparency", nearClear + (beamSpec.FadeTo - nearClear) * (index - 1) / math.max(count - 1, 1))
+		end
 	end
 	beacon.PrimaryPart = hub
 	beacon:AddTag("Beacon")
