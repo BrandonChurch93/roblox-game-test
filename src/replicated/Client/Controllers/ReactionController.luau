@@ -162,10 +162,21 @@ local function onKey(input: InputObject)
 		return
 	end
 	toggleWheel()
-	RunService.Heartbeat:Once(function()
-		pcall(function()
-			GuiService:SetEmotesMenuOpen(false)
+	-- The engine opens its menu a frame or two after the key and has no signal for it, so watch a short window.
+	local started = os.clock()
+	local watch: RBXScriptConnection? = nil
+	watch = RunService.Heartbeat:Connect(function()
+		local ok, open = pcall(function()
+			return GuiService:GetEmotesMenuOpen()
 		end)
+		if ok and open then
+			pcall(function()
+				GuiService:SetEmotesMenuOpen(false)
+			end)
+		end
+		if (ok and open) or os.clock() - started > LOOK.EngineMenuWatchSeconds then
+			(watch :: RBXScriptConnection):Disconnect()
+		end
 	end)
 end
 

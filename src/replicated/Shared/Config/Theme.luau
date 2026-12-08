@@ -114,6 +114,7 @@ return {
 		FadeSeconds = 0.35,
 		WheelSeconds = 0.16,
 		ToggleDebounceSeconds = 0.15,
+		EngineMenuWatchSeconds = 0.5,
 	},
 	ToastSeconds = 3,
 	ToastMaxVisible = 3,
