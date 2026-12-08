@@ -180,8 +180,8 @@ return {
 		LandSeconds = 2.6,
 		FlapHz = 9,
 		FlapDeg = 55,
-		-- On the ground the wings fold down along the body.
-		FoldDeg = -72,
+		-- On the ground the wings sweep back along the body; hinged down they read as legs.
+		FoldSweepDeg = 80,
 		MaxPerFlock = 6,
 		AwayCircleStuds = 6,
 		AwayCircleSeconds = 3,

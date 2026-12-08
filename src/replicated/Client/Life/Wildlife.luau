@@ -68,7 +68,7 @@ local function rigged(name: string, parent: Instance): Rigged?
 	local offsets: { CFrame } = {}
 	local joints: { string } = {}
 	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") and item.Name ~= "Root" then
+		if item:IsA("BasePart") then
 			table.insert(parts, item)
 			table.insert(offsets, item.CFrame)
 			local joint = item:GetAttribute("Joint")
@@ -320,7 +320,8 @@ local function stepPigeon(pigeon: Pigeon, dt: number, now: number)
 		pigeon.Phase = (pigeon.Phase + dt * TAU * PIGEONS.FlapHz) % TAU
 		turns = wings(math.sin(pigeon.Phase) * PIGEONS.FlapDeg)
 	else
-		turns = wings(PIGEONS.FoldDeg)
+		local sweep = math.rad(PIGEONS.FoldSweepDeg)
+		turns = { WingL = CFrame.Angles(0, sweep, 0), WingR = CFrame.Angles(0, -sweep, 0) }
 	end
 	if pigeon.State == "ground" then
 		local hopFrom, hopTo = pigeon.HopFrom, pigeon.HopTo
