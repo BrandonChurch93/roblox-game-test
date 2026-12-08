@@ -28,10 +28,11 @@ local World = require(Config.World) :: any
 
 local CalloutFx = {}
 
-type FlameView = { Parts: { BasePart }, Base: number, Shown: number, Out: boolean, Root: BasePart?, Steam: ParticleEmitter }
-type FireView = { Model: Model, Flames: { [number]: FlameView }, Smoke: ParticleEmitter, Light: PointLight, Anchor: BasePart, Beams: { [string]: Beam }, Splash: ParticleEmitter }
-type SneakView = { Model: Model, Body: Model, Star: BillboardGui, Pet: Model?, PetId: string? }
-type LostView = { Model: Model?, Look: string, Alert: BillboardGui?, Rest: CFrame, Drop: number }
+type Blob = { Part: BasePart, Layer: number, Blob: number }
+type FlameView = { Blobs: { Blob }, Base: number, Shown: number, Out: boolean, Root: BasePart?, Holder: BasePart, Steam: ParticleEmitter, Embers: ParticleEmitter, Lick: Fire }
+type FireView = { Key: number, Model: Model, Flames: { [number]: FlameView }, Smoke: ParticleEmitter, Light: PointLight, Hit: BasePart, Beams: { [string]: Beam }, Splash: ParticleEmitter }
+type SneakView = { Key: number, Model: Model, Body: Model, Star: BillboardGui, Pet: Model?, PetId: string? }
+type LostView = { Key: number, Model: Model?, Look: string, Alert: BillboardGui?, Rest: CFrame, Drop: number }
 
 local LOOK = ThemeConfig.CallFx
 local CARRY = ThemeConfig.JobBeacon
@@ -209,7 +210,8 @@ local function buildFire(row: any): FireView
 		RotSpeed = NumberRange.new(-LOOK.SmokeSpinDegrees, LOOK.SmokeSpinDegrees),
 	})
 	local light = Make.new("PointLight", { Color = hexColor("Flame"), Range = LOOK.LightRange, Brightness = LOOK.LightBrightness, Shadows = false }, anchor)
-	local splash = emitter(anchor, hexColor("Water"), {
+	local hit = Make.new("Part", { Name = "Hit", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one, CFrame = anchor.CFrame }, model)
+	local splash = emitter(hit, hexColor("Water"), {
 		Lifetime = NumberRange.new(LOOK.SplashLifetime[1], LOOK.SplashLifetime[2]),
 		Speed = NumberRange.new(LOOK.SplashSpeed[1], LOOK.SplashSpeed[2]),
 		Size = NumberSequence.new(LOOK.SplashSize, 0),
@@ -217,7 +219,7 @@ local function buildFire(row: any): FireView
 		Acceleration = Vector3.new(0, -LOOK.SplashGravity, 0),
 	})
 	model.Parent = folder
-	return { Model = model, Flames = {}, Smoke = smoke, Light = light, Anchor = anchor, Beams = {}, Splash = splash }
+	return { Key = row.StartedAt, Model = model, Flames = {}, Smoke = smoke, Light = light, Hit = hit, Beams = {}, Splash = splash }
 end
 
 local function flameView(view: FireView, index: number): FlameView
@@ -225,12 +227,29 @@ local function flameView(view: FireView, index: number): FlameView
 	if existing then
 		return existing
 	end
-	local parts = {}
+	local blobs: { Blob } = {}
 	for order, layer in LOOK.FlameLayers do
-		local part = neon("Layer" .. order, hexColor(layer.Color), view.Model)
-		ellipsoid(part)
-		table.insert(parts, part)
+		for step = 1, #LOOK.FlameBlobs do
+			local part = neon("Layer" .. order, hexColor(layer.Color), view.Model)
+			ellipsoid(part)
+			table.insert(blobs, { Part = part, Layer = order, Blob = step })
+		end
 	end
+	local holder = Make.new("Part", { Name = "Flame" .. index, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one }, view.Model)
+	local embers = emitter(holder, hexColor("Core"), {
+		LightEmission = 1,
+		Lifetime = NumberRange.new(LOOK.EmberLifetime[1], LOOK.EmberLifetime[2]),
+		Speed = NumberRange.new(LOOK.EmberSpeed[1], LOOK.EmberSpeed[2]),
+		Size = NumberSequence.new(LOOK.EmberSize, 0),
+		SpreadAngle = Vector2.new(LOOK.EmberSpreadDegrees, LOOK.EmberSpreadDegrees),
+		EmissionDirection = Enum.NormalId.Top,
+	})
+	local lick = Instance.new("Fire")
+	lick.Color = hexColor("Flame")
+	lick.SecondaryColor = hexColor("Core")
+	lick.Heat = LOOK.LickHeat
+	lick.Enabled = false
+	lick.Parent = holder
 	local steamPart = Make.new("Part", { Name = "Steam", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one }, view.Model)
 	local steam = emitter(steamPart, hexColor("Steam"), {
 		Lifetime = NumberRange.new(LOOK.SteamLifetime[1], LOOK.SteamLifetime[2]),
@@ -241,7 +260,7 @@ local function flameView(view: FireView, index: number): FlameView
 	})
 	local heights = FIRE.FlameHeightStuds
 	local base = heights[1] + (heights[2] - heights[1]) * Random.new(index):NextNumber()
-	local made: FlameView = { Parts = parts, Base = base, Shown = 1, Out = false, Root = nil, Steam = steam }
+	local made: FlameView = { Blobs = blobs, Base = base, Shown = 1, Out = false, Root = nil, Holder = holder, Steam = steam, Embers = embers, Lick = lick }
 	view.Flames[index] = made
 	return made
 end
@@ -287,16 +306,28 @@ local function renderFire(row: any, dt: number, now: number)
 			lit += 1
 		end
 		local visible = root ~= nil and not flame.Out
-		for order, part in flame.Parts do
-			part.Transparency = if visible then 0 else 1
+		local outer = flame.Base * (FIRE.FlameMinScale + (1 - FIRE.FlameMinScale) * flame.Shown)
+		local foot = if root then root.Position - Vector3.new(0, LOOK.FlameSinkStuds, 0) else Vector3.zero
+		for _, item in flame.Blobs do
+			local layer = LOOK.FlameLayers[item.Layer]
+			local shape = LOOK.FlameBlobs[item.Blob]
+			item.Part.Transparency = if visible then layer.Transparency else 1
 			if visible then
-				local layer = LOOK.FlameLayers[order]
-				local flicker = 1 + math.sin(now * TAU * hz + index * 1.7 + order) * LOOK.FlickerShare
-				local height = flame.Base * (FIRE.FlameMinScale + (1 - FIRE.FlameMinScale) * flame.Shown) * layer.Share * flicker
-				local width = height * LOOK.FlameWidthShare
-				part.Size = Vector3.new(width, height, width)
-				part.CFrame = CFrame.new((root :: BasePart).Position + Vector3.new(0, height / 2 - LOOK.FlameSinkStuds, 0))
+				local seed = index * 1.7 + item.Layer * 0.9 + item.Blob * 2.3
+				local flicker = 1 + math.sin(now * TAU * hz + seed) * LOOK.FlickerShare
+				local height = outer * layer.Share * flicker
+				local width = height * LOOK.FlameWidthShare * shape.Width
+				local sway = if reduced then 0 else math.sin(now * TAU * LOOK.WobbleHz + seed) * LOOK.WobbleShare * height * shape.Lift
+				item.Part.Size = Vector3.new(width, height * shape.Height, width)
+				item.Part.CFrame = CFrame.new(foot + Vector3.new(sway, height * shape.Lift, sway * 0.5))
 			end
+		end
+		flame.Holder.CFrame = CFrame.new(foot + Vector3.new(0, outer * LOOK.FlameBlobs[1].Lift, 0))
+		flame.Embers.Rate = if visible and not reduced then LOOK.EmberRate * flame.Shown else 0
+		flame.Lick.Enabled = visible
+		if visible then
+			-- The engine's Fire has a minimum size of 2.
+			flame.Lick.Size = math.max(2, outer * LOOK.LickShare)
 		end
 	end
 	view.Smoke.Rate = if total > 0 then LOOK.SmokeRate * lit / total else 0
@@ -341,7 +372,7 @@ local function renderFire(row: any, dt: number, now: number)
 			splashing = true
 			local attachment = beam.Attachment1
 			if attachment then
-				view.Anchor.CFrame = CFrame.new(attachment.WorldPosition)
+				view.Hit.CFrame = CFrame.new(attachment.WorldPosition)
 			end
 		end
 	end
@@ -367,7 +398,7 @@ local function block(name: string, size: Vector3, color: string, offset: CFrame,
 	}, parent)
 end
 
-local function buildSneak(): SneakView
+local function buildSneak(key: number): SneakView
 	local colors = LOOK.SneakColors
 	local model = Instance.new("Model")
 	model.Name = "SneakView"
@@ -414,7 +445,7 @@ local function buildSneak(): SneakView
 	local mark = Glyph.new("star", LOOK.AlertPx, Theme.color("Sun"))
 	mark.Parent = star
 	model.Parent = folder
-	return { Model = model, Body = body, Star = star, Pet = nil, PetId = nil }
+	return { Key = key, Model = model, Body = body, Star = star, Pet = nil, PetId = nil }
 end
 
 local function renderSneak(row: any, dt: number, now: number)
@@ -640,28 +671,34 @@ local function refreshMarkers(list: { [string]: any })
 	end
 end
 
+-- A view is keyed by its call's start time: an end and a new start can arrive in one patch.
 local function syncViews(list: { [string]: any })
-	if list.fire and not fireView then
-		fireView = buildFire(list.fire)
-	elseif not list.fire and fireView then
+	local fire = list.fire
+	if fireView and (not fire or fireView.Key ~= fire.StartedAt) then
 		fireView.Model:Destroy()
 		fireView = nil
 	end
-	if list.sneak and not sneakView then
-		sneakView = buildSneak()
-	elseif not list.sneak and sneakView then
+	if fire and not fireView then
+		fireView = buildFire(fire)
+	end
+	local sneak = list.sneak
+	if sneakView and (not sneak or sneakView.Key ~= sneak.StartedAt) then
 		sneakView.Model:Destroy()
 		sneakView = nil
+		sneakSync = nil
 	end
-	if not list.sneak then
+	if sneak and not sneakView then
+		sneakView = buildSneak(sneak.StartedAt)
+	end
+	if not sneak then
 		sneakSync = nil
 	end
 	local lost = list[LOST_PET_ID]
-	if lost and (not lostView or lostView.Look ~= lost.Look) then
+	if lost and (not lostView or lostView.Key ~= lost.StartedAt) then
 		if lostView and lostView.Model then
 			lostView.Model:Destroy()
 		end
-		lostView = { Model = nil, Look = lost.Look, Alert = nil, Rest = CFrame.new(), Drop = 0 }
+		lostView = { Key = lost.StartedAt, Model = nil, Look = lost.Look, Alert = nil, Rest = CFrame.new(), Drop = 0 }
 	elseif not lost and lostView then
 		if lostView.Model then
 			lostView.Model:Destroy()

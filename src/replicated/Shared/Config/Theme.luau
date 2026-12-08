@@ -705,8 +705,28 @@ return {
 		BeaconWidthStuds = 2,
 		BeaconTransparency = 0.5,
 		-- A flame is three nested teardrops; each layer is this share of the outer one's width and height.
-		FlameLayers = { { Share = 1, Color = "Ember" }, { Share = 0.72, Color = "Flame" }, { Share = 0.45, Color = "Core" } },
+		-- The outer layers are see-through so the bright core shows from every side.
+		FlameLayers = {
+			{ Share = 1, Color = "Ember", Transparency = 0.35 },
+			{ Share = 0.74, Color = "Flame", Transparency = 0.15 },
+			{ Share = 0.46, Color = "Core", Transparency = 0 },
+		},
+		-- A teardrop is three stacked blobs: Lift is the blob's centre and Height its size, as shares of the layer's height.
+		FlameBlobs = {
+			{ Lift = 0.3, Width = 1, Height = 0.6 },
+			{ Lift = 0.6, Width = 0.68, Height = 0.5 },
+			{ Lift = 0.86, Width = 0.32, Height = 0.32 },
+		},
 		FlameWidthShare = 0.62,
+		WobbleHz = 3.1,
+		WobbleShare = 0.06,
+		EmberRate = 5,
+		EmberLifetime = { 0.8, 1.6 },
+		EmberSpeed = { 4, 8 },
+		EmberSize = 0.25,
+		EmberSpreadDegrees = 25,
+		LickShare = 0.55,
+		LickHeat = 6,
 		FlickerHz = 2.4,
 		FlickerShare = 0.08,
 		ReducedFlickerHz = 0.5,
