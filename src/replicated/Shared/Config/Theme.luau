@@ -695,7 +695,7 @@ return {
 			GateModel = "Gate",
 		},
 		Alarm = { Color = "Coral", FlashHz = 4, FillTransparency = 0.35, Sound = "alarm", SoundRangeStuds = 120, SoundSeconds = 3 },
-		Carry = { AboveHeadStuds = 2.8, BobStuds = 0.25, BobHz = 1.4, SpinDegPerSecond = 45, Scale = 0.9, Glow = "Coral", HotGlow = "Sun", GlowFill = 0.75, GlowOutline = 0.2 },
+		Carry = { AboveHeadStuds = 0.5, BobStuds = 0.25, BobHz = 1.4, SpinDegPerSecond = 45, Scale = 0.9, Glow = "Coral", HotGlow = "Sun", GlowFill = 0.75, GlowOutline = 0.2 },
 		Mallet = { HandleStuds = { 0.3, 2.4, 0.3 }, HeadStuds = { 1.5, 1, 1 }, Head = "Coral", Handle = "Sand", RestDeg = -20, SwingDeg = 95, SwingSeconds = 0.12, ReturnSeconds = 0.22 },
 		AlertSeconds = 6,
 		AlertPicturePx = 48,

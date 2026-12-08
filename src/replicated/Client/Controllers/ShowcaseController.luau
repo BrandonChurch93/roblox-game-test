@@ -38,7 +38,7 @@ type Stand = { Plot: number, Slot: number, Model: Model, Point: Attachment, Faci
 type Label = { Part: Part, Key: string, Guis: { SurfaceGui }, Stand: Stand, Lift: number }
 type Fence = { Model: Model, Bars: { BasePart } }
 type Alarm = { Until: number, Slot: number, Highlight: Highlight?, Sound: Sound? }
-type Carried = { Key: string, Look: string, Model: Model?, Glow: Highlight?, Hot: boolean }
+type Carried = { Key: string, Look: string, Model: Model?, Glow: Highlight?, Hot: boolean, Lift: number }
 type Alert = { Banner: any, Arrow: Frame, Target: () -> Vector3?, Viewport: any }
 type SlotOwner = { Owner: string?, Resident: boolean, Slots: { [string]: any } }
 
@@ -609,19 +609,25 @@ local function refreshCarried(now: number)
 				current = nil
 			end
 			if not current then
-				local made: Carried = { Key = key, Look = look, Hot = type(carrying) ~= "table" }
+				local made: Carried = { Key = key, Look = look, Hot = type(carrying) ~= "table", Lift = 0 }
 				if type(carrying) == "table" then
 					local model = Preview.pet(carrying.Id, carrying.Finish, carrying.Size)
 					if model then
 						model:ScaleTo(model:GetScale() * CARRY.Scale)
+						local bottom = math.huge
 						for _, item in model:GetDescendants() do
 							if item:IsA("BasePart") then
 								item.Anchored = true
 								item.CanCollide = false
 								item.CanQuery = false
 								item.CanTouch = false
+								if item.Transparency < 1 then
+									bottom = math.min(bottom, item.Position.Y - item.Size.Y / 2)
+								end
 							end
 						end
+						-- The bounding box counts hidden rig parts, so the pet rests on its visible bottom instead (p10 carrier, a seal floated a body length up).
+						made.Lift = if bottom < math.huge then model:GetPivot().Position.Y - bottom else 0
 						model.Name = `Carried{key}`
 						model.Parent = container
 						made.Model = model
@@ -649,8 +655,7 @@ local function followCarried(now: number)
 		if model and head and head:IsA("BasePart") then
 			local bob = if reduced then 0 else math.sin(now * TAU * CARRY.BobHz) * CARRY.BobStuds
 			local spin = if reduced then 0 else math.rad(now * CARRY.SpinDegPerSecond)
-			local _, size = model:GetBoundingBox()
-			local at = head.Position + Vector3.new(0, head.Size.Y / 2 + CARRY.AboveHeadStuds + size.Y / 2 + bob, 0)
+			local at = head.Position + Vector3.new(0, head.Size.Y / 2 + CARRY.AboveHeadStuds + entry.Lift + bob, 0)
 			model:PivotTo(CFrame.new(at) * CFrame.Angles(0, spin, 0))
 		end
 	end
