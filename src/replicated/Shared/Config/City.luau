@@ -1841,7 +1841,8 @@ return {
 				{ -80, 66 }, { -35, 68 }, { 35, 68 }, { 80, 66 },
 				{ -108, -60 }, { -108, 0 }, { -108, 60 }, { 108, -60 }, { 108, 0 }, { 108, 60 },
 			},
-			FirePoint = { 66, 40, 0 },
+			-- Clear of the park's own snack cart: at 40 the fire's cart stood on that cart's shade (A11.3).
+			FirePoint = { 66, 28, 0 },
 		},
 		-- Westside Market: four lines of striped stalls along two aisles, festoon lights across the aisles, an arch with the name at each aisle's ends,
 		-- a seating plaza across the middle with the grill. Lot x runs south, -z faces West Avenue; the pad runs out to both sidewalks.
