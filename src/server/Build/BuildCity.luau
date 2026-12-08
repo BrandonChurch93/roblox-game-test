@@ -193,7 +193,7 @@ local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot
 				local p, s = shape[2], shape[3]
 				local props = look(shape[4], shape[5])
 				props.Size = Vector3.new(s[1], s[2], s[3])
-				props.CFrame = frame * CFrame.new(p[1], base + p[2] + s[2] / 2, p[3])
+				props.CFrame = frame * CFrame.new(p[1], base + p[2] + s[2] / 2, p[3]) * CFrame.Angles(0, math.rad((shape[5] and shape[5].Yaw) or 0), 0)
 				finish(Kit.part(props), shape[5])
 			elseif kind == "cyl" then
 				local p, opts = shape[2], shape[6]

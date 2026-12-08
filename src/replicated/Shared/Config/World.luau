@@ -260,6 +260,8 @@ return {
 			Terraces = { { -34, 22, 22, 0.5 }, { 36, -26, 18, 0.4 }, { 30, 40, 14, 0.3 } },
 			TerraceColor = "Sandstone",
 			EdgeRocks = { Count = 44, RadiusStuds = 80, SizeStuds = { 3, 7 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "SandstoneDark", "Stone" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
+			-- A second, sparser ring of big stones breaks the shelf's round outline.
+			Boulders = { Count = 16, RadiusStuds = 77, SizeStuds = { 8, 13 }, SquashShare = 0.55, Seed = 53, Colors = { "Rock", "RockWet", "SandstoneDark" }, GapBearingsDeg = { 0 }, GapDeg = 14, BearingJitterDeg = 8, RadialJitterStuds = { -6, 2 }, TiltDeg = 18, SinkShare = 0.5 },
 			-- x, z, radius
 			Pools = { { -18, -22, 13 }, { 26, 12, 10 }, { -40, 34, 9 }, { 8, 46, 8 }, { 46, -36, 9 }, { -8, 16, 6 } },
 			-- Rim rocks are faceted blocks: round ones read as marbles round a bowl.

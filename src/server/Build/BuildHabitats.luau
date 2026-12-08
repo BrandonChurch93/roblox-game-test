@@ -692,34 +692,35 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 		})
 	end
 
-	local rocks = build.EdgeRocks
-	local rockMaterial = (Enum.Material :: any)[rocks.Material]
-	local rockRandom = Random.new(rocks.Seed)
-	for index = 1, rocks.Count do
-		local bearing = (index - 0.5) * 360 / rocks.Count + rockRandom:NextNumber(-rocks.BearingJitterDeg, rocks.BearingJitterDeg)
-		local size = rockRandom:NextNumber(rocks.SizeStuds[1], rocks.SizeStuds[2])
-		local tone = rocks.Colors[rockRandom:NextInteger(1, #rocks.Colors)]
-		local skip = false
-		for _, gap in rocks.GapBearingsDeg do
-			local off = math.abs((bearing - gap + 180) % 360 - 180)
-			if off < rocks.GapDeg then
-				skip = true
+	local rockMaterial = (Enum.Material :: any)[build.EdgeRocks.Material]
+	for _, rocks in { build.EdgeRocks, build.Boulders } do
+		local rockRandom = Random.new(rocks.Seed)
+		for index = 1, rocks.Count do
+			local bearing = (index - 0.5) * 360 / rocks.Count + rockRandom:NextNumber(-rocks.BearingJitterDeg, rocks.BearingJitterDeg)
+			local size = rockRandom:NextNumber(rocks.SizeStuds[1], rocks.SizeStuds[2])
+			local tone = rocks.Colors[rockRandom:NextInteger(1, #rocks.Colors)]
+			local skip = false
+			for _, gap in rocks.GapBearingsDeg do
+				local off = math.abs((bearing - gap + 180) % 360 - 180)
+				if off < rocks.GapDeg then
+					skip = true
+				end
 			end
+			if skip then
+				continue
+			end
+			local spot = center + Kit.direction(bearing) * (rocks.RadiusStuds + rockRandom:NextNumber(rocks.RadialJitterStuds[1], rocks.RadialJitterStuds[2]))
+			local height = size * rocks.SquashShare
+			local tilt = rocks.TiltDeg
+			Kit.part({
+				Name = "EdgeRock",
+				Size = Vector3.new(size, height, size * rockRandom:NextNumber(0.6, 1)),
+				CFrame = CFrame.new(spot.X, top - height * rocks.SinkShare, spot.Z) * CFrame.Angles(math.rad(rockRandom:NextNumber(-tilt, tilt)), math.rad(rockRandom:NextNumber(0, 360)), math.rad(rockRandom:NextNumber(-tilt, tilt))),
+				Color = color(tone),
+				Material = rockMaterial,
+				Parent = model,
+			})
 		end
-		if skip then
-			continue
-		end
-		local spot = center + Kit.direction(bearing) * (rocks.RadiusStuds + rockRandom:NextNumber(rocks.RadialJitterStuds[1], rocks.RadialJitterStuds[2]))
-		local height = size * rocks.SquashShare
-		local tilt = rocks.TiltDeg
-		Kit.part({
-			Name = "EdgeRock",
-			Size = Vector3.new(size, height, size * rockRandom:NextNumber(0.6, 1)),
-			CFrame = CFrame.new(spot.X, top - height * rocks.SinkShare, spot.Z) * CFrame.Angles(math.rad(rockRandom:NextNumber(-tilt, tilt)), math.rad(rockRandom:NextNumber(0, 360)), math.rad(rockRandom:NextNumber(-tilt, tilt))),
-			Color = color(tone),
-			Material = rockMaterial,
-			Parent = model,
-		})
 	end
 
 	local p = build.Pool
