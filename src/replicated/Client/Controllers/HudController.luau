@@ -239,9 +239,11 @@ end
 
 local function layoutQuick()
 	local size: number = HUD.QuickSize
+	local device = InputController.device()
+	-- On a keyboard or a pad the reaction wheel has its own key; touch has no key, so it gets a button on the arc.
+	quick:setShown("Reactions", device == "Touch")
 	local shown = quick:shown()
 	local inner = root.AbsoluteSize / Layers.scale() - Vector2.new(2, 2) * Theme.Layout.HudMargin
-	local device = InputController.device()
 	for _, name in QUICK do
 		quick:setHint(name, InputController.hint(name))
 	end

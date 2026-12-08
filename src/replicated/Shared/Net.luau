@@ -276,6 +276,8 @@ Net.Remotes = {
 	Feed = { Kind = "Event", To = "Client" },
 	BonkSwing = { Kind = "Event", To = "Client" },
 	ResidentSync = { Kind = "Unreliable", To = "Client" },
+	React = { Kind = "Event", To = "Server", Args = { t.enum(Theme.Reactions) }, Rate = SENSITIVE_RATE },
+	Reacted = { Kind = "Event", To = "Client" },
 	MovingVan = { Kind = "Event", To = "Client" },
 } :: { [string]: RemoteSpec }
 

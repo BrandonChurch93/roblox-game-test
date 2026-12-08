@@ -43,7 +43,10 @@ local ITEMS = {
 	{ Name = "Valet", Glyph = "key", Fill = "Paper" },
 	{ Name = "GoHome", Glyph = "home", Fill = "Paper" },
 	{ Name = "GateLock", Glyph = "lock", Fill = "Paper" },
+	{ Name = "Reactions", Glyph = "wave", Fill = "Paper" },
 }
+-- Hidden until the HUD lays them out: Gate Lock shows on your own plot, Reactions only on touch.
+local START_HIDDEN: { [string]: boolean } = { GateLock = true, Reactions = true }
 local HINT_FILL = "Ink"
 local RING = "Teal"
 local TRACK = "Sand"
@@ -65,7 +68,7 @@ function QuickButtons.new(props: Props)
 			Name = item.Name,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = UDim2.fromOffset(size, size),
-			Visible = item.Name ~= "GateLock",
+			Visible = not START_HIDDEN[item.Name],
 		}, root)
 		local halo = Make.fill(HUD.AlertHalo.Fill, {
 			Name = "Halo",
@@ -145,7 +148,7 @@ function QuickButtons.new(props: Props)
 			Cooling = false,
 			Countdown = nil,
 			Detach = detach,
-			Shown = item.Name ~= "GateLock",
+			Shown = not START_HIDDEN[item.Name],
 			Halo = halo,
 			HaloTween = nil,
 		}

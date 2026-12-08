@@ -42,6 +42,7 @@ local ORDER = {
 	"CalloutFx",
 	"RivalRenderer",
 	"RaceController",
+	"ReactionController",
 	"InteractionController",
 	"GymController",
 	"RevealController",

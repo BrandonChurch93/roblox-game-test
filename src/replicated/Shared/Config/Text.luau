@@ -42,7 +42,7 @@ return {
 		CarryHintMany = "Take your eggs home",
 		CashTick = "+{cash}",
 		Rail = { Menu = "Menu", Pets = "Pets", Garage = "Garage", Quests = "Quests", Shop = "Shop" },
-		Quick = { Bonk = "Bonk", Valet = "Valet", GoHome = "Go Home", GateLock = "Gate Lock" },
+		Quick = { Bonk = "Bonk", Valet = "Valet", GoHome = "Go Home", GateLock = "Gate Lock", Reactions = "Reactions" },
 		Drive = { Gas = "Gas", Brake = "Brake", Nitro = "Nitro", Handbrake = "Handbrake" },
 	},
 	Eggs = {
