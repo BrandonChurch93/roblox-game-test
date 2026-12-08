@@ -1610,7 +1610,8 @@ return {
 				{ "box", { 59.6, 0, 0 }, { 2, 3, 2.4 }, "Wood", { Name = "GrillTable" } },
 				{ "box", { 59.6, 3, -0.4 }, { 1.2, 0.3, 1 }, "Blossom.2", { Name = "GrillPlate" } },
 			},
-			FirePoint = { 56, 4, 0 },
+			-- Beside the grill, not on it: the fire clear rectangle (Callouts.FireClear) around the point must hold no dressing.
+			FirePoint = { 48, -4, 0 },
 		},
 		-- Seabreeze Green: a pocket park on Ocean Drive, a loop of paths with a cross to the bandstand in the middle, flower beds, benches and tables.
 		seabreeze_green = {
@@ -1740,7 +1741,7 @@ return {
 				{ -50, -90 }, { -32, -104 }, { 32, -104 }, { 50, -90 }, { -74, -108 }, { 74, -108 },
 				{ -60, 20 }, { -40, 62 }, { 0, 72 }, { -66, 84 }, { 30, 70 }, { 70, 60 }, { 74, 14 },
 			},
-			FirePoint = { 48, 34, 0 },
+			FirePoint = { 41, 41, 0 },
 		},
 		-- Bay Academy: a two floor brick school facing West Avenue, classrooms behind the ground floor glass, a portico, flag, bike racks, a clock,
 		-- the playground and garden beds out back. Exterior only: the door is not a way in.
