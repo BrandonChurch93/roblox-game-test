@@ -755,6 +755,7 @@ local function pier(m: any, id: string)
 		end
 	end
 	local dressing = config.Dressing
+	local dressed = kit:model(`{id}_Dressing`, propsFolder)
 	local palette = function(path: string): string
 		return m.Props.colorOf(Palette, path)
 	end
@@ -764,9 +765,9 @@ local function pier(m: any, id: string)
 		local cx, cz = Layout.point(deck, lamp.t, 0)
 		local seat = Vector3.new(x, topAt(lamp.t), z)
 		local outward = Vector3.new(x - cx, 0, z - cz).Unit
-		m.Props.bench(m, propsFolder, CFrame.lookAt(seat, seat + outward))
+		m.Props.bench(m, dressed, CFrame.lookAt(seat, seat + outward))
 		local bx, bz = Layout.point(deck, lamp.t + dressing.BinStepStuds, side * (half - dressing.BenchInsetStuds))
-		m.Props.bin(m, propsFolder, Vector3.new(bx, topAt(lamp.t), bz))
+		m.Props.bin(m, dressed, Vector3.new(bx, topAt(lamp.t), bz))
 	end
 	table.sort(posts, function(a, b)
 		return a.t < b.t
@@ -775,7 +776,7 @@ local function pier(m: any, id: string)
 	for index = 1, #posts - 1 do
 		local a, b = posts[index], posts[index + 1]
 		if a.side ~= b.side then
-			m.Props.pennants(m, propsFolder, a.at + Vector3.yAxis * bunting.AttachStuds, b.at + Vector3.yAxis * bunting.AttachStuds, bunting, palette)
+			m.Props.pennants(m, dressed, a.at + Vector3.yAxis * bunting.AttachStuds, b.at + Vector3.yAxis * bunting.AttachStuds, bunting, palette)
 		end
 	end
 	for index, corner in corners do

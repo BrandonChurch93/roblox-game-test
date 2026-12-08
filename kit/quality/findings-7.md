@@ -60,3 +60,23 @@ Critic findings, condensed (later phases in brackets: cars on the turntables, Ph
 - Harbor: containers and the ship's cargo wash out to pastel under golden light; empty aprons and roadsides; cranes and ship dark at night; the alley ends on a blank container with no door detail. Three changes: trucks, bollards and pallets on the aprons; deeper container colors with darker door ends; lights on the cranes and the ship.
 - Westside: the coral paving lines read as debug guides; the night market has no warm pools on the paving; the gateway pillars are plain and unlit; the middle aisle is empty; the soccer pitch is in no capture. Three changes: warm light in the market and on the gateway, a center piece in the aisle, the pitch in a shot.
 - Three critics named the stepped rings of the lamp pools at night.
+
+Fixes made for round 5 (commit 96f9f58): `towerDress` on apartments_c1 and skyline_a (white corner fins, floor bands, an accent band and a coral or teal crown per tower, a mast on one); promenade kiosks with a roof in the kiosk color, white stripes, goods on the counter and a warm lamp; festoon bulbs between consecutive promenade lanterns (tagged `NeonSign`); cream promenade rails; six lanterns round the tide pools; containers deepened (saturation x1.25, value x0.88) with a door leaf, a seam and four bars; boom lights under both crane booms; five trailers on the quay; market paving accent to `PathEdge`; stall lamps Range 20; two uplights at each gateway tower; a planter with flowers in the market aisle; lamp pools of nine even rings at 0.974 in place of six stepped ones; a new pitch shot.
+
+## Round 5 (captures in `kit/captures/tmp/g7/r5/<zone>/`, golden and night): the last round for G7.4
+
+| Zone | Mine | Critic | Final |
+|---|---|---|---|
+| Downtown | 7 | 6 (day 7, night 6) | 6, carried |
+| Boardwalk | 7 | 7 (day 7, night 7) | 7, passes |
+| Harbor | 7 | 6 (day 7, night 6) | 6, carried |
+| Westside | 7 | 6 (day 6, night 6) | 6, carried |
+
+My own read: the crowned white towers, the lit festoons and kiosk lamps, the glowing tide pools and the crane boom lights all show; the pitch floodlights are dark at night (they carry no `Lamp`), and the gateway uplights light only the foot of the towers.
+
+Critic findings, condensed (later phases in brackets as before):
+
+- Downtown: flat street fronts (long glass or blank walls, few awnings, no interiors); at night the shop glass and tower windows blow out to near white and nothing reads as neon; the three plaza towers share one silhouette; avenues hold only a bench, a bin and a planter now and then; the dealership front is a long box. Three changes: dress every storefront (awning, sign board, recessed door, an interior card behind the glass); a warmer, varied night window glow with lit signs and colored crown strips; vary two plaza towers in shape and line the avenues with street trees, banners, shelters and signals.
+- Boardwalk (passes): the promenade deck is a wide empty field of planks; the kiosks still read as plain boxes from a distance; the pier is sparse past its entrance; the beach props are thin; the tide pool ground is a flat lilac grey by day. Three changes: zone the promenade with planters, benches and inlays; give each kiosk a canopy, a sign and a menu board; booths, life rings and seaside lamps on the pier, beach clutter, less sun bloom.
+- Harbor: the brown hill dominates the skyline in one flat color [the hills, a later phase, but noted]; the Dock 9 gate is a plain grey panel with no booth or barrier, its text unlit at night; the ship reads as a slab; ground level is bare (lane, apron); almost nothing glows at night. Three changes: a real port gate (colored panel with lit text, a gatehouse with a lit window, a barrier arm, bollards, hazard paint); restyle the hill and give the ship a hull, a bow and lit bridge windows; a clutter pass of bollards, pallets, tire stacks and warm floodlit yards.
+- Westside: thin city fabric, the zone reads as parkland; the pitch is unlit at night and its floodlight pole cuts the Kickoff Park sign; the grey cliff is one flat plane [the hills, a later phase, but noted]; the market grid repeats on a bare plaza; one sphere tree everywhere, flat sails. Three changes: two or three low rise mixed use blocks framing the market and the school and pitch streets; light Kickoff Park and clear its sign; tier the cliff and vary the stalls and paving.
