@@ -128,6 +128,15 @@ local function lateralLimits(walk: Sidewalks.Walk): (number, number)
 	return -far - CONFIG.StepAsideStuds, far + CONFIG.StepAsideStuds
 end
 
+-- The pet walks on the open side: the curb side of a block walk, the middle of the pier. Toward the shopfronts or the
+-- pier rail it clips into the wall.
+local function petSide(walker: Walker): number
+	if walker.Walk.Kind == "line" then
+		return -walker.Dir * (if walker.Offset > 0 then 1 else -1)
+	end
+	return -walker.Dir
+end
+
 local function makePet(walker: Walker): Pet?
 	local pool = poolFor(walker.Walk.Zone)
 	if #pool == 0 then
@@ -164,7 +173,7 @@ local function makePet(walker: Walker): Pet?
 		Yaw = walker.Yaw,
 		StepPhase = rng:NextNumber(),
 		Hover = floats,
-		Side = if rng:NextNumber() < 0.5 then -1 else 1,
+		Side = petSide(walker),
 		Seed = rng:NextNumber(0, 100),
 	}
 end

@@ -17,8 +17,8 @@ return {
 		Models = { "Car_Medium_01", "Car_Taxi_01", "Car_Small_01", "Car_Sedan_01", "Car_Van_01", "Car_Muscle_01", "Car_Ambo_01", "Car_Police_01" },
 		-- How often each model is picked, by its place in Models. Service vans are rare.
 		Weights = { 5, 4, 5, 5, 3, 2, 1, 1 },
-		-- The Synty meshes point their noses along the part's -Z; this turns the part so the nose leads.
-		NoseYawDeg = 180,
+		-- Turns the mesh so its nose leads. The Synty car meshes already face the part's LookVector (checked by capture).
+		NoseYawDeg = 0,
 		CruiseStuds = 30,
 		TurnStuds = 13,
 		UTurnStuds = 8,
