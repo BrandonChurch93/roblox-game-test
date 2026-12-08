@@ -1608,7 +1608,7 @@ function Custom.lighthouse(lot: Lot, _helpers: Helpers)
 	beacon.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local hub = Kit.part({ Name = "Hub", Size = Vector3.new(0.4, 0.4, 0.4), CFrame = lot.frame.Rotation + lampAt, Transparency = 1, Decor = true, CastShadow = false, Parent = beacon })
 	local nearClear = m.Lighting.Beacon.NightTransparency
-	local beamColor = lot.color(beamSpec.Color)
+	local beamColor = Kit.color(lot.color(beamSpec.Color))
 	for _, side in { -1, 1 } do
 		local from = Instance.new("Attachment")
 		from.Position = Vector3.xAxis * (side * lampSpec.DiameterStuds / 2)
