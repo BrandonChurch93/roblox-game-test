@@ -513,6 +513,7 @@ end
 -- Sneak
 --------------------------------------------------------------------------------
 
+-- Parented to the part itself: a billboard parented to a Model in the world drew nothing in play.
 local function sneakTag(adornee: BasePart, parent: Instance): BillboardGui
 	local tag = Make.new("BillboardGui", {
 		Name = "Tag",
@@ -558,7 +559,7 @@ local function buildSneak(key: number): SneakView
 	local rig = PersonRig.new(PersonBuild.SneakLook, nil)
 	if rig then
 		rig.Model.Name = "Body"
-		sneakTag(rig.Head, model)
+		sneakTag(rig.Head, rig.Head)
 	end
 	return { Key = key, Model = model, Rig = rig, Pet = nil, PetId = nil, Phase = nil, PhaseSince = os.clock(), Base = nil, Step = 0 }
 end
@@ -669,7 +670,8 @@ local function renderSneak(row: any, dt: number, now: number)
 		return
 	end
 	rig.Model.Parent = view.Model
-	local phase = row.Phase
+	-- Grab starts with the walk from the gate to the stand; it reaches only once the server says the channel runs.
+	local phase = if row.Phase == "grab" and not row.Channel then "approach" else row.Phase
 	if phase ~= view.Phase then
 		if (phase == "flee" or phase == "bolt") and view.Phase ~= "flee" and view.Phase ~= "bolt" then
 			Sfx.play("sneak_alert", rig.Head)
@@ -707,8 +709,19 @@ local function renderSneak(row: any, dt: number, now: number)
 			end
 		end
 	end
+	local tag = rig.Head:FindFirstChild("Tag")
+	if tag and tag:IsA("BillboardGui") then
+		tag.StudsOffsetWorldSpace = Vector3.new(0, if view.Pet then SNEAK_MOTION.CarryTagLiftStuds else LOOK.TagLiftStuds, 0)
+	end
 	if view.Pet then
-		view.Pet:PivotTo(rig.Head.CFrame * CFrame.new(0, LOOK.PetOverHeadStuds, 0))
+		local hand = SNEAK_MOTION.HandAt
+		local function handAt(side: string, x: number): Vector3
+			local joint = rig.Joints["Arm" .. side]
+			return (joint.World * joint.Rest:Inverse() * CFrame.new(x, hand[2], hand[3])).Position
+		end
+		local between = (handAt("L", hand[1]) + handAt("R", -hand[1])) / 2
+		local _, yaw = body:ToEulerAnglesYXZ()
+		view.Pet:PivotTo(CFrame.new(between + Vector3.new(0, SNEAK_MOTION.PetOverHandsStuds, 0)) * CFrame.Angles(0, yaw, 0))
 	end
 end
 
@@ -767,7 +780,7 @@ local function renderBench(dt: number, now: number)
 			local rig = frameAt and PersonRig.new(PersonBuild.SneakLook, folder)
 			if rig and frameAt then
 				rig.Model.Name = `BenchSitter{seat}`
-				sitters[seat] = { Seat = seat, Until = untilAt, Rig = rig, Bubble = sorryBubble(rig.Head, rig.Model), Base = frameAt, Leaving = nil, Posed = false }
+				sitters[seat] = { Seat = seat, Until = untilAt, Rig = rig, Bubble = sorryBubble(rig.Head, rig.Head), Base = frameAt, Leaving = nil, Posed = false }
 			end
 		end
 	end

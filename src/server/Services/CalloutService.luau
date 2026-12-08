@@ -362,6 +362,7 @@ local function publish(call: Call)
 		row.Slot = call.Slot
 		row.Pet = if call.Carrying then call.PetId else nil
 		row.Gate = if call.Gate then vector(call.Gate) else nil
+		row.Channel = if call.Phase == "grab" then call.PhaseUntil else nil
 	end
 	if call.Kind == LOST_PET_ID then
 		local hidden = call.Phase == "search"
@@ -1020,6 +1021,11 @@ local function sneakStep(call: Call, now: number, dt: number)
 	elseif phase == "grab" then
 		if call.PhaseUntil == nil then
 			if walk(call, dt) then
+				local stand = ShowcaseService.standPosition(plot, slot)
+				local root = call.Root :: BasePart
+				if stand then
+					root.CFrame = CFrame.lookAt(root.Position, Vector3.new(stand.X, root.Position.Y, stand.Z))
+				end
 				call.PhaseUntil = now + SNEAK.ChannelSeconds
 				ShowcaseService.raiseAlarm(plot, slot)
 				ResidentService.summon(plot, "wave", SNEAK.ChannelSeconds + SNEAK.FlopSeconds)

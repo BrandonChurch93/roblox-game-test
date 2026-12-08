@@ -197,6 +197,10 @@ return {
 			Slump = { SeatTopStuds = 1.61, HeadDownDeg = 30, TorsoDeg = 16, ArmDeg = 24, ArmsInDeg = 10, LegDeg = 78, SighHz = 0.25, SighStuds = 0.05 },
 			FadeSeconds = 0.6,
 			PuffCount = 14,
+			-- The left hand's center in the person frame (the Skin ball of Body); the right one mirrors it.
+			HandAt = { -1.42, 2.02, 0 },
+			PetOverHandsStuds = 0.9,
+			CarryTagLiftStuds = 4.4,
 		},
 	},
 	InterpSeconds = 0.15,
