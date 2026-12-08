@@ -66,11 +66,14 @@ local function tag(model: Model, name: string)
 	if not body then
 		return
 	end
+	-- The chassis sits low in the body, so the tag is lifted from the top of the whole car or the roof hides it.
+	local box, size = model:GetBoundingBox()
+	local top = box.Position.Y + size.Y / 2 - body.Position.Y
 	local board = Make.new("BillboardGui", {
 		Name = "RivalTag",
 		Adornee = body,
 		Size = UDim2.fromOffset(LOOK.TagPx[1], LOOK.TagPx[2]),
-		StudsOffsetWorldSpace = Vector3.new(0, body.Size.Y / 2 + LOOK.TagLiftStuds, 0),
+		StudsOffsetWorldSpace = Vector3.new(0, top + LOOK.TagLiftStuds, 0),
 		MaxDistance = LOOK.TagMaxDistanceStuds,
 		LightInfluence = 0,
 		AlwaysOnTop = false,

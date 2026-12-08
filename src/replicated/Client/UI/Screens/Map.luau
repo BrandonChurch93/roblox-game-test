@@ -392,7 +392,6 @@ local function build(context: { close: () -> (), args: any })
 		if kind == "Habitat" and not MinimapController.isOpen(item.District) then
 			fill, glyph = KINDS.HabitatLocked.Fill, KINDS.HabitatLocked.Glyph
 		elseif kind == "Race" then
-			-- A race start shows the player's medal on it: the trophy on the medal's color, and the medal in its name.
 			local record = StateController.get({ "Races", item.Id })
 			local medal = if type(record) == "table" and type(record.Medal) == "string" and record.Medal ~= "" then record.Medal else nil
 			if medal then
