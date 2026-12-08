@@ -801,13 +801,13 @@ return {
 		},
 		StripeStuds = { 1, 0.2 },
 		Jumps = {
-			{ Id = "beach_kicker", Zone = "boardwalk", Kind = "kicker", Look = "wood", At = { -350, 660 }, FacingDeg = 90 },
+			{ Id = "beach_kicker", Zone = "boardwalk", Kind = "kicker", Look = "wood", At = { -350, 660 }, FacingDeg = 270 },
 			{ Id = "beach_tabletop", Zone = "boardwalk", Kind = "tabletop", Look = "wood", At = { 420, 660 }, FacingDeg = 270 },
 			{ Id = "yard_gap", Zone = "harbor", Kind = "gap", Look = "steel", At = { 854, -320 }, FacingDeg = 180 },
 			{ Id = "yard_kicker", Zone = "harbor", Kind = "kicker", Look = "steel", At = { 846, 260 }, FacingDeg = 180 },
 			{ Id = "shore_kicker", Zone = "harbor", Kind = "kicker", Look = "dirt", At = { 600, -550 }, FacingDeg = 90 },
 			{ Id = "lot_tabletop", Zone = "westside", Kind = "tabletop", Look = "steel", At = { -1040, -100 }, FacingDeg = 0 },
-			{ Id = "woods_hump", Zone = "downtown", Kind = "tabletop", Look = "dirt", At = { -670, -870 }, FacingDeg = 90 },
+			{ Id = "dune_gap", Zone = "boardwalk", Kind = "gap", Look = "wood", At = { -560, 640 }, FacingDeg = 270 },
 		},
 	},
 	-- Start arches and checkpoint volumes of the routes in Races.Routes whose roads are built (BuildRaces).

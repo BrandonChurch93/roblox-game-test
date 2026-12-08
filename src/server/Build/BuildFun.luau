@@ -114,11 +114,21 @@ local function build(m: any, kit: any, row: any): { [string]: any }
 			part = Kit.part({ Name = "Deck", Size = size, CFrame = CFrame.lookAt(mid, mid + travel), Color = body, Material = material, Parent = model })
 		end
 		first = first or part
+		-- Stripes mark only the edges a car leaves from or lands on, never a seam between two pieces.
+		local edges: { number } = {}
+		if row.Kind == "kicker" then
+			table.insert(edges, piece.length / 2)
+		elseif row.Kind == "tabletop" and piece.kind == "deck" then
+			edges = { -piece.length / 2, piece.length / 2 }
+		elseif row.Kind == "gap" and piece.kind == "deck" then
+			table.insert(edges, if piece.along < 0 then piece.length / 2 else -piece.length / 2)
+		end
 		local stripe = c.StripeStuds
-		local edge = if piece.kind == "deck" then (if piece.along < 0 then piece.length / 2 else -piece.length / 2) elseif piece.up then piece.length / 2 else -piece.length / 2
-		local lipAt = at + travel * edge
-		local lip = Vector3.new(lipAt.X, base + size.Y + stripe[2] / 2 - 0.05, lipAt.Z) - travel * (if edge > 0 then stripe[1] / 2 else -stripe[1] / 2)
-		Kit.part({ Name = "Lip", Size = Vector3.new(width, stripe[2], stripe[1]), CFrame = CFrame.lookAt(lip, lip + travel), Color = colorOf(m, look.Stripe), Decor = true, CastShadow = false, Parent = model })
+		for _, edge in edges do
+			local lipAt = at + travel * edge
+			local lip = Vector3.new(lipAt.X, base + size.Y + stripe[2] / 2 - 0.05, lipAt.Z) - travel * (if edge > 0 then stripe[1] / 2 else -stripe[1] / 2)
+			Kit.part({ Name = "Lip", Size = Vector3.new(width, stripe[2], stripe[1]), CFrame = CFrame.lookAt(lip, lip + travel), Color = colorOf(m, look.Stripe), Decor = true, CastShadow = false, Parent = model })
+		end
 	end
 	model.PrimaryPart = first
 	model.Parent = Kit.folder(row.Zone, "Props")
