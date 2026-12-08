@@ -238,6 +238,10 @@ return {
 			Loft = { BodyStuds = { 8, 5, 6 }, LegStuds = 4, RoofStuds = { 9, 0.6, 7 }, Slots = 3, SlotStuds = { 1.4, 1, 0.2 }, PerchStuds = 0.3 },
 			Nests = { { 0, -38 }, { 38, -6 }, { -38, 2 }, { -26, 26 }, { -16, -16 }, { 28, -20 }, { 6, 36 }, { 12, 2 } },
 			GuardianPosts = { { -12, -36 } },
+			-- A roof garden has no street lamps near it: lanterns on the path ring, one each side of every opening, light the nests at night.
+			Lanterns = { RadiusStuds = 59, BearingsDeg = { 33, 57, 123, 147, 213, 237, 303, 327 } },
+			-- Two strings of bulbs cross under the pergola, corner to corner.
+			PergolaLights = { BelowStuds = 0.6, SagStuds = 1.2, WireStuds = 0.1, BulbStuds = 0.6, EveryStuds = 2.4, Wire = "SignBoard", Bulbs = { "WindowLit", "Blossom.2", "Blossom.3", "Awning.2" } },
 		},
 		-- Tide Pools on the rock spit. Offsets from the habitat center in world axes; the walkway from the promenade lands at the north edge.
 		boardwalk = {
@@ -516,6 +520,8 @@ return {
 	},
 	ProxyBuild = {
 		Folder = "Proxies",
+		-- Every landmark model carries this tag and its LandmarkId; the client hides the proxy whose For matches while the model is streamed in.
+		LandmarkTag = "Landmark",
 		Block = { BandStuds = 4, GlassInsetStuds = 3, LitStuds = 1.2, CapStuds = 2 },
 		Tower = {
 			GlassInsetStuds = 6,

@@ -103,6 +103,7 @@ local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot
 	local swap = facing % 180 == 90
 	local model = Kit.static(kit:model(id, nil))
 	model:SetAttribute("LandmarkId", id)
+	model:AddTag(World.ProxyBuild.LandmarkTag)
 	local lot = {
 		m = m,
 		kit = kit,

@@ -40,6 +40,7 @@ local function lotOf(m: any, kit: any, row: any): Lot
 	local frame = Kit.facing(Vector3.new(row.Position[1], 0, row.Position[2]), row.RotationDeg)
 	local model = Kit.static(kit:model(row.Id, nil))
 	model:SetAttribute("LandmarkId", row.Id)
+	model:AddTag(World.ProxyBuild.LandmarkTag)
 	local lot = {
 		m = m,
 		kit = kit,

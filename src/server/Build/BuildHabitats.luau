@@ -535,6 +535,28 @@ local function downtown(m: any, kit: any, habitat: any, folder: Instance)
 		})
 		slat += pergola.SlatEveryStuds
 	end
+	local strings = build.PergolaLights
+	local wireColor = color(strings.Wire)
+	local hangY = lawn + pergola.HeightStuds - strings.BelowStuds
+	for _, sz in { -1, 1 } do
+		local a, b = at(px - hx, pz - sz * hz, hangY), at(px + hx, pz + sz * hz, hangY)
+		local function hang(t: number): Vector3
+			return a:Lerp(b, t) - UP * strings.SagStuds * (1 - math.abs(2 * t - 1))
+		end
+		Kit.rod(hang(0), hang(0.5), strings.WireStuds, { Name = "Wire", Color = wireColor, Decor = true, CastShadow = false, Parent = garden })
+		Kit.rod(hang(0.5), hang(1), strings.WireStuds, { Name = "Wire", Color = wireColor, Decor = true, CastShadow = false, Parent = garden })
+		local count = math.floor((b - a).Magnitude / strings.EveryStuds)
+		for index = 1, count - 1 do
+			Kit.ball(hang(index / count) - UP * (strings.BulbStuds * 0.6), strings.BulbStuds, {
+				Name = "Bulb",
+				Color = color(strings.Bulbs[index % #strings.Bulbs + 1]),
+				Tag = "NeonSign",
+				Decor = true,
+				CastShadow = false,
+				Parent = garden,
+			})
+		end
+	end
 	for index, vine in pergola.Vines do
 		Kit.ball(at(px + vine[1], pz + vine[2], lawn + pergola.HeightStuds + beam[2]), pergola.VineStuds, {
 			Name = "Vine",
@@ -596,6 +618,10 @@ local function downtown(m: any, kit: any, habitat: any, folder: Instance)
 	for _, spot in build.LawnTrees do
 		seed += 1
 		m.Props.tree(m, garden, at(spot[1], spot[2], lawn), seed)
+	end
+	for _, bearing in build.Lanterns.BearingsDeg do
+		local spot = center + Kit.direction(bearing) * build.Lanterns.RadiusStuds
+		m.Props.lantern(m, garden, Vector3.new(spot.X, lawn + path.LiftStuds, spot.Z))
 	end
 	garden.PrimaryPart = pathDisc
 	garden.Parent = folder

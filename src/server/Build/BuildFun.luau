@@ -148,7 +148,8 @@ local function build(m: any, kit: any, row: any): { [string]: any }
 		for _, edge in edges do
 			local lipAt = at + travel * edge
 			local lip = Vector3.new(lipAt.X, base + size.Y + stripe[2] / 2 - 0.05, lipAt.Z) - travel * (if edge > 0 then stripe[1] / 2 else -stripe[1] / 2)
-			Kit.part({ Name = "Lip", Size = Vector3.new(width, stripe[2], stripe[1]), CFrame = CFrame.lookAt(lip, lip + travel), Color = colorOf(m, look.Stripe), Decor = true, CastShadow = false, Parent = model })
+			-- Tagged NeonSign: at night the lip glows, so the takeoff still reads from the run-up.
+			Kit.part({ Name = "Lip", Size = Vector3.new(width, stripe[2], stripe[1]), CFrame = CFrame.lookAt(lip, lip + travel), Color = colorOf(m, look.Stripe), Decor = true, CastShadow = false, Tag = "NeonSign", Parent = model })
 		end
 	end
 	model.PrimaryPart = first
