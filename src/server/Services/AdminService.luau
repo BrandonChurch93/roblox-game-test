@@ -10,6 +10,7 @@ local Log = require(Shared.Log)
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game) :: any
+local Theme = require(Shared.Config.Theme) :: any
 local ActorService = require(script.Parent.ActorService)
 local ClockService = require(script.Parent.ClockService)
 local DataService = require(script.Parent.DataService)
@@ -109,7 +110,16 @@ local function addSimBody(actor: Types.Actor)
 		folder.Name = SIM_BODIES
 		folder.Parent = workspace
 	end
-	local body = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	-- A blank description has black body colors, which the world never shows.
+	local look = Game.Testing.SimLook
+	local description = Instance.new("HumanoidDescription")
+	description.HeadColor = Color3.fromHex(Theme.Color[look.Head])
+	description.TorsoColor = Color3.fromHex(Theme.Color[look.Torso])
+	description.LeftArmColor = Color3.fromHex(Theme.Color[look.Arms])
+	description.RightArmColor = Color3.fromHex(Theme.Color[look.Arms])
+	description.LeftLegColor = Color3.fromHex(Theme.Color[look.Legs])
+	description.RightLegColor = Color3.fromHex(Theme.Color[look.Legs])
+	local body = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 	body.Name = tostring(actor.UserId)
 	for _, item in body:GetDescendants() do
 		if item:IsA("BasePart") then
