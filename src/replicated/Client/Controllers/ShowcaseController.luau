@@ -40,7 +40,7 @@ type Stand = { Plot: number, Slot: number, Model: Model, Point: Attachment, Faci
 type Label = { Part: Part, Key: string, Guis: { SurfaceGui }, Stand: Stand, Lift: number, Light: SpotLight }
 type Fence = { Model: Model, Bars: { BasePart } }
 type Alarm = { Until: number, Slot: number, Highlight: Highlight?, Sound: Sound?, Beam: BasePart? }
-type Arm = { Motor: Motor6D, C0: CFrame }
+type Arm = Motor6D | AnimationConstraint
 type Carried = { Key: string, Look: string, Model: Model?, Glow: Highlight?, Hot: boolean, Lift: number, Marker: BillboardGui?, Arms: { Arm } }
 type Alert = { Banner: any, Arrow: Frame, Target: () -> Vector3?, Viewport: any }
 type SlotOwner = { Owner: string?, Resident: boolean, Slots: { [string]: any } }
@@ -668,9 +668,7 @@ local function dropCarried(key: string)
 			entry.Marker:Destroy()
 		end
 		for _, arm in entry.Arms do
-			if arm.Motor.Parent then
-				arm.Motor.C0 = arm.C0
-			end
+			arm.Transform = CFrame.identity
 		end
 		carried[key] = nil
 	end
@@ -703,18 +701,27 @@ local function carrierMarker(character: Model, petStuds: number): BillboardGui?
 	return board
 end
 
--- Both arms up under the pet while it is carried; the joints go back when the carry ends.
-local function raiseArms(character: Model): { Arm }
+-- The shoulders that hold the pet up; holdArms poses them every frame while the carry lasts.
+local function carryArms(character: Model): { Arm }
 	local arms: { Arm } = {}
 	for _, path in { { "RightUpperArm", "RightShoulder" }, { "LeftUpperArm", "LeftShoulder" } } do
 		local limb = character:FindFirstChild(path[1])
-		local motor = limb and limb:FindFirstChild(path[2])
-		if motor and motor:IsA("Motor6D") then
-			table.insert(arms, { Motor = motor, C0 = motor.C0 })
-			motor.C0 = motor.C0 * CFrame.Angles(math.rad(CARRY.ArmsUpDeg), 0, 0)
+		local joint = limb and limb:FindFirstChild(path[2])
+		if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
+			table.insert(arms, joint)
 		end
 	end
 	return arms
+end
+
+-- Runs after the Animator each frame: current rigs use AnimationConstraint joints whose C0 is read only, and the walk animation rewrites Transform every step (G10.9 round 2).
+local function holdArms()
+	local up = CFrame.Angles(math.rad(CARRY.ArmsUpDeg), 0, 0)
+	for _, entry in carried do
+		for _, arm in entry.Arms do
+			arm.Transform = up
+		end
+	end
 end
 
 local function glowFor(character: Model, role: string): Highlight
@@ -771,7 +778,7 @@ local function refreshCarried(now: number)
 						made.Model = model
 					end
 					made.Marker = carrierMarker(character, tall)
-					made.Arms = raiseArms(character)
+					made.Arms = carryArms(character)
 				end
 				made.Glow = glowFor(character, if made.Hot then CARRY.HotGlow else CARRY.Glow)
 				carried[key] = made
@@ -1337,6 +1344,7 @@ function ShowcaseController.start()
 		waveFlag(now)
 		pointAlert()
 	end))
+	table.insert(connections, RunService.PreSimulation:Connect(holdArms))
 	running = true
 	task.spawn(function()
 		while running do
