@@ -827,8 +827,8 @@ return {
 			Walkway = { X = -520, FromZ = 26, ToZ = 100, WidthStuds = 8, PostEveryStuds = 10, PostStuds = 0.6, ThicknessStuds = 0.5, Color = "Wood" },
 			Beach = {
 				Rect = { -410, 62, 560, 172 },
-				-- At 26 the sand in front of the lifeguard tower and the pier read as empty (W10, Phase 7).
-				Count = 46,
+				-- At 26 the sand in front of the lifeguard tower and the pier read as empty (W10, Phase 7); at 46 the east sand did (G7.4 round 3).
+				Count = 70,
 				GapStuds = 15,
 				Seed = 17,
 				Avoid = { { 64, 36, 136, 200 }, { 289, 74, 371, 126 }, { -216, 108, -184, 156 }, { 384, 108, 416, 156 } },

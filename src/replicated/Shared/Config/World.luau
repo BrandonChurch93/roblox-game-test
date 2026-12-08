@@ -260,13 +260,14 @@ return {
 			Terraces = { { -34, 22, 22, 0.5 }, { 36, -26, 18, 0.4 }, { 30, 40, 14, 0.3 } },
 			-- Grey rock with sandy terraces: an all sand shelf read as a pancake on the rocks.
 			TerraceColor = "SandstoneDark",
-			EdgeRocks = { Count = 70, RadiusStuds = 80, SizeStuds = { 4, 9 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "RockWet", "Stone" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
+			-- No pale stone in the rocks: rounded pale rocks read as eggs on the shelf (G7.4 round 3).
+			EdgeRocks = { Count = 110, RadiusStuds = 80, SizeStuds = { 6, 12 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "RockWet" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
 			-- A second, sparser ring of big stones breaks the shelf's round outline.
-			Boulders = { Count = 16, RadiusStuds = 77, SizeStuds = { 8, 13 }, SquashShare = 0.55, Seed = 53, Colors = { "Rock", "RockWet", "Stone" }, GapBearingsDeg = { 0 }, GapDeg = 14, BearingJitterDeg = 8, RadialJitterStuds = { -6, 2 }, TiltDeg = 18, SinkShare = 0.5 },
+			Boulders = { Count = 22, RadiusStuds = 77, SizeStuds = { 9, 15 }, SquashShare = 0.55, Seed = 53, Colors = { "Rock", "RockWet" }, GapBearingsDeg = { 0 }, GapDeg = 14, BearingJitterDeg = 8, RadialJitterStuds = { -6, 2 }, TiltDeg = 18, SinkShare = 0.5 },
 			-- x, z, radius
 			Pools = { { -18, -22, 13 }, { 26, 12, 10 }, { -40, 34, 9 }, { 8, 46, 8 }, { 46, -36, 9 }, { -8, 16, 6 } },
-			-- Rim rocks are faceted blocks: round ones read as marbles round a bowl.
-			Pool = { RimStuds = 1.6, RimLiftStuds = 0.2, Rim = "RockWet", WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 16, RimRockStuds = { 1.4, 3.2 }, RimRockColors = { "Rock", "Stone", "RockWet" }, Seed = 61 },
+			-- Rim rocks are low, dark and squashed: tall pale round ones read as marbles round a bowl.
+			Pool = { RimStuds = 1.6, RimLiftStuds = 0.2, Rim = "RockWet", WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 16, RimRockStuds = { 1.4, 3.2 }, RimRockColors = { "Rock", "RockWet" }, Seed = 61 },
 			Anemones = { PerPool = 5, SizeStuds = { 0.7, 1.3 }, Colors = { "Blossom.1", "Awning.1", "Blossom.3", "Awning.3" } },
 			Shells = { Count = 44, SizeStuds = { 0.6, 1.3 }, Seed = 71, Colors = { "Blossom.3", "Blossom.4", "Sand", "Blossom.1" } },
 			-- x, z, yaw
