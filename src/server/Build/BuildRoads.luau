@@ -742,6 +742,7 @@ local function pier(m: any, id: string)
 	task.wait()
 
 	local levelFrom = along(points[#points - 1])
+	local posts: { { t: number, side: number, at: Vector3 } } = {}
 	for _, side in { -1, 1 } do
 		local offset = side * (half - config.LampInsetStuds)
 		local stagger = if side > 0 then World.BlockLampSpacing / 2 else 0
@@ -750,6 +751,31 @@ local function pier(m: any, id: string)
 			local cx, cz = Layout.point(deck, t, 0)
 			lamps += 1
 			m.Props.lamp(m, kit, `Lamp_{id}_{lamps}`, Vector3.new(x, topAt(t), z), math.deg(math.atan2(cx - x, -(cz - z))), propsFolder)
+			table.insert(posts, { t = t, side = side, at = Vector3.new(x, topAt(t), z) })
+		end
+	end
+	local dressing = config.Dressing
+	local palette = function(path: string): string
+		return m.Props.colorOf(Palette, path)
+	end
+	for _, lamp in posts do
+		local side = -lamp.side
+		local x, z = Layout.point(deck, lamp.t, side * (half - dressing.BenchInsetStuds))
+		local cx, cz = Layout.point(deck, lamp.t, 0)
+		local seat = Vector3.new(x, topAt(lamp.t), z)
+		local outward = Vector3.new(x - cx, 0, z - cz).Unit
+		m.Props.bench(m, propsFolder, CFrame.lookAt(seat, seat + outward))
+		local bx, bz = Layout.point(deck, lamp.t + dressing.BinStepStuds, side * (half - dressing.BenchInsetStuds))
+		m.Props.bin(m, propsFolder, Vector3.new(bx, topAt(lamp.t), bz))
+	end
+	table.sort(posts, function(a, b)
+		return a.t < b.t
+	end)
+	local bunting = dressing.Bunting
+	for index = 1, #posts - 1 do
+		local a, b = posts[index], posts[index + 1]
+		if a.side ~= b.side then
+			m.Props.pennants(m, propsFolder, a.at + Vector3.yAxis * bunting.AttachStuds, b.at + Vector3.yAxis * bunting.AttachStuds, bunting, palette)
 		end
 	end
 	for index, corner in corners do

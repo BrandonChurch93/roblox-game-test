@@ -362,6 +362,46 @@ function Props.grate(m: Modules, parent: Instance, frame: CFrame, index: number)
 	return model
 end
 
+-- A palette key such as "Awning.2", or a hex value, as a hex value.
+function Props.colorOf(palette: any, path: string): string
+	if string.sub(path, 1, 1) == "#" then
+		return path
+	end
+	local value = palette
+	for piece in string.gmatch(path, "[^%.]+") do
+		value = value[tonumber(piece) or piece]
+	end
+	assert(type(value) == "string", `Props: no palette color {path}`)
+	return value
+end
+
+-- A sagging wire of triangle pennants from a to b. spec: SagStuds, EveryStuds, SizeStuds, WireStuds, Wire, Colors; color turns a palette key into a color.
+function Props.pennants(m: Modules, parent: Instance, a: Vector3, b: Vector3, spec: any, color: (string) -> any)
+	local Kit, size = m.Kit, spec.SizeStuds
+	local function hang(t: number): Vector3
+		return a:Lerp(b, t) - UP * spec.SagStuds * (1 - (2 * t - 1) ^ 2)
+	end
+	local pieces = 4
+	for piece = 1, pieces do
+		Kit.rod(hang((piece - 1) / pieces), hang(piece / pieces), spec.WireStuds, { Name = "PennantWire", Color = color(spec.Wire), Decor = true, CastShadow = false, Parent = parent })
+	end
+	local direction = Vector3.new(b.X - a.X, 0, b.Z - a.Z).Unit
+	local count = math.floor((b - a).Magnitude / spec.EveryStuds)
+	for index = 1, count - 1 do
+		local at = hang(index / count) - UP * size[2] / 2
+		Kit.wedge({
+			Name = "Pennant",
+			Size = Vector3.new(size[3], size[2], size[1]),
+			CFrame = CFrame.lookAt(at, at - direction) * CFrame.Angles(0, 0, math.pi),
+			Color = color(spec.Colors[index % #spec.Colors + 1]),
+			CastShadow = false,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
+end
+
 -- A shipping container standing on frame, long along the frame's X, its doors at +X. color is a hex value.
 function Props.container(m: Modules, parent: Instance, frame: CFrame, color: string): Model
 	local c, palette = m.World.ParkProps.Container, m.Palette
@@ -379,6 +419,18 @@ function Props.container(m: Modules, parent: Instance, frame: CFrame, color: str
 	end
 	for _, side in { -1, 1 } do
 		box(m, model, frame, "DoorBar", Vector3.new(bar[2], height, bar[1]), CFrame.new(size.X / 2 + bar[2] / 2, size.Y / 2, side * size.Z / 4), { Color = palette[c.DoorBar], Decor = true, CastShadow = false })
+	end
+	-- A darker frame on the edges: without it a stack read as one flat block at street level.
+	local f = c.Frame.Studs
+	local edge = m.Kit.color(color):Lerp(m.Kit.color(palette[c.Frame.Toward]), c.Frame.Share)
+	local proud = c.Frame.ProudStuds
+	local px, pz, top = size.X / 2 - f / 2 + proud, size.Z / 2 - f / 2 + proud, size.Y - f / 2
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			box(m, model, frame, "Corner", Vector3.new(f, size.Y, f), CFrame.new(sx * px, size.Y / 2, sz * pz), { Color = edge, Decor = true, CastShadow = false })
+		end
+		box(m, model, frame, "TopRail", Vector3.new(px * 2, f, f), CFrame.new(0, top, sx * pz), { Color = edge, Decor = true, CastShadow = false })
+		box(m, model, frame, "EndRail", Vector3.new(f, f, pz * 2), CFrame.new(sx * px, top, 0), { Color = edge, Decor = true, CastShadow = false })
 	end
 	model.PrimaryPart = body
 	return model

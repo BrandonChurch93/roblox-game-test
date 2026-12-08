@@ -164,6 +164,12 @@ return {
 		PileMinClearStuds = 2,
 		CapBeamStuds = 1.2,
 		LampInsetStuds = 2.5,
+		-- Benches face the sea across from each lamp; bunting zigzags lamp to lamp over the deck.
+		Dressing = {
+			BenchInsetStuds = 4,
+			BinStepStuds = 4.6,
+			Bunting = { AttachStuds = 14, SagStuds = 3, EveryStuds = 2.2, SizeStuds = { 1.4, 1.8, 0.1 }, WireStuds = 0.08, Wire = "MetalDark", Colors = { "Awning.1", "Awning.2", "Awning.3", "Awning.4" } },
+		},
 	},
 	StreetLamp = {
 		-- At street level a taller, thicker lamp outweighed the homes beside it.
@@ -381,7 +387,7 @@ return {
 		Lantern = { HeightStuds = 9, PostStuds = 0.5, BaseStuds = { 1.3, 1.4 }, GlobeStuds = 1.9, CapStuds = { 1.5, 0.35 } },
 		PicnicTable = { TopStuds = { 7, 0.35, 3.2 }, TopHeightStuds = 2.6, SeatStuds = { 7, 0.3, 1.1 }, SeatHeightStuds = 1.5, SeatOffsetStuds = 2.5, LegStuds = 0.4, LegInsetStuds = 0.8 },
 		-- A shipping container: long along the frame's x, the doors at +x. Ribs on the long sides catch the light like corrugation.
-		Container = { SizeStuds = { 24, 9, 9 }, RibEveryStuds = 3, RibStuds = { 0.3, 0.2 }, RibInsetStuds = 0.6, DoorBarStuds = { 0.25, 0.2 }, DoorBar = "MetalDark", Colors = { "Awning.1", "Awning.2", "Awning.3", "Awning.4", "Blossom.1" } },
+		Container = { SizeStuds = { 24, 9, 9 }, RibEveryStuds = 3, RibStuds = { 0.3, 0.2 }, RibInsetStuds = 0.6, DoorBarStuds = { 0.25, 0.2 }, DoorBar = "MetalDark", Frame = { Studs = 0.55, ProudStuds = 0.25, Toward = "MetalDark", Share = 0.4 }, Colors = { "Awning.1", "Awning.2", "Awning.3", "Awning.4", "Blossom.1" } },
 		-- A container on a road chassis, its nose at -x.
 		Trailer = { ChassisStuds = { 25, 0.6, 7 }, DeckY = 2.2, WheelStuds = { 2, 1.2 }, WheelsAtX = { 6, 9 }, LegAtX = -6, LegStuds = 0.4, Color = "MetalDark", Tyre = "SignBoard" },
 		FlowerBed = {
