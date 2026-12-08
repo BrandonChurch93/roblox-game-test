@@ -25,7 +25,10 @@ local MARK = "Sky"
 local ROAD = "InkSoft"
 local ARROW = "heading"
 
-export type Dot = { Fill: string, X: number, Y: number }
+-- A dot with a Glyph is drawn larger with the glyph on it. InView dots never rest on the rim: they show only while in view.
+export type Dot = { Fill: string, X: number, Y: number, Glyph: string?, InView: boolean? }
+-- In map units, as for dots.
+export type Ring = { X: number, Y: number, Radius: number, Color: string }
 
 function Minimap.new(props: Props)
 	local size = props.Size
@@ -97,7 +100,15 @@ function Minimap.new(props: Props)
 			end
 		end
 	end
-	local dots = Make.frame({ Name = "Dots", Size = UDim2.fromScale(1, 1), ZIndex = 2 }, map)
+	-- Rings move with the map but sit outside the road group, which would fade them with the roads.
+	local ringPan = Make.frame({
+		Name = "Rings",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(zoom, zoom),
+		ZIndex = 2,
+	}, map)
+	local dots = Make.frame({ Name = "Dots", Size = UDim2.fromScale(1, 1), ZIndex = 3 }, map)
 	-- A dot resting on the rim at north slid under the letter, so the letter sits on its own disc above the dots.
 	local northSize: number = Theme.Component.GlyphSize.Small
 	local north = Make.fill(BASE, {
@@ -105,7 +116,7 @@ function Minimap.new(props: Props)
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, Theme.Space.XS),
 		Size = UDim2.fromOffset(northSize, northSize),
-		ZIndex = 3,
+		ZIndex = 4,
 	}, map)
 	Make.corner(north, "Full")
 	Make.label(Text.Hud.North, { Size = "Caption", Font = "Display", Text = "Ink", On = BASE }, {
@@ -119,7 +130,7 @@ function Minimap.new(props: Props)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(arrowSize, arrowSize),
-		ZIndex = 3,
+		ZIndex = 4,
 	}, map)
 	Make.corner(marker, "Full")
 	Make.stroke(marker, "Thin", "Ink")
@@ -141,11 +152,13 @@ function Minimap.new(props: Props)
 		Marker = marker,
 		_dots = dots,
 		_pan = pan,
+		_ringPan = ringPan,
 		_heading = heading,
 		_mapSize = size - 2 * inset,
 		_northReach = (half - Theme.Space.XS - northSize / 2) / half,
 		_northClear = ((northSize + HUD.MinimapDot) / 2 + Theme.Space.L) / half,
-		_marks = {} :: { { Frame: Frame, Point: Vector2 } },
+		_marks = {} :: { { Frame: Frame, Point: Vector2, InView: boolean, Size: number } },
+		_rings = {} :: { Frame },
 		_player = Vector2.zero,
 		_under = under,
 		_over = over,
@@ -183,12 +196,16 @@ end
 function Minimap._place(self: Minimap)
 	local zoom: number = HUD.MinimapZoom
 	local reach: number = HUD.MinimapDotReach
-	local covered = (HUD.MinimapArrow + HUD.MinimapDot) / self._mapSize
 	local north, clear = self._northReach, self._northClear
 	local northAt = Vector2.new(0, -north)
 	for _, mark in self._marks do
+		local covered = (HUD.MinimapArrow + mark.Size) / self._mapSize
 		local offset = (mark.Point - self._player) * zoom
 		if offset.Magnitude > reach then
+			if mark.InView then
+				mark.Frame.Visible = false
+				continue
+			end
 			offset = offset.Unit * reach
 		end
 		local radius = offset.Magnitude
@@ -206,25 +223,63 @@ end
 function Minimap.setDots(self: Minimap, dots: { Dot }?)
 	self._dots:ClearAllChildren()
 	table.clear(self._marks)
-	local size: number = HUD.MinimapDot
 	for index, dot in dots or {} do
+		local size: number = if dot.Glyph then HUD.MinimapGlyphDot else HUD.MinimapDot
 		local mark = Make.fill(dot.Fill, {
 			Name = "Dot" .. index,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = UDim2.fromOffset(size, size),
+			ZIndex = if dot.Glyph then 2 else 1,
 		}, self._dots)
 		Make.corner(mark, "Full")
 		Make.stroke(mark, "Thin", "Ink")
-		table.insert(self._marks, { Frame = mark, Point = Vector2.new(dot.X, dot.Y) })
+		if dot.Glyph then
+			local glyphSize: number = HUD.MinimapGlyph
+			local glyph = Glyph.new(dot.Glyph, glyphSize, Theme.textOn(dot.Fill))
+			glyph.AnchorPoint = Vector2.new(0.5, 0.5)
+			glyph.Position = UDim2.fromScale(0.5, 0.5)
+			glyph.Parent = mark
+		end
+		table.insert(self._marks, { Frame = mark, Point = Vector2.new(dot.X, dot.Y), InView = dot.InView == true, Size = size })
 	end
 	self:_place()
+end
+
+-- A ring of a radius in map units, drawn to the map's scale: an area on the ground, never a fill.
+function Minimap.setRings(self: Minimap, rings: { Ring }?)
+	for _, frame in self._rings do
+		frame:Destroy()
+	end
+	table.clear(self._rings)
+	for index, ring in rings or {} do
+		local frame = Make.frame({
+			Name = "Ring" .. index,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5 + ring.X / 2, 0.5 + ring.Y / 2),
+			Size = UDim2.fromScale(ring.Radius, ring.Radius),
+		}, self._ringPan)
+		Make.corner(frame, "Full")
+		Make.stroke(frame, HUD.MinimapRingStroke, ring.Color)
+		table.insert(self._rings, frame)
+	end
+end
+
+function Minimap.ringRadiusPixels(self: Minimap, index: number): number?
+	local frame = self._rings[index]
+	return if frame then frame.AbsoluteSize.X / 2 else nil
+end
+
+function Minimap.unitPixels(self: Minimap): number
+	return self._ringPan.AbsoluteSize.X / 2
 end
 
 -- X and Y as for dots. The marker stays in the middle and the map moves under it.
 function Minimap.setPlayer(self: Minimap, x: number, y: number)
 	local zoom: number = HUD.MinimapZoom
 	self._player = Vector2.new(x, y)
-	self._pan.Position = UDim2.fromScale(0.5 - x * zoom / 2, 0.5 - y * zoom / 2)
+	local at = UDim2.fromScale(0.5 - x * zoom / 2, 0.5 - y * zoom / 2)
+	self._pan.Position = at
+	self._ringPan.Position = at
 	self:_place()
 end
 

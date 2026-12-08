@@ -1,0 +1,460 @@
+--!strict
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Copy = require(Shared.Copy)
+local Districts = require(Shared.Config.Districts) :: any
+local Text = require(Shared.Config.Text) :: any
+local World = require(Shared.Config.World) :: any
+local UI = script.Parent.Parent
+local Glyph = require(UI.Glyph)
+local Layers = require(UI.Layers)
+local Make = require(UI.Make)
+local Theme = require(UI.Theme)
+local UiSound = require(UI.UiSound)
+local Button = require(UI.Components.Button)
+local Panel = require(UI.Components.Panel)
+local Tooltip = require(UI.Components.Tooltip)
+local Controllers = UI.Parent.Controllers
+
+local T = Text.Map
+local MAP = Theme.Map
+local KINDS = MAP.Kinds
+local HUD = Theme.Hud
+local BOUNDS = World.Bounds
+local SPAN = Vector2.new(BOUNDS.MaxX - BOUNDS.MinX, BOUNDS.MaxZ - BOUNDS.MinZ)
+local WIDTH: number = MAP.CanvasWidth
+local HEIGHT = WIDTH * SPAN.Y / SPAN.X
+local PER_STUD = WIDTH / SPAN.X
+local MIDDLE = Vector2.new(0.5, 0.5)
+local CHIP = "Paper"
+
+local Z = { Land = 1, Roads = 2, Tap = 3, Rings = 4, Places = 5, Marks = 6, Chips = 7, You = 8, Legend = 9 }
+
+local function toCanvas(x: number, z: number): Vector2
+	return Vector2.new((x - BOUNDS.MinX) * PER_STUD, (z - BOUNDS.MinZ) * PER_STUD)
+end
+
+local function toWorld(point: Vector2): Vector2
+	return Vector2.new(BOUNDS.MinX + point.X / PER_STUD, BOUNDS.MinZ + point.Y / PER_STUD)
+end
+
+local function disc(fill: string, glyph: string?, size: number, glyphSize: number, props: Make.Props, parent: Instance): Frame
+	local frame = Make.fill(fill, props, parent)
+	frame.AnchorPoint = MIDDLE
+	frame.Size = UDim2.fromOffset(size, size)
+	Make.corner(frame, "Full")
+	Make.stroke(frame, "Thin", "Ink")
+	if glyph then
+		local mark = Glyph.new(glyph, glyphSize, Theme.textOn(fill))
+		mark.AnchorPoint = MIDDLE
+		mark.Position = UDim2.fromScale(0.5, 0.5)
+		mark.Parent = frame
+	end
+	return frame
+end
+
+local function drawLand(canvas: Frame)
+	for _, entry in World.Land do
+		local look = MAP.Land[entry.Material] or MAP.Land.Grass
+		local center: Vector2, size: Vector2, round: UDim
+		if entry.Rect then
+			local r = entry.Rect
+			center = toCanvas((r[1] + r[3]) / 2, (r[2] + r[4]) / 2)
+			size = Vector2.new(r[3] - r[1], r[4] - r[2]) * PER_STUD
+			local corner: number = entry.CornerRadius or 0
+			round = UDim.new(0, corner * PER_STUD)
+		elseif entry.Circle then
+			local c = entry.Circle
+			center = toCanvas(c[1], c[2])
+			size = Vector2.new(2, 2) * c[3] * PER_STUD
+			round = UDim.new(0.5, 0)
+		else
+			continue
+		end
+		local under = Make.fill(MAP.LandUnder, {
+			Name = entry.Id,
+			AnchorPoint = MIDDLE,
+			Position = UDim2.fromOffset(center.X, center.Y),
+			Size = UDim2.fromOffset(size.X, size.Y),
+			ZIndex = Z.Land,
+		}, canvas)
+		Make.corner(under, round)
+		Make.stroke(under, "Thin", MAP.LandStroke, MAP.LandStrokeTransparency)
+		local tint = Make.fill(look.Fill, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = look.Transparency, ZIndex = Z.Land }, under)
+		Make.corner(tint, round)
+	end
+end
+
+local function drawRoads(canvas: Frame)
+	local kinds: { [string]: boolean } = {}
+	for _, kind in MAP.RoadKinds do
+		kinds[kind] = true
+	end
+	-- One group, so two roads that cross do not darken where they overlap.
+	local group: CanvasGroup = Make.new("CanvasGroup", {
+		Name = "Roads",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		GroupTransparency = MAP.RoadTransparency,
+		ZIndex = Z.Roads,
+	}, canvas)
+	local weight: number = MAP.RoadPixels
+	for _, road in World.Roads do
+		if road.Kind == "ring" then
+			local center = toCanvas(road.Center[1], road.Center[2])
+			local ring = Make.frame({
+				Name = road.Id,
+				AnchorPoint = MIDDLE,
+				Position = UDim2.fromOffset(center.X, center.Y),
+				Size = UDim2.fromOffset(2 * road.Radius * PER_STUD, 2 * road.Radius * PER_STUD),
+			}, group)
+			Make.corner(ring, "Full")
+			Make.stroke(ring, weight, MAP.Road)
+		elseif road.Points and kinds[road.Kind] then
+			for index = 1, #road.Points - 1 do
+				local a = toCanvas(road.Points[index][1], road.Points[index][2])
+				local b = toCanvas(road.Points[index + 1][1], road.Points[index + 1][2])
+				local span = b - a
+				local piece = Make.fill(MAP.Road, {
+					Name = road.Id,
+					AnchorPoint = MIDDLE,
+					Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2),
+					Size = UDim2.fromOffset(span.Magnitude + weight, weight),
+					Rotation = math.deg(math.atan2(span.Y, span.X)),
+				}, group)
+				Make.corner(piece, "Full")
+			end
+		end
+	end
+end
+
+local function zoneCenter(zone: any): Vector2
+	local at = MAP.ZoneLabelAt[zone.Id]
+	if at then
+		return Vector2.new(at[1], at[2])
+	end
+	if zone.Rect then
+		local r = zone.Rect
+		return Vector2.new((r[1] + r[3]) / 2, (r[2] + r[4]) / 2)
+	end
+	return Vector2.new(zone.Circle[1], zone.Circle[2])
+end
+
+local function chipLine(text: string, size: string, font: Theme.FontRole, color: string, parent: Instance, order: number): TextLabel
+	return Make.label(text, { Size = size, Font = font, Text = color, On = CHIP }, { LayoutOrder = order }, parent)
+end
+
+-- A district's chip says what it is called and, while it is shut, what opens it; a zone without a habitat shows its name only.
+local function drawZones(canvas: Frame, isOpen: (string) -> boolean)
+	for _, zone in World.Zones do
+		local district = Districts.ById[zone.Id]
+		local at = zoneCenter(zone)
+		local point = toCanvas(at.X, at.Y)
+		local chip = Make.fill(CHIP, {
+			Name = "Zone_" .. zone.Id,
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset(point.X, point.Y - MAP.Dot / 2 - MAP.ChipGap),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			BackgroundTransparency = MAP.ChipTransparency,
+			ZIndex = Z.Chips,
+		}, canvas)
+		Make.corner(chip, "Small")
+		Make.stroke(chip, "Thin", "Ink")
+		Make.padding(chip, Theme.Space.S, Theme.Space.XS)
+		Make.list(chip, "V", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+		if not district then
+			chipLine(zone.Name, "Caption", "Heading", "InkSoft", chip, 1)
+			continue
+		end
+		chipLine(zone.Name, "Body", "Heading", "Ink", chip, 1)
+		if not isOpen(zone.Id) then
+			local row = Make.frame({ LayoutOrder = 2, AutomaticSize = Enum.AutomaticSize.XY }, chip)
+			Make.list(row, "H", Theme.Space.XS)
+			local lock = Glyph.new("lock", Theme.Component.GlyphSize.Small, Theme.text("TextBad", CHIP))
+			lock.LayoutOrder = 1
+			lock.Parent = row
+			local need = if district.MinRank > 0
+				then Copy.named(Text.Gate.NeedRank, { speed = Copy.fillNumber(district.MinCarSpeed), rank = Copy.fillNumber(district.MinRank) })
+				else Copy.named(Text.Gate.Need, { speed = Copy.fillNumber(district.MinCarSpeed) })
+			Make.label(need, { Size = "Caption", Font = "Heading", Text = "TextBad", On = CHIP }, { LayoutOrder = 2 }, row)
+		end
+		if district.RecommendedSprintLevel > 0 then
+			chipLine(Copy.named(T.Recommended, { level = Copy.fillNumber(district.RecommendedSprintLevel) }), "Caption", "Body", "TextMuted", chip, 3)
+		end
+	end
+end
+
+local function drawLegend(canvas: Frame)
+	local cell: { number } = MAP.LegendCell
+	local columns: number = MAP.LegendColumns
+	local rows = math.ceil(#MAP.Legend / columns)
+	local card = Make.fill(CHIP, {
+		Name = "Legend",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -Theme.Space.M),
+		Size = UDim2.fromOffset(columns * cell[1] + 2 * Theme.Space.S, rows * cell[2] + 2 * Theme.Space.S),
+		BackgroundTransparency = MAP.ChipTransparency,
+		ZIndex = Z.Legend,
+	}, canvas)
+	Make.corner(card, "Small")
+	Make.stroke(card, "Thin", "Ink")
+	Make.padding(card, Theme.Space.S)
+	Make.new("UIGridLayout", {
+		CellSize = UDim2.fromOffset(cell[1], cell[2]),
+		CellPadding = UDim2.fromOffset(0, 0),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, card)
+	for order, kind in MAP.Legend do
+		local look = KINDS[kind]
+		local item = Make.frame({ Name = kind, LayoutOrder = order, ZIndex = Z.Legend }, card)
+		Make.list(item, "H", Theme.Space.S)
+		local mark = disc(look.Fill, if kind == "You" then "heading" else look.Glyph, MAP.LegendGlyphDot, MAP.LegendGlyph, { LayoutOrder = 1, ZIndex = Z.Legend }, item)
+		mark.AnchorPoint = Vector2.zero
+		Make.label(T.Legend[kind], { Size = "Caption", Font = "Heading", Text = "Ink", On = CHIP }, { LayoutOrder = 2, ZIndex = Z.Legend }, item)
+	end
+end
+
+local function build(context: { close: () -> (), args: any })
+	local MinimapController = require(Controllers.MinimapController) :: any
+	local VehicleController = require(Controllers.VehicleController) :: any
+	local HudController = require(Controllers.HudController) :: any
+	local panel = Panel.new({
+		Title = T.Title,
+		Glyph = "pin",
+		Name = "Map",
+		Width = MAP.PanelWidth,
+		Height = Theme.Layout.PanelMaxHeight,
+		Footer = true,
+		OnClose = context.close,
+	})
+	local connections: { RBXScriptConnection } = {}
+	local untips: { () -> () } = {}
+	local alive = true
+
+	local holder = Make.frame({ Name = "Holder", Size = UDim2.new(1, 0, 0, HEIGHT) }, panel.Body)
+	local canvas = Make.fill(MAP.Sea, {
+		Name = "Canvas",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(WIDTH, HEIGHT),
+		BackgroundTransparency = MAP.SeaTransparency,
+		ClipsDescendants = true,
+	}, holder)
+	Make.corner(canvas, "Medium")
+	Make.stroke(canvas, "Thin", "InkSoft")
+	local fit = Make.scale(canvas)
+	local function resize()
+		local window = panel.Body.AbsoluteWindowSize / Layers.scale()
+		if window.X <= 0 then
+			return
+		end
+		local room = Vector2.new(window.X - 2 * Theme.Space.XL, window.Y - Theme.Space.L - Theme.Space.XL)
+		local scale = math.min(room.X / WIDTH, room.Y / HEIGHT)
+		fit.Scale = scale
+		holder.Size = UDim2.new(1, 0, 0, HEIGHT * scale)
+	end
+	table.insert(connections, panel.Body:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(resize))
+	task.defer(resize)
+
+	drawLand(canvas)
+	drawRoads(canvas)
+
+	local info = Make.label(T.Hint, { Size = "Body", Font = "Body", Text = "InkSoft", On = CHIP }, {
+		Name = "Info",
+		LayoutOrder = 1,
+		AutomaticSize = Enum.AutomaticSize.None,
+		Size = UDim2.new(1, -(MAP.ClearWidth + Theme.Space.M), 1, 0),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, panel.Footer)
+	local function say(text: string)
+		info.Text = text
+	end
+
+	local clear = Button.new({
+		Text = T.ClearPin,
+		Variant = "ghost",
+		Size = "Small",
+		Glyph = "close",
+		Width = MAP.ClearWidth,
+		LayoutOrder = 2,
+		Name = "ClearPin",
+		Parent = panel.Footer,
+		OnActivated = function()
+			MinimapController.setPin(nil)
+			say(T.Hint)
+		end,
+	})
+
+	local tap = Make.hit({ Name = "Tap", Size = UDim2.fromScale(1, 1), ZIndex = Z.Tap, Selectable = false }, canvas)
+	table.insert(connections, tap.Activated:Connect(function(input: InputObject)
+		local screen = Vector2.new(input.Position.X, input.Position.Y) + GuiService:GetGuiInset()
+		local share = (screen - canvas.AbsolutePosition) / canvas.AbsoluteSize
+		if share.X < 0 or share.X > 1 or share.Y < 0 or share.Y > 1 then
+			return
+		end
+		UiSound.play("click")
+		MinimapController.setPin(toWorld(Vector2.new(share.X * WIDTH, share.Y * HEIGHT)))
+		say(T.PinSet)
+	end))
+
+	local placesLayer = Make.frame({ Name = "Places", Size = UDim2.fromScale(1, 1), ZIndex = Z.Places }, canvas)
+	for _, item in MinimapController.places() do
+		local kind = item.Kind
+		local fill, glyph = item.Fill, item.Glyph
+		if kind == "Habitat" and not MinimapController.isOpen(item.District) then
+			fill, glyph = KINDS.HabitatLocked.Fill, KINDS.HabitatLocked.Glyph
+		end
+		local point = toCanvas(item.At.X, item.At.Y)
+		local dot = disc(fill, glyph, MAP.Dot, MAP.Glyph, {
+			Name = kind .. "_" .. item.Id,
+			Position = UDim2.fromOffset(point.X, point.Y),
+			ZIndex = Z.Places,
+		}, placesLayer)
+		local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = Z.Places, Selectable = false }, dot)
+		table.insert(untips, Tooltip.attach(hit, item.Name))
+		table.insert(connections, hit.Activated:Connect(function()
+			UiSound.play("click")
+			say(item.Name)
+			if kind == "Station" then
+				MinimapController.StationChosen:Fire(item.Id)
+			end
+		end))
+	end
+	drawZones(canvas, MinimapController.isOpen)
+	drawLegend(canvas)
+
+	local ringsLayer = Make.frame({ Name = "Rings", Size = UDim2.fromScale(1, 1), ZIndex = Z.Rings }, canvas)
+	local marksLayer = Make.frame({ Name = "Marks", Size = UDim2.fromScale(1, 1), ZIndex = Z.Marks }, canvas)
+	local ringFrames: { Frame } = {}
+	local function drawMarks()
+		ringsLayer:ClearAllChildren()
+		marksLayer:ClearAllChildren()
+		table.clear(ringFrames)
+		local function mark(kind: string, at: Vector2?)
+			if not at then
+				return
+			end
+			local look = KINDS[kind]
+			local point = toCanvas(at.X, at.Y)
+			disc(look.Fill, look.Glyph, if look.Glyph then MAP.Dot else MAP.SmallDot, MAP.Glyph, { Name = kind, Position = UDim2.fromOffset(point.X, point.Y), ZIndex = Z.Marks }, marksLayer)
+		end
+		mark("Home", MinimapController.home())
+		mark("Car", MinimapController.car())
+		mark("Goal", HudController.marker())
+		mark("Pin", MinimapController.pin())
+		local ids = {}
+		for id in MinimapController.markers() do
+			table.insert(ids, id)
+		end
+		table.sort(ids)
+		for _, id in ids do
+			local marker = MinimapController.markers()[id]
+			local point = toCanvas(marker.At.X, marker.At.Y)
+			disc(marker.Fill, marker.Glyph, MAP.Dot, MAP.Glyph, { Name = "Marker_" .. id, Position = UDim2.fromOffset(point.X, point.Y), ZIndex = Z.Marks }, marksLayer)
+			if marker.RadiusStuds then
+				local size = 2 * marker.RadiusStuds * PER_STUD
+				local ring = Make.frame({
+					Name = "Ring_" .. id,
+					AnchorPoint = MIDDLE,
+					Position = UDim2.fromOffset(point.X, point.Y),
+					Size = UDim2.fromOffset(size, size),
+					ZIndex = Z.Rings,
+				}, ringsLayer)
+				Make.corner(ring, "Full")
+				Make.stroke(ring, MAP.RingStroke, marker.Fill)
+				table.insert(ringFrames, ring)
+			end
+		end
+		clear.Instance.Visible = MinimapController.pin() ~= nil
+	end
+	drawMarks()
+	table.insert(connections, MinimapController.Changed:Connect(drawMarks) :: any)
+	table.insert(connections, HudController.MarkerChanged:Connect(drawMarks) :: any)
+
+	local you = disc(KINDS.You.Fill, nil, MAP.You, MAP.Glyph, { Name = "You", ZIndex = Z.You, Visible = false }, canvas)
+	local heading: CanvasGroup = Make.new("CanvasGroup", {
+		Name = "Heading",
+		BackgroundTransparency = 1,
+		AnchorPoint = MIDDLE,
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(MAP.You, MAP.You),
+		ZIndex = Z.You,
+	}, you)
+	local arrow = Glyph.new("heading", MAP.Glyph + Theme.Space.XS, Theme.textOn(KINDS.You.Fill))
+	arrow.AnchorPoint = MIDDLE
+	arrow.Position = UDim2.fromScale(0.5, 0.5)
+	arrow.Parent = heading
+	local function follow()
+		local character = Players.LocalPlayer.Character
+		local body = character and character:FindFirstChild("HumanoidRootPart")
+		if not (body and body:IsA("BasePart")) then
+			you.Visible = false
+			return
+		end
+		local point = toCanvas(body.Position.X, body.Position.Z)
+		you.Position = UDim2.fromOffset(point.X, point.Y)
+		you.Visible = true
+		local camera = workspace.CurrentCamera
+		if camera then
+			local look = camera.CFrame.LookVector
+			heading.Rotation = math.deg(math.atan2(look.X, -look.Z))
+		end
+	end
+	follow()
+	task.spawn(function()
+		local since = 0
+		while alive do
+			follow()
+			since += HUD.MinimapRefreshSeconds
+			if since >= HUD.ClockRefreshSeconds then
+				since = 0
+				if VehicleController.isDriving() or MinimapController.car() then
+					drawMarks()
+				end
+			end
+			task.wait(HUD.MinimapRefreshSeconds)
+		end
+	end)
+
+	MinimapController.setScreenProbe(function(): { [string]: any }
+		local rings = {}
+		for _, ring in ringFrames do
+			table.insert(rings, { Pixels = ring.AbsoluteSize.X / 2, Name = ring.Name })
+		end
+		local marks = {}
+		for _, child in marksLayer:GetChildren() do
+			table.insert(marks, child.Name)
+		end
+		return {
+			PixelsPerStud = canvas.AbsoluteSize.X / SPAN.X,
+			Rings = rings,
+			Marks = marks,
+			Scale = fit.Scale,
+			Canvas = { canvas.AbsolutePosition.X, canvas.AbsolutePosition.Y, canvas.AbsoluteSize.X, canvas.AbsoluteSize.Y },
+			Info = info.Text,
+		}
+	end)
+
+	return {
+		Panel = panel,
+		Destroy = function()
+			alive = false
+			MinimapController.setScreenProbe(nil)
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+			for _, untip in untips do
+				untip()
+			end
+			clear:Destroy()
+		end,
+	}
+end
+
+return {
+	Name = "Map",
+	build = build,
+}

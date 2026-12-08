@@ -38,6 +38,7 @@ local UIController = require(script.Parent.UIController)
 local HudController = {}
 
 HudController.GoalActivated = Signal.new() :: Signal.Signal<()>
+HudController.MarkerChanged = Signal.new() :: Signal.Signal<()>
 
 local HUD = Theme.Hud
 local COMPONENT = Theme.Component
@@ -57,6 +58,7 @@ local rail: Rail.Rail
 local minimap: Minimap.Minimap?
 local minimapSize = 0
 local mapDots: { Minimap.Dot }? = nil
+local mapRings: { Minimap.Ring }? = nil
 local boosts: BoostChips.BoostChips
 local prompt: Prompt.Prompt
 local carry: CarryStrip.CarryStrip
@@ -82,9 +84,6 @@ local zoneNames: { [string]: string } = {}
 
 local MAP_CENTER = Vector2.new(World.LoopCenter[1], World.LoopCenter[2])
 local MAP_RANGE: number = World.RingRoadRadius / (HUD.MinimapLoopShare / 2)
-local HOME_DOT = "Coral"
-local HABITAT_DOT = "Teal"
-local MARKER_DOT = "Sun"
 local hiddenBy: { [string]: boolean } = {}
 
 local function now(): number
@@ -95,8 +94,10 @@ local function mapPoint(x: number, z: number): Vector2
 	return (Vector2.new(x, z) - MAP_CENTER) / MAP_RANGE
 end
 
--- The sky launch rail is a ride, not a road, and the spiral has no point list; the rest are drawn as they are built.
-local MAP_ROAD_KINDS = { street = true, boulevard = true, hill = true, bridge = true, link = true, pier = true, runway = true }
+local MAP_ROAD_KINDS: { [string]: boolean } = {}
+for _, kind in Theme.Map.RoadKinds do
+	MAP_ROAD_KINDS[kind] = true
+end
 local mapRoads: { Minimap.Road }? = nil
 
 local function roadsOnMap(): { Minimap.Road }
@@ -117,37 +118,6 @@ local function roadsOnMap(): { Minimap.Road }
 	end
 	mapRoads = list
 	return list
-end
-
-local dotsKey = ""
-
-local function refreshDots()
-	local reached: number = StateController.get("Reach") or 1
-	local plotIndex = StateController.getPublic(StateController.localKey(), "Plot")
-	local spot = marker
-	local key = `{reached}/{plotIndex}/{if spot then math.floor(spot.X) .. "," .. math.floor(spot.Y) else "-"}`
-	if key == dotsKey then
-		return
-	end
-	dotsKey = key
-	local dots: { Minimap.Dot } = {}
-	-- Only reached habitats: muted dots for locked ones looked alike and crowded the rim once the roads filled the map.
-	for index, habitat in World.Habitats do
-		if index <= reached then
-			local point = mapPoint(habitat.Center[1], habitat.Center[2])
-			table.insert(dots, { Fill = HABITAT_DOT, X = point.X, Y = point.Y })
-		end
-	end
-	local plot = if type(plotIndex) == "number" then World.Plots[plotIndex] else nil
-	if plot then
-		local point = mapPoint(plot.Center[1], plot.Center[2])
-		table.insert(dots, { Fill = HOME_DOT, X = point.X, Y = point.Y })
-	end
-	if spot then
-		local point = mapPoint(spot.X, spot.Y)
-		table.insert(dots, { Fill = MARKER_DOT, X = point.X, Y = point.Y })
-	end
-	HudController.setMapDots(dots)
 end
 
 local CHASING: { [string]: boolean } = { chase = true, windup = true, lunge = true }
@@ -303,6 +273,7 @@ local function layout()
 		created.Instance.AnchorPoint = Vector2.new(1, 0)
 		created.Instance.Position = UDim2.new(1, 0, 0, mapTop)
 		created:setDots(mapDots)
+		created:setRings(mapRings)
 		minimap = created
 	end
 	if sheet then
@@ -415,6 +386,26 @@ function HudController.setMapDots(dots: { Minimap.Dot }?)
 	end
 end
 
+function HudController.setMapRings(rings: { Minimap.Ring }?)
+	mapRings = rings
+	if minimap then
+		minimap:setRings(rings)
+	end
+end
+
+-- World X and Z to minimap units: -1 to 1 across the minimap's whole range, north up.
+function HudController.mapPoint(x: number, z: number): Vector2
+	return mapPoint(x, z)
+end
+
+function HudController.mapRange(): number
+	return MAP_RANGE
+end
+
+function HudController.minimap(): Minimap.Minimap?
+	return minimap
+end
+
 function HudController.setTracker(data: Tracker.Data?)
 	tracker:set(data)
 end
@@ -433,9 +424,14 @@ function HudController.setGuideTarget(point: Vector3?)
 	guideTarget = point
 end
 
+-- The spot the guide or the Next goal chip points to, as world X and Z.
 function HudController.setMarker(point: Vector2?)
 	marker = point
-	refreshDots()
+	HudController.MarkerChanged:Fire()
+end
+
+function HudController.marker(): Vector2?
+	return marker
 end
 
 function HudController.setCooldown(name: string, endsAt: number?, seconds: number?)
@@ -703,7 +699,6 @@ function HudController.start()
 	task.spawn(function()
 		while running do
 			refreshClock()
-			refreshDots()
 			task.wait(HUD.ClockRefreshSeconds)
 		end
 	end)
