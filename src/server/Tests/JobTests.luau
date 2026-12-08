@@ -87,7 +87,7 @@ return function(t: Runner.Context)
 			t.expect(reason).equal(Net.Reason.Ok)
 			t.expect(JobService.inJob(actor)).truthy()
 			t.expect(StateService.get(actor, JOB_PATH).Id).equal("delivery")
-			local switched, why = RoleService.switch(actor, Roles.Order[2], true)
+			local switched, why = RoleService.switch(actor, Roles.Order[2])
 			t.expect(switched).equal(false)
 			t.expect(why).equal(Net.Reason.Busy)
 			t.expect(JobService.quit(actor)).equal(true)
@@ -250,18 +250,29 @@ return function(t: Runner.Context)
 			actor.moveTo(shelter :: Vector3)
 			JobService.check(actor, shelter :: Vector3)
 			t.expect(math.abs(data(actor).Cash - cash - expected) <= 1).truthy()
-			t.expect(data(actor).Gems - gems).equal(Jobs.rescue.GemReward)
-			t.expect(data(actor).Stats.rescues).equal(Jobs.rescue.FreeEggEvery)
-			t.expect(data(actor).Eggs[district.Eggs.Day].Free).equal(eggs + 1)
-			t.expect(JobService.strays()[id :: string]).equal(nil)
 			local count = 0
 			for _ in JobService.strays() do
 				count += 1
 			end
-			t.expect(count).equal(Jobs.rescue.ActiveStrays)
 			local job = StateService.get(actor, JOB_PATH)
-			t.expect(job.Phase).equal("find")
-			t.expect(job.Streak).equal(1)
+			local held = data(actor).Eggs[district.Eggs.Day]
+			t.expect({
+				Gems = data(actor).Gems - gems,
+				Rescues = data(actor).Stats.rescues,
+				Eggs = if held then held.Free else 0,
+				Retired = JobService.strays()[id :: string] == nil,
+				Strays = count,
+				Phase = job.Phase,
+				Streak = job.Streak,
+			}).deepEqual({
+				Gems = Jobs.rescue.GemReward,
+				Rescues = Jobs.rescue.FreeEggEvery,
+				Eggs = eggs + 1,
+				Retired = true,
+				Strays = Jobs.rescue.ActiveStrays,
+				Phase = "find",
+				Streak = 1,
+			})
 			JobService.quit(actor, true)
 		end)
 	end)
