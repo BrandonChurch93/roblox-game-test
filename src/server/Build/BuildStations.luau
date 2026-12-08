@@ -27,7 +27,103 @@ local function stationOf(World: any, zone: string): any
 	error(`BuildStations: no station for {zone}`, 0)
 end
 
-local function board(m: any, model: Model, frame: CFrame, name: string)
+local function colorOf(m: any, path: string): Color3
+	local value = m.Palette
+	for piece in string.gmatch(path, "[^%.]+") do
+		value = value[tonumber(piece) or piece]
+	end
+	assert(type(value) == "string", `BuildStations: no palette color {path}`)
+	return m.Kit.color(value)
+end
+
+local function round(parent: Instance, radius: UDim)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = radius
+	corner.Parent = parent
+end
+
+local function box(parent: Instance, name: string, center: Vector2, size: Vector2, color: Color3, rotation: number?): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromOffset(center.X, center.Y)
+	frame.Size = UDim2.fromOffset(size.X, size.Y)
+	frame.Rotation = rotation or 0
+	frame.BackgroundColor3 = color
+	frame.BorderSizePixel = 0
+	frame.Parent = parent
+	return frame
+end
+
+-- North is up on every board, so a player reads one map the same way at any station.
+local function islandMap(m: any, gui: SurfaceGui, here: { number })
+	local World = m.World
+	local c = World.StationBuild
+	local map = c.Map
+	local rect = map.Rect
+	local canvas = Vector2.new(c.BoardStuds[1], c.BoardStuds[2]) * c.BoardPixelsPerStud
+	local spanX, spanZ = rect[3] - rect[1], rect[4] - rect[2]
+	local height = canvas.Y * map.HeightShare
+	local scale = height / spanZ
+	local size = Vector2.new(spanX * scale, height)
+	local holder = box(gui, "Map", Vector2.new(canvas.X / 2, canvas.Y * map.CenterShare), size, colorOf(m,map.Water))
+	holder.ClipsDescendants = true
+	round(holder, UDim.new(0, map.CornerPixels))
+	local function at(x: number, z: number): Vector2
+		return Vector2.new((x - rect[1]) * scale, (z - rect[2]) * scale)
+	end
+	for _, pair in map.Land do
+		for _, entry in World.Land do
+			if entry.Id == pair[1] then
+				local r = entry.Rect
+				local land = box(holder, "Land", (at(r[1], r[2]) + at(r[3], r[4])) / 2, Vector2.new(r[3] - r[1], r[4] - r[2]) * scale, colorOf(m,pair[2]))
+				round(land, UDim.new(0, (entry.CornerRadius or 0) * scale))
+			end
+		end
+	end
+	local road = colorOf(m,map.Road)
+	local function inside(p: { number }): boolean
+		return p[1] >= rect[1] and p[1] <= rect[3] and p[2] >= rect[2] and p[2] <= rect[4]
+	end
+	for _, row in World.Roads do
+		local thickness = math.max(row.Width * scale, map.RoadMinPixels)
+		if row.Kind == "ring" then
+			local ring = box(holder, "Ring", at(row.Center[1], row.Center[2]), Vector2.one * (row.Radius * 2 * scale), road)
+			ring.BackgroundTransparency = 1
+			round(ring, UDim.new(0.5, 0))
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = road
+			stroke.Thickness = thickness
+			stroke.Parent = ring
+		elseif row.Points then
+			local all = true
+			for _, p in row.Points do
+				all = all and inside(p)
+			end
+			if all then
+				for index = 1, #row.Points - 1 do
+					local a, b = at(row.Points[index][1], row.Points[index][2]), at(row.Points[index + 1][1], row.Points[index + 1][2])
+					local delta = b - a
+					box(holder, "Road", (a + b) / 2, Vector2.new(delta.Magnitude + thickness, thickness), road, math.deg(math.atan2(delta.Y, delta.X)))
+				end
+			end
+		end
+	end
+	for _, row in World.Stations do
+		if inside(row.Position) and (row.Position[1] ~= here[1] or row.Position[2] ~= here[2]) then
+			local dot = box(holder, "Station", at(row.Position[1], row.Position[2]), Vector2.one * map.StationPixels, colorOf(m,map.StationColor))
+			round(dot, UDim.new(0.5, 0))
+		end
+	end
+	local dot = box(holder, "Here", at(here[1], here[2]), Vector2.one * map.HerePixels, colorOf(m,map.HereColor))
+	round(dot, UDim.new(0.5, 0))
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = colorOf(m,map.HereStroke)
+	stroke.Thickness = map.HereStrokePixels
+	stroke.Parent = dot
+end
+
+local function board(m: any, model: Model, frame: CFrame, name: string, here: { number })
 	local Kit, Palette, Theme = m.Kit, m.Palette, m.Theme
 	local c = m.World.StationBuild
 	local size = c.BoardStuds
@@ -61,42 +157,7 @@ local function board(m: any, model: Model, frame: CFrame, name: string)
 	title.TextColor3 = Kit.color(Palette.SignText)
 	title.FontFace = Font.fromName(Theme.Font.Family, (Enum.FontWeight :: any)[Theme.Font.Display])
 	title.Parent = gui
-	local ring = Instance.new("Frame")
-	ring.Name = "Loop"
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(0.5, 0.64)
-	ring.Size = UDim2.fromScale(0.4, 0.4)
-	ring.BackgroundColor3 = Kit.color(Palette.Foliage[1])
-	ring.Parent = gui
-	local aspect = Instance.new("UIAspectRatioConstraint")
-	aspect.Parent = ring
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = ring
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Kit.color(Palette.Asphalt)
-	stroke.Thickness = 10
-	stroke.Parent = ring
-	local pond = Instance.new("Frame")
-	pond.Name = "Pond"
-	pond.AnchorPoint = Vector2.new(0.5, 0.5)
-	pond.Position = UDim2.fromScale(0.5, 0.5)
-	pond.Size = UDim2.fromScale(0.36, 0.36)
-	pond.BackgroundColor3 = Kit.color(Palette.Water)
-	pond.Parent = ring
-	local pondCorner = Instance.new("UICorner")
-	pondCorner.CornerRadius = UDim.new(0.5, 0)
-	pondCorner.Parent = pond
-	local here = Instance.new("Frame")
-	here.Name = "Here"
-	here.AnchorPoint = Vector2.new(0.5, 0.5)
-	here.Position = UDim2.fromScale(0.92, 0.08)
-	here.Size = UDim2.fromScale(0.18, 0.18)
-	here.BackgroundColor3 = Kit.color(Palette.Awning[1])
-	here.Parent = ring
-	local hereCorner = Instance.new("UICorner")
-	hereCorner.CornerRadius = UDim.new(0.5, 0)
-	hereCorner.Parent = here
+	islandMap(m, gui, here)
 end
 
 local function station(m: any, kit: any, zone: string)
@@ -106,7 +167,7 @@ local function station(m: any, kit: any, zone: string)
 	local extra = c.Rows[zone]
 	assert(extra, `BuildStations: StationBuild.Rows has no {zone}`)
 	local level = m.Layout.levels(World)
-	local y = if row.Y then row.Y else level.WalkTop
+	local y = if row.Y then row.Y elseif extra.BaseY then extra.BaseY else level.WalkTop
 	local padTop = y + World.ParkProps.PavingLiftStuds
 	local thickness = World.ParkProps.PavingThicknessStuds
 	local frame = Kit.facing(Vector3.new(row.Position[1], padTop, row.Position[2]), extra.FacingDeg)
@@ -150,7 +211,7 @@ local function station(m: any, kit: any, zone: string)
 		Parent = model,
 	})
 	m.Props.bench(m, model, frame * CFrame.new(-3, 0, pz - 1.5))
-	board(m, model, frame * CFrame.new(px - 3.5, 0, -pz + 1), row.Name)
+	board(m, model, frame * CFrame.new(px - 3.5, 0, -pz + 1), row.Name, row.Position)
 	m.Props.lantern(m, model, frame * Vector3.new(-px - 2, 0, -pz - 1))
 
 	local path = extra.Path

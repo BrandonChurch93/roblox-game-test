@@ -20,6 +20,7 @@ local ORDER = {
 	"BuildLandmarks",
 	"BuildCity",
 	"BuildStations",
+	"BuildGates",
 	"BuildNature",
 	"BuildProxies",
 	"BuildLighting",

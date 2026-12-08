@@ -91,6 +91,12 @@ return {
 		HotEgg = "Carry this egg home on foot.",
 		Driving = "Leave the car first.",
 	},
+	Gate = {
+		Need = "Needs a {speed} MPH car",
+		NeedRank = "Needs a {speed} MPH car and Rank {rank}",
+		Best = "Your best: {speed} MPH",
+		Where = "Faster cars at {place}",
+	},
 	Prompt = {
 		Drive = "Hop in",
 		GrabEgg = "Grab egg",
