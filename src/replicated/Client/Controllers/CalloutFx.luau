@@ -609,6 +609,7 @@ local function sneakPose(view: SneakView, phase: string, since: number, now: num
 	elseif phase == "wait" then
 		local m = SNEAK_MOTION.Peek
 		local share = if reduced then 0.5 else math.sin(since * TAU * m.Hz) * 0.5 + 0.5
+		out.Hips = CFrame.new(-m.SideStepStuds * share, 0, 0)
 		out.Torso = rz(m.LeanDeg * share)
 		out.Head = CFrame.Angles(0, math.rad(m.HeadTurnDeg * share), 0) * rz(m.HeadTiltDeg * share)
 		out.ArmL = rz(-m.PostArmDeg) * rx(m.PostArmForwardDeg)

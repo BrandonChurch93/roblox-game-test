@@ -1022,6 +1022,8 @@ local function sneakStep(call: Call, now: number, dt: number)
 		elseif ResidentService.isOpen(plot) then
 			ResidentService.holdGate(plot, TAG)
 			call.Holding = true
+			-- Grab reads a set PhaseUntil as its channel, so the wait's deadline must not carry over into it.
+			call.PhaseUntil = nil
 			startLeg(call, 2, SNEAK.WalkSpeed)
 			setPhase(call, "grab")
 		elseif now >= (call.PhaseUntil :: number) then
