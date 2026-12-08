@@ -91,3 +91,19 @@ Critics' changes, in short:
 - Residents: the resident plate overlaps a pet label (t2); Dev and Sol have no plate in view and are small; a gate finial cuts a label (t4); the Sardine hovers beside its stand; flat hedges, bare lawns.
 - Snatch alert: the goal card stays lit during the alert; no bonk cue on the thief or the button; the banner picture is small.
 - Carrier: the carried pet faces away and nothing names it; the outline is thin from far away; the paw marker sits on a yard label.
+
+## Round 4 · 2026-12-08, commits 8e248c8 and 07363d8
+
+Fixes from round 3:
+
+- Alarm: the beam is CoralDeep (Neon under bloom lands it on the banner's coral, one alarm red) and shrinks from 18 studs to 2 as the alarm runs out, so it shows time left; the banner's arrow hides while its target is on screen.
+- Snatch alert: the goal card steps aside with the guide while an alert or a carry runs (HudController.holdGuide); the Bonk button breathes a coral halo while your pet is carried (QuickButtons.setAlert, Theme Hud.AlertHalo, Reduce Motion gives a still halo).
+- Gate Lock: four bars and the sheet up to 6 studs fill the opening; the plate carries a coral PointLight and sits higher; quick button countdowns read m:ss from a minute up (3:51, not 227).
+- Carrier: the carrier's marker names the pet in an Ink pill over the paw disc.
+- Residents: name plates show to 130 studs (they were gone past 70, so Dev and Sol had none from the street) and ride 3 studs over the head, above the stand labels' band.
+
+Staging: the simulated rival stands beside and behind the stand, not between the camera and it; the carrier walks the street against a calm background.
+
+Shots: r4_alarm, r4_gatelock, r4_resident_t2, r4_resident_t4, r4_resident_t5, r4_snatch_alert, r4_carrier. The yard passed in round 3 and is not retaken.
+
+My notes: alarm 7 (one red, beam and stand tint and banner agree, thief beside the stand; weak: the idle Mythic ring is still loud); Gate Lock 7 (opening filled, big lock disc, coral pool on the path, 3:51; weak: the mailbox stays out of frame); residents 7 (every plate readable, Otis seen next door, varied pets at tier 5; weak: at tier 4 a label clips Dev's plate's lower line); snatch alert 7 (named pet, halo on Bonk, no competing card); carrier 7 (profile pet, name, halo; weak: the avatar is plain).
