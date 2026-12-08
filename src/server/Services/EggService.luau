@@ -197,9 +197,16 @@ local function reroll()
 	end
 end
 
-local function goldenAtDawn()
+function EggService.goldenAtDawn()
 	if not Events.GoldenNestAtDawn then
 		return
+	end
+	-- One Golden nest per habitat: an untaken one from the last dawn would otherwise stay, and they would pile up day after day.
+	for _, key in nestKeys do
+		local nest = nests[key]
+		if nest and not nest.Drop and nest.EggId and kindOf(nest.EggId) == GOLDEN_KIND then
+			setEgg(nest, clockEgg(nest.District))
+		end
 	end
 	local byDistrict: { [string]: { Nest } } = {}
 	for _, key in nestKeys do
@@ -465,8 +472,8 @@ function EggService.isHotCarrier(actor: Actor): boolean
 	return false
 end
 
--- The egg goes back to the nest it was grabbed from when that nest is free; a crate or meteor egg has no nest and is gone.
-local function returnDrop(key: string)
+-- The egg goes back to the nest it was grabbed from, over the plain egg that refilled it meanwhile; a crate or meteor egg has no nest and is gone.
+function EggService.returnDrop(key: string)
 	local nest = nests[key]
 	if not nest or not nest.Drop or not nest.EggId then
 		return
@@ -474,7 +481,7 @@ local function returnDrop(key: string)
 	local eggId = nest.EggId
 	local origin = nest.Drop.Origin and nests[nest.Drop.Origin]
 	setEgg(nest, nil)
-	if origin and not origin.EggId and not origin.Drop then
+	if origin and not origin.Drop and not (origin.EggId and EggService.isContested(origin.EggId)) then
 		setEgg(origin, eggId)
 	end
 end
@@ -532,7 +539,7 @@ function EggService.dropHot(actor: Actor): string?
 	setEgg(nest, eggId)
 	nest.Timer = task.delay(Balance.DroppedEggReturnSeconds, function()
 		nest.Timer = nil
-		returnDrop(key)
+		EggService.returnDrop(key)
 	end)
 	return key
 end
@@ -860,7 +867,7 @@ function EggService.start()
 
 	table.insert(connections, ClockService.Dawn:Connect(function()
 		reroll()
-		goldenAtDawn()
+		EggService.goldenAtDawn()
 	end))
 	table.insert(connections, ClockService.Dusk:Connect(reroll))
 	table.insert(connections, ClockService.Advanced:Connect(function()

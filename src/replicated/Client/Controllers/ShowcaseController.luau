@@ -7,8 +7,10 @@ local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Copy = require(Shared.Copy)
 local Format = require(Shared.Format)
 local Net = require(Shared.Net)
+local PetLook = require(Shared.PetLook)
 local PlotFrame = require(Shared.PlotFrame)
 local Balance = require(Shared.Config.Balance) :: any
+local PetBuild = require(Shared.Config.PetBuild) :: any
 local Pets = require(Shared.Config.Pets) :: any
 local Showcase = require(Shared.Config.Showcase) :: any
 local Text = require(Shared.Config.Text) :: any
@@ -106,7 +108,8 @@ local function flat(vector: Vector3): Vector3
 	return Vector3.new(vector.X, 0, vector.Z)
 end
 
-local function groundAt(x: number, z: number): number
+-- The gate's beam and name plate span the opening, so the fence probe passes through anything under a model named in skip.
+local function groundAt(x: number, z: number, skip: string?): number
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local ignore: { Instance } = {}
@@ -118,10 +121,20 @@ local function groundAt(x: number, z: number): number
 			table.insert(ignore, player.Character)
 		end
 	end
-	params.FilterDescendantsInstances = ignore
 	local probe = Showcase.Life.ProbeStuds
-	local hit = workspace:Raycast(Vector3.new(x, World.GroundY + probe, z), Vector3.new(0, -2 * probe, 0), params)
-	return if hit then hit.Position.Y else World.GroundY
+	for _ = 1, Showcase.Life.ProbeTries do
+		params.FilterDescendantsInstances = ignore
+		local hit = workspace:Raycast(Vector3.new(x, World.GroundY + probe, z), Vector3.new(0, -2 * probe, 0), params)
+		if not hit then
+			break
+		end
+		local parent = hit.Instance.Parent
+		if not (skip and parent and parent.Name == skip) then
+			return hit.Position.Y
+		end
+		table.insert(ignore, parent)
+	end
+	return World.GroundY
 end
 
 -- Who holds each plot's stands: players from public state, residents from the world.
@@ -231,6 +244,15 @@ local function dropLabel(key: string)
 	end
 end
 
+local function petHeight(pet: any): number
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local folder = assets and assets:FindFirstChild(PetBuild.Folder)
+	local model = folder and folder:FindFirstChild(pet.Id)
+	local height = (model and model:GetAttribute("Height") :: number?) or PetBuild.HeightStuds
+	local ok, size = pcall(PetLook.scale, pet.Size or "Regular")
+	return height * (if ok then size else 1) * (PetBuild.SlotScale.showcase or 1)
+end
+
 local function refreshLabels(owners: { [number]: SlotOwner }, now: number)
 	local keep: { [string]: boolean } = {}
 	for key, stand in stands do
@@ -238,14 +260,14 @@ local function refreshLabels(owners: { [number]: SlotOwner }, now: number)
 		local pet = owner and owner.Slots[SHOWCASE_PREFIX .. stand.Slot]
 		if pet and type(pet) == "table" and Pets.ById[pet.Id] and stand.Point.Parent then
 			local locked = pet.NoSnatch ~= nil or safeUntil(stand.Plot, stand.Slot) > now
-			local look = `{pet.Uid}|{pet.Id}|{pet.Income}|{locked}`
+			local look = `{pet.Uid}|{pet.Id}|{pet.Size}|{pet.Income}|{locked}`
 			local label = labels[key]
 			if label and (label.Key ~= look or label.Stand ~= stand) then
 				dropLabel(key)
 				label = nil
 			end
 			if not label then
-				local at = stand.Point.WorldPosition + Vector3.new(0, LABEL.LiftStuds, 0)
+				local at = stand.Point.WorldPosition + Vector3.new(0, petHeight(pet) + LABEL.ClearStuds + LABEL.HeightStuds / 2, 0)
 				local part = Instance.new("Part")
 				part.Name = `StandLabel{key}`
 				part.Size = Vector3.new(LABEL.WidthStuds, LABEL.HeightStuds, 0.05)
@@ -315,7 +337,7 @@ local function buildFence(plot: number): Fence
 	for _, span in spans do
 		local a = PlotFrame.point(row, 0, span[1], z)
 		local b = PlotFrame.point(row, 0, span[2], z)
-		local ground = groundAt((a.X + b.X) / 2, (a.Z + b.Z) / 2)
+		local ground = groundAt((a.X + b.X) / 2, (a.Z + b.Z) / 2, FENCE.GateModel)
 		local along = flat(b - a)
 		local length = along.Magnitude
 		local direction = along.Unit

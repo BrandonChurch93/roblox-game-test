@@ -659,7 +659,8 @@ return {
 			-- At 60 pixels a stud the name stood under a stud tall and could not be read from the street (p10_yard3_day).
 			WidthStuds = 7,
 			HeightStuds = 3.4,
-			LiftStuds = 5.6,
+			-- A fixed lift put the label behind a showcase scaled pet (p10_gatelock_on): it now clears the pet's own height.
+			ClearStuds = 1.2,
 			PixelsPerStud = 36,
 			MaxDistanceStuds = 80,
 			Fill = "Shade",
@@ -683,6 +684,7 @@ return {
 			PulseHz = 1.6,
 			PulseShare = 0.35,
 			FrontStuds = 2,
+			GateModel = "Gate",
 		},
 		Alarm = { Color = "Coral", FlashHz = 4, FillTransparency = 0.35, Sound = "alarm", SoundRangeStuds = 120, SoundSeconds = 3 },
 		Carry = { AboveHeadStuds = 2.8, BobStuds = 0.25, BobHz = 1.4, SpinDegPerSecond = 45, Scale = 0.9, Glow = "Coral", HotGlow = "Sun", GlowFill = 0.75, GlowOutline = 0.2 },

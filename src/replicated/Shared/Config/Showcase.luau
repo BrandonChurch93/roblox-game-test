@@ -47,6 +47,7 @@ return {
 		WaveSeconds = 2.5,
 		WaveAgainSeconds = 12,
 		ProbeStuds = 40,
+		ProbeTries = 4,
 		HonkRangeStuds = 45,
 		HonkSeconds = 2,
 		CatchStuds = 4.5,

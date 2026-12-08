@@ -8,6 +8,7 @@ local Runner = require(Shared.Tests.Runner)
 local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
 local Districts = require(Shared.Config.Districts) :: any
+local Events = require(Shared.Config.Events) :: any
 local Upgrades = require(Shared.Config.Upgrades) :: any
 local World = require(Shared.Config.World) :: any
 local Services = script.Parent.Parent.Services
@@ -200,6 +201,52 @@ return function(t: Runner.Context)
 			end
 			t.expect(found).equal(true)
 			EggService.setNest(row.Key, clockEgg())
+		end)
+
+		t.test("a dropped Golden egg goes back to its nest over the plain egg that refilled it", function()
+			local list = greenNests()
+			local row = list[6]
+			local golden = Districts.ById[DISTRICT].Eggs.Golden
+			EggService.setNest(row.Key, golden)
+			local actor = fakeActor(pointOf(row) + Vector3.new(0, 2, 2))
+			t.expect(EggService.grab(actor, row.Key, true)).equal(true)
+			local key = EggService.dropHot(actor)
+			t.expect(key ~= nil).truthy()
+			EggService.setNest(row.Key, clockEgg())
+			EggService.returnDrop(key :: string)
+			local back, dropLeft = false, false
+			for _, entry in EggService.nests() do
+				if entry.Key == row.Key then
+					back = entry.EggId == golden
+				end
+			end
+			for _, entry in EggService.drops() do
+				if entry.Key == key then
+					dropLeft = true
+				end
+			end
+			t.expect(back).equal(true)
+			t.expect(dropLeft).equal(false)
+			EggService.setNest(row.Key, clockEgg())
+		end)
+
+		t.test("dawn leaves exactly one Golden nest in the habitat", function()
+			if not Events.GoldenNestAtDawn then
+				return
+			end
+			local list = greenNests()
+			local golden = Districts.ById[DISTRICT].Eggs.Golden
+			EggService.setNest(list[7].Key, golden)
+			EggService.setNest(list[8].Key, golden)
+			EggService.goldenAtDawn()
+			local count = 0
+			for _, entry in greenNests() do
+				if entry.EggId == golden then
+					count += 1
+					EggService.setNest(entry.Key, clockEgg())
+				end
+			end
+			t.expect(count).equal(1)
 		end)
 
 		t.test("delivery moves carried and trunk eggs into the inventory", function()
