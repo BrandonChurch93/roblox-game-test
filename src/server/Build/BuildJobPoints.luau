@@ -219,7 +219,11 @@ local function taxi(m: any, kit: any): { [string]: any }
 		local travel = d * row.Side
 		local half = road.Width / 2
 		local at = Vector3.new(row.At[1], 0, row.At[2])
-		local bayCenter = at + out * (half - c.Bay.CurbGapStuds - c.Bay.WidthStuds / 2)
+		-- The bay fills the shoulder between the lane's edge line and the curb.
+		local laneOuter = if road.Kind == "boulevard" then m.World.MedianWidth / 2 + m.World.LaneWidth else m.World.LaneWidth
+		local bayIn, bayOut = laneOuter + c.Bay.EdgeClearStuds, half - c.Bay.CurbGapStuds
+		local bayWidth = bayOut - bayIn
+		local bayCenter = at + out * ((bayIn + bayOut) / 2)
 		local y = deckTop(bayCenter.X, bayCenter.Z)
 		assert(y, `BuildJobPoints: no deck under {row.Id}`)
 		local model = Kit.static(kit:model(row.Id, nil))
@@ -231,8 +235,8 @@ local function taxi(m: any, kit: any): { [string]: any }
 			Kit.part({ Name = name, Size = size, CFrame = frame * offset, Color = colorOf(m, bay.Color), Decor = true, CastShadow = false, Parent = model })
 		end
 		for _, side in { -1, 1 } do
-			paint("BayLine", CFrame.new(side * (bay.WidthStuds / 2 - line / 2), lift, 0), Vector3.new(line, 0.05, bay.LengthStuds))
-			paint("BayEnd", CFrame.new(0, lift, side * (bay.LengthStuds / 2 - line / 2)), Vector3.new(bay.WidthStuds, 0.05, line))
+			paint("BayLine", CFrame.new(side * (bayWidth / 2 - line / 2), lift, 0), Vector3.new(line, 0.05, bay.LengthStuds))
+			paint("BayEnd", CFrame.new(0, lift, side * (bay.LengthStuds / 2 - line / 2)), Vector3.new(bayWidth, 0.05, line))
 		end
 		local postBase = at + travel * (bay.LengthStuds / 2 - 1) + out * (half + c.Post.OffsetStuds)
 		local hit = down(m, postBase.X, postBase.Z)

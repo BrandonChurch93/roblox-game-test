@@ -734,7 +734,7 @@ return {
 		MinNormalY = 0.9,
 		NoGround = { "Sidewalk", "Curb" },
 		Taxi = {
-			Bay = { LengthStuds = 22, WidthStuds = 8, LineStuds = 0.6, CurbGapStuds = 0.5, Color = "Awning.3" },
+			Bay = { LengthStuds = 22, EdgeClearStuds = 0.5, LineStuds = 0.6, CurbGapStuds = 0.5, Color = "Awning.3" },
 			Post = { OffsetStuds = 2.2, HeightStuds = 9, DiameterStuds = 0.5, Color = "MetalDark" },
 			Sign = { Studs = { 4.4, 2.2, 0.3 }, PixelsPerStud = 24, Board = "Awning.3", Text = "SignBoard", TextShare = 0.7 },
 			BenchOffsetStuds = { 5.5, 4.5 },
