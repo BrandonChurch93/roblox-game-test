@@ -68,7 +68,8 @@ local function apply(item: Instance)
 	litNow[part] = on
 	part.Material = if on then Enum.Material.Neon else look.Material
 	part.Color = if on then LIT_COLOR else look.Color
-	part.Transparency = if on then Config.LitWindowTransparency else look.Transparency
+	local litTransparency = if part:GetAttribute("Storefront") == true then Config.StorefrontLitTransparency else Config.LitWindowTransparency
+	part.Transparency = if on then litTransparency else look.Transparency
 end
 
 local function applyAll(staggered: boolean)

@@ -119,6 +119,8 @@ return {
 	LampRefreshSeconds = 0.5,
 	-- At 0.15 a near window bloomed to a flat white block and hid its frame.
 	LitWindowTransparency = 0.3,
+	-- Ground floor shop glass: at 0.3 it read as a solid glowing slab and hid the shop inside (Phase 7, W06 at night).
+	StorefrontLitTransparency = 0.75,
 	ZoneGrades = {
 		neon = { Saturation = 0.08, Tint = "#EBDCFF" },
 		ember = { Tint = "#FFE6D2" },

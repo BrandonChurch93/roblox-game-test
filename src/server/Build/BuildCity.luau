@@ -315,6 +315,17 @@ local function signBoard(lot: Lot, center: Vector3, width: number, height: numbe
 	})
 	signFace(m, board, Enum.NormalId.Front, text, m.Palette.SignText)
 	board:AddTag("NeonSign")
+	-- The board keeps its dark face at night (only the text goes full bright), so a lit bar over it is what reads as a glowing sign.
+	local bar = Kit.part({
+		Name = "SignLight",
+		Size = Vector3.new(width + sign.LightBarStuds[2], sign.LightBarStuds[1], sign.DepthStuds + sign.LightBarStuds[2]),
+		CFrame = board.CFrame * CFrame.new(0, height / 2 + sign.LightBarStuds[1] / 2, 0),
+		Color = lot.color("WindowLit"),
+		Decor = true,
+		CastShadow = false,
+		Parent = lot.model,
+	})
+	bar:AddTag("NeonSign")
 	return board
 end
 
@@ -443,6 +454,7 @@ local function shell(lot: Lot)
 				CastShadow = false,
 			})
 			pane:AddTag("LitWindow")
+			pane:SetAttribute("Storefront", true)
 			local at = opening[1] + defaults.MullionEveryStuds
 			while at < opening[2] - 0.5 do
 				lot.box(at - defaults.MullionStuds / 2, z0 - 0.1, at + defaults.MullionStuds / 2, z0 + 0.4, top + opening[3], top + opening[4], {
@@ -566,19 +578,21 @@ local function shell(lot: Lot)
 	-- Inside: the floor, a warm light, the counter and its ServicePoint, the furniture.
 	lot.box(x0 + wallT, z0 + wallT, x1 - wallT, z1 - wallT, top, top + 0.1, { Name = "Floor", Color = lot.color("Sidewalk"), CastShadow = false })
 	local lightConfig = defaults.Light
-	local lampX = (x0 + x1) / 2
-	local bulb = lot.box(lampX - 0.5, (z0 + z1) / 2 - 0.5, lampX + 0.5, (z0 + z1) / 2 + 0.5, top + ground - lightConfig.DropStuds - 0.5, top + ground - lightConfig.DropStuds, {
-		Name = "Lamp",
-		Transparency = 1,
-		Decor = true,
-		CastShadow = false,
-	})
-	local light = Instance.new("PointLight")
-	light.Range = lightConfig.Range
-	light.Brightness = lightConfig.Brightness
-	light.Color = Kit.color(lot.color(lightConfig.Color))
-	light.Shadows = false
-	light.Parent = bulb
+	local lamps = spec.Lamps or { { (x0 + x1) / 2, (z0 + z1) / 2 } }
+	for _, at in lamps do
+		local bulb = lot.box(at[1] - 0.5, at[2] - 0.5, at[1] + 0.5, at[2] + 0.5, top + ground - lightConfig.DropStuds - 0.5, top + ground - lightConfig.DropStuds, {
+			Name = "Lamp",
+			Transparency = 1,
+			Decor = true,
+			CastShadow = false,
+		})
+		local light = Instance.new("PointLight")
+		light.Range = lightConfig.Range
+		light.Brightness = lightConfig.Brightness
+		light.Color = Kit.color(lot.color(lightConfig.Color))
+		light.Shadows = false
+		light.Parent = bulb
+	end
 	local floor = top + 0.1
 	if spec.Furniture then
 		lot.shapes(spec.Furniture, floor)
