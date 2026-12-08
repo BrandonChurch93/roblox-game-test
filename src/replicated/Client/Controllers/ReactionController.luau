@@ -78,6 +78,15 @@ local function openWheel()
 		Size = UDim2.fromOffset(size, size),
 	}, Layers.root("Overlays"))
 	local scale = Make.scale(root, if Motion.isReduced() then 1 else 0.6)
+	local backdrop = Make.fill(LOOK.BackdropFill, {
+		Name = "Backdrop",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(size + 2 * LOOK.BackdropPadding, size + 2 * LOOK.BackdropPadding),
+		BackgroundTransparency = LOOK.BackdropTransparency,
+		ZIndex = 0,
+	}, root)
+	Make.corner(backdrop, "Full")
 	local buttons: { IconButton.IconButton } = {}
 	local count = #REACTIONS
 	for index, id in REACTIONS do
@@ -155,7 +164,8 @@ local function show(userId: number, id: string)
 		StudsOffsetWorldSpace = Vector3.new(0, head.Size.Y / 2 + LOOK.LiftStuds, 0),
 		MaxDistance = LOOK.MaxDistanceStuds,
 		LightInfluence = 0,
-		AlwaysOnTop = true,
+		-- An AlwaysOnTop billboard never drew in Studio play (probe 2026-12-08); the bubble sits clear of the head anyway.
+		AlwaysOnTop = false,
 	}, head)
 	local group = Make.new("CanvasGroup", {
 		Name = "Group",
