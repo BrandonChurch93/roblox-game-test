@@ -14,27 +14,20 @@ local UI = script.Parent.Parent:WaitForChild("UI")
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
+local PersonRig = require(UI.PersonRig)
 local Theme = require(UI.Theme)
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local StateController = require(script.Parent.StateController)
 
 local ResidentRenderer = {}
 
-type Joint = { Name: string, Rest: CFrame, Parent: string?, Pose: CFrame, World: CFrame }
 type Sample = { Time: number, Position: Vector3, Yaw: number }
 type Rig = {
 	Plot: number,
 	Name: string,
 	Root: BasePart,
 	Model: Model,
-	Joints: { [string]: Joint },
-	Order: { string },
-	Parts: { BasePart },
-	Offsets: { CFrame },
-	PartJoints: { string },
-	Props: { [string]: { { Part: BasePart, Alpha: number } } },
-	ChairParts: { BasePart },
-	ChairOffsets: { CFrame },
+	Body: PersonRig.Rig,
 	ChairFrame: CFrame?,
 	Samples: { Sample },
 	Position: Vector3,
@@ -49,7 +42,6 @@ type Rig = {
 type Van = { Model: Model, Parts: { BasePart }, Offsets: { CFrame }, Start: number, Kind: string, Park: CFrame, Along: Vector3 }
 
 local ROOT_TAG = "Resident"
-local JOINT_PREFIX = "Joint_"
 local SAMPLE_KEEP = 20
 local TAU = 2 * math.pi
 local MOTION = PersonBuild.Motion
@@ -64,13 +56,8 @@ local vans: { Van } = {}
 local connections: { RBXScriptConnection } = {}
 local container: Folder? = nil
 
-local function rx(deg: number): CFrame
-	return CFrame.Angles(math.rad(deg), 0, 0)
-end
-
-local function rz(deg: number): CFrame
-	return CFrame.Angles(0, 0, math.rad(deg))
-end
+local rx = PersonRig.rx
+local rz = PersonRig.rz
 
 local function angleLerp(a: number, b: number, alpha: number): number
 	local delta = (b - a + math.pi) % TAU - math.pi
@@ -111,104 +98,32 @@ local function nameplate(adornee: BasePart, lift: number, name: string): Billboa
 end
 
 local function showProp(rig: Rig, name: string, shown: boolean)
-	for _, entry in rig.Props[name] or {} do
-		entry.Part.Transparency = if shown then entry.Alpha else 1
-	end
+	PersonRig.showProp(rig.Body, name, shown)
 end
 
 local function buildRig(root: BasePart): Rig?
 	local name = root:GetAttribute("Name")
 	local plot = root:GetAttribute("Plot")
 	local lookId = type(name) == "string" and PersonBuild.ResidentLooks[name]
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local library = assets and assets:FindFirstChild(PersonBuild.Folder)
-	local template = library and lookId and library:FindFirstChild(lookId)
-	if not (template and template:IsA("Model") and type(plot) == "number") then
+	if not (lookId and type(plot) == "number") then
 		return nil
 	end
-	local model = template:Clone()
-	local templateRoot = model.PrimaryPart :: BasePart
-	local joints: { [string]: Joint } = {}
-	for _, item in templateRoot:GetChildren() do
-		if item:IsA("Attachment") and string.sub(item.Name, 1, #JOINT_PREFIX) == JOINT_PREFIX then
-			local jointName = string.sub(item.Name, #JOINT_PREFIX + 1)
-			local parent = item:GetAttribute("Parent")
-			joints[jointName] = {
-				Name = jointName,
-				Rest = CFrame.new(item.Position),
-				Parent = if type(parent) == "string" then parent else nil,
-				Pose = CFrame.identity,
-				World = CFrame.identity,
-			}
-		end
+	local body = PersonRig.new(lookId, nil)
+	if not body then
+		return nil
 	end
-	local order: { string } = {}
-	local placed: { [string]: boolean } = {}
-	local function visit(jointName: string)
-		if placed[jointName] then
-			return
-		end
-		local joint = joints[jointName]
-		if joint.Parent and joints[joint.Parent] then
-			visit(joint.Parent)
-		end
-		placed[jointName] = true
-		table.insert(order, jointName)
-	end
-	for jointName in joints do
-		visit(jointName)
-	end
-
-	local parts: { BasePart } = {}
-	local offsets: { CFrame } = {}
-	local partJoints: { string } = {}
-	local props: { [string]: { { Part: BasePart, Alpha: number } } } = {}
-	local chairParts: { BasePart } = {}
-	local chairOffsets: { CFrame } = {}
-	local head: BasePart? = nil
-	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") and item ~= templateRoot then
-			local jointName = item:GetAttribute("Joint")
-			local joint = type(jointName) == "string" and joints[jointName]
-			local prop = item:GetAttribute("Prop")
-			if type(prop) == "string" then
-				local list = props[prop] or {}
-				table.insert(list, { Part = item, Alpha = item.Transparency })
-				props[prop] = list
-			end
-			if prop == CHAIR then
-				table.insert(chairParts, item)
-				table.insert(chairOffsets, item.CFrame)
-			elseif joint then
-				table.insert(parts, item)
-				table.insert(offsets, joint.Rest:Inverse() * item.CFrame)
-				table.insert(partJoints, jointName :: string)
-				if jointName == "Head" and (not head or item.Size.Magnitude > (head :: BasePart).Size.Magnitude) then
-					head = item
-				end
-			end
-		end
-	end
-	templateRoot:Destroy()
+	local model = body.Model
 	model.Name = root.Name
 	model.Parent = container
 
-	local height = model:GetAttribute("Height")
-	local headPart = head or (parts[1] :: BasePart)
-	local lift = (if type(height) == "number" then height else 0) - headPart.Position.Y + PersonBuild.Nameplate.LiftStuds
+	local headPart = body.Head
+	local lift = body.Height - headPart.Position.Y + PersonBuild.Nameplate.LiftStuds
 	local rig: Rig = {
 		Plot = plot,
 		Name = name :: string,
 		Root = root,
 		Model = model,
-		Joints = joints,
-		Order = order,
-		Parts = parts,
-		Offsets = offsets,
-		PartJoints = partJoints,
-		Props = props,
-		ChairParts = chairParts,
-		ChairOffsets = chairOffsets,
+		Body = body,
 		ChairFrame = nil,
 		Samples = {},
 		Position = root.Position,
@@ -349,31 +264,11 @@ local function render(rig: Rig, dt: number)
 	-- The chair stays where they last sat: it is their porch furniture, not something they carry.
 	if rig.State == "porch" and rig.Speed < 0.5 and not rig.ChairFrame then
 		rig.ChairFrame = base
-		local frames = table.create(#rig.ChairParts)
-		for index in rig.ChairParts do
-			frames[index] = base * rig.ChairOffsets[index]
-		end
-		workspace:BulkMoveTo(rig.ChairParts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		PersonRig.placeChair(rig.Body, base)
 		showProp(rig, CHAIR, true)
 	end
 
-	local alpha = 1 - math.exp(-dt * PersonBuild.PoseSharpness)
-	local wanted = poses(rig, now, dt)
-	for _, name in rig.Order do
-		local joint = rig.Joints[name]
-		joint.Pose = joint.Pose:Lerp(wanted[name] or CFrame.identity, alpha)
-		local parent = joint.Parent and rig.Joints[joint.Parent]
-		if parent then
-			joint.World = parent.World * parent.Rest:Inverse() * joint.Rest * joint.Pose
-		else
-			joint.World = base * joint.Rest * joint.Pose
-		end
-	end
-	local frames = table.create(#rig.Parts)
-	for index in rig.Parts do
-		frames[index] = rig.Joints[rig.PartJoints[index]].World * rig.Offsets[index]
-	end
-	workspace:BulkMoveTo(rig.Parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	PersonRig.apply(rig.Body, base, poses(rig, now, dt), 1 - math.exp(-dt * PersonBuild.PoseSharpness))
 end
 
 local function add(root: Instance)
@@ -523,8 +418,8 @@ function ResidentRenderer.init()
 				Plot = rig.Plot,
 				Name = rig.Name,
 				State = rig.State,
-				Parts = #rig.Parts,
-				Joints = #rig.Order,
+				Parts = #rig.Body.Parts,
+				Joints = #rig.Body.Order,
 				Samples = #rig.Samples,
 				Speed = rig.Speed,
 				Chair = rig.ChairFrame ~= nil,

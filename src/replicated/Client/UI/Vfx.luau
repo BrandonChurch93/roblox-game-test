@@ -527,8 +527,8 @@ function Vfx.skyBeam(at: Vector3, rarityId: string)
 end
 
 -- Stars that circle above a bonked character's head until the stun ends.
-function Vfx.stars(character: Model, seconds: number)
-	local head = character:FindFirstChild("Head")
+function Vfx.stars(character: Instance, seconds: number)
+	local head = if character:IsA("BasePart") then character else character:FindFirstChild("Head")
 	local source = template("BonkStars")
 	if not (head and head:IsA("BasePart") and source) then
 		return

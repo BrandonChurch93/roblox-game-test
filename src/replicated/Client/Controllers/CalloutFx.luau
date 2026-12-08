@@ -8,6 +8,7 @@ local UI = script.Parent.Parent:WaitForChild("UI")
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
+local PersonRig = require(UI.PersonRig)
 local Sfx = require(UI.Sfx)
 local Theme = require(UI.Theme)
 local Vfx = require(UI.Vfx)
@@ -24,6 +25,7 @@ local Net = require(Shared.Net)
 local Config = Shared:WaitForChild("Config")
 local Callouts = require(Config.Callouts) :: any
 local JobRules = require(Config.JobRules) :: any
+local PersonBuild = require(Config.PersonBuild) :: any
 local Pets = require(Config.Pets) :: any
 local RoleLooks = require(Config.RoleLooks) :: any
 local Text = require(Config.Text) :: any
@@ -48,7 +50,18 @@ type FireView = {
 	Crackle: Sound?,
 	Finished: boolean,
 }
-type SneakView = { Key: number, Model: Model, Body: Model, Star: BillboardGui, Pet: Model?, PetId: string?, Phase: string? }
+type SneakView = {
+	Key: number,
+	Model: Model,
+	Rig: PersonRig.Rig?,
+	Pet: Model?,
+	PetId: string?,
+	Phase: string?,
+	PhaseSince: number,
+	Base: CFrame?,
+	Step: number,
+}
+type Sitter = { Seat: number, Until: number, Rig: PersonRig.Rig, Bubble: BillboardGui, Base: CFrame, Leaving: number?, Posed: boolean }
 type LostView = { Key: number, Model: Model?, Look: string, Alert: BillboardGui?, Rest: CFrame, Drop: number, Cry: Sound? }
 
 local LOOK = ThemeConfig.CallFx
@@ -57,9 +70,12 @@ local CARRY = ThemeConfig.JobBeacon
 local KINDS = Callouts.Kinds
 local FIRE = KINDS.fire
 local SNEAK = KINDS.sneak
+local SNEAK_MOTION = PersonBuild.Motion.Sneak
 local LOST = KINDS.lost_pet
 local T = Text.Calls
 local CALLS_PATH = { "Calls" }
+local BENCH_PATH = { "CallBench" }
+local BENCH_TAG = "TimeOutBench"
 local JOB_PATH = { "Session", "Job" }
 local CARRYING_PATH = { "Session", "Carrying" }
 local LOST_PET_ID = "lost_pet"
@@ -75,7 +91,9 @@ local beacons: { [string]: BasePart } = {}
 local spraying = false
 local busy = false
 local sneakSync: CFrame? = nil
-local SNEAK_TORSO_LIFT = 3
+local sitters: { [number]: Sitter } = {}
+local rx = PersonRig.rx
+local rz = PersonRig.rz
 
 local function calls(): { [string]: any }
 	return StateController.getWorld(CALLS_PATH) or {}
@@ -123,12 +141,6 @@ local function neon(name: string, color: Color3, parent: Instance): Part
 		Color = color,
 		Size = Vector3.one,
 	}, parent)
-end
-
-local function ellipsoid(part: BasePart)
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Parent = part
 end
 
 local function hexColor(name: string): Color3
@@ -501,50 +513,15 @@ end
 -- Sneak
 --------------------------------------------------------------------------------
 
-local function block(name: string, size: Vector3, color: string, offset: CFrame, parent: Instance): Part
-	return Make.new("Part", {
-		Name = name,
-		Anchored = true,
-		CanCollide = false,
-		CanQuery = false,
-		CanTouch = false,
-		CastShadow = true,
-		Material = Enum.Material.SmoothPlastic,
-		Color = Theme.color(color),
-		Size = size,
-		CFrame = offset,
-	}, parent)
-end
-
-local function buildSneak(key: number): SneakView
-	local colors = LOOK.SneakColors
-	local model = Instance.new("Model")
-	model.Name = "SneakView"
-	local body = Instance.new("Model")
-	body.Name = "Body"
-	local torso = block("Torso", Vector3.new(2, 2, 1), colors.Shirt, CFrame.new(0, 3, 0), body)
-	for stripe = 1, 3 do
-		block("Stripe" .. stripe, Vector3.new(2.05, 0.28, 1.05), colors.Stripe, CFrame.new(0, 2.3 + stripe * 0.5, 0), body)
-	end
-	local head = block("Head", Vector3.new(1.4, 1.4, 1.4), colors.Skin, CFrame.new(0, 4.75, 0), body)
-	ellipsoid(head)
-	block("Mask", Vector3.new(1.46, 0.36, 1.46), colors.Mask, CFrame.new(0, 4.85, 0), body)
-	block("Cap", Vector3.new(1.5, 0.35, 1.5), colors.Cap, CFrame.new(0, 5.45, 0), body)
-	block("Brim", Vector3.new(1.3, 0.12, 0.8), colors.Cap, CFrame.new(0, 5.3, -0.85), body)
-	block("ArmL", Vector3.new(0.6, 1.8, 0.6), colors.Shirt, CFrame.new(-1.3, 3, 0), body)
-	block("ArmR", Vector3.new(0.6, 1.8, 0.6), colors.Shirt, CFrame.new(1.3, 3, 0), body)
-	block("LegL", Vector3.new(0.8, 2, 0.8), colors.Legs, CFrame.new(-0.5, 1, 0), body)
-	block("LegR", Vector3.new(0.8, 2, 0.8), colors.Legs, CFrame.new(0.5, 1, 0), body)
-	body.PrimaryPart = torso
-	body.Parent = model
+local function sneakTag(adornee: BasePart, parent: Instance): BillboardGui
 	local tag = Make.new("BillboardGui", {
 		Name = "Tag",
 		Size = UDim2.fromOffset(LOOK.TagPx[1], LOOK.TagPx[2]),
 		StudsOffsetWorldSpace = Vector3.new(0, LOOK.TagLiftStuds, 0),
 		LightInfluence = 0,
 		MaxDistance = LOOK.TagMaxDistanceStuds,
-		Adornee = torso,
-	}, model)
+		Adornee = adornee,
+	}, parent)
 	local strip = Make.fill("Shade", { Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None }, tag)
 	Make.corner(strip, "Pill")
 	Make.label(T.World.SneakTag, { Size = "Label", Font = "Heading", Text = "TextOnDark", On = "Shade" }, {
@@ -552,53 +529,143 @@ local function buildSneak(key: number): SneakView
 		AutomaticSize = Enum.AutomaticSize.None,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	}, strip)
-	local star = Make.new("BillboardGui", {
-		Name = "Stars",
-		Size = UDim2.fromOffset(LOOK.AlertPx, LOOK.AlertPx),
-		StudsOffsetWorldSpace = Vector3.new(0, LOOK.AlertLiftStuds, 0),
+	return tag
+end
+
+local function sorryBubble(adornee: BasePart, parent: Instance): BillboardGui
+	local look = LOOK.Sorry
+	local board = Make.new("BillboardGui", {
+		Name = "Sorry",
+		Size = UDim2.fromOffset(look.Px, look.Px),
+		StudsOffsetWorldSpace = Vector3.new(0, look.LiftStuds, 0),
 		LightInfluence = 0,
-		Enabled = false,
-		Adornee = head,
-	}, model)
-	local mark = Glyph.new("star", LOOK.AlertPx, Theme.color("Sun"))
-	mark.Parent = star
+		MaxDistance = look.MaxDistanceStuds,
+		Adornee = adornee,
+	}, parent)
+	local bubble = Make.fill(look.Fill, { Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None }, board)
+	Make.corner(bubble, "Full")
+	local glyph = Glyph.new("sorry", math.floor(look.Px * look.GlyphShare), Theme.color(look.Glyph))
+	glyph.AnchorPoint = Vector2.new(0.5, 0.5)
+	glyph.Position = UDim2.fromScale(0.5, 0.5)
+	glyph.Parent = bubble
+	return board
+end
+
+local function buildSneak(key: number): SneakView
+	local model = Instance.new("Model")
+	model.Name = "SneakView"
 	model.Parent = folder
-	return { Key = key, Model = model, Body = body, Star = star, Pet = nil, PetId = nil }
+	local rig = PersonRig.new(PersonBuild.SneakLook, nil)
+	if rig then
+		rig.Model.Name = "Body"
+		sneakTag(rig.Head, model)
+	end
+	return { Key = key, Model = model, Rig = rig, Pet = nil, PetId = nil, Phase = nil, PhaseSince = os.clock(), Base = nil, Step = 0 }
+end
+
+local function stride(view: { Step: number }, dt: number, hz: number): number
+	view.Step = (view.Step + dt * TAU * hz) % TAU
+	return math.sin(view.Step)
+end
+
+local function sneakPose(view: SneakView, phase: string, since: number, now: number, dt: number): PersonRig.Poses
+	local out: PersonRig.Poses = {}
+	local reduced = Motion.isReduced()
+	if phase == "approach" then
+		local m = SNEAK_MOTION.Tiptoe
+		local swing = stride(view, dt, m.StepHz)
+		out.Hips = CFrame.new(0, math.abs(swing) * m.BobStuds, 0)
+		out.Torso = rx(-m.LeanDeg)
+		out.LegL = rx(math.max(swing, 0) * m.LegLiftDeg)
+		out.LegR = rx(math.max(-swing, 0) * m.LegLiftDeg)
+		out.ArmL = rx(m.ArmsForwardDeg) * rz(m.ArmsInDeg)
+		out.ArmR = rx(m.ArmsForwardDeg) * rz(-m.ArmsInDeg)
+		out.Head = CFrame.Angles(0, if reduced then 0 else math.rad(math.sin(now * TAU * m.HeadLookHz) * m.HeadLookDeg), 0)
+	elseif phase == "wait" then
+		local m = SNEAK_MOTION.Peek
+		local share = if reduced then 0.5 else math.sin(since * TAU * m.Hz) * 0.5 + 0.5
+		out.Torso = rz(m.LeanDeg * share)
+		out.Head = CFrame.Angles(0, math.rad(m.HeadTurnDeg * share), 0) * rz(m.HeadTiltDeg * share)
+		out.ArmL = rz(-m.PostArmDeg) * rx(m.PostArmForwardDeg)
+		out.LegR = rz(m.BackLegDeg * share)
+	elseif phase == "grab" then
+		local m = SNEAK_MOTION.Grab
+		local tug = if reduced then 0 else math.sin(since * TAU * m.TugHz) * m.TugDeg
+		out.Torso = rx(-m.LeanDeg)
+		out.ArmL = rx(m.ReachDeg + tug)
+		out.ArmR = rx(m.ReachDeg - tug)
+	elseif phase == "flee" or phase == "bolt" then
+		local m = SNEAK_MOTION.Flee
+		local swing = stride(view, dt, m.StepHz)
+		local flap = if reduced or view.Pet then 0 else math.sin(now * TAU * m.ArmFlapHz) * m.ArmFlapDeg
+		out.Hips = CFrame.new(0, math.abs(swing) * m.BobStuds, 0)
+		out.Torso = rx(-m.LeanDeg)
+		out.LegL = rx(swing * m.LegSwingDeg)
+		out.LegR = rx(-swing * m.LegSwingDeg)
+		out.ArmL = rz(-(m.ArmsUpDeg + flap))
+		out.ArmR = rz(m.ArmsUpDeg + flap)
+		out.Head = rx(m.HeadBackDeg)
+	elseif phase == "leave" then
+		local m = SNEAK_MOTION.Leave
+		local swing = stride(view, dt, m.StepHz)
+		out.LegL = rx(swing * m.LegSwingDeg)
+		out.LegR = rx(-swing * m.LegSwingDeg)
+		out.ArmL = rx(-swing * m.ArmSwingDeg)
+		out.ArmR = rx(swing * m.ArmSwingDeg)
+		out.Head = rx(-m.HeadDownDeg)
+	elseif phase == "caught" then
+		local m = SNEAK_MOTION.Flop
+		out.ArmL = rz(-m.ArmsOutDeg)
+		out.ArmR = rz(m.ArmsOutDeg)
+		out.LegL = rz(-m.LegsSplayDeg)
+		out.LegR = rz(m.LegsSplayDeg)
+	end
+	return out
+end
+
+local function dropSneak(view: SneakView)
+	if view.Phase == "caught" and view.Base then
+		Vfx.puff(view.Base.Position + Vector3.new(0, SNEAK_MOTION.Flop.LiftStuds, 0), SNEAK_MOTION.PuffCount)
+	end
+	if view.Rig then
+		view.Rig.Model:Destroy()
+	end
+	view.Model:Destroy()
 end
 
 local function renderSneak(row: any, dt: number, now: number)
 	local view = sneakView :: SneakView
+	local rig = view.Rig
 	local at = sneakSync
-	if not at then
-		view.Body.Parent = nil
+	if not (at and rig) then
+		if rig then
+			rig.Model.Parent = nil
+		end
+		view.Base = nil
 		return
 	end
-	local fresh = view.Body.Parent == nil
-	view.Body.Parent = view.Model
+	rig.Model.Parent = view.Model
 	local phase = row.Phase
-	local goal = at
-	if fresh then
-		view.Body:PivotTo(goal * CFrame.new(0, SNEAK_TORSO_LIFT, 0))
-	end
-	local reduced = Motion.isReduced()
-	local bob = LOOK.Bob
-	if phase == "caught" then
-		goal *= CFrame.Angles(0, 0, math.rad(LOOK.FlopDegrees)) * CFrame.new(LOOK.FlopShiftStuds, 0, 0)
-	elseif phase == "approach" and not reduced then
-		goal *= CFrame.new(0, math.abs(math.sin(now * TAU * bob.ApproachHz)) * bob.ApproachStuds, 0)
-	elseif (phase == "flee" or phase == "bolt") and not reduced then
-		goal *= CFrame.new(0, math.abs(math.sin(now * TAU * bob.RunHz)) * bob.RunStuds, 0)
-	end
-	local current = view.Body:GetPivot()
-	local alpha = math.min(1, dt * LOOK.FollowLerpPerSecond)
-	view.Body:PivotTo(current:Lerp(goal * CFrame.new(0, SNEAK_TORSO_LIFT, 0), alpha))
-	view.Star.Enabled = phase == "caught"
 	if phase ~= view.Phase then
 		if (phase == "flee" or phase == "bolt") and view.Phase ~= "flee" and view.Phase ~= "bolt" then
-			Sfx.play("sneak_alert", view.Body.PrimaryPart)
+			Sfx.play("sneak_alert", rig.Head)
+		elseif phase == "caught" then
+			Vfx.stars(rig.Head, SNEAK.FlopSeconds)
 		end
 		view.Phase = phase
+		view.PhaseSince = now
 	end
+	local base = if view.Base then view.Base:Lerp(at, 1 - math.exp(-dt * SNEAK_MOTION.FollowSharpness)) else at
+	view.Base = base
+	local since = now - view.PhaseSince
+	local body = base
+	if phase == "caught" then
+		local flop = SNEAK_MOTION.Flop
+		local fall = math.clamp(since / flop.FallSeconds, 0, 1)
+		local bounce = math.sin(math.clamp(since / flop.FallSeconds - 1, 0, 1) * math.pi) * flop.BounceStuds
+		body = base * CFrame.new(0, flop.LiftStuds * fall + bounce, 0) * rx(flop.TiltDeg * fall * fall)
+	end
+	PersonRig.apply(rig, body, sneakPose(view, phase, since, now, dt), 1 - math.exp(-dt * PersonBuild.PoseSharpness))
 	local wantPet: string? = if row.Pet and (phase == "flee") then row.Pet else nil
 	if wantPet ~= view.PetId then
 		if view.Pet then
@@ -616,8 +683,85 @@ local function renderSneak(row: any, dt: number, now: number)
 		end
 	end
 	if view.Pet then
-		local headPart = view.Body:FindFirstChild("Head") :: BasePart
-		view.Pet:PivotTo(headPart.CFrame * CFrame.new(0, LOOK.PetOverHeadStuds, 0))
+		view.Pet:PivotTo(rig.Head.CFrame * CFrame.new(0, LOOK.PetOverHeadStuds, 0))
+	end
+end
+
+--------------------------------------------------------------------------------
+-- The Time Out bench
+--------------------------------------------------------------------------------
+
+local function seatFrame(seat: number): CFrame?
+	local bench = CollectionService:GetTagged(BENCH_TAG)[1]
+	local point = bench and bench:FindFirstChild(`Seat{seat}`, true)
+	if not (point and point:IsA("Attachment")) then
+		return nil
+	end
+	return point.WorldCFrame * CFrame.new(0, -SNEAK_MOTION.Slump.SeatTopStuds, -PersonBuild.Motion.Sit.BackStuds)
+end
+
+local function benchRows(): { [number]: number }
+	local rows: { [number]: number } = {}
+	for _, row in StateController.getWorld(BENCH_PATH) or {} do
+		if type(row) == "table" and type(row.Seat) == "number" and type(row.Until) == "number" then
+			rows[row.Seat] = row.Until
+		end
+	end
+	return rows
+end
+
+local function leaveBench(sitter: Sitter, now: number)
+	if sitter.Leaving then
+		return
+	end
+	sitter.Leaving = now
+	sitter.Bubble.Enabled = false
+	Vfx.puff(sitter.Rig.Head.Position, SNEAK_MOTION.PuffCount)
+end
+
+local function renderBench(dt: number, now: number)
+	local rows = benchRows()
+	local serverNow = StateController.serverNow()
+	for seat, sitter in sitters do
+		if rows[seat] ~= sitter.Until or serverNow >= sitter.Until then
+			leaveBench(sitter, now)
+		end
+		if sitter.Leaving then
+			local share = (now - sitter.Leaving) / SNEAK_MOTION.FadeSeconds
+			if share >= 1 then
+				sitter.Rig.Model:Destroy()
+				sitters[seat] = nil
+			else
+				PersonRig.setTransparency(sitter.Rig, share)
+			end
+		end
+	end
+	for seat, untilAt in rows do
+		if not sitters[seat] and serverNow < untilAt and folder then
+			local frameAt = seatFrame(seat)
+			local rig = frameAt and PersonRig.new(PersonBuild.SneakLook, folder)
+			if rig and frameAt then
+				rig.Model.Name = `BenchSitter{seat}`
+				sitters[seat] = { Seat = seat, Until = untilAt, Rig = rig, Bubble = sorryBubble(rig.Head, rig.Model), Base = frameAt, Leaving = nil, Posed = false }
+			end
+		end
+	end
+	local slump = SNEAK_MOTION.Slump
+	local sit = PersonBuild.Motion.Sit
+	local reduced = Motion.isReduced()
+	local alpha = 1 - math.exp(-dt * PersonBuild.PoseSharpness)
+	for _, sitter in sitters do
+		local sigh = if reduced then 0 else (math.sin(now * TAU * slump.SighHz + sitter.Seat) * 0.5 + 0.5) * slump.SighStuds
+		PersonRig.apply(sitter.Rig, sitter.Base, {
+			Hips = CFrame.new(0, -sit.DropStuds - sigh, sit.BackStuds),
+			Torso = rx(-slump.TorsoDeg),
+			Head = rx(-slump.HeadDownDeg),
+			LegL = rx(slump.LegDeg),
+			LegR = rx(slump.LegDeg),
+			ArmL = rx(slump.ArmDeg) * rz(slump.ArmsInDeg),
+			ArmR = rx(slump.ArmDeg) * rz(-slump.ArmsInDeg),
+		}, if sitter.Posed then alpha else 1)
+		sitter.Posed = true
 	end
 end
 
@@ -836,7 +980,7 @@ local function syncViews(list: { [string]: any })
 	end
 	local sneak = list.sneak
 	if sneakView and (not sneak or sneakView.Key ~= sneak.StartedAt) then
-		sneakView.Model:Destroy()
+		dropSneak(sneakView)
 		sneakView = nil
 		sneakSync = nil
 	end
@@ -877,6 +1021,7 @@ local function frame(dt: number)
 	if lostView and list[LOST_PET_ID] then
 		renderLost(list[LOST_PET_ID])
 	end
+	renderBench(dt, now)
 	refreshMarkers(list)
 	refreshTracker(list)
 end
@@ -943,6 +1088,10 @@ function CalloutFx.init()
 				markerList[id] = { Glyph = value.Glyph, Radius = value.RadiusStuds }
 			end
 		end
+		local benchList = {}
+		for seat, sitter in sitters do
+			benchList[tostring(seat)] = { Until = sitter.Until, Leaving = sitter.Leaving ~= nil, At = tostring(sitter.Rig.Head.Position) }
+		end
 		local flames = {}
 		if fireView then
 			for index, flame in fireView.Flames do
@@ -955,7 +1104,10 @@ function CalloutFx.init()
 			Markers = markerList,
 			Flames = flames,
 			Spraying = spraying,
-			Sneak = sneakView ~= nil and sneakView.Body.Parent ~= nil,
+			Sneak = sneakView ~= nil and sneakView.Rig ~= nil and sneakView.Rig.Model.Parent ~= nil,
+			SneakParts = if sneakView and sneakView.Rig then #sneakView.Rig.Parts else 0,
+			SneakPhase = if sneakView then sneakView.Phase else nil,
+			Bench = benchList,
 			LostPet = lostView ~= nil and lostView.Model ~= nil,
 		}
 	end)
@@ -998,6 +1150,10 @@ function CalloutFx.stop()
 	if fireView then
 		destroyFire(fireView)
 	end
+	for _, sitter in sitters do
+		sitter.Rig.Model:Destroy()
+	end
+	table.clear(sitters)
 	if folder then
 		folder:Destroy()
 		folder = nil

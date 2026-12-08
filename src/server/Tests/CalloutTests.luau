@@ -11,6 +11,7 @@ local Net = require(Shared.Net)
 local Budgets = require(Shared.Config.Budgets) :: any
 local Callouts = require(Shared.Config.Callouts) :: any
 local Game = require(Shared.Config.Game) :: any
+local PersonBuild = require(Shared.Config.PersonBuild) :: any
 local Vfx = require(Shared.Config.Vfx) :: any
 local World = require(Shared.Config.World) :: any
 local CalloutService = require(Services.CalloutService)
@@ -201,6 +202,34 @@ return function(t: Runner.Context)
 				if target then
 					t.expect(target.Plot ~= nil or target.PointId ~= nil).truthy()
 				end
+			end
+		end)
+	end)
+
+	t.describe("The Sneak", function()
+		t.test("the Sneak's look is in the person library, carries no props and fits its budget with its root", function()
+			local assets = ReplicatedStorage:FindFirstChild("Assets")
+			local people = assets and assets:FindFirstChild(PersonBuild.Folder)
+			local model = people and people:FindFirstChild(PersonBuild.SneakLook)
+			t.expect(model and model:IsA("Model")).truthy()
+			local parts = 0
+			for _, child in (model :: Model):GetDescendants() do
+				if child:IsA("BasePart") then
+					parts += 1
+					t.expect(child:GetAttribute("Prop")).equal(nil)
+				end
+			end
+			-- The template's own root is dropped on the client and the server's root takes its place.
+			t.expect(parts <= Budgets.Calls.SneakPartsMax).truthy()
+			t.expect((model :: Model):GetAttribute("Parts")).equal(parts - 1)
+		end)
+
+		t.test("the Time Out bench has a seat point for every bench seat", function()
+			local bench = CollectionService:GetTagged("TimeOutBench")[1]
+			t.expect(bench).truthy()
+			for seat = 1, KINDS.sneak.BenchSeats do
+				local point = (bench :: Instance):FindFirstChild(`Seat{seat}`, true)
+				t.expect(point and point:IsA("Attachment")).truthy()
 			end
 		end)
 	end)

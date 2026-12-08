@@ -55,7 +55,9 @@ local function piecesOf(build: any, look: any): { { Piece: any, Prop: string? } 
 		add(build.Extras[extra])
 	end
 	for name, pieces in build.Props do
-		add(pieces, name)
+		if not look.Props or table.find(look.Props, name) then
+			add(pieces, name)
+		end
 	end
 	return list
 end

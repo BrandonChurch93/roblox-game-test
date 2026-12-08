@@ -66,6 +66,10 @@ return {
 			{ Shape = "ell", Joint = "Head", Color = "Hat", At = { 0, 5.86, 0 }, Size = { 1.45, 0.75, 1.45 } },
 			{ Shape = "cyl", Joint = "Head", Color = "Accent", At = { 0, 5.74, 0 }, Size = { 0.2, 1.5, 1.5 }, Turn = { 0, 0, 90 } },
 		},
+		flatcap = {
+			{ Shape = "ell", Joint = "Head", Color = "Hat", At = { 0, 5.5, -0.1 }, Size = { 1.74, 0.62, 1.78 }, Turn = { -8, 0, 0 } },
+			{ Shape = "box", Joint = "Head", Color = "Hat", At = { 0, 5.34, -0.86 }, Size = { 1.36, 0.1, 0.56 }, Turn = { -6, 0, 0 } },
+		},
 	},
 	Extras = {
 		apron = {
@@ -93,6 +97,19 @@ return {
 			{ Shape = "box", Joint = "Hips", Color = "Trim", At = { 0, 2.36, 0 }, Size = { 2.02, 0.24, 1.04 } },
 			{ Shape = "box", Joint = "Hips", Color = "Accent", At = { 0, 2.36, -0.53 }, Size = { 0.34, 0.26, 0.06 } },
 		},
+		stripes = {
+			{ Shape = "box", Joint = "Torso", Color = "Stripe", At = { 0, 2.75, 0 }, Size = { 2.04, 0.26, 1.04 } },
+			{ Shape = "box", Joint = "Torso", Color = "Stripe", At = { 0, 3.25, 0 }, Size = { 2.04, 0.26, 1.04 } },
+			{ Shape = "box", Joint = "Torso", Color = "Stripe", At = { 0, 3.75, 0 }, Size = { 2.04, 0.26, 1.04 } },
+			{ Shape = "box", Joint = "Arm", Color = "Stripe", At = { -1.42, 3.45, 0 }, Size = { 0.84, 0.24, 0.84 }, Mirror = true },
+		},
+		-- The band hides the face's own eyes, so the mask carries big eyes of its own in front of it: they read as wide eyed.
+		mask = {
+			{ Shape = "cyl", Joint = "Head", Color = "Mask", At = { 0, 5.07, 0 }, Size = { 0.46, 1.62, 1.62 }, Turn = { 0, 0, 90 } },
+			{ Shape = "ball", Joint = "Head", Color = "Mask", At = { 0, 5.07, 0.86 }, Size = { 0.3 } },
+			{ Shape = "ell", Joint = "Head", Color = "MaskEye", At = { -0.31, 5.08, -0.8 }, Size = { 0.42, 0.44, 0.1 }, Mirror = true },
+			{ Shape = "ell", Joint = "Head", Color = "Eye", At = { -0.29, 5.06, -0.85 }, Size = { 0.19, 0.25, 0.06 }, Mirror = true },
+		},
 	},
 	Props = {
 		can = {
@@ -118,6 +135,9 @@ return {
 		Wood = "#B07A4E",
 		WoodDeep = "#8A5A36",
 		Hat = "#EAD7A6",
+		Stripe = "#EDE3CF",
+		Mask = "#2F3142",
+		MaskEye = "#FFF9EF",
 	},
 	Looks = {
 		nia = { Hair = "curly", Extras = {}, Colors = { Skin = "#8D5A3B", Hair = "#2B1D17", Shirt = "#F4C542", Sleeve = "#8D5A3B", Pants = "#3E6A9E", Shoes = "#E8E2D6", Accent = "#F07C6B", Trim = "#3A2A22" } },
@@ -132,7 +152,10 @@ return {
 		hugo = { Hair = "short", Extras = { "apron" }, Colors = { Skin = "#F1C9A5", Hair = "#4A3A2E", Shirt = "#C0392B", Sleeve = "#F1C9A5", Pants = "#3C3F4A", Shoes = "#2E2A2A", Accent = "#EDE6DA", Trim = "#4A3A2E" } },
 		yuki = { Hair = "bob", Extras = { "scarf" }, Colors = { Skin = "#F6D8C0", Hair = "#231C24", Shirt = "#F7A1C4", Sleeve = "#F7A1C4", Pants = "#3D4B63", Shoes = "#F2EFE8", Accent = "#6FC3DF", Trim = "#231C24" } },
 		bea = { Hair = "long", Hat = "cap", Extras = { "belt" }, Colors = { Skin = "#C68A5E", Hair = "#B0693E", Shirt = "#5BB5A2", Sleeve = "#C68A5E", Pants = "#8B5E3C", Shoes = "#3A2A22", Accent = "#E86F5A", Trim = "#3A2A22" } },
+		-- Props lists the props a look carries; left out, it carries them all. The Sneak carries none, to stay inside Budgets.Calls.SneakPartsMax.
+		sneak = { Hair = "short", Hat = "flatcap", Extras = { "stripes", "mask" }, Props = {}, Colors = { Skin = "#E3B48F", Hair = "#4A3A30", Shirt = "#5E6E92", Sleeve = "#5E6E92", Pants = "#4B4F66", Shoes = "#3E3848", Accent = "#5E6E92", Trim = "#3E3848", Hat = "#77728A" } },
 	},
+	SneakLook = "sneak",
 	-- A resident's look, by the name in Config/Showcase.Residents.
 	ResidentLooks = {
 		Nia = "nia",
@@ -159,6 +182,20 @@ return {
 		Honk = { ArmsUpDeg = 120, HopStuds = 0.45, HeadBackDeg = 14, ShakeHz = 6, ShakeDeg = 12 },
 		Catch = { ArmsUpDeg = 150, HopStuds = 0.5, HopHz = 2.5 },
 		Chase = { ReachDeg = 70 },
+		Sneak = {
+			FollowSharpness = 12,
+			Tiptoe = { StepHz = 1.4, LegLiftDeg = 38, LeanDeg = 16, ArmsForwardDeg = 62, ArmsInDeg = 22, BobStuds = 0.4, HeadLookDeg = 26, HeadLookHz = 0.45 },
+			Peek = { LeanDeg = 26, HeadTurnDeg = 34, HeadTiltDeg = 10, Hz = 0.3, PostArmDeg = 70, PostArmForwardDeg = 40, BackLegDeg = 14 },
+			Grab = { ReachDeg = 86, LeanDeg = 22, TugDeg = 12, TugHz = 3.5 },
+			Leave = { StepHz = 1.7, LegSwingDeg = 26, ArmSwingDeg = 14, HeadDownDeg = 14 },
+			Flee = { StepHz = 3.4, LegSwingDeg = 58, ArmsUpDeg = 162, ArmFlapDeg = 16, ArmFlapHz = 6, BobStuds = 0.55, LeanDeg = 8, HeadBackDeg = 10 },
+			-- It tips back about its feet, so the mask knot and the hair behind the head would sink into the ground without the lift.
+			Flop = { TiltDeg = 82, LiftStuds = 0.45, FallSeconds = 0.3, ArmsOutDeg = 75, LegsSplayDeg = 18, BounceStuds = 0.25 },
+			-- SeatTopStuds is the porch chair's seat top in the person frame, so a bench seat is met the way a chair is.
+			Slump = { SeatTopStuds = 1.61, HeadDownDeg = 30, TorsoDeg = 16, ArmDeg = 24, ArmsInDeg = 10, LegDeg = 78, SighHz = 0.25, SighStuds = 0.05 },
+			FadeSeconds = 0.6,
+			PuffCount = 14,
+		},
 	},
 	InterpSeconds = 0.15,
 	PoseSharpness = 12,
