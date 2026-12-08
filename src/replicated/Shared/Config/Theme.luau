@@ -658,7 +658,7 @@ return {
 		Label = {
 			-- At 60 pixels a stud the name stood under a stud tall and could not be read from the street (p10_yard3_day).
 			WidthStuds = 7,
-			HeightStuds = 3.4,
+			HeightStuds = 4.4,
 			-- A fixed lift put the label behind a showcase scaled pet (p10_gatelock_on): it now clears the pet's own height.
 			ClearStuds = 1.2,
 			PixelsPerStud = 36,
@@ -678,7 +678,8 @@ return {
 		Fence = {
 			Color = "Coral",
 			HeightsStuds = { 1.2, 2.5, 3.8 },
-			BarStuds = 0.16,
+			-- At 0.16 the bars all but vanished in daylight from the street (p10_yard_day_wide).
+			BarStuds = 0.26,
 			PostStuds = { 0.5, 4.4 },
 			Transparency = 0.12,
 			PulseHz = 1.6,

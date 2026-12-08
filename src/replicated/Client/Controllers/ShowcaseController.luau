@@ -188,7 +188,20 @@ local function safeUntil(plot: number, slot: number): number
 	return if type(value) == "number" then value else 0
 end
 
--- One face of a stand label: name and lock on top, the rarity bar, its name and the income under it.
+-- A fixed size text line: long names shrink to fit instead of being cut, short ones keep the full size.
+local function fitLine(text: string, style: any, px: number, width: number, order: number, parent: Instance): TextLabel
+	local label = Make.label(text, style, {
+		AutomaticSize = Enum.AutomaticSize.None,
+		Size = UDim2.fromOffset(width, px),
+		TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		LayoutOrder = order,
+	}, parent)
+	Make.new("UITextSizeConstraint", { MaxTextSize = px }, label)
+	return label
+end
+
+-- One face of a stand label: name and lock on top, the rarity bar and its name, then the income.
 local function labelFace(part: Part, face: Enum.NormalId, pet: any, locked: boolean): SurfaceGui
 	local row = Pets.ById[pet.Id]
 	local gui = Make.new("SurfaceGui", {
@@ -201,18 +214,17 @@ local function labelFace(part: Part, face: Enum.NormalId, pet: any, locked: bool
 		ResetOnSpawn = false,
 	}, part) :: SurfaceGui
 	local panel = Make.fill(LABEL.Fill, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		AutomaticSize = Enum.AutomaticSize.XY,
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = LABEL.FillTransparency,
 	}, gui)
 	Make.corner(panel, LABEL.Corner)
 	Make.padding(panel, LABEL.PadPx)
-	Make.list(panel, "V", LABEL.GapPx, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
-	Make.new("UISizeConstraint", { MaxSize = Vector2.new(LABEL.WidthStuds * LABEL.PixelsPerStud, LABEL.HeightStuds * LABEL.PixelsPerStud) }, panel)
-	local top = Make.frame({ AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 1 }, panel)
-	Make.list(top, "H", LABEL.GapPx, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
-	Make.label(row.Name, { Font = "Heading", Text = "TextOnDark", On = LABEL.Fill }, { TextSize = LABEL.NamePx, LayoutOrder = 1, TextTruncate = Enum.TextTruncate.AtEnd }, top)
+	Make.list(panel, "V", LABEL.GapPx, { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center })
+	local inner = LABEL.WidthStuds * LABEL.PixelsPerStud - 2 * LABEL.PadPx
+	local top = Make.frame({ Size = UDim2.fromOffset(inner, LABEL.NamePx), LayoutOrder = 1 }, panel)
+	Make.list(top, "H", LABEL.GapPx, { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center })
+	local lockWidth = if locked then LABEL.LockPx + LABEL.GapPx else 0
+	fitLine(row.Name, { Font = "Heading", Text = "TextOnDark", On = LABEL.Fill }, LABEL.NamePx, inner - lockWidth, 1, top)
 	if locked then
 		local lock = Glyph.new("lock", LABEL.LockPx, Theme.text(LABEL.Lock, LABEL.Fill))
 		lock.Name = "Lock"
@@ -220,7 +232,7 @@ local function labelFace(part: Part, face: Enum.NormalId, pet: any, locked: bool
 		lock.Parent = top
 	end
 	local line = Make.frame({ AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, panel)
-	Make.list(line, "H", LABEL.GapPx, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+	Make.list(line, "H", LABEL.GapPx, { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center })
 	local bar = Make.new("Frame", {
 		Name = "RarityBar",
 		BackgroundColor3 = Theme.rarityFill(row.Rarity),
@@ -231,7 +243,7 @@ local function labelFace(part: Part, face: Enum.NormalId, pet: any, locked: bool
 	Make.corner(bar, "Full")
 	Make.label(row.Rarity, { Font = "Heading", Color = Theme.rarityNameOnDark(row.Rarity, LABEL.Fill) }, { TextSize = LABEL.LinePx, LayoutOrder = 2 }, line)
 	if type(pet.Income) == "number" then
-		Make.label(Format.cashRate(pet.Income), { Font = "Numbers", Text = LABEL.Income, On = LABEL.Fill }, { TextSize = LABEL.LinePx, LayoutOrder = 3 }, line)
+		fitLine(Format.cashRate(pet.Income), { Font = "Numbers", Text = LABEL.Income, On = LABEL.Fill }, LABEL.LinePx, inner, 3, panel)
 	end
 	return gui
 end
