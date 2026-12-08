@@ -792,7 +792,7 @@ return {
 		Kinds = {
 			kicker = { WidthStuds = 12, HeightStuds = 3.5, RampStuds = 14 },
 			tabletop = { WidthStuds = 14, HeightStuds = 3, RampStuds = 12, TopStuds = 10 },
-			gap = { WidthStuds = 14, HeightStuds = 4.5, RampStuds = 18, DeckStuds = 6, GapStuds = 14 },
+			gap = { WidthStuds = 14, HeightStuds = 4.5, RampStuds = 18, DeckStuds = 6, GapStuds = 14, BackStuds = 10 },
 		},
 		Looks = {
 			wood = { Body = "Wood", Material = "WoodPlanks", Stripe = "Awning.1" },

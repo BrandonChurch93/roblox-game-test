@@ -89,11 +89,13 @@ local function build(m: any, kit: any, row: any): { [string]: any }
 		table.insert(pieces, { kind = "deck", along = 0, length = top })
 		table.insert(pieces, { kind = "ramp", along = (top + ramp) / 2, length = ramp, up = false })
 	else
-		local deck, gap = kind.DeckStuds, kind.GapStuds
+		-- The landing has a back slope, so a car too slow to clear the gap rolls through the dip instead of hitting a wall.
+		local deck, gap, back = kind.DeckStuds, kind.GapStuds, kind.BackStuds
 		table.insert(pieces, { kind = "ramp", along = -(gap / 2 + deck + ramp / 2), length = ramp, up = true })
 		table.insert(pieces, { kind = "deck", along = -(gap / 2 + deck / 2), length = deck })
-		table.insert(pieces, { kind = "deck", along = gap / 2 + deck / 2, length = deck })
-		table.insert(pieces, { kind = "ramp", along = gap / 2 + deck + ramp / 2, length = ramp, up = false })
+		table.insert(pieces, { kind = "ramp", along = gap / 2 + back / 2, length = back, up = true })
+		table.insert(pieces, { kind = "deck", along = gap / 2 + back + deck / 2, length = deck })
+		table.insert(pieces, { kind = "ramp", along = gap / 2 + back + deck + ramp / 2, length = ramp, up = false })
 	end
 	local footprint = 0
 	for _, piece in pieces do
@@ -114,7 +116,7 @@ local function build(m: any, kit: any, row: any): { [string]: any }
 			part = Kit.part({ Name = "Deck", Size = size, CFrame = CFrame.lookAt(mid, mid + travel), Color = body, Material = material, Parent = model })
 		end
 		first = first or part
-		-- Stripes mark only the edges a car leaves from or lands on, never a seam between two pieces.
+		-- Stripes mark only a takeoff lip or the landing crest a car aims for, so a car reads the jump from the run-up.
 		local edges: { number } = {}
 		if row.Kind == "kicker" then
 			table.insert(edges, piece.length / 2)
