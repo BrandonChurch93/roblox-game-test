@@ -65,6 +65,7 @@ local DEALER_DESK = "dealership_desk"
 local TUNE_BAY = "tune_bay"
 local DEFAULT_GROUP = "Default"
 local VALET_PATH = { "Session", "ValetAt" }
+local CARRYING_PATH = { "Session", "Carrying" }
 local SERVER = Physics.Server
 local GROUPS = Physics.CollisionGroups
 local RECOVERY = Physics.Recovery
@@ -87,6 +88,7 @@ VehicleService.Granted = Signal.new() :: Signal.Signal<Actor, string>
 VehicleService.GateOpened = Signal.new() :: Signal.Signal<Actor, string>
 VehicleService.TurnedBack = Signal.new() :: Signal.Signal<Actor, string>
 VehicleService.Activated = Signal.new() :: Signal.Signal<Actor, string>
+VehicleService.Honked = Signal.new() :: Signal.Signal<Actor, Vector3>
 
 local function notify(actor: Actor, key: string, values: { [string]: any }?)
 	if actor.Player then
@@ -346,6 +348,7 @@ function VehicleService.honk(actor: Actor): boolean
 		return false
 	end
 	car.Model:SetAttribute(SIGNALS.HornAt, workspace:GetServerTimeNow())
+	VehicleService.Honked:Fire(actor, car.Chassis.Position)
 	return true
 end
 
@@ -656,16 +659,20 @@ local function heartbeat(dt: number)
 	check()
 end
 
-local function holdsHotEgg(actor: Actor): boolean
+-- The notice that says why a carrier must stay on foot, or nil when nothing held keeps them out of a car.
+local function onFootReason(actor: Actor): string?
+	if StateService.get(actor, CARRYING_PATH) ~= nil then
+		return "Showcase.CarrierOnFoot"
+	end
 	if not EggService.isHot(actor) then
-		return false
+		return nil
 	end
 	for _, eggId in EggService.carried(actor) do
 		if EggService.isContested(eggId) then
-			return true
+			return "Vehicle.HotEgg"
 		end
 	end
-	return false
+	return nil
 end
 
 function VehicleService.enter(actor: Actor): (boolean, string)
@@ -686,8 +693,9 @@ function VehicleService.enter(actor: Actor): (boolean, string)
 	if (position - car.Chassis.Position).Magnitude > SERVER.EnterRangeStuds then
 		return false, Net.Reason.TooFar
 	end
-	if holdsHotEgg(actor) then
-		notify(actor, "Vehicle.HotEgg")
+	local onFoot = onFootReason(actor)
+	if onFoot then
+		notify(actor, onFoot)
 		return false, Net.Reason.NotAllowed
 	end
 	car.Seat:Sit(humanoid)
@@ -743,8 +751,9 @@ function VehicleService.ride(actor: Actor, ownerId: number): (boolean, string)
 	if (position - car.Chassis.Position).Magnitude > SERVER.EnterRangeStuds then
 		return false, Net.Reason.TooFar
 	end
-	if holdsHotEgg(actor) then
-		notify(actor, "Vehicle.HotEgg")
+	local onFoot = onFootReason(actor)
+	if onFoot then
+		notify(actor, onFoot)
 		return false, Net.Reason.NotAllowed
 	end
 	if not areFriends(car.Actor, player) then

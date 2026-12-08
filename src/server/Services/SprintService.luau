@@ -23,6 +23,7 @@ type Actor = Types.Actor
 type Runner = { Actor: Actor, Bay: BasePart, Index: number, Owed: number, NextTick: number }
 
 local STUN_PATH = { "Session", "StunnedUntil" }
+local CARRYING_PATH = { "Session", "Carrying" }
 local LEVEL_PATH = { "Sprint", "Level" }
 local XP_PATH = { "Sprint", "Xp" }
 local TREADMILL_PATH = { "Sprint", "Treadmill" }
@@ -50,6 +51,9 @@ function SprintService.walkSpeed(actor: Actor): number
 	local speed = Formulas.walkSpeed((actor.Data :: Types.PlayerData).Sprint.Level)
 	if #EggService.carried(actor) > 0 then
 		speed *= Balance.CarryEggSpeedFactor
+	end
+	if StateService.get(actor, CARRYING_PATH) ~= nil then
+		speed *= Balance.CarryPetSpeedFactor
 	end
 	return speed
 end

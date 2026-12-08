@@ -5,12 +5,15 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Log = require(Shared.Log)
+local Net = require(Shared.Net)
+local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local PlotFrame = require(Shared.PlotFrame)
 local HomePaint = require(Shared.HomePaint)
 local HomeTrophies = require(Shared.HomeTrophies)
 local IndexBook = require(Shared.IndexBook)
 local World = require(Shared.Config.World) :: any
+local Balance = require(Shared.Config.Balance) :: any
 local Homes = require(Shared.Config.Homes) :: any
 local HomeBuild = require(Shared.Config.HomeBuild) :: any
 local HomePalette = require(Shared.Config.HomePalette) :: any
@@ -19,6 +22,7 @@ local Theme = require(Shared.Config.Theme) :: any
 local WorldPalette = require(Shared.Config.WorldPalette) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
+local ClockService = require(script.Parent.ClockService)
 local StateService = require(script.Parent.StateService)
 
 local PlotService = {}
@@ -28,6 +32,13 @@ type Keep = { Stands: number, Incubators: number }
 
 local TAG = "PlotService"
 local PLOT_TAG = "Plot"
+local CARRYING_PATH = { "Session", "Carrying" }
+local CARRY_PATH = { "Session", "Carry" }
+local BUSY_PATH = { "Session", "Busy" }
+local GO_HOME_PATH = { "Session", "GoHomeAt" }
+
+PlotService.Claimed = Signal.new() :: Signal.Signal<number, Actor>
+PlotService.Freed = Signal.new() :: Signal.Signal<number>
 
 local ownerOf: { [number]: Actor } = {}
 local plotOfUser: { [number]: number } = {}
@@ -226,6 +237,48 @@ local function sendHome(actor: Actor, index: number)
 	end
 end
 
+-- Why the player may not go home now, as a notice key, or nil. Jobs and races add their own busy mark later.
+function PlotService.goHomeBlock(actor: Actor): string?
+	if StateService.get(actor, CARRYING_PATH) ~= nil then
+		return "Showcase.CarrierOnFoot"
+	end
+	local carry = StateService.get(actor, CARRY_PATH)
+	if (type(carry) == "table" and #carry > 0) or next((actor.Data :: any).Trunk) ~= nil then
+		return "Showcase.GoHomeEggs"
+	end
+	if StateService.get(actor, BUSY_PATH) then
+		return "Showcase.GoHomeBusy"
+	end
+	return nil
+end
+
+function PlotService.goHome(actor: Actor): (boolean, string, number?)
+	local index = plotOfUser[actor.UserId]
+	local player = actor.Player
+	local character = player and player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not index or not humanoid or humanoid.Health <= 0 then
+		return false, Net.Reason.NotReady
+	end
+	local now = ClockService.now()
+	local readyAt = StateService.get(actor, GO_HOME_PATH)
+	if type(readyAt) == "number" and readyAt > now then
+		return false, Net.Reason.Busy, readyAt
+	end
+	local block = PlotService.goHomeBlock(actor)
+	if not block and humanoid.SeatPart ~= nil then
+		block = "Vehicle.Driving"
+	end
+	if block then
+		Net.fire("Notice", player :: Player, block)
+		return false, Net.Reason.NotAllowed
+	end
+	local nextAt = now + Balance.GoHomeCooldownSeconds
+	StateService.set(actor, GO_HOME_PATH, nextAt)
+	task.spawn(sendHome, actor, index)
+	return true, Net.Reason.Ok, nextAt
+end
+
 function PlotService.assign(actor: Actor): number?
 	if plotOfUser[actor.UserId] then
 		return plotOfUser[actor.UserId]
@@ -243,6 +296,7 @@ function PlotService.assign(actor: Actor): number?
 	end
 	ownerOf[index] = actor
 	plotOfUser[actor.UserId] = index
+	PlotService.Claimed:Fire(index, actor)
 	PlotService.refresh(actor, false)
 	writeName(index, if actor.Player then actor.Player.DisplayName else actor.Name)
 	StateService.setPublic(actor, "Plot", index)
@@ -314,6 +368,7 @@ function PlotService.release(actor: Actor)
 	plotOfUser[actor.UserId] = nil
 	ownerOf[index] = nil
 	placeResident(index)
+	PlotService.Freed:Fire(index)
 end
 
 function PlotService.plotOf(actor: Actor): number?
@@ -352,6 +407,11 @@ function PlotService.init()
 		end
 		return rows
 	end)
+	AdminService.register("goHome", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		local ok, reason, readyAt = PlotService.goHome(actor)
+		return { Ok = ok, Reason = reason, ReadyAt = readyAt, Block = PlotService.goHomeBlock(actor) }
+	end)
 	AdminService.register("spawnFrame", function(arguments)
 		local frame = PlotService.spawnFrame(arguments.Index or 1)
 		if not frame then
@@ -383,6 +443,13 @@ function PlotService.start()
 	for _, actor in ActorService.all() do
 		PlotService.assign(actor)
 	end
+	Net.on("GoHome", function(player: Player)
+		local actor = ActorService.get(player)
+		if not actor or not actor.Data then
+			return false, Net.Reason.NotReady
+		end
+		return PlotService.goHome(actor)
+	end)
 end
 
 function PlotService.stop()

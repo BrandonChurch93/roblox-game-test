@@ -43,6 +43,7 @@ local FUSE_NOTICES: { [string]: string } = {
 }
 
 local connections: { any } = {}
+local away: { [number]: { [string]: boolean } } = {}
 local elapsed = 0
 
 PetService.Added = Signal.new() :: Signal.Signal<Actor, string>
@@ -74,6 +75,12 @@ end
 
 function PetService.get(actor: Actor, uid: string): PetRecord?
 	return data(actor).Pets[uid]
+end
+
+-- A pet being carried by a snatcher is still the owner's until it reaches the snatcher's gate, so a crash or a leave never loses it.
+function PetService.isAway(actor: Actor, uid: string): boolean
+	local set = away[actor.UserId]
+	return set ~= nil and set[uid] == true
 end
 
 function PetService.slotCount(actor: Actor, kind: SlotKind): number
@@ -135,8 +142,8 @@ end
 
 function PetService.incomePerSecond(actor: Actor): number
 	local sum = 0
-	for _, record in data(actor).Pets do
-		if record.Slot then
+	for uid, record in data(actor).Pets do
+		if record.Slot and not PetService.isAway(actor, uid) then
 			sum += PetService.income(actor, record)
 		end
 	end
@@ -160,7 +167,7 @@ local function validFollowers(actor: Actor): { string }
 	local seen: { [string]: boolean } = {}
 	local cap = PetService.followerCap(actor)
 	for _, uid in data(actor).Followers do
-		if #list < cap and not seen[uid] and data(actor).Pets[uid] then
+		if #list < cap and not seen[uid] and data(actor).Pets[uid] and not PetService.isAway(actor, uid) then
 			seen[uid] = true
 			table.insert(list, uid)
 		end
@@ -205,7 +212,7 @@ local function publish(actor: Actor)
 	local slots: { [string]: any } = {}
 	for uid, record in data(actor).Pets do
 		local slot = record.Slot
-		if slot then
+		if slot and not PetService.isAway(actor, uid) then
 			slots[slotKey(slot.Kind, slot.Index)] = {
 				Uid = uid,
 				Id = record.Id,
@@ -273,6 +280,52 @@ function PetService.add(actor: Actor, record: PetRecord): string?
 	return uid
 end
 
+function PetService.setAway(actor: Actor, uid: string, on: boolean)
+	local set = away[actor.UserId] or {}
+	set[uid] = if on then true else nil
+	away[actor.UserId] = if next(set) then set else nil
+	if ActorService.isActive(actor) and actor.Data then
+		publish(actor)
+	end
+end
+
+-- Takes a record out of the owner's data for good; the caller hands it to someone else.
+function PetService.take(actor: Actor, uid: string): PetRecord?
+	local record = PetService.get(actor, uid)
+	if not record then
+		return nil
+	end
+	local set = away[actor.UserId]
+	if set then
+		set[uid] = nil
+		away[actor.UserId] = if next(set) then set else nil
+	end
+	local followers = table.clone(data(actor).Followers)
+	local at = table.find(followers, uid)
+	if at then
+		table.remove(followers, at)
+		StateService.set(actor, FOLLOWERS_PATH, followers)
+	end
+	write(actor, uid, nil)
+	publish(actor)
+	return withSlot(record, nil)
+end
+
+-- Into storage, never a slot: a snatched pet waits for its new owner to place it.
+function PetService.receive(actor: Actor, record: PetRecord): string?
+	if PetService.storageCount(actor) >= PetService.storageCap(actor) then
+		return nil
+	end
+	local uid = PetService.newUid()
+	while data(actor).Pets[uid] do
+		uid = PetService.newUid()
+	end
+	write(actor, uid, withSlot(record, nil))
+	publish(actor)
+	PetService.Added:Fire(actor, uid)
+	return uid
+end
+
 function PetService.place(actor: Actor, uid: string, kind: SlotKind, index: number): (boolean, string)
 	local record = PetService.get(actor, uid)
 	if not record then
@@ -286,6 +339,9 @@ function PetService.place(actor: Actor, uid: string, kind: SlotKind, index: numb
 		return true, Net.Reason.Ok
 	end
 	local other = PetService.occupant(actor, kind, index)
+	if PetService.isAway(actor, uid) or (other and PetService.isAway(actor, other)) then
+		return false, Net.Reason.Busy
+	end
 	if other then
 		local otherRecord = PetService.get(actor, other) :: PetRecord
 		write(actor, other, withSlot(otherRecord, from))
@@ -302,6 +358,9 @@ function PetService.store(actor: Actor, uid: string): (boolean, string)
 	end
 	if record.Slot == nil then
 		return true, Net.Reason.Ok
+	end
+	if PetService.isAway(actor, uid) then
+		return false, Net.Reason.Busy
 	end
 	if PetService.storageCount(actor) >= PetService.storageCap(actor) then
 		return false, Net.Reason.Full
@@ -335,6 +394,9 @@ function PetService.sell(actor: Actor, uids: { string }): (boolean, any)
 		local record = PetService.get(actor, uid)
 		if not record or seen[uid] then
 			return false, Net.Reason.NotFound
+		end
+		if PetService.isAway(actor, uid) then
+			return false, Net.Reason.Busy
 		end
 		if record.Bonded or record.Favorite then
 			notify(actor, if record.Bonded then "Pets.Bonded" else "Pets.Favorite")
@@ -390,6 +452,9 @@ function PetService.fuse(actor: Actor, uids: { string }): (boolean, any)
 		local record = PetService.get(actor, uid)
 		if not record or seen[uid] then
 			return false, Net.Reason.NotFound
+		end
+		if PetService.isAway(actor, uid) then
+			return false, Net.Reason.Busy
 		end
 		seen[uid] = true
 		table.insert(records, record)
@@ -538,6 +603,9 @@ function PetService.start()
 		if actor.Data then
 			publish(actor)
 		end
+	end))
+	table.insert(connections, ActorService.Removing:Connect(function(actor: Actor)
+		away[actor.UserId] = nil
 	end))
 	for _, actor in ActorService.all() do
 		if actor.Data then

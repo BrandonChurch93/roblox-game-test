@@ -14,6 +14,7 @@ local Settings = require(Config.Settings) :: any
 local Sprint = require(Config.Sprint) :: any
 local Theme = require(Config.Theme) :: any
 local Upgrades = require(Config.Upgrades) :: any
+local World = require(Config.World) :: any
 local Log = require(script.Parent.Log)
 
 local Net = {}
@@ -257,6 +258,16 @@ Net.Remotes = {
 	BuyDecor = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
 	ClaimIndex = { Kind = "Function", To = "Server", Args = { t.integer(1, Pets.DistrictPetCount) }, Rate = SENSITIVE_RATE },
 	ClaimWelcome = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	GoHome = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	SnatchStart = { Kind = "Function", To = "Server", Args = { t.integer(1, #World.Plots), t.integer(1, PET_SLOT_MAX) } },
+	SnatchCancel = { Kind = "Event", To = "Server", Args = {} },
+	Bonk = { Kind = "Function", To = "Server", Args = {} },
+	GateLock = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	SnatchAlarm = { Kind = "Event", To = "Client" },
+	Feed = { Kind = "Event", To = "Client" },
+	BonkSwing = { Kind = "Event", To = "Client" },
+	ResidentSync = { Kind = "Unreliable", To = "Client" },
+	MovingVan = { Kind = "Event", To = "Client" },
 } :: { [string]: RemoteSpec }
 
 local instances: { [string]: Instance } = {}

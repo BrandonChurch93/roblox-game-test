@@ -1,5 +1,6 @@
 --!strict
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -36,7 +37,10 @@ type Nest = {
 	Model: Model?,
 	EmptyAt: number,
 	Timer: thread?,
+	Drop: Drop?,
 }
+-- A hot egg knocked out of a carrier's arms lies where they fell until someone takes it or it goes back.
+type Drop = { By: number, LockUntil: number, Origin: string? }
 type Hold = { Key: string, At: number }
 export type Result = { Delivered: number, Sold: number, Cash: number }
 
@@ -55,6 +59,9 @@ local nestKeys: { string } = {}
 local holds: { [number]: Hold } = {}
 local inside: { [number]: { [string]: boolean } } = {}
 local hotTimers: { [number]: thread } = {}
+local hotOrigins: { [number]: string } = {}
+local radarWarned: { [number]: number } = {}
+local dropCount = 0
 local characterHooks: { [number]: RBXScriptConnection } = {}
 local connections: { RBXScriptConnection } = {}
 local rng = Random.new()
@@ -146,6 +153,14 @@ local function setEgg(nest: Nest, eggId: string?)
 		else
 			Log.warn(TAG, "No egg model named %s for nest %s", eggId, nest.Key)
 		end
+	elseif nest.Drop then
+		if nest.Timer then
+			task.cancel(nest.Timer)
+			nest.Timer = nil
+		end
+		nests[nest.Key] = nil
+		StateService.setWorld({ WORLD_NESTS, nest.Key }, nil)
+		return
 	else
 		nest.EmptyAt = ClockService.now()
 		schedule(nest)
@@ -192,9 +207,16 @@ local function goldenAtDawn()
 		end
 	end
 	for district, list in byDistrict do
-		local golden = Districts.ById[district].Eggs.Golden
+		local row = Districts.ById[district]
+		local golden = row.Eggs.Golden
 		if golden and #list > 0 then
 			setEgg(list[rng:NextInteger(1, #list)], golden)
+			for _, actor in ActorService.all() do
+				local data = actor.Data :: Types.PlayerData?
+				if actor.Player and data and data.UnlockedDistricts[district] then
+					Net.fire("Notice", actor.Player, "Eggs.GoldenNest", { habitat = row.Habitat })
+				end
+			end
 		end
 	end
 end
@@ -370,6 +392,11 @@ function EggService.grab(actor: Actor, key: string, skipHold: boolean?): (boolea
 	if (position - nest.Point).Magnitude > GRAB_REACH then
 		return false, Net.Reason.TooFar
 	end
+	local drop = nest.Drop
+	if drop and drop.By == actor.UserId and ClockService.now() < drop.LockUntil then
+		notify(actor, "Eggs.DropLocked")
+		return false, Net.Reason.Busy
+	end
 	if not skipHold then
 		local hold = holds[actor.UserId]
 		if not hold or hold.Key ~= key or os.clock() - hold.At < HOLD_NEEDED then
@@ -382,6 +409,7 @@ function EggService.grab(actor: Actor, key: string, skipHold: boolean?): (boolea
 	setCarry(actor, carry)
 	StateService.increment(actor, { "Stats", "eggs_grabbed" }, 1)
 	if EggService.isContested(eggId) then
+		hotOrigins[actor.UserId] = if drop then drop.Origin else key
 		setHot(actor, ClockService.now() + Balance.ContestedEggHotSeconds)
 	end
 	EggService.Grabbed:Fire(actor, eggId, key)
@@ -419,6 +447,108 @@ function EggService.dropCarried(actor: Actor)
 		setCarry(actor, {})
 		setHot(actor, nil)
 	end
+end
+
+function EggService.isHotCarrier(actor: Actor): boolean
+	if not EggService.isHot(actor) then
+		return false
+	end
+	for _, eggId in EggService.carried(actor) do
+		if EggService.isContested(eggId) then
+			return true
+		end
+	end
+	return false
+end
+
+-- The egg goes back to the nest it was grabbed from when that nest is free; a crate or meteor egg has no nest and is gone.
+local function returnDrop(key: string)
+	local nest = nests[key]
+	if not nest or not nest.Drop or not nest.EggId then
+		return
+	end
+	local eggId = nest.EggId
+	local origin = nest.Drop.Origin and nests[nest.Drop.Origin]
+	setEgg(nest, nil)
+	if origin and not origin.EggId and not origin.Drop then
+		setEgg(origin, eggId)
+	end
+end
+
+-- A bonk knocks the hot egg out of the carrier's arms; their other eggs stay with them.
+function EggService.dropHot(actor: Actor): string?
+	local carry = EggService.carried(actor)
+	local at: number? = nil
+	for index, eggId in carry do
+		if EggService.isContested(eggId) then
+			at = index
+			break
+		end
+	end
+	local position = actor:getPosition()
+	if not at or not position then
+		return nil
+	end
+	local eggId = table.remove(carry, at) :: string
+	setCarry(actor, carry)
+	setHot(actor, nil)
+	local origin = hotOrigins[actor.UserId]
+	hotOrigins[actor.UserId] = nil
+	dropCount += 1
+	local key = `drop_{dropCount}`
+	local now = ClockService.now()
+	local exclude: { Instance } = { eggFolder() }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(exclude, player.Character)
+		end
+	end
+	local dropFilter = RaycastParams.new()
+	dropFilter.FilterType = Enum.RaycastFilterType.Exclude
+	dropFilter.FilterDescendantsInstances = exclude
+	local ground = workspace:Raycast(position, Vector3.new(0, -Balance.DroppedEggProbeStuds, 0), dropFilter)
+	local point = if ground then ground.Position + Vector3.new(0, Balance.DroppedEggLiftStuds, 0) else position
+	local nest: Nest = {
+		Key = key,
+		District = Eggs.ById[eggId].District,
+		Index = 0,
+		Point = point,
+		Yaw = 0,
+		EggId = nil,
+		Model = nil,
+		EmptyAt = now,
+		Timer = nil,
+		Drop = {
+			By = actor.UserId,
+			LockUntil = now + Balance.DroppedEggBonkedLockSeconds,
+			Origin = if Eggs.ById[eggId].Kind == "golden" then origin else nil,
+		},
+	}
+	nests[key] = nest
+	setEgg(nest, eggId)
+	nest.Timer = task.delay(Balance.DroppedEggReturnSeconds, function()
+		nest.Timer = nil
+		returnDrop(key)
+	end)
+	return key
+end
+
+function EggService.drops(): { { [string]: any } }
+	local rows = {}
+	for key, nest in nests do
+		local drop = nest.Drop
+		if drop then
+			table.insert(rows, {
+				Key = key,
+				EggId = nest.EggId,
+				By = drop.By,
+				LockUntil = drop.LockUntil,
+				Origin = drop.Origin,
+				Point = { nest.Point.X, nest.Point.Y, nest.Point.Z },
+			})
+		end
+	end
+	return rows
 end
 
 function EggService.trunkCount(actor: Actor): number
@@ -585,15 +715,33 @@ local function checkActor(actor: Actor)
 	end
 end
 
+-- Nest Radar warns its owner the given seconds before dawn, once a night.
+local function checkRadar(actor: Actor, left: number, night: number)
+	local level = (actor.Data :: Types.PlayerData).Upgrades.nest_radar or 0
+	if level <= 0 or radarWarned[actor.UserId] == night then
+		return
+	end
+	if left <= Formulas.upgradeValue("nest_radar", level) then
+		radarWarned[actor.UserId] = night
+		notify(actor, "Eggs.GoldenSoon", { seconds = math.ceil(left) })
+	end
+end
+
 local function step(dt: number)
 	elapsed += dt
 	if elapsed < CHECK_SECONDS then
 		return
 	end
 	elapsed = 0
+	local radar = Events.GoldenNestAtDawn and ClockService.isNight()
+	local left = if radar then ClockService.secondsUntilChange() else 0
+	local night = ClockService.phase()
 	for _, actor in ActorService.all() do
 		if actor.Data then
 			checkActor(actor)
+			if radar then
+				checkRadar(actor, left, night)
+			end
 		end
 	end
 end
@@ -678,6 +826,14 @@ local function registerCommands()
 		local ok, result = EggService.sell(actor, arguments.Id, arguments.Amount or 1)
 		return { Ok = ok, Result = result }
 	end)
+	AdminService.register("drops", function()
+		return EggService.drops()
+	end)
+	AdminService.register("radarCheck", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		radarWarned[actor.UserId] = nil
+		return { Night = ClockService.isNight(), Left = ClockService.secondsUntilChange(), Level = (actor.Data :: Types.PlayerData).Upgrades.nest_radar or 0 }
+	end)
 	AdminService.register("returnEggs", function(arguments, caller)
 		return EggService.returnCarried(AdminService.target(arguments, caller))
 	end)
@@ -716,6 +872,8 @@ function EggService.start()
 	table.insert(connections, ActorService.Removing:Connect(function(actor: Actor)
 		holds[actor.UserId] = nil
 		inside[actor.UserId] = nil
+		hotOrigins[actor.UserId] = nil
+		radarWarned[actor.UserId] = nil
 		local timer = hotTimers[actor.UserId]
 		if timer then
 			task.cancel(timer)

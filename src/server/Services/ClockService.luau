@@ -53,6 +53,11 @@ function ClockService.isNight(): boolean
 	return phaseAt(ClockService.cycleSeconds()) % 2 == 1
 end
 
+-- Counts days and nights since the clock began: even is a day, odd a night, each one once.
+function ClockService.phase(): number
+	return phaseAt(ClockService.cycleSeconds())
+end
+
 function ClockService.clockTime(): number
 	return DayCycle.clockTime(
 		ClockService.cycleSeconds(),

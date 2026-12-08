@@ -28,6 +28,33 @@ return {
 		RaccoonHoldMinutes = 10,
 		RaccoonBonksToFreeStash = 3,
 	},
+	-- Builder values for play the rules above leave open (PROGRESS, decisions "Phase 10").
+	Play = {
+		StandRangeStuds = 8,
+		RangeSlackStuds = 2,
+		BonkRangeSlackStuds = 1.5,
+		-- The Green sits inside the ring of homes, so crossing the park is not leaving the Loop.
+		CarryZones = { "loop", "green" },
+		TickHz = 10,
+		AlarmSeconds = 8,
+	},
+	Life = {
+		PorchSpot = { 14, 52 },
+		GardenSpots = { { -4, 12 }, { 6, 30 }, { 40, 42 }, { -4, 40 } },
+		WalkSpeed = 6,
+		PauseSeconds = { 5, 12 },
+		WaveRangeStuds = 26,
+		WaveSeconds = 2.5,
+		WaveAgainSeconds = 12,
+		ProbeStuds = 40,
+		HonkRangeStuds = 45,
+		HonkSeconds = 2,
+		CatchStuds = 4.5,
+		CelebrateSeconds = 2,
+		ReturnSpeedFactor = 1.4,
+		ArriveStuds = 1,
+		VanSeconds = 6,
+	},
 	Residents = {
 		{ Name = "Nia", HomeTier = 1, PetDistrictOrder = 1 },
 		{ Name = "Otis", HomeTier = 2, PetDistrictOrder = 1 },

@@ -1,5 +1,6 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Format = require(Shared.Format)
@@ -257,6 +258,21 @@ function RewardService.start()
 		for _, actor in ActorService.all() do
 			if actor.Data == saved then
 				saveIncome(actor)
+			end
+		end
+	end)
+	-- Counted in real seconds, never from the game clock: a clock advanced for a test must not age a new player.
+	local owed = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		owed += dt
+		if owed < Balance.PlaytimeTickSeconds then
+			return
+		end
+		local seconds = owed
+		owed = 0
+		for _, actor in ActorService.all() do
+			if actor.Data and not actor.Simulated then
+				StateService.increment(actor, { "PlaytimeSeconds" }, seconds)
 			end
 		end
 	end)
