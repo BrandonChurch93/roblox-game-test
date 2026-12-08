@@ -687,7 +687,7 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 			Size = Vector3.new(skirtWidth, skirt.DropStuds, skirt.ReachStuds + 0.4),
 			CFrame = CFrame.lookAt(spot, spot + outward),
 			Color = color(skirt.Color),
-			Material = slate,
+			Material = (Enum.Material :: any)[skirt.Material],
 			Parent = model,
 		})
 	end

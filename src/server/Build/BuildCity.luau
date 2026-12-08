@@ -273,6 +273,35 @@ local function dressing(lot: Lot)
 	if spec.Extras then
 		lot.shapes(spec.Extras, lot.top)
 	end
+	local pennants = spec.Pennants
+	if pennants then
+		local size, wire = pennants.SizeStuds, lot.color(pennants.Wire)
+		for _, span in pennants.Spans do
+			local a = Vector3.new(span[1], lot.top + pennants.Y, pennants.Z)
+			local b = Vector3.new(span[2], lot.top + pennants.Y, pennants.Z)
+			local function hang(t: number): Vector3
+				return a:Lerp(b, t) - Vector3.yAxis * pennants.SagStuds * (1 - (2 * t - 1) ^ 2)
+			end
+			local pieces = 4
+			for piece = 1, pieces do
+				m.Kit.rod((lot.frame * CFrame.new(hang((piece - 1) / pieces))).Position, (lot.frame * CFrame.new(hang(piece / pieces))).Position, pennants.WireStuds, { Name = "PennantWire", Color = wire, Decor = true, CastShadow = false, Parent = lot.model })
+			end
+			local count = math.floor(math.abs(span[2] - span[1]) / pennants.EveryStuds)
+			for index = 1, count - 1 do
+				local at = hang(index / count) - Vector3.yAxis * size[2] / 2
+				m.Kit.wedge({
+					Name = "Pennant",
+					Size = Vector3.new(size[3], size[2], size[1]),
+					CFrame = lot.frame * CFrame.new(at) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, math.pi),
+					Color = lot.color(pennants.Colors[index % #pennants.Colors + 1]),
+					CastShadow = false,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = lot.model,
+				})
+			end
+		end
+	end
 	local fire = spec.FirePoint
 	if fire then
 		for _, row in m.World.Callouts.FirePoints do
