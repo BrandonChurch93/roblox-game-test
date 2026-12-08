@@ -1,4 +1,5 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,7 +8,9 @@ local UI = script.Parent.Parent:WaitForChild("UI")
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
+local Sfx = require(UI.Sfx)
 local Theme = require(UI.Theme)
+local Vfx = require(UI.Vfx)
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local HudController = require(script.Parent.HudController)
 local JobController = require(script.Parent.JobController)
@@ -22,19 +25,34 @@ local Config = Shared:WaitForChild("Config")
 local Callouts = require(Config.Callouts) :: any
 local JobRules = require(Config.JobRules) :: any
 local Pets = require(Config.Pets) :: any
+local RoleLooks = require(Config.RoleLooks) :: any
 local Text = require(Config.Text) :: any
 local ThemeConfig = require(Config.Theme) :: any
+local VfxConfig = require(Config.Vfx) :: any
 local World = require(Config.World) :: any
 
 local CalloutFx = {}
 
-type Blob = { Part: BasePart, Layer: number, Blob: number }
-type FlameView = { Blobs: { Blob }, Base: number, Shown: number, Out: boolean, Root: BasePart?, Holder: BasePart, Steam: ParticleEmitter, Embers: ParticleEmitter, Lick: Fire }
-type FireView = { Key: number, Model: Model, Flames: { [number]: FlameView }, Smoke: ParticleEmitter, Light: PointLight, Hit: BasePart, Beams: { [string]: Beam }, Splash: ParticleEmitter }
-type SneakView = { Key: number, Model: Model, Body: Model, Star: BillboardGui, Pet: Model?, PetId: string? }
-type LostView = { Key: number, Model: Model?, Look: string, Alert: BillboardGui?, Rest: CFrame, Drop: number }
+type FlameView = { Fx: Vfx.Flame?, Base: number, Shown: number, Out: boolean, Root: BasePart? }
+type Gear = { Nozzle: BasePart, Tip: Attachment, Tank: Attachment?, Clipped: BasePart?, Spray: Sound? }
+type FireView = {
+	Key: number,
+	Model: Model,
+	Flames: { [number]: FlameView },
+	Smoke: ParticleEmitter?,
+	Light: PointLight,
+	Hit: BasePart,
+	Beams: { [string]: Beam },
+	Gear: { [string]: Gear },
+	Splash: ParticleEmitter?,
+	Crackle: Sound?,
+	Finished: boolean,
+}
+type SneakView = { Key: number, Model: Model, Body: Model, Star: BillboardGui, Pet: Model?, PetId: string?, Phase: string? }
+type LostView = { Key: number, Model: Model?, Look: string, Alert: BillboardGui?, Rest: CFrame, Drop: number, Cry: Sound? }
 
 local LOOK = ThemeConfig.CallFx
+local FX = VfxConfig.CallFire
 local CARRY = ThemeConfig.JobBeacon
 local KINDS = Callouts.Kinds
 local FIRE = KINDS.fire
@@ -113,20 +131,17 @@ local function ellipsoid(part: BasePart)
 	mesh.Parent = part
 end
 
-local function emitter(parent: Instance, color: Color3, props: { [string]: any }): ParticleEmitter
-	local made = Instance.new("ParticleEmitter")
-	made.Color = ColorSequence.new(color)
-	made.LightEmission = 0
-	made.Rate = 0
-	for key, value in props do
-		(made :: any)[key] = value
-	end
-	made.Parent = parent
-	return made
-end
-
 local function hexColor(name: string): Color3
 	return Color3.fromHex(FIRE.Colors[name])
+end
+
+local function loop(key: string, parent: Instance): Sound?
+	local sound = Sfx.make(key, "Effects", parent)
+	if sound then
+		sound.Looped = true
+		sound:Play()
+	end
+	return sound
 end
 
 --------------------------------------------------------------------------------
@@ -191,45 +206,90 @@ local function flameRoots(): { [number]: BasePart }
 	return list
 end
 
-local function buildFire(row: any): FireView
-	local model = Instance.new("Model")
-	model.Name = "FireView"
-	local anchorAt = vector(row.Anchor) :: Vector3
-	local anchor = Make.new("Part", {
-		Name = "Anchor",
+local function invisible(name: string, at: CFrame, parent: Instance): Part
+	return Make.new("Part", {
+		Name = name,
 		Anchored = true,
 		CanCollide = false,
 		CanQuery = false,
 		CanTouch = false,
 		Transparency = 1,
 		Size = Vector3.one,
-		CFrame = CFrame.new(anchorAt + Vector3.new(0, 1, 0)),
-	}, model)
-	local smoke = emitter(anchor, hexColor("Smoke"), {
-		Texture = LOOK.SoftTexture,
-		Lifetime = NumberRange.new(LOOK.SmokeLifetime[1], LOOK.SmokeLifetime[2]),
-		Speed = NumberRange.new(LOOK.SmokeSpeed[1], LOOK.SmokeSpeed[2]),
-		Size = NumberSequence.new(LOOK.SmokeSize[1], LOOK.SmokeSize[2]),
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, LOOK.SmokeTransparency.Start),
-			NumberSequenceKeypoint.new(LOOK.SmokeTransparency.PeakAt, LOOK.SmokeTransparency.Peak),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-		SpreadAngle = Vector2.new(LOOK.SmokeSpreadDegrees, LOOK.SmokeSpreadDegrees),
-		Acceleration = Vector3.new(0, FIRE.SmokeHeightStuds / (LOOK.SmokeLifetime[2] ^ 2), 0),
-		RotSpeed = NumberRange.new(-LOOK.SmokeSpinDegrees, LOOK.SmokeSpinDegrees),
-	})
-	local light = Make.new("PointLight", { Color = hexColor("Flame"), Range = LOOK.LightRange, Brightness = LOOK.LightBrightness, Shadows = false }, anchor)
-	local hit = Make.new("Part", { Name = "Hit", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one, CFrame = anchor.CFrame }, model)
-	local splash = emitter(hit, hexColor("Water"), {
-		Lifetime = NumberRange.new(LOOK.SplashLifetime[1], LOOK.SplashLifetime[2]),
-		Speed = NumberRange.new(LOOK.SplashSpeed[1], LOOK.SplashSpeed[2]),
-		Size = NumberSequence.new(LOOK.SplashSize, 0),
-		SpreadAngle = Vector2.new(LOOK.SplashSpreadDegrees, LOOK.SplashSpreadDegrees),
-		Acceleration = Vector3.new(0, -LOOK.SplashGravity, 0),
-	})
+		CFrame = at,
+	}, parent)
+end
+
+local function stationModel(): Model?
+	for _, model in CollectionService:GetTagged(World.ProxyBuild.LandmarkTag) do
+		if model:IsA("Model") and model:GetAttribute("LandmarkId") == FIRE.Station then
+			return model
+		end
+	end
+	return nil
+end
+
+-- The station's bell rings and its bay lights blink until `untilAt` on the server clock. Skipped when the station is not streamed in.
+local function ringBell(untilAt: number)
+	local station = stationModel()
+	if not station then
+		return
+	end
+	local bell = station:FindFirstChild("Bell", true)
+	local lights: { [BasePart]: Color3 } = {}
+	for _, part in station:GetDescendants() do
+		if part:IsA("BasePart") and part.Name == "BayLight" then
+			lights[part] = part.Color
+		end
+	end
+	local rest = if bell and bell:IsA("BasePart") then bell.CFrame else nil
+	if bell and bell:IsA("BasePart") then
+		Sfx.play("fire_bell", bell)
+	end
+	local flash = hexColor(FX.BellFlashColor)
+	local started = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		local done = StateController.serverNow() >= untilAt or not station.Parent
+		local on = not done and math.floor((now - started) * FX.BellFlashHz * 2) % 2 == 0
+		for part, color in lights do
+			part.Color = if on then flash else color
+		end
+		if rest and bell and bell:IsA("BasePart") then
+			local swing = if done or Motion.isReduced() then 0 else math.sin((now - started) * TAU * FX.BellSwingHz) * math.rad(FX.BellSwingDeg)
+			local pivot = rest * CFrame.new(0, bell.Size.Y / 2, 0)
+			bell.CFrame = pivot * CFrame.Angles(swing, 0, 0) * CFrame.new(0, -bell.Size.Y / 2, 0)
+		end
+		if done then
+			connection:Disconnect()
+		end
+	end)
+end
+
+local function buildFire(row: any): FireView
+	local model = Instance.new("Model")
+	model.Name = "FireView"
+	local anchorAt = vector(row.Anchor) :: Vector3
+	local anchor = invisible("Anchor", CFrame.new(anchorAt + Vector3.new(0, 1, 0)), model)
+	local light = Make.new("PointLight", { Color = hexColor("Flame"), Range = FX.LightRange, Brightness = FX.LightBrightness, Shadows = false }, anchor)
+	local hit = invisible("Hit", anchor.CFrame, model)
 	model.Parent = folder
-	return { Key = row.StartedAt, Model = model, Flames = {}, Smoke = smoke, Light = light, Hit = hit, Beams = {}, Splash = splash }
+	if row.BellUntil and StateController.serverNow() < row.BellUntil then
+		ringBell(row.BellUntil)
+	end
+	return {
+		Key = row.StartedAt,
+		Model = model,
+		Flames = {},
+		Smoke = Vfx.callSmoke(anchor),
+		Light = light,
+		Hit = hit,
+		Beams = {},
+		Gear = {},
+		Splash = Vfx.callSplash(hit),
+		Crackle = loop("fire_crackle_loop", anchor),
+		Finished = false,
+	}
 end
 
 local function flameView(view: FireView, index: number): FlameView
@@ -237,59 +297,68 @@ local function flameView(view: FireView, index: number): FlameView
 	if existing then
 		return existing
 	end
-	local blobs: { Blob } = {}
-	for order, layer in LOOK.FlameLayers do
-		for step = 1, #LOOK.FlameBlobs do
-			local part = neon("Layer" .. order, hexColor(layer.Color), view.Model)
-			ellipsoid(part)
-			table.insert(blobs, { Part = part, Layer = order, Blob = step })
-		end
-	end
-	local holder = Make.new("Part", { Name = "Flame" .. index, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one }, view.Model)
-	local embers = emitter(holder, hexColor("Core"), {
-		LightEmission = 1,
-		Lifetime = NumberRange.new(LOOK.EmberLifetime[1], LOOK.EmberLifetime[2]),
-		Speed = NumberRange.new(LOOK.EmberSpeed[1], LOOK.EmberSpeed[2]),
-		Size = NumberSequence.new(LOOK.EmberSize, 0),
-		SpreadAngle = Vector2.new(LOOK.EmberSpreadDegrees, LOOK.EmberSpreadDegrees),
-		EmissionDirection = Enum.NormalId.Top,
-	})
-	local lick = Instance.new("Fire")
-	lick.Color = hexColor("Flame")
-	lick.SecondaryColor = hexColor("Core")
-	lick.Heat = LOOK.LickHeat
-	lick.Enabled = false
-	lick.Parent = holder
-	local steamPart = Make.new("Part", { Name = "Steam", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one }, view.Model)
-	local steam = emitter(steamPart, hexColor("Steam"), {
-		Texture = LOOK.SoftTexture,
-		Lifetime = NumberRange.new(LOOK.SteamLifetime[1], LOOK.SteamLifetime[2]),
-		Speed = NumberRange.new(LOOK.SteamSpeed[1], LOOK.SteamSpeed[2]),
-		Size = NumberSequence.new(LOOK.SteamSize[1], LOOK.SteamSize[2]),
-		Transparency = NumberSequence.new(LOOK.SteamTransparency, 1),
-		SpreadAngle = Vector2.new(LOOK.SteamSpreadDegrees, LOOK.SteamSpreadDegrees),
-	})
 	local heights = FIRE.FlameHeightStuds
 	local base = heights[1] + (heights[2] - heights[1]) * Random.new(index):NextNumber()
-	local made: FlameView = { Blobs = blobs, Base = base, Shown = 1, Out = false, Root = nil, Holder = holder, Steam = steam, Embers = embers, Lick = lick }
+	local made: FlameView = { Fx = Vfx.callFlame(view.Model), Base = base, Shown = 1, Out = false, Root = nil }
 	view.Flames[index] = made
 	return made
 end
 
-local function characterHand(userId: number): Attachment?
-	local player = Players:GetPlayerByUserId(userId)
+-- While a player sprays, the nozzle leaves the clip on the tank for the right hand, on a hose.
+local function gearFor(view: FireView, userKey: string): Gear?
+	local existing = view.Gear[userKey]
+	if existing and existing.Nozzle.Parent then
+		return existing
+	end
+	local player = Players:GetPlayerByUserId(tonumber(userKey) :: number)
 	local character = player and player.Character
-	local hand = character and (character:FindFirstChild("RightHand") or character:FindFirstChild("HumanoidRootPart"))
-	if not hand then
+	local hand = character and character:FindFirstChild("RightHand")
+	if not character or not hand or not hand:IsA("BasePart") then
 		return nil
 	end
-	local attachment = hand:FindFirstChild("HoseNozzle")
-	if not attachment then
-		attachment = Instance.new("Attachment")
-		attachment.Name = "HoseNozzle"
-		attachment.Parent = hand
+	local nozzle = Vfx.heldNozzle(hand)
+	if not nozzle then
+		return nil
 	end
-	return attachment :: Attachment
+	local tip = Instance.new("Attachment")
+	tip.Name = "Tip"
+	tip.Position = Vector3.new(nozzle.Size.X / 2, 0, 0)
+	tip.Parent = nozzle
+	local tail = Instance.new("Attachment")
+	tail.Name = "Tail"
+	tail.Position = Vector3.new(-nozzle.Size.X / 2, 0, 0)
+	tail.Parent = nozzle
+	local outfit = character:FindFirstChild(RoleLooks.Folder)
+	local clipped = outfit and outfit:FindFirstChild("Nozzle", true)
+	local tank: Attachment? = nil
+	if clipped and clipped:IsA("BasePart") then
+		clipped.Transparency = 1
+		local made = Instance.new("Attachment")
+		made.Name = "HoseTank"
+		made.Parent = clipped
+		tank = made
+		Vfx.callHose(made, tail, nozzle)
+	end
+	local gear: Gear = { Nozzle = nozzle, Tip = tip, Tank = tank, Clipped = if clipped and clipped:IsA("BasePart") then clipped else nil, Spray = loop("hose_spray_loop", nozzle) }
+	view.Gear[userKey] = gear
+	return gear
+end
+
+local function dropGear(gear: Gear)
+	gear.Nozzle:Destroy()
+	if gear.Tank then
+		gear.Tank:Destroy()
+	end
+	if gear.Clipped then
+		gear.Clipped.Transparency = 0
+	end
+end
+
+local function destroyFire(view: FireView)
+	for _, gear in view.Gear do
+		dropGear(gear)
+	end
+	view.Model:Destroy()
 end
 
 local function renderFire(row: any, dt: number, now: number)
@@ -297,81 +366,68 @@ local function renderFire(row: any, dt: number, now: number)
 	local roots = flameRoots()
 	local heat = row.Heat or {}
 	local lit, total = 0, 0
-	local reduced = Motion.isReduced()
-	local hz = if reduced then LOOK.ReducedFlickerHz else LOOK.FlickerHz
 	for index, target in heat do
 		total += 1
 		local flame = flameView(view, index)
 		flame.Root = roots[index]
 		local root = flame.Root
-		flame.Shown += (target - flame.Shown) * math.min(1, dt * LOOK.HeatLerpPerSecond)
+		flame.Shown += (target - flame.Shown) * math.min(1, dt * FX.HeatLerpPerSecond)
 		if target <= 0 and not flame.Out then
 			flame.Out = true
 			flame.Shown = 0
 			if root then
-				(flame.Steam.Parent :: BasePart).CFrame = CFrame.new(root.Position)
-				flame.Steam:Emit(LOOK.SteamBurst)
+				Vfx.steamPuff(root.Position)
+				Sfx.play("steam_hiss", root)
 			end
 		end
 		if target > 0 then
 			lit += 1
 		end
-		local visible = root ~= nil and not flame.Out
 		local outer = flame.Base * (FIRE.FlameMinScale + (1 - FIRE.FlameMinScale) * flame.Shown)
-		local foot = if root then root.Position - Vector3.new(0, LOOK.FlameSinkStuds, 0) else Vector3.zero
-		for _, item in flame.Blobs do
-			local layer = LOOK.FlameLayers[item.Layer]
-			local shape = LOOK.FlameBlobs[item.Blob]
-			item.Part.Transparency = if visible then layer.Transparency else 1
-			if visible then
-				local seed = index * 1.7 + item.Layer * 0.9 + item.Blob * 2.3
-				local flicker = 1 + math.sin(now * TAU * hz + seed) * LOOK.FlickerShare
-				local height = outer * layer.Share * flicker
-				local width = height * LOOK.FlameWidthShare * shape.Width
-				local sway = if reduced then 0 else math.sin(now * TAU * LOOK.WobbleHz + seed) * LOOK.WobbleShare * height * shape.Lift
-				item.Part.Size = Vector3.new(width, height * shape.Height, width)
-				item.Part.CFrame = CFrame.new(foot + Vector3.new(sway, height * shape.Lift, sway * 0.5))
-			end
-		end
-		flame.Holder.CFrame = CFrame.new(foot + Vector3.new(0, outer * LOOK.FlameBlobs[1].Lift, 0))
-		flame.Embers.Rate = if visible and not reduced then LOOK.EmberRate * flame.Shown else 0
-		flame.Lick.Enabled = visible
-		if visible then
-			-- The engine's Fire has a minimum size of 2.
-			flame.Lick.Size = math.max(2, outer * LOOK.LickShare)
+		if flame.Fx then
+			Vfx.poseFlame(flame.Fx, if root then root.Position else Vector3.zero, outer, flame.Shown, index, root ~= nil and not flame.Out)
 		end
 	end
-	view.Smoke.Rate = if total > 0 then LOOK.SmokeRate * lit / total else 0
+	if row.Phase == "out" and not view.Finished then
+		view.Finished = true
+		Vfx.fireOut(vector(row.Anchor) :: Vector3)
+	end
+	if view.Smoke then
+		Vfx.setCallSmoke(view.Smoke, if total > 0 then lit / total else 0)
+	end
 	view.Light.Enabled = lit > 0
+	if view.Crackle and lit == 0 and view.Crackle.IsPlaying then
+		view.Crackle:Stop()
+	end
 	local wanted: { [string]: boolean } = {}
 	for userKey, index in row.Sprayers or {} do
 		local flame = view.Flames[index]
-		local hand = characterHand(tonumber(userKey) :: number)
-		if flame and flame.Root and hand then
+		local gear = gearFor(view, userKey)
+		if flame and flame.Root and gear then
 			wanted[userKey] = true
-			local beam = view.Beams[userKey]
-			if not beam then
-				local made = Instance.new("Beam")
-				made.Color = ColorSequence.new(hexColor("Water"))
-				made.Width0 = LOOK.WaterWidthStuds
-				made.Width1 = LOOK.WaterWidthStuds * LOOK.WaterEndShare
-				made.Transparency = NumberSequence.new(LOOK.WaterTransparency[1], LOOK.WaterTransparency[2])
-				made.FaceCamera = true
-				made.Segments = LOOK.WaterSegments
-				made.CurveSize0 = LOOK.WaterCurveStuds
-				made.Parent = view.Model
-				view.Beams[userKey] = made
-				beam = made
-			end
 			local target = (flame.Root :: BasePart):FindFirstChild("Hit") :: Attachment?
 			if not target then
-				target = Instance.new("Attachment")
-				target.Name = "Hit"
-				target.Position = Vector3.new(0, LOOK.HitLiftStuds, 0)
-				target.Parent = flame.Root
+				local made = Instance.new("Attachment")
+				made.Name = "Hit"
+				made.Position = Vector3.new(0, FX.HitLiftStuds, 0)
+				made.Parent = flame.Root
+				target = made
 			end
-			(beam :: Beam).Attachment0 = hand;
-			(beam :: Beam).Attachment1 = target
+			local beam = view.Beams[userKey]
+			if not beam then
+				beam = Vfx.callWater(gear.Tip, target :: Attachment, view.Model)
+				view.Beams[userKey] = beam
+			end
+			if beam then
+				beam.Attachment0 = gear.Tip
+				beam.Attachment1 = target
+			end
+		end
+	end
+	for userKey, gear in view.Gear do
+		if not wanted[userKey] then
+			dropGear(gear)
+			view.Gear[userKey] = nil
 		end
 	end
 	local splashing = false
@@ -387,7 +443,9 @@ local function renderFire(row: any, dt: number, now: number)
 			end
 		end
 	end
-	view.Splash.Rate = if splashing then LOOK.SplashRate else 0
+	if view.Splash then
+		Vfx.setCallSplash(view.Splash, splashing)
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -486,6 +544,12 @@ local function renderSneak(row: any, dt: number, now: number)
 	local alpha = math.min(1, dt * LOOK.FollowLerpPerSecond)
 	view.Body:PivotTo(current:Lerp(goal * CFrame.new(0, SNEAK_TORSO_LIFT, 0), alpha))
 	view.Star.Enabled = phase == "caught"
+	if phase ~= view.Phase then
+		if (phase == "flee" or phase == "bolt") and view.Phase ~= "flee" and view.Phase ~= "bolt" then
+			Sfx.play("sneak_alert", view.Body.PrimaryPart)
+		end
+		view.Phase = phase
+	end
 	local wantPet: string? = if row.Pet and (phase == "flee") then row.Pet else nil
 	if wantPet ~= view.PetId then
 		if view.Pet then
@@ -549,6 +613,14 @@ local function renderLost(row: any)
 	if view.Alert then
 		view.Alert.Enabled = row.Phase == "found" and StateController.get("Role") == LOST.Role
 	end
+	local crying = row.Phase == "found"
+	if crying and not view.Cry then
+		local body = view.Model.PrimaryPart or view.Model:FindFirstChildWhichIsA("BasePart")
+		view.Cry = if body then loop("lost_pet_cry", body) else nil
+	elseif not crying and view.Cry then
+		view.Cry:Destroy()
+		view.Cry = nil
+	end
 	local carrier = row.Carrier and Players:GetPlayerByUserId(row.Carrier)
 	local head = carrier and carrier.Character and carrier.Character:FindFirstChild("Head")
 	if row.Phase == "carry" and head and head:IsA("BasePart") then
@@ -584,6 +656,9 @@ local function trackerFor(kind: string, row: any): any?
 	local progress: number? = nil
 	local endsAt: number? = row.EndsAt
 	if kind == "fire" then
+		if row.Phase == "out" then
+			return nil
+		end
 		local lit, removed, count = 0, 0, 0
 		for _, heat in row.Heat or {} do
 			count += 1
@@ -659,7 +734,7 @@ local function refreshMarkers(list: { [string]: any })
 		local beaconAt: Vector3? = nil
 		if row then
 			if kind == "fire" then
-				at = vector(row.Anchor)
+				at = if row.Phase == "out" then nil else vector(row.Anchor)
 				beaconAt = at
 			elseif kind == "sneak" then
 				at = if sneakSync then sneakSync.Position else vector(row.Gate)
@@ -683,10 +758,28 @@ local function refreshMarkers(list: { [string]: any })
 end
 
 -- A view is keyed by its call's start time: an end and a new start can arrive in one patch.
+local chirped: { [string]: number } = {}
+
+-- A holder hears a chirp when a call of their kind starts, not when they join while one runs.
+local function chirp(kind: string, row: any)
+	if chirped[kind] == row.StartedAt then
+		return
+	end
+	chirped[kind] = row.StartedAt
+	if CalloutFx.isFreeHolder(kind) and StateController.serverNow() - row.StartedAt <= LOOK.ChirpFreshSeconds then
+		Sfx.play("call_chirp")
+	end
+end
+
 local function syncViews(list: { [string]: any })
+	for kind, row in list do
+		if KINDS[kind] then
+			chirp(kind, row)
+		end
+	end
 	local fire = list.fire
 	if fireView and (not fire or fireView.Key ~= fire.StartedAt) then
-		fireView.Model:Destroy()
+		destroyFire(fireView)
 		fireView = nil
 	end
 	if fire and not fireView then
@@ -852,6 +945,9 @@ function CalloutFx.stop()
 	end
 	table.clear(connections)
 	HudController.setTrackerFor("call", nil)
+	if fireView then
+		destroyFire(fireView)
+	end
 	if folder then
 		folder:Destroy()
 		folder = nil

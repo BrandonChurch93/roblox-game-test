@@ -553,6 +553,10 @@ local function startFire(target: Target): Call?
 		prop.Name = "Prop"
 		prop:PivotTo(CFrame.new(groundAt(anchor.Position)) * anchor.Rotation)
 		prop.Parent = model
+		local seat = prop:FindFirstChild("FlameSeat", true)
+		if seat and seat:IsA("Attachment") then
+			flames[1].Root.CFrame = CFrame.new(seat.WorldPosition)
+		end
 	end
 	model:SetAttribute("Prop", propName)
 	model.Parent = runtimeFolder()
@@ -654,6 +658,12 @@ local function bounce(call: Call, now: number)
 end
 
 local function fireStep(call: Call, now: number, dt: number)
+	if call.Phase == "out" then
+		if now >= (call.PhaseUntil or now) then
+			finish(call, "done")
+		end
+		return
+	end
 	local flames = call.Flames :: { Flame }
 	local removed = call.Removed :: { [number]: number }
 	local sprayers = call.Sprayers :: { [number]: number }
@@ -715,7 +725,11 @@ local function fireStep(call: Call, now: number, dt: number)
 		if finisher then
 			feed("Calls.Notice.FireOut", { player = nameOf(finisher), place = call.Place }, finisher)
 		end
-		finish(call, "done")
+		-- Held a beat so clients see the last flame go out and play the steam ring before the call clears.
+		call.Phase = "out"
+		call.PhaseUntil = now + FIRE.OutSeconds
+		table.clear(sprayers)
+		publish(call)
 		return
 	end
 	if call.EndsAt and now >= call.EndsAt then

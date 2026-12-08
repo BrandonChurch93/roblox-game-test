@@ -247,6 +247,89 @@ return {
 		ShrinkSeconds = 0.25,
 		MaxDistanceStuds = 150,
 	},
+	-- The fire call (addendum 01 section 13). Colors are `Callouts.Kinds.fire.Colors` names.
+	CallFire = {
+		-- Built into every Studio install, so no upload. The default sparkle texture reads as hair when tinted grey.
+		SoftTexture = "rbxasset://textures/particles/smoke_main.dds",
+		-- A flame is three nested teardrops; each layer is this share of the outer one's width and height.
+		-- The outer layers are see-through so the bright core shows from every side.
+		FlameLayers = {
+			{ Share = 1, Color = "Ember", Transparency = 0.35 },
+			{ Share = 0.74, Color = "Flame", Transparency = 0.15 },
+			{ Share = 0.46, Color = "Core", Transparency = 0 },
+		},
+		-- A teardrop is a round belly under a narrow tip: Lift is the blob's centre and Height its size, as shares of the layer's height.
+		-- Two blobs, not three, so five flames and a prop stay inside `Budgets.Calls.FireSetPartsMax`.
+		FlameBlobs = {
+			{ Lift = 0.32, Width = 1, Height = 0.64 },
+			{ Lift = 0.7, Width = 0.5, Height = 0.6 },
+		},
+		FlameWidthShare = 0.62,
+		FlickerHz = 2.4,
+		FlickerShare = 0.08,
+		-- Reduce Motion: the flicker becomes a slow pulse and the flames stop swaying and sparking.
+		ReducedFlickerHz = 0.5,
+		WobbleHz = 3.1,
+		WobbleShare = 0.06,
+		HeatLerpPerSecond = 4,
+		SinkStuds = 0.4,
+		EmberRate = 5,
+		EmberLifetime = { 0.8, 1.6 },
+		EmberSpeed = { 4, 8 },
+		EmberSize = 0.25,
+		EmberSpreadDegrees = 25,
+		-- The engine's Fire adds licking motion inside the core; it has a minimum size of 2.
+		LickShare = 0.55,
+		LickMinStuds = 2,
+		LickHeat = 6,
+		LightRange = 26,
+		LightBrightness = 2.2,
+		SmokeRate = 10,
+		SmokeLifetime = { 4, 7 },
+		SmokeSpeed = { 6, 9 },
+		SmokeSize = { 4, 16 },
+		-- A puff fades in from Start, is thickest at PeakAt of its life, then fades out.
+		SmokeTransparency = { Start = 0.6, Peak = 0.2, PeakAt = 0.15 },
+		SmokeSpreadDegrees = 12,
+		SmokeSpinDegrees = 20,
+		WaterWidthStuds = 0.7,
+		WaterEndShare = 1.6,
+		WaterCurveStuds = 4,
+		WaterTransparency = { 0.15, 0.35 },
+		WaterSegments = 16,
+		HitLiftStuds = 1,
+		SplashRate = 30,
+		SplashLifetime = { 0.3, 0.6 },
+		SplashSpeed = { 4, 8 },
+		SplashSize = 0.5,
+		SplashSpreadDegrees = 70,
+		SplashGravity = 30,
+		SteamBurst = 24,
+		SteamLifetime = { 0.8, 1.4 },
+		SteamSpeed = { 4, 7 },
+		SteamSize = { 1.5, 4 },
+		SteamTransparency = 0.2,
+		SteamSpreadDegrees = 40,
+		-- The last flame out: a ring of steam runs out over the ground with a sparkle in the core color.
+		OutRingStuds = 9,
+		OutRingThick = 2.4,
+		OutRingLiftStuds = 0.6,
+		OutSteamBurst = 48,
+		OutSparkCount = 26,
+		OutSparkSize = { 1.2, 0.2 },
+		OutSparkLiftStuds = 2.5,
+		-- While spraying, the nozzle leaves the tank for the right hand on a hose.
+		HeldNozzleStuds = { 0.7, 0.16 },
+		HeldNozzleColor = "InkSoft",
+		HoseWidthStuds = 0.14,
+		HoseCurveStuds = 1.2,
+		HoseColor = "InkSoft",
+		-- The station bell: its bay lights blink in the Flame color while the bell swings.
+		BellFlashHz = 2.5,
+		BellFlashColor = "Flame",
+		BellSwingDeg = 14,
+		BellSwingHz = 2.2,
+	},
 	-- A soft puff of Sand at a running guardian's feet.
 	Dust = {
 		Texture = "rbxasset://textures/particles/smoke_main.dds",

@@ -9,6 +9,7 @@ local Copy = require(Shared.Copy)
 local Format = require(Shared.Format)
 local Log = require(Shared.Log)
 local Config = require(Shared.Config.Vfx) :: any
+local Callouts = require(Shared.Config.Callouts) :: any
 local Rarities = require(Shared.Config.Rarities) :: any
 local Text = require(Shared.Config.Text) :: any
 local Glyph = require(script.Parent.Glyph)
@@ -666,6 +667,163 @@ end
 
 function Vfx.setDust(emitter: ParticleEmitter, running: boolean)
 	emitter.Rate = if running and not Motion.isReduced() then Config.Dust.Rate else 0
+end
+
+--------------------------------------------------------------------------------
+-- The fire call
+--------------------------------------------------------------------------------
+
+local FIRE = Config.CallFire
+
+local function fireColor(name: string): Color3
+	return Color3.fromHex(Callouts.Kinds.fire.Colors[name])
+end
+
+export type Flame = { Model: Model, Blobs: { { Part: BasePart, Layer: number, Blob: number } }, Embers: ParticleEmitter?, Lick: Fire? }
+
+-- A copy of the flame template inside parent, hidden until posed.
+function Vfx.callFlame(parent: Instance): Flame?
+	local source = template("CallFlame")
+	if not source then
+		return nil
+	end
+	count("callFlame")
+	local model = source:Clone() :: Model
+	local blobs = {}
+	for _, child in model:GetChildren() do
+		if child:IsA("BasePart") then
+			child.Transparency = 1
+			table.insert(blobs, { Part = child, Layer = child:GetAttribute("Layer") :: number, Blob = child:GetAttribute("Blob") :: number })
+		end
+	end
+	model.Parent = parent
+	local core = model.PrimaryPart
+	return {
+		Model = model,
+		Blobs = blobs,
+		Embers = core and core:FindFirstChildOfClass("ParticleEmitter"),
+		Lick = core and core:FindFirstChildOfClass("Fire"),
+	}
+end
+
+-- Poses a flame standing on foot, `outer` studs tall at full flicker. Hidden when not shown.
+function Vfx.poseFlame(flame: Flame, foot: Vector3, outer: number, heat: number, seed: number, shown: boolean)
+	local reduced = Motion.isReduced()
+	local now = os.clock()
+	local hz = if reduced then FIRE.ReducedFlickerHz else FIRE.FlickerHz
+	local parts, frames = {}, {}
+	for _, item in flame.Blobs do
+		local layer = FIRE.FlameLayers[item.Layer]
+		local shape = FIRE.FlameBlobs[item.Blob]
+		item.Part.Transparency = if shown then layer.Transparency else 1
+		if shown then
+			local phase = seed * 1.7 + item.Layer * 0.9 + item.Blob * 2.3
+			local flicker = 1 + math.sin(now * TAU * hz + phase) * FIRE.FlickerShare
+			local height = outer * layer.Share * flicker
+			local width = height * FIRE.FlameWidthShare * shape.Width
+			local sway = if reduced then 0 else math.sin(now * TAU * FIRE.WobbleHz + phase) * FIRE.WobbleShare * height * shape.Lift
+			item.Part.Size = Vector3.new(width, height * shape.Height, width)
+			table.insert(parts, item.Part)
+			table.insert(frames, CFrame.new(foot + Vector3.new(sway, height * shape.Lift - FIRE.SinkStuds, sway * 0.5)))
+		end
+	end
+	if #parts > 0 then
+		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	if flame.Embers then
+		flame.Embers.Rate = if shown and not reduced then FIRE.EmberRate * heat else 0
+	end
+	if flame.Lick then
+		flame.Lick.Enabled = shown
+		if shown then
+			flame.Lick.Size = math.max(FIRE.LickMinStuds, outer * FIRE.LickShare)
+		end
+	end
+end
+
+local function holderIn(name: string, parent: Instance): ParticleEmitter?
+	local source = template(name)
+	if not source then
+		return nil
+	end
+	local holder = source:Clone() :: Attachment
+	holder.Parent = parent
+	return holder:FindFirstChildOfClass("ParticleEmitter")
+end
+
+-- The smoke column, rising from parent. Its rate follows the share of flames still lit.
+function Vfx.callSmoke(parent: BasePart): ParticleEmitter?
+	count("callSmoke")
+	return holderIn("CallSmoke", parent)
+end
+
+function Vfx.setCallSmoke(emitter: ParticleEmitter, litShare: number)
+	emitter.Rate = FIRE.SmokeRate * litShare
+end
+
+function Vfx.callSplash(parent: BasePart): ParticleEmitter?
+	return holderIn("CallSplash", parent)
+end
+
+function Vfx.setCallSplash(emitter: ParticleEmitter, on: boolean)
+	emitter.Rate = if on then FIRE.SplashRate else 0
+end
+
+-- The stream from a nozzle to a flame.
+function Vfx.callWater(from: Attachment, to: Attachment, parent: Instance): Beam?
+	local source = template("CallWater")
+	if not source then
+		return nil
+	end
+	count("callWater")
+	local beam = source:Clone() :: Beam
+	beam.Attachment0 = from
+	beam.Attachment1 = to
+	beam.Parent = parent
+	return beam
+end
+
+-- The hose from the tank on the back to the held nozzle.
+function Vfx.callHose(from: Attachment, to: Attachment, parent: Instance): Beam?
+	local source = template("CallHose")
+	if not source then
+		return nil
+	end
+	local beam = source:Clone() :: Beam
+	beam.Attachment0 = from
+	beam.Attachment1 = to
+	beam.Parent = parent
+	return beam
+end
+
+-- A nozzle welded into a hand, its tip pointing ahead of the hand.
+function Vfx.heldNozzle(hand: BasePart): BasePart?
+	local source = template("CallNozzle")
+	if not source then
+		return nil
+	end
+	local nozzle = source:Clone() :: BasePart
+	nozzle.CFrame = hand.CFrame * CFrame.new(0, -hand.Size.Y / 2, -nozzle.Size.X / 2) * CFrame.Angles(0, math.pi / 2, 0)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = hand
+	weld.Part1 = nozzle
+	weld.Parent = nozzle
+	nozzle.Parent = hand
+	return nozzle
+end
+
+-- A puff of steam where a flame went out.
+function Vfx.steamPuff(at: Vector3)
+	count("steamPuff")
+	emitAt("CallSteam", at, reduced(FIRE.SteamBurst))
+end
+
+-- The last flame out: a ring of steam runs out over the ground and the core color sparkles.
+function Vfx.fireOut(center: Vector3)
+	count("fireOut")
+	emitAt("CallSteam", center + Vector3.new(0, FIRE.OutRingLiftStuds, 0), reduced(FIRE.OutSteamBurst))
+	wave(center + Vector3.new(0, FIRE.OutRingLiftStuds, 0), fireColor("Steam"), FIRE.OutRingStuds, FIRE.OutRingThick)
+	emitAt("HatchSparks", center + Vector3.new(0, FIRE.OutSparkLiftStuds, 0), reduced(FIRE.OutSparkCount), fireColor("Core"), NumberSequence.new(FIRE.OutSparkSize[1], FIRE.OutSparkSize[2]))
 end
 
 local function coinDisc(size: number, parent: Instance): Frame

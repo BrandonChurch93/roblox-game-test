@@ -66,7 +66,9 @@ return {
 			SmokeHeightStuds = 60,
 			FlameHeightStuds = { 3, 7 },
 			FlameMinScale = 0.4,
+			OutSeconds = 1.5,
 			BellSeconds = 6,
+			Station = "fire_station",
 			PlotProp = "grill",
 			Props = { "grill", "bins", "crates", "cart" },
 			Colors = {

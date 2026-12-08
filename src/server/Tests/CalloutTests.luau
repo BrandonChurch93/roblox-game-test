@@ -8,8 +8,10 @@ local Runner = require(Shared.Tests.Runner)
 local Types = require(Shared.Types)
 local Formulas = require(Shared.Formulas)
 local Net = require(Shared.Net)
+local Budgets = require(Shared.Config.Budgets) :: any
 local Callouts = require(Shared.Config.Callouts) :: any
 local Game = require(Shared.Config.Game) :: any
+local Vfx = require(Shared.Config.Vfx) :: any
 local World = require(Shared.Config.World) :: any
 local CalloutService = require(Services.CalloutService)
 local DataService = require(Services.DataService)
@@ -138,6 +140,58 @@ return function(t: Runner.Context)
 			t.expect(ok).equal(true)
 			t.expect(reason).equal(Net.Reason.Ok)
 			t.expect((CalloutService.spray(actor, false))).equal(true)
+			CalloutService.endAll()
+		end)
+
+		t.test("every fire prop is in the library, stands on its pivot, and a full fire set fits the budget", function()
+			local assets = ReplicatedStorage:FindFirstChild("Assets")
+			local props = assets and assets:FindFirstChild(World.FireProps.Folder)
+			local vfx = assets and assets:FindFirstChild(Vfx.Folder)
+			local flame = vfx and vfx:FindFirstChild("CallFlame")
+			t.expect(props).truthy()
+			t.expect(flame).truthy()
+			local flameParts = 0
+			for _, child in (flame :: Instance):GetDescendants() do
+				if child:IsA("BasePart") then
+					flameParts += 1
+				end
+			end
+			t.expect(flameParts).equal(#Vfx.CallFire.FlameLayers * #Vfx.CallFire.FlameBlobs)
+			-- Each flame's view, the view's anchor and splash point, and the server's root for each flame.
+			local setWithoutProp = FIRE.Flames[2] * (flameParts + 1) + 2
+			for _, name in FIRE.Props do
+				local model = (props :: Instance):FindFirstChild(name)
+				t.expect(model and model:IsA("Model")).truthy()
+				local parts = 0
+				for _, child in (model :: Model):GetDescendants() do
+					if child:IsA("BasePart") then
+						parts += 1
+					end
+				end
+				local box, size = (model :: Model):GetBoundingBox()
+				t.expect(math.abs((model :: Model):GetPivot().Position.Y) < 1e-3).truthy()
+				t.expect(math.abs(box.Position.Y - size.Y / 2) < 0.05).truthy()
+				t.expect((model :: Model):FindFirstChild("FlameSeat", true)).truthy()
+				t.expect(setWithoutProp + parts <= Budgets.Calls.FireSetPartsMax).truthy()
+			end
+		end)
+
+		t.test("a forced fire with a prop seats its first flame on the prop", function()
+			CalloutService.endAll()
+			local id = firePoint()
+			CalloutService.startCall("fire", { Kind = "fire", PointId = id } :: any)
+			local folder = runtimeCalls()
+			local model = folder and folder:FindFirstChild("Fire")
+			local prop = model and model:FindFirstChild("Prop")
+			t.expect(prop).truthy()
+			local seat = prop and prop:FindFirstChild("FlameSeat", true) :: Attachment?
+			local first: BasePart? = nil
+			for _, child in (model :: Instance):GetChildren() do
+				if child:IsA("BasePart") and child:GetAttribute("Index") == 1 then
+					first = child
+				end
+			end
+			t.expect(seat and first and (seat.WorldPosition - (first :: BasePart).Position).Magnitude < 1e-3).truthy()
 			CalloutService.endAll()
 		end)
 

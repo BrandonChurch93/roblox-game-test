@@ -12,6 +12,7 @@ local ORDER = {
 	"BuildPersonLibrary",
 	"BuildVehicleLibrary",
 	"BuildVfxLibrary",
+	"BuildPropLibrary",
 	"BuildTestTrack",
 	"BuildTerrain",
 	"BuildRoads",

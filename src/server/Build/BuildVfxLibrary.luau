@@ -229,6 +229,127 @@ local function run(ctx: Ctx): { [string]: any }
 	footLight.Parent = base
 	beamModel.Parent = folder
 
+	local fire = Vfx.CallFire
+	local fireColors = ctx.load(Shared.Config.Callouts).Kinds.fire.Colors
+	local function fireColor(name: string): Color3
+		return Color3.fromHex(fireColors[name])
+	end
+
+	-- Every blob is a see-through Neon ellipsoid; UI/Vfx sizes and places them each frame from the flame's heat.
+	local flame = Instance.new("Model")
+	flame.Name = "CallFlame"
+	for layerIndex, layer in fire.FlameLayers do
+		for blobIndex in fire.FlameBlobs do
+			local blob = Instance.new("Part")
+			blob.Name = "Blob"
+			blob.Size = Vector3.one
+			bare(blob)
+			blob.Color = fireColor(layer.Color)
+			blob.Transparency = layer.Transparency
+			blob:SetAttribute("Layer", layerIndex)
+			blob:SetAttribute("Blob", blobIndex)
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = blob
+			blob.Parent = flame
+			if layerIndex == #fire.FlameLayers and blobIndex == 1 then
+				flame.PrimaryPart = blob
+				local embers = emitter(blob, "Embers", texture)
+				embers.Color = ColorSequence.new(fireColor("Core"), fireColor("Ember"))
+				embers.Lifetime = range(fire.EmberLifetime)
+				embers.Speed = range(fire.EmberSpeed)
+				embers.Size = NumberSequence.new(fire.EmberSize, 0)
+				embers.SpreadAngle = Vector2.new(fire.EmberSpreadDegrees, fire.EmberSpreadDegrees)
+				embers.EmissionDirection = Enum.NormalId.Top
+				local lick = Instance.new("Fire")
+				lick.Name = "Lick"
+				lick.Color = fireColor("Flame")
+				lick.SecondaryColor = fireColor("Core")
+				lick.Heat = fire.LickHeat
+				lick.Enabled = false
+				lick.Parent = blob
+			end
+		end
+	end
+	flame.Parent = folder
+
+	local smoke = emitter(holder(folder, "CallSmoke"), "Smoke", fire.SoftTexture)
+	smoke.Color = ColorSequence.new(fireColor("Smoke"))
+	smoke.LightEmission = 0
+	smoke.LightInfluence = 1
+	smoke.Lifetime = range(fire.SmokeLifetime)
+	smoke.Speed = range(fire.SmokeSpeed)
+	smoke.Size = NumberSequence.new(fire.SmokeSize[1], fire.SmokeSize[2])
+	smoke.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, fire.SmokeTransparency.Start),
+		NumberSequenceKeypoint.new(fire.SmokeTransparency.PeakAt, fire.SmokeTransparency.Peak),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	smoke.SpreadAngle = Vector2.new(fire.SmokeSpreadDegrees, fire.SmokeSpreadDegrees)
+	smoke.EmissionDirection = Enum.NormalId.Top
+	smoke.Acceleration = Vector3.new(0, ctx.load(Shared.Config.Callouts).Kinds.fire.SmokeHeightStuds / (fire.SmokeLifetime[2] ^ 2), 0)
+	smoke.RotSpeed = NumberRange.new(-fire.SmokeSpinDegrees, fire.SmokeSpinDegrees)
+	smoke.Rotation = NumberRange.new(0, 360)
+
+	local splash = emitter(holder(folder, "CallSplash"), "Splash", texture)
+	splash.Color = ColorSequence.new(fireColor("Water"))
+	splash.LightEmission = 0.3
+	splash.Lifetime = range(fire.SplashLifetime)
+	splash.Speed = range(fire.SplashSpeed)
+	splash.Size = NumberSequence.new(fire.SplashSize, 0)
+	splash.SpreadAngle = Vector2.new(fire.SplashSpreadDegrees, fire.SplashSpreadDegrees)
+	splash.EmissionDirection = Enum.NormalId.Top
+	splash.Acceleration = Vector3.new(0, -fire.SplashGravity, 0)
+
+	local steam = emitter(holder(folder, "CallSteam"), "Steam", fire.SoftTexture)
+	steam.Color = ColorSequence.new(fireColor("Steam"))
+	steam.LightEmission = 0
+	steam.LightInfluence = 1
+	steam.Lifetime = range(fire.SteamLifetime)
+	steam.Speed = range(fire.SteamSpeed)
+	steam.Size = NumberSequence.new(fire.SteamSize[1], fire.SteamSize[2])
+	steam.Transparency = NumberSequence.new(fire.SteamTransparency, 1)
+	steam.SpreadAngle = Vector2.new(fire.SteamSpreadDegrees, fire.SteamSpreadDegrees)
+	steam.EmissionDirection = Enum.NormalId.Top
+	steam.Rotation = NumberRange.new(0, 360)
+
+	local water = Instance.new("Beam")
+	water.Name = "CallWater"
+	water.Color = ColorSequence.new(fireColor("Water"))
+	water.Width0 = fire.WaterWidthStuds
+	water.Width1 = fire.WaterWidthStuds * fire.WaterEndShare
+	water.Transparency = NumberSequence.new(fire.WaterTransparency[1], fire.WaterTransparency[2])
+	water.FaceCamera = true
+	water.Segments = fire.WaterSegments
+	water.CurveSize0 = fire.WaterCurveStuds
+	water.LightEmission = 0.2
+	water.Texture = ""
+	water.Parent = folder
+
+	local hose = Instance.new("Beam")
+	hose.Name = "CallHose"
+	hose.Color = ColorSequence.new(color(Theme, fire.HoseColor))
+	hose.Width0 = fire.HoseWidthStuds
+	hose.Width1 = fire.HoseWidthStuds
+	hose.FaceCamera = true
+	hose.Segments = fire.WaterSegments
+	hose.CurveSize0 = -fire.HoseCurveStuds
+	hose.CurveSize1 = fire.HoseCurveStuds
+	hose.LightInfluence = 1
+	hose.Texture = ""
+	hose.Parent = folder
+
+	local nozzle = Instance.new("Part")
+	nozzle.Name = "CallNozzle"
+	nozzle.Shape = Enum.PartType.Cylinder
+	nozzle.Size = Vector3.new(fire.HeldNozzleStuds[1], fire.HeldNozzleStuds[2], fire.HeldNozzleStuds[2])
+	bare(nozzle)
+	nozzle.Massless = true
+	nozzle.Anchored = false
+	nozzle.Material = Enum.Material.SmoothPlastic
+	nozzle.Color = color(Theme, fire.HeldNozzleColor)
+	nozzle.Parent = folder
+
 	local count = 0
 	for _ in folder:GetDescendants() do
 		count += 1

@@ -463,6 +463,149 @@ function Props.grate(m: Modules, parent: Instance, frame: CFrame, index: number)
 	return model
 end
 
+-- The pivot is the ground frame, so a placed copy stands on the ground. FlameSeat marks where the first flame burns.
+local function seat(model: Model, frame: CFrame, at: { number })
+	local base = model.PrimaryPart :: BasePart
+	base.PivotOffset = base.CFrame:ToObjectSpace(frame)
+	local spot = Instance.new("Attachment")
+	spot.Name = "FlameSeat"
+	spot.Parent = base
+	spot.WorldPosition = (frame * CFrame.new(at[1], at[2], at[3])).Position
+end
+
+local function ellipsoid(part: BasePart)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = part
+end
+
+-- A kettle grill on three legs, its lid tipped open behind the bowl.
+function Props.grill(m: Modules, parent: Instance, frame: CFrame): Model
+	local c, Kit = m.World.FireProps.grill, m.Kit
+	local color = Props.colorOf(m.Palette, c.Color)
+	local metal = Props.colorOf(m.Palette, c.Metal)
+	local model = begin(m, "grill", parent)
+	local origin = frame.Position
+	local pan = Kit.column(origin + UP * (c.BowlY - c.PanStuds[2]), c.PanStuds[2], c.PanStuds[1], { Name = "Pan", Color = color, Parent = model })
+	Kit.column(origin + UP * c.BowlY, c.BowlStuds[2], c.BowlStuds[1], { Name = "Bowl", Color = color, Parent = model })
+	local top = c.BowlY + c.BowlStuds[2]
+	Kit.column(origin + UP * (top - c.RimStuds[2] / 2), c.RimStuds[2], c.RimStuds[1], { Name = "Rim", Color = metal, Decor = true, CastShadow = false, Parent = model })
+	for index = 1, 3 do
+		local turn = (index - 1) * 120
+		local out = frame:VectorToWorldSpace(Kit.direction(turn))
+		Kit.rod(origin + out * c.LegFootRadius, origin + out * c.LegTopRadius + UP * (c.BowlY - c.PanStuds[2] / 2), c.LegStuds, { Name = "Leg", Color = metal, Decor = true, CastShadow = false, Parent = model })
+	end
+	local radius = c.BowlStuds[1] / 2
+	local open = math.rad(c.LidOpenDeg)
+	local hinge = frame * CFrame.new(0, top, radius)
+	local lid = box(m, model, hinge, "Lid", Vector3.new(c.LidStuds[1], c.LidStuds[2], c.LidStuds[1]), CFrame.new(0, radius * math.sin(open), -radius * math.cos(open)) * CFrame.Angles(open, 0, 0), { Color = color, Decor = true })
+	ellipsoid(lid)
+	local h = c.HandleStuds
+	box(m, model, frame, "Handle", Vector3.new(h[1], h[2], h[3]), CFrame.new(0, top - c.BowlStuds[2] / 2, -radius - h[3] / 2), { Color = metal, Decor = true, CastShadow = false })
+	model.PrimaryPart = pan
+	seat(model, frame, c.Seat)
+	return model
+end
+
+-- Two wheeled bins side by side, the right one's lid flipped open.
+function Props.bins(m: Modules, parent: Instance, frame: CFrame): Model
+	local c, Kit = m.World.FireProps.bins, m.Kit
+	local model = begin(m, "bins", parent)
+	local b, l = c.BodyStuds, c.LidStuds
+	local first: Part? = nil
+	for index, side in { -1, 1 } do
+		local color = Props.colorOf(m.Palette, c.Colors[index])
+		local lidColor = Kit.color(color):Lerp(Kit.color(Props.colorOf(m.Palette, c.Shade)), c.LidShade)
+		local at = frame * CFrame.new(side * (b[1] + c.GapStuds) / 2, 0, 0) * CFrame.Angles(0, math.rad(c.TurnDeg * side), 0)
+		local body = box(m, model, at, "Body", Vector3.new(b[1], b[2], b[3]), CFrame.new(0, b[2] / 2, 0), { Color = color })
+		first = first or body
+		local hinge = at * CFrame.new(0, b[2] + l[2] / 2, b[3] / 2)
+		local open = if side == 1 then math.rad(c.OpenLidDeg) else 0
+		local reach = l[3] / 2
+		box(m, model, hinge, "Lid", Vector3.new(l[1], l[2], l[3]), CFrame.new(0, reach * math.sin(open), -reach * math.cos(open)) * CFrame.Angles(open, 0, 0), { Color = lidColor, Decor = true })
+		local w = c.WheelStuds
+		for _, wheelSide in { -1, 1 } do
+			local x = wheelSide * (b[1] / 2 + w[2] / 2)
+			Kit.rod((at * CFrame.new(x - w[2] / 2, w[1] / 2, b[3] / 2 - w[1] / 2)).Position, (at * CFrame.new(x + w[2] / 2, w[1] / 2, b[3] / 2 - w[1] / 2)).Position, w[1], { Name = "Wheel", Color = Props.colorOf(m.Palette, c.Shade), Decor = true, CastShadow = false, Parent = model })
+		end
+		local y = b[2] - c.HandleStuds
+		Kit.rod((at * CFrame.new(-b[1] / 2 + c.HandleStuds, y, b[3] / 2 + c.HandleStuds)).Position, (at * CFrame.new(b[1] / 2 - c.HandleStuds, y, b[3] / 2 + c.HandleStuds)).Position, c.HandleStuds, { Name = "Handle", Color = lidColor, Decor = true, CastShadow = false, Parent = model })
+	end
+	model.PrimaryPart = first
+	seat(model, frame, c.Seat)
+	return model
+end
+
+-- Three wooden crates on a pallet, the third crate turned on top of the two.
+function Props.crates(m: Modules, parent: Instance, frame: CFrame): Model
+	local c = m.World.FireProps.crates
+	local model = begin(m, "crates", parent)
+	local p, r = c.PalletStuds, c.RunnerStuds
+	local pallet = Props.colorOf(m.Palette, c.Pallet)
+	for _, share in { -0.5, 0, 0.5 } do
+		box(m, model, frame, "Runner", Vector3.new(p[1], r[2], r[1]), CFrame.new(0, r[2] / 2, share * (p[3] - r[1])), { Color = pallet })
+	end
+	local deck = box(m, model, frame, "Deck", Vector3.new(p[1], p[2], p[3]), CFrame.new(0, r[2] + p[2] / 2, 0), { Color = pallet })
+	local size = c.CrateStuds
+	local floor = r[2] + p[2]
+	local wood = Props.colorOf(m.Palette, c.Color)
+	local slat = Props.colorOf(m.Palette, c.Slat)
+	local function crate(at: CFrame)
+		box(m, model, at, "Crate", Vector3.one * size, CFrame.new(0, size / 2, 0), { Color = wood })
+		for _, share in c.SlatsAt do
+			box(m, model, at, "Slat", Vector3.new(size + c.SlatStuds[1] * 2, c.SlatStuds[2], size + c.SlatStuds[1] * 2), CFrame.new(0, size * share, 0), { Color = slat, Decor = true, CastShadow = false })
+		end
+	end
+	for _, spot in c.Spots do
+		crate(frame * CFrame.new(spot[1], floor, spot[2]))
+	end
+	crate(frame * CFrame.new(0, floor + size, 0) * CFrame.Angles(0, math.rad(c.TopTurnDeg), 0))
+	model.PrimaryPart = deck
+	seat(model, frame, c.Seat)
+	return model
+end
+
+-- A snack cart on two wheels and a leg, a handle at -x, under a striped umbrella.
+function Props.cart(m: Modules, parent: Instance, frame: CFrame): Model
+	local c, Kit = m.World.FireProps.cart, m.Kit
+	local model = begin(m, "cart", parent)
+	local b, t = c.BodyStuds, c.TopStuds
+	local color = Props.colorOf(m.Palette, c.Color)
+	local trim = Props.colorOf(m.Palette, c.Trim)
+	local metal = Props.colorOf(m.Palette, c.Metal)
+	local body = box(m, model, frame, "Body", Vector3.new(b[1], b[2], b[3]), CFrame.new(0, c.BodyY + b[2] / 2, 0), { Color = color })
+	box(m, model, frame, "Trim", Vector3.new(b[1] + 0.06, c.TrimStuds, b[3] + 0.06), CFrame.new(0, c.BodyY + b[2] - c.TrimStuds * 1.5, 0), { Color = trim, Decor = true, CastShadow = false })
+	local deckY = c.BodyY + b[2]
+	box(m, model, frame, "Counter", Vector3.new(t[1], t[2], t[3]), CFrame.new(0, deckY + t[2] / 2, 0), { Color = trim, Decor = true })
+	local w = c.WheelStuds
+	for _, side in { -1, 1 } do
+		local z = side * (b[3] / 2 + w[2] / 2)
+		Kit.rod((frame * CFrame.new(c.WheelAtX, w[1] / 2, z - w[2] / 2)).Position, (frame * CFrame.new(c.WheelAtX, w[1] / 2, z + w[2] / 2)).Position, w[1], { Name = "Wheel", Color = Props.colorOf(m.Palette, c.Tyre), Decor = true, Parent = model })
+	end
+	Kit.rod(frame.Position + frame:VectorToWorldSpace(Vector3.new(c.LegAtX, 0, 0)), (frame * CFrame.new(c.LegAtX, c.BodyY, 0)).Position, c.PoleStuds * 2, { Name = "Leg", Color = metal, Decor = true, CastShadow = false, Parent = model })
+	local handleY = deckY - c.TrimStuds
+	Kit.rod((frame * CFrame.new(-b[1] / 2 - c.HandleReachStuds, handleY, -b[3] / 2 + 0.2)).Position, (frame * CFrame.new(-b[1] / 2 - c.HandleReachStuds, handleY, b[3] / 2 - 0.2)).Position, c.PoleStuds, { Name = "Handle", Color = metal, Decor = true, CastShadow = false, Parent = model })
+	local poleBase = (frame * CFrame.new(b[1] / 2 - c.PoleStuds * 2, deckY + t[2], 0)).Position
+	local rim = frame.Position + UP * c.RimStuds + (poleBase - frame.Position) * Vector3.new(1, 0, 1)
+	local apex = rim + UP * c.RiseStuds
+	Kit.rod(poleBase, apex, c.PoleStuds, { Name = "Pole", Color = metal, Decor = true, CastShadow = false, Parent = model })
+	local step = 360 / c.Gores
+	for index = 1, c.Gores do
+		local a = Kit.direction((index - 1) * step) * c.RadiusStuds
+		local e = Kit.direction(index * step) * c.RadiusStuds
+		Kit.triangle(apex, rim + (a + e) / 2, (e - a).Magnitude / 2, c.ThickStuds, {
+			Name = "Canopy",
+			Color = Props.colorOf(m.Palette, c.Canopy[(index - 1) % #c.Canopy + 1]),
+			Decor = true,
+			Parent = model,
+		}, e - a)
+	end
+	Kit.ball(apex, c.FinialStuds, { Name = "Finial", Color = trim, Decor = true, CastShadow = false, Parent = model })
+	model.PrimaryPart = body
+	seat(model, frame, c.Seat)
+	return model
+end
+
 -- A palette key such as "Awning.2", or a hex value, as a hex value.
 function Props.colorOf(palette: any, path: string): string
 	if string.sub(path, 1, 1) == "#" then
