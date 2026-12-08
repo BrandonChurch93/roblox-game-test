@@ -412,6 +412,7 @@ local function build(context: { close: () -> (), args: any })
 	table.insert(blocked, drawLegend(canvas))
 	local laidOut = false
 	local covering: { string } = {}
+	local markBoxes: { Box } = {}
 	-- A chip's size is known only once its automatic size has resolved, so the layout waits for it.
 	local function layout()
 		laidOut = false
@@ -424,7 +425,9 @@ local function build(context: { close: () -> (), args: any })
 				return
 			end
 		end
-		covering = placeChips(chips, blocked, perUnit)
+		local all = table.clone(blocked)
+		table.move(markBoxes, 1, #markBoxes, #all + 1, all)
+		covering = placeChips(chips, all, perUnit)
 		laidOut = true
 	end
 	local queued = false
@@ -452,18 +455,28 @@ local function build(context: { close: () -> (), args: any })
 		ringsLayer:ClearAllChildren()
 		marksLayer:ClearAllChildren()
 		table.clear(ringFrames)
-		local function mark(kind: string, where: Vector2?)
+		table.clear(markBoxes)
+		local function hold(point: Vector2, size: number)
+			local width = size + 2 * MAP.ChipGap
+			table.insert(markBoxes, box(point, Vector2.new(width, width)))
+		end
+		-- The car moves while it is driven, so a chip does not step aside for it.
+		local function mark(kind: string, where: Vector2?, keepClear: boolean)
 			if not where then
 				return
 			end
 			local look = KINDS[kind]
 			local point = toCanvas(where.X, where.Y)
-			disc(look.Fill, look.Glyph, if look.Glyph then MAP.Dot else MAP.SmallDot, MAP.Glyph, { Name = kind, Position = at(point), ZIndex = Z.Marks }, marksLayer)
+			local size = if look.Glyph then MAP.Dot else MAP.SmallDot
+			disc(look.Fill, look.Glyph, size, MAP.Glyph, { Name = kind, Position = at(point), ZIndex = Z.Marks }, marksLayer)
+			if keepClear then
+				hold(point, size)
+			end
 		end
-		mark("Home", MinimapController.home())
-		mark("Car", MinimapController.car())
-		mark("Goal", HudController.marker())
-		mark("Pin", MinimapController.pin())
+		mark("Home", MinimapController.home(), true)
+		mark("Car", MinimapController.car(), false)
+		mark("Goal", HudController.marker(), true)
+		mark("Pin", MinimapController.pin(), true)
 		local ids = {}
 		for id in MinimapController.markers() do
 			table.insert(ids, id)
@@ -473,6 +486,7 @@ local function build(context: { close: () -> (), args: any })
 			local marker = MinimapController.markers()[id]
 			local point = toCanvas(marker.At.X, marker.At.Y)
 			disc(marker.Fill, marker.Glyph, MAP.Dot, MAP.Glyph, { Name = "Marker_" .. id, Position = at(point), ZIndex = Z.Marks }, marksLayer)
+			hold(point, MAP.Dot)
 			if marker.RadiusStuds then
 				local ring = Make.frame({
 					Name = "Ring_" .. id,
@@ -486,6 +500,7 @@ local function build(context: { close: () -> (), args: any })
 				table.insert(ringFrames, ring)
 			end
 		end
+		queue()
 		local pinned = MinimapController.pin() ~= nil
 		clear.Instance.Visible = pinned
 		info.Size = UDim2.new(1, if pinned then -(MAP.ClearWidth + Theme.Space.M) else 0, 1, 0)
