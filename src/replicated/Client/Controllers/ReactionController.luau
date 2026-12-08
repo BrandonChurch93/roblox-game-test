@@ -2,9 +2,12 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Net = require(Shared.Net)
+local InputConfig = require(Shared.Config.Input) :: any
 local ThemeConfig = require(Shared.Config.Theme) :: any
 local Client = script.Parent.Parent
 local UI = Client:WaitForChild("UI")
@@ -126,13 +129,44 @@ local function openWheel()
 	end
 end
 
+local lastToggle = 0
+
 local function toggleWheel()
+	-- The key can arrive twice in one press: once from the engine's own emote binding, once from the input actions.
+	local now = os.clock()
+	if now - lastToggle < LOOK.ToggleDebounceSeconds then
+		return
+	end
+	lastToggle = now
 	if wheel then
 		UiSound.play("close")
 		closeWheel()
 	else
 		openWheel()
 	end
+end
+
+local WHEEL_KEYS: { [Enum.KeyCode]: boolean } = {}
+for _, action in InputConfig.Actions do
+	if action.Name == "Reactions" then
+		for _, key in action.Keys do
+			WHEEL_KEYS[(Enum.KeyCode :: any)[key]] = true
+		end
+	end
+end
+
+-- Roblox's emote menu takes the same key and marks it processed, so the input action never fires: the wheel opens
+-- here and the engine's menu is shut a frame later. The wheel's middle button still opens that menu.
+local function onKey(input: InputObject)
+	if not WHEEL_KEYS[input.KeyCode] or UserInputService:GetFocusedTextBox() then
+		return
+	end
+	toggleWheel()
+	RunService.Heartbeat:Once(function()
+		pcall(function()
+			GuiService:SetEmotesMenuOpen(false)
+		end)
+	end)
 end
 
 local function headOf(userId: number): BasePart?
@@ -252,6 +286,7 @@ end
 
 function ReactionController.start()
 	table.insert(connections, InputController.on("Reactions", toggleWheel))
+	table.insert(connections, UserInputService.InputBegan:Connect(onKey))
 	table.insert(connections, InputController.on("Close", closeWheel))
 	table.insert(connections, Net.listen("Reacted", show))
 	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
