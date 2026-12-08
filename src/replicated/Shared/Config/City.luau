@@ -646,8 +646,11 @@ return {
 			Extras = {
 				{ "box", { 0, 0, 0 }, { 186, 0.05, 166 }, "Stone", { Name = "Border", Shadow = false } },
 				{ "box", { 0, 0.01, 0 }, { 178, 0.05, 158 }, "Sidewalk", { Name = "Paving", Shadow = false } },
-				{ "cyl", { 0, 0, -8 }, 0.08, 52, "Stone", { Name = "FountainRing", Shadow = false } },
-				{ "cyl", { 0, 0, -8 }, 0.1, 46, "Sidewalk", { Name = "FountainRing", Shadow = false } },
+				-- Coral and teal rings inlaid round the fountain, each top 0.02 above the last so none fights the paving lines (0.07).
+				{ "cyl", { 0, 0, -8 }, 0.09, 72, "Awning.1", { Name = "FountainRing", Shadow = false } },
+				{ "cyl", { 0, 0, -8 }, 0.11, 67, "Sidewalk", { Name = "FountainRing", Shadow = false } },
+				{ "cyl", { 0, 0, -8 }, 0.13, 52, "Awning.2", { Name = "FountainRing", Shadow = false } },
+				{ "cyl", { 0, 0, -8 }, 0.15, 46, "Sidewalk", { Name = "FountainRing", Shadow = false } },
 				{ "cyl", { 0, 0, -8 }, 2.4, 28, "Stone", { Name = "FountainRim" } },
 				{ "cyl", { 0, 0, -8 }, 2.42, 25, "Water", { Name = "FountainWater", Shadow = false } },
 				{ "cyl", { 0, 0, -8 }, 6, 4, "Stone", { Name = "FountainColumn" } },
@@ -675,6 +678,10 @@ return {
 			Trees = { { -84, -50 }, { -84, 0 }, { -84, 50 }, { 84, -50 }, { 84, 0 }, { 84, 50 }, { -60, 76 }, { 60, 76 } },
 			Benches = { { -30, -36, 180 }, { 30, -36, 180 }, { -30, 22, 0 }, { 30, 22, 0 } },
 			Bins = { { -40, -50 }, { 40, -50 } },
+			-- The quadrants read as bare paving at eye level (G7.4 round 2); the middle stays open for Guardian Rampage.
+			LawnBeds = { { -62, -62 }, { 62, -62 }, { -62, 58 }, { 62, 58 }, { -22, -66 }, { 22, -66 } },
+			-- x, z, yaw, umbrella color
+			PicnicTables = { { -40, -66, 0, "Awning.1" }, { 40, -66, 0, "Awning.2" }, { -46, 58, 90, "Awning.3" }, { 46, 58, 90, "Awning.4" } },
 		},
 		foothill_woods = {
 			Kind = "woods",
@@ -1878,7 +1885,17 @@ return {
 				CrateStuds = { 1.8, 0.7, 1.3 },
 				HeapStuds = { 1.6, 0.9, 1.1 },
 				Lamp = { DropStuds = 1.2, BulbStuds = 0.9, Color = "WindowLit" },
+				-- Picked per stall from the seed; a tent's ridge stands PeakStuds over High.
+				Styles = { "slope", "tent", "slope", "tent" },
+				PeakStuds = 1.6,
 			},
+			-- x, z, yaw, color (band and umbrella); the strips between the outer stall lines and the pad's edge.
+			Carts = { { 60, -46, 90, "Awning.1" }, { 60, 46, 90, "Awning.3" }, { -60, -46, 270, "Awning.4" }, { -60, 46, 270, "Blossom.1" }, { 60, -70, 90, "Awning.2" }, { 60, 70, 90, "Blossom.3" }, { -60, -70, 270, "Awning.3" }, { -60, 70, 270, "Awning.1" } },
+			Cart = { BodyStuds = { 6, 2.4, 3.2 }, LiftStuds = 1.2, BandStuds = 0.5, WheelStuds = 2.2, HandleStuds = 1.8, Heaps = 3, HeapStuds = 1.1 },
+			Barrels = { { 78, -46 }, { 78, 46 }, { -78, -46 }, { -78, 46 } },
+			Barrel = { HeightStuds = 2.8, DiameterStuds = 2, Cluster = { { 0, 0 }, { 2.2, 0.6 }, { 0.9, 2.1 } }, Colors = { "Wood", "Awning.2", "PalmTrunk" } },
+			-- The landmark from West Avenue: towers taller than every roof in the row, the name on a lit board above the beam.
+			Gateway = { Z = -116, HalfStuds = 40, TowerStuds = { 5, 30 }, Color = "Awning.2", Cap = "Blossom.2", FinialStuds = 2.4, BeamY = 20, BeamStuds = { 2.4, 2.4 }, SignStuds = { 40, 7, 0.8 }, LightBarStuds = 0.5, LightBar = "Blossom.2" },
 			Awnings = { "Awning.1", "Awning.2", "Awning.3", "Awning.4", "Blossom.1", "Blossom.3" },
 			Goods = { "Blossom.1", "Blossom.2", "Awning.1", "Foliage.3", "Blossom.3", "Foliage.2" },
 			Seed = 77,
@@ -1908,6 +1925,27 @@ return {
 			},
 			-- Beside the grill, not on it: the fire clear rectangle (Callouts.FireClear) around the point must hold no dressing.
 			FirePoint = { 48, -4, 0 },
+		},
+		-- Lighthouse Green: the lawn between North Boulevard and the lighthouse read as empty grass from the street (G7.4 round 2).
+		-- Benches face the lighthouse (-z); a coin viewer and a lifebuoy stand by the sea wall.
+		lighthouse_green = {
+			Kind = "green",
+			FrontDeg = 0,
+			Paths = { { -35, -2.5, 35, 2.5 }, { -2.5, -35, 2.5, -2.5 } },
+			Path = { Color = "PathGravel", Edge = "PathEdge", ThicknessStuds = 0.3, EdgeStuds = 0.5, LiftStuds = 0.08, StepStuds = 0.03 },
+			FlowerBeds = { { -16, -16 }, { 16, -16 }, { 0, 16 } },
+			PicnicTables = { { -22, 18, 0, "Awning.1" }, { 22, 18, 0, "Awning.4" } },
+			Lanterns = { { -6, -8 }, { 6, -8 }, { -30, -30 }, { 30, -30 }, { -30, 30 }, { 30, 30 } },
+			Benches = { { -14, -29, 0 }, { 14, -29, 0 }, { -27, -12, 0 }, { 27, -12, 0 } },
+			Bins = { { -8, -29 }, { 8, -29 } },
+			Trees = { { -31, 12 }, { 31, 8 } },
+			Extras = {
+				{ "rod", { 0, 0, -31 }, { 0, 3.2, -31 }, 0.4, "MetalDark", { Name = "ViewerPost" } },
+				{ "box", { 0, 3.2, -31 }, { 1, 1, 2.4 }, "Awning.3", { Name = "Viewer" } },
+				{ "rod", { 31, 0, -20 }, { 31, 5, -20 }, 0.4, "MetalDark", { Name = "BuoyPost" } },
+				{ "cyl", { 31, 3.4, -19.6 }, 0.4, 2.6, "Awning.1", { Name = "Lifebuoy", Axis = "z" } },
+				{ "cyl", { 31, 3.4, -19.55 }, 0.45, 1.2, "BuildingWhite", { Name = "LifebuoyBand", Axis = "z", Decor = true } },
+			},
 		},
 		-- Seabreeze Green: a pocket park on Ocean Drive, a loop of paths with a cross to the bandstand in the middle, flower beds, benches and tables.
 		seabreeze_green = {

@@ -260,13 +260,14 @@ return {
 			Terraces = { { -34, 22, 22, 0.5 }, { 36, -26, 18, 0.4 }, { 30, 40, 14, 0.3 } },
 			-- Grey rock with sandy terraces: an all sand shelf read as a pancake on the rocks.
 			TerraceColor = "SandstoneDark",
-			EdgeRocks = { Count = 44, RadiusStuds = 80, SizeStuds = { 3, 7 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "RockWet", "Stone" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
+			EdgeRocks = { Count = 70, RadiusStuds = 80, SizeStuds = { 4, 9 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "RockWet", "Stone" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
 			-- A second, sparser ring of big stones breaks the shelf's round outline.
 			Boulders = { Count = 16, RadiusStuds = 77, SizeStuds = { 8, 13 }, SquashShare = 0.55, Seed = 53, Colors = { "Rock", "RockWet", "Stone" }, GapBearingsDeg = { 0 }, GapDeg = 14, BearingJitterDeg = 8, RadialJitterStuds = { -6, 2 }, TiltDeg = 18, SinkShare = 0.5 },
 			-- x, z, radius
 			Pools = { { -18, -22, 13 }, { 26, 12, 10 }, { -40, 34, 9 }, { 8, 46, 8 }, { 46, -36, 9 }, { -8, 16, 6 } },
 			-- Rim rocks are faceted blocks: round ones read as marbles round a bowl.
-			Pool = { RimStuds = 1.6, RimLiftStuds = 0.2, Rim = "RockWet", WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 9, RimRockStuds = { 1.4, 3.2 }, RimRockColors = { "Rock", "Stone", "RockWet" }, Seed = 61 },
+			Pool = { RimStuds = 1.6, RimLiftStuds = 0.2, Rim = "RockWet", WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 16, RimRockStuds = { 1.4, 3.2 }, RimRockColors = { "Rock", "Stone", "RockWet" }, Seed = 61 },
+			Anemones = { PerPool = 5, SizeStuds = { 0.7, 1.3 }, Colors = { "Blossom.1", "Awning.1", "Blossom.3", "Awning.3" } },
 			Shells = { Count = 44, SizeStuds = { 0.6, 1.3 }, Seed = 71, Colors = { "Blossom.3", "Blossom.4", "Sand", "Blossom.1" } },
 			-- x, z, yaw
 			Starfish = { { 18, -40, 20 }, { -46, -8, 75 }, { 34, 30, 140 }, { -12, 60, 200 }, { 56, 4, 300 } },
@@ -282,7 +283,12 @@ return {
 		-- Dock 9: a container yard on the quay. Offsets from the habitat center in world axes. Rows run along x, 33 apart, so each corridor between them is one container long;
 		-- the containers turned across (yaw 90) close a corridor in places and make the maze.
 		harbor = {
-			Ground = { RadiusStuds = 94, LiftStuds = 0.06, ThicknessStuds = 0.4, Color = "Concrete", Line = "Blossom.2", LineRadiusStuds = 90, LineStuds = 0.8, LineSegmentDeg = 6 },
+			-- A painted slate yard: on concrete Dock 9 read as one more lot of the quay (G7.4 round 2).
+			Ground = { RadiusStuds = 94, LiftStuds = 0.06, ThicknessStuds = 0.4, Color = "MetalDark", Line = "Blossom.2", LineRadiusStuds = 90, LineStuds = 0.8, LineSegmentDeg = 6 },
+			-- Dashed lines down the middle of each aisle between container rows.
+			AlleyLines = { Z = { -49.5, -16.5, 16.5, 49.5 }, X = { -80, 80 }, DashStuds = { 4, 3 }, WidthStuds = 0.5, Color = "Blossom.2" },
+			-- The way in faces Dock Road (west); the board carries the habitat's Name.
+			Gate = { BearingDeg = 270, RadiusStuds = 94, GapStuds = 20, Tiers = 3, Colors = { "Awning.1", "Awning.3", "Awning.4" }, BeamStuds = { 1.8, 2.4 }, Beam = "MetalDark", SignStuds = { 34, 7, 0.8 }, Board = "SignBoard", LightBarStuds = 0.5, LightBar = "Blossom.2" },
 			-- Containers are World.ParkProps.Container; the seed picks each one's color.
 			ContainerSeed = 91,
 			-- x, z, yaw, stack height
@@ -325,7 +331,7 @@ return {
 			Forklift = { -70, 18, 90 },
 			ForkliftSpec = { BodyStuds = { 4, 2.8, 6 }, LiftStuds = 0.8, SeatStuds = { 3, 1.2, 2.4 }, GuardHeightStuds = 3.8, BarStuds = 0.3, MastStuds = { 3.2, 8, 0.5 }, ForkStuds = { 0.5, 0.3, 4 }, WheelStuds = 1.6, Color = "Blossom.2", Dark = "MetalDark", Tyre = "SignBoard" },
 			-- Bearings of the flood lamps at LampRadiusStuds, each arm reaching in toward the yard.
-			LampBearingsDeg = { 45, 135, 225, 315 },
+			LampBearingsDeg = { 0, 45, 90, 135, 180, 225, 315 },
 			LampRadiusStuds = 88,
 			Nests = { { -48, -49.5 }, { 30, -49.5 }, { -36, -16.5 }, { 54, -16.5 }, { -48, 16.5 }, { 12, 16.5 }, { 0, 0 }, { 0, 49.5 } },
 			GuardianPosts = { { 24, -16.5 } },
@@ -400,7 +406,7 @@ return {
 			Rings = { { 0, 1, 2.8 }, { 0.45, 6, 2.2 }, { 0.8, 10, 1.7 } },
 		},
 		-- Canopy tiers bottom up, { diameter, height }, in the umbrella's color and white by turns: one flat disc read as a table top on a pole (W10, Phase 7).
-		Umbrella = { PoleStuds = { 0.4, 8 }, CanopyStuds = { 10, 0.5 }, Tiers = { { 10, 0.45 }, { 8, 0.45 }, { 5.8, 0.45 }, { 3.4, 0.4 } }, FinialStuds = 0.8 },
+		Umbrella = { PoleStuds = 0.4, RimStuds = 7.2, RiseStuds = 2.4, RadiusStuds = 5.2, Gores = 8, ThickStuds = 0.15, FinialStuds = 0.7 },
 		Grate = { SizeStuds = 6, FrameStuds = 0.6, Bars = 5, BarStuds = 0.45, ThicknessStuds = 0.25, LiftStuds = 0.04 },
 	},
 	Green = {
@@ -2533,6 +2539,7 @@ return {
 		{ Id = "ws_row_sw", Name = "Marina Row Shops", Zone = "westside", Position = { -950, 99 }, Y = 0, Size = { 234, 132 }, RotationDeg = 0 },
 		{ Id = "academy_courts", Name = "Academy Courts", Zone = "westside", Position = { -641, 99 }, Y = 0, Size = { 252, 132 }, RotationDeg = 0 },
 		{ Id = "seabreeze_green", Name = "Seabreeze Green", Zone = "westside", Position = { -950, 390 }, Y = 0, Size = { 234, 110 }, RotationDeg = 0 },
+		{ Id = "lighthouse_green", Name = "Lighthouse Green", Zone = "harbor", Position = { 1148, -560 }, Y = 0, Size = { 70, 70 }, RotationDeg = 0 },
 		{ Id = "ws_row_se", Name = "Ocean Drive Shops", Zone = "westside", Position = { -641, 390 }, Y = 0, Size = { 252, 110 }, RotationDeg = 0 },
 	},
 	-- The Bay Eye turns once per period. A slow start keeps riders in their seats.

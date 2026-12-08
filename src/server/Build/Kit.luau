@@ -183,11 +183,11 @@ function Kit.ball(center: Vector3, diameter: number, props: Props): Part
 	return Kit.part(props)
 end
 
--- A flat triangle lying level: its tip at apex, its base centered on foot, built from two wedges.
-function Kit.triangle(apex: Vector3, foot: Vector3, halfWidth: number, thickness: number, props: Props): { WedgePart }
+-- A flat triangle: its tip at apex, its base centered on foot, built from two wedges. It lies level unless along (the base's direction) is given.
+function Kit.triangle(apex: Vector3, foot: Vector3, halfWidth: number, thickness: number, props: Props, along: Vector3?): { WedgePart }
 	local forward = (apex - foot).Unit
 	local length = (apex - foot).Magnitude
-	local across = Vector3.yAxis:Cross(forward).Unit
+	local across = if along then along.Unit else Vector3.yAxis:Cross(forward).Unit
 	local made: { WedgePart } = {}
 	for _, sign in { 1, -1 } do
 		local y = across * sign

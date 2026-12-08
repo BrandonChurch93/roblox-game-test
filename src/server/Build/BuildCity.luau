@@ -70,25 +70,7 @@ export type Lot = {
 }
 
 local function signFace(m: any, board: BasePart, face: Enum.NormalId, text: string, colorHex: string)
-	local sign = m.City.Shell.Sign
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Face"
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = sign.PixelsPerStud
-	gui.LightInfluence = 1
-	gui.Parent = board
-	local label = Instance.new("TextLabel")
-	label.Name = "Title"
-	label.BackgroundTransparency = 1
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, 0.5)
-	label.Size = UDim2.fromScale(0.92, sign.TextShare)
-	label.Text = text
-	label.TextScaled = true
-	label.TextColor3 = m.Kit.color(colorHex)
-	label.FontFace = Font.fromName(m.Theme.Font.Family, (Enum.FontWeight :: any)[m.Theme.Font.Display])
-	label.Parent = gui
+	m.Props.signFace(m, board, face, text, colorHex)
 end
 
 local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot

@@ -13,6 +13,8 @@ local function modules(ctx: Ctx)
 		Palette = ctx.load(Shared.Config.WorldPalette),
 		Lighting = ctx.load(Shared.Config.Lighting),
 		Districts = ctx.load(Shared.Config.Districts),
+		City = ctx.load(Shared.Config.City),
+		Theme = ctx.load(Shared.Config.Theme),
 		Kit = ctx.load(Build.Kit),
 		Layout = ctx.load(Build.RoadLayout),
 		Props = ctx.load(Build.Props),
@@ -633,6 +635,14 @@ local function downtown(m: any, kit: any, habitat: any, folder: Instance)
 	return { Nests = #build.Nests, Posts = #build.GuardianPosts }
 end
 
+-- Box rocks read as tilted slabs at eye level (G7.4 round 2); an ellipsoid mesh keeps the size and reads as a boulder.
+local function rounded(part: Part): Part
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = part
+	return part
+end
+
 -- Tide Pools: a slate shelf lifted clear of the spit's uneven rock, terraces, shallow pools with rocky rims, shells, starfish, driftwood, a wrecked rowboat.
 local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 	local World, Kit, Palette = m.World, m.Kit, m.Palette
@@ -712,14 +722,14 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 			local spot = center + Kit.direction(bearing) * (rocks.RadiusStuds + rockRandom:NextNumber(rocks.RadialJitterStuds[1], rocks.RadialJitterStuds[2]))
 			local height = size * rocks.SquashShare
 			local tilt = rocks.TiltDeg
-			Kit.part({
+			rounded(Kit.part({
 				Name = "EdgeRock",
 				Size = Vector3.new(size, height, size * rockRandom:NextNumber(0.6, 1)),
 				CFrame = CFrame.new(spot.X, top - height * rocks.SinkShare, spot.Z) * CFrame.Angles(math.rad(rockRandom:NextNumber(-tilt, tilt)), math.rad(rockRandom:NextNumber(0, 360)), math.rad(rockRandom:NextNumber(-tilt, tilt))),
 				Color = color(tone),
 				Material = rockMaterial,
 				Parent = model,
-			})
+			}))
 		end
 	end
 
@@ -757,12 +767,24 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 			local size = poolRandom:NextNumber(p.RimRockStuds[1], p.RimRockStuds[2])
 			local spot = poolCenter + Kit.direction(bearing) * (rimRadius + p.RimStuds * 0.3)
 			local height = size * 0.6
-			Kit.part({
+			rounded(Kit.part({
 				Name = "RimRock",
 				Size = Vector3.new(size, height, size * poolRandom:NextNumber(0.6, 1)),
 				CFrame = CFrame.new(spot.X, floorY + height * 0.2, spot.Z) * CFrame.Angles(math.rad(poolRandom:NextNumber(-18, 18)), math.rad(poolRandom:NextNumber(0, 360)), math.rad(poolRandom:NextNumber(-18, 18))),
 				Color = color(p.RimRockColors[poolRandom:NextInteger(1, #p.RimRockColors)]),
 				Material = rockMaterial,
+				Parent = model,
+			}))
+		end
+		local anemone = build.Anemones
+		for _ = 1, anemone.PerPool do
+			local spot = poolCenter + Kit.direction(poolRandom:NextNumber(0, 360)) * (radius * poolRandom:NextNumber(0.55, 0.85))
+			local size = poolRandom:NextNumber(anemone.SizeStuds[1], anemone.SizeStuds[2])
+			Kit.ball(Vector3.new(spot.X, floorY + p.BedLiftStuds + size * 0.2, spot.Z), size, {
+				Name = "Anemone",
+				Color = color(anemone.Colors[poolRandom:NextInteger(1, #anemone.Colors)]),
+				Decor = true,
+				CastShadow = false,
 				Parent = model,
 			})
 		end
@@ -906,9 +928,53 @@ local function harbor(m: any, kit: any, habitat: any, folder: Instance)
 		})
 	end
 
+	local alley = build.AlleyLines
+	for _, z in alley.Z do
+		local x = alley.X[1]
+		while x < alley.X[2] do
+			local length = math.min(alley.DashStuds[1], alley.X[2] - x)
+			Kit.part({
+				Name = "AlleyLine",
+				Size = Vector3.new(length, 0.04, alley.WidthStuds),
+				CFrame = CFrame.new(at(x + length / 2, z, top + 0.02)),
+				Color = color(alley.Color),
+				Decor = true,
+				CastShadow = false,
+				Parent = model,
+			})
+			x += alley.DashStuds[1] + alley.DashStuds[2]
+		end
+	end
+
 	local c = World.ParkProps.Container
 	local random = Random.new(build.ContainerSeed)
 	local containers = 0
+
+	-- The gate: two container stacks either side of the way in from the street, a beam across and the habitat's name on a lit board.
+	local gate = build.Gate
+	local outward = Kit.direction(gate.BearingDeg)
+	local tangent = UP:Cross(outward).Unit
+	local mouth = center + outward * gate.RadiusStuds
+	local reach = gate.GapStuds / 2 + c.SizeStuds[1] / 2
+	for _, side in { -1, 1 } do
+		for tier = 0, gate.Tiers - 1 do
+			local spot = mouth + tangent * side * reach
+			local frame = CFrame.fromMatrix(Vector3.new(spot.X, top + tier * c.SizeStuds[2], spot.Z), tangent, UP)
+			m.Props.container(m, model, frame, color(gate.Colors[(tier + (if side > 0 then 1 else 0)) % #gate.Colors + 1]))
+		end
+	end
+	local beamY = top + gate.Tiers * c.SizeStuds[2]
+	local span = gate.GapStuds + c.SizeStuds[1] * 2
+	local beamAt = Vector3.new(mouth.X, beamY + gate.BeamStuds[1] / 2, mouth.Z)
+	Kit.part({ Name = "GateBeam", Size = Vector3.new(span, gate.BeamStuds[1], gate.BeamStuds[2]), CFrame = CFrame.lookAt(beamAt, beamAt + outward), Color = color(gate.Beam), Parent = model })
+	local sign = gate.SignStuds
+	local signAt = Vector3.new(mouth.X, beamY + gate.BeamStuds[1] + sign[2] / 2, mouth.Z)
+	local board = Kit.part({ Name = "GateSign", Size = Vector3.new(sign[1], sign[2], sign[3]), CFrame = CFrame.lookAt(signAt, signAt + outward), Color = color(gate.Board), Tag = "NeonSign", Parent = model })
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		m.Props.signFace(m, board, face, habitat.Name, Palette.SignText)
+	end
+	local barAt = signAt + UP * (sign[2] / 2 + gate.LightBarStuds / 2)
+	Kit.part({ Name = "GateLightBar", Size = Vector3.new(sign[1], gate.LightBarStuds, sign[3] * 0.6), CFrame = CFrame.lookAt(barAt, barAt + outward), Color = color(gate.LightBar), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = model })
 	for _, row in build.Containers do
 		for tier = 0, row[4] - 1 do
 			local frame = CFrame.new(at(row[1], row[2], top + tier * c.SizeStuds[2])) * CFrame.Angles(0, -math.rad(row[3]), 0)

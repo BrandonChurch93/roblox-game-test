@@ -291,6 +291,10 @@ function Custom.plaza(lot: Lot, helpers: Helpers)
 	for _, spot in spec.Lanterns do
 		m.Props.lantern(m, lot.model, lot.at(spot[1], lot.top, spot[2]))
 	end
+	for _, row in spec.PicnicTables or {} do
+		m.Props.picnicTable(m, lot.model, turned(lot, row[1], row[2], row[3]))
+		m.Props.umbrella(m, lot.model, lot.at(row[1], lot.top, row[2]), lot.color(row[4]))
+	end
 end
 
 -- Foothill Woods: oaks on a jittered grid, a clearing with picnic tables, a gravel footpath from West Avenue.
@@ -2082,7 +2086,8 @@ function Custom.row(lot: Lot, helpers: Helpers)
 end
 
 -- One market stall in its own frame (counter toward -z): counter and top, back table, posts, a striped awning with a flap, crates heaped with goods.
-local function stall(lot: Lot, frame: CFrame, s: any, awning: string, goods: { string }, random: Random)
+-- Style "slope" pitches one awning from the back down over the counter; "tent" peaks it over the middle, so neighbors differ in outline.
+local function stall(lot: Lot, frame: CFrame, s: any, awning: string, goods: { string }, random: Random, style: string)
 	local Kit = lot.m.Kit
 	local model = Kit.group("Stall", lot.model)
 	local w, d = s.WidthStuds, s.DepthStuds
@@ -2095,33 +2100,56 @@ local function stall(lot: Lot, frame: CFrame, s: any, awning: string, goods: { s
 	local shelf = s.ShelfStuds
 	framed(lot, model, frame, "BackTable", Vector3.new(w, shelf[1], shelf[2]), Vector3.new(0, shelf[1] / 2, back - shelf[2] / 2), "Wood")
 	local white = lot.color("BuildingWhite")
+	local panels: { { Vector3 } } = {}
+	local b: Vector3
+	local function heightAt(z: number): number
+		for _, panel in panels do
+			local from, to = panel[1], panel[2]
+			if (z - from.Z) * (to.Z - from.Z) >= 0 then
+				return from.Y + (to.Y - from.Y) * (z - from.Z) / (to.Z - from.Z)
+			end
+		end
+		return s.Low
+	end
+	if style == "tent" then
+		local ridge = Vector3.new(0, s.High + s.PeakStuds, 0)
+		b = Vector3.new(0, s.Low, front - s.ReachStuds)
+		table.insert(panels, { ridge, b })
+		table.insert(panels, { ridge, Vector3.new(0, s.Low, back + s.ReachStuds) })
+	else
+		local a = Vector3.new(0, s.High, back)
+		local drop = (s.High - s.Low) / d
+		b = Vector3.new(0, s.Low - drop * s.ReachStuds, front - s.ReachStuds)
+		table.insert(panels, { a, b })
+	end
 	for _, px in { -w / 2 + s.PostStuds / 2, w / 2 - s.PostStuds / 2 } do
 		for _, pz in { front + s.PostStuds / 2, back - s.PostStuds / 2 } do
-			Kit.column((frame * CFrame.new(px, 0, pz)).Position, if pz < 0 then s.Low else s.High, s.PostStuds, { Name = "Post", Color = white, Parent = model })
+			Kit.column((frame * CFrame.new(px, 0, pz)).Position, heightAt(pz), s.PostStuds, { Name = "Post", Color = white, Parent = model })
 		end
 	end
-	local a = Vector3.new(0, s.High, back)
-	local drop = (s.High - s.Low) / d
-	local b = Vector3.new(0, s.Low - drop * s.ReachStuds, front - s.ReachStuds)
-	local tilt = CFrame.lookAt((a + b) / 2, b)
 	local stripes = math.max(1, math.round(w / s.StripeStuds))
 	local each = w / stripes
-	for stripe = 1, stripes do
-		Kit.part({
-			Name = "Awning",
-			Size = Vector3.new(each, s.AwningStuds, (b - a).Magnitude),
-			CFrame = frame * CFrame.new(-w / 2 + (stripe - 0.5) * each, 0, 0) * tilt,
-			Color = if stripe % 2 == 1 then awning else white,
-			Parent = model,
-		})
+	for _, panel in panels do
+		local from, to = panel[1], panel[2]
+		local tilt = CFrame.lookAt((from + to) / 2, to)
+		for stripe = 1, stripes do
+			Kit.part({
+				Name = "Awning",
+				Size = Vector3.new(each, s.AwningStuds, (to - from).Magnitude),
+				CFrame = frame * CFrame.new(-w / 2 + (stripe - 0.5) * each, 0, 0) * tilt,
+				Color = if stripe % 2 == 1 then awning else white,
+				Parent = model,
+			})
+		end
 	end
 	local flap = framed(lot, model, frame, "Flap", Vector3.new(w, s.FlapStuds, 0.12), Vector3.new(0, b.Y - s.FlapStuds / 2, b.Z), "BuildingWhite", { Decor = true, CastShadow = false })
 	flap.Color = Kit.color(awning)
 	-- Unlit stalls read as a closed lot at night (Phase 7, Westside).
 	local lamp = s.Lamp
 	if lamp then
-		local hookY = s.Low - lamp.DropStuds
-		Kit.rod((frame * CFrame.new(0, s.Low, front + 0.6)).Position, (frame * CFrame.new(0, hookY, front + 0.6)).Position, 0.1, { Name = "LampCord", Color = lot.color("MetalDark"), Decor = true, CastShadow = false, Parent = model })
+		local roofY = heightAt(front + 0.6)
+		local hookY = roofY - lamp.DropStuds
+		Kit.rod((frame * CFrame.new(0, roofY, front + 0.6)).Position, (frame * CFrame.new(0, hookY, front + 0.6)).Position, 0.1, { Name = "LampCord", Color = lot.color("MetalDark"), Decor = true, CastShadow = false, Parent = model })
 		Kit.ball((frame * CFrame.new(0, hookY - lamp.BulbStuds / 2, front + 0.6)).Position, lamp.BulbStuds, { Name = "StallLamp", Color = lot.color(lamp.Color), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = model })
 	end
 	local crate, heap = s.CrateStuds, s.HeapStuds
@@ -2155,9 +2183,62 @@ function Custom.market(lot: Lot, _helpers: Helpers)
 	for _, line in spec.Lines do
 		for _, z in spec.StallZ do
 			local frame = lot.frame * CFrame.new(line.X, base, z) * CFrame.Angles(0, -math.rad(line.Deg), 0)
-			stall(lot, frame, spec.Stall, lot.color(spec.Awnings[random:NextInteger(1, #spec.Awnings)]), spec.Goods, random)
+			stall(lot, frame, spec.Stall, lot.color(spec.Awnings[random:NextInteger(1, #spec.Awnings)]), spec.Goods, random, spec.Stall.Styles[random:NextInteger(1, #spec.Stall.Styles)])
 		end
 	end
+
+	-- Carts and barrels on the strips outside the stall lines: bare paving there read as an empty lot (G7.4 round 2).
+	local cart = spec.Cart
+	for _, row in spec.Carts do
+		local frame = turned(lot, row[1], row[2], row[3])
+		local model = Kit.group("Cart", lot.model)
+		local body = cart.BodyStuds
+		framed(lot, model, frame, "CartBody", Vector3.new(body[1], body[2], body[3]), Vector3.new(0, cart.LiftStuds + body[2] / 2, 0), "Wood")
+		framed(lot, model, frame, "CartBand", Vector3.new(body[1] + 0.1, cart.BandStuds, body[3] + 0.1), Vector3.new(0, cart.LiftStuds + body[2] - cart.BandStuds / 2, 0), row[4], { Decor = true, CastShadow = false })
+		for _, side in { -1, 1 } do
+			for _, ends in { -1, 1 } do
+				local rim = frame * Vector3.new(side * body[1] * 0.3, cart.WheelStuds / 2, ends * body[3] / 2)
+				Kit.rod(rim, rim - frame.LookVector * ends * 0.35, cart.WheelStuds, { Name = "CartWheel", Color = lot.color("MetalDark"), Decor = true, Parent = model })
+			end
+		end
+		local handle = frame * Vector3.new(body[1] / 2 + cart.HandleStuds, cart.LiftStuds + body[2], 0)
+		Kit.rod(frame * Vector3.new(body[1] / 2, cart.LiftStuds + body[2] * 0.6, 0), handle, 0.25, { Name = "CartHandle", Color = lot.color("MetalDark"), Decor = true, Parent = model })
+		local heaps = cart.Heaps
+		for index = 1, heaps do
+			local mound = framed(lot, model, frame, "Goods", Vector3.new(body[1] / heaps * 0.9, cart.HeapStuds, body[3] * 0.8), Vector3.new(-body[1] / 2 + (index - 0.5) * body[1] / heaps, cart.LiftStuds + body[2], 0), spec.Goods[random:NextInteger(1, #spec.Goods)], { Decor = true, CastShadow = false })
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = mound
+		end
+		lot.m.Props.umbrella(lot.m, model, lot.at(row[1], base, row[2]), lot.color(row[4]))
+	end
+	local barrel = spec.Barrel
+	for _, spot in spec.Barrels do
+		for index, offset in barrel.Cluster do
+			Kit.column(lot.at(spot[1] + offset[1], base, spot[2] + offset[2]), barrel.HeightStuds, barrel.DiameterStuds, {
+				Name = "Barrel",
+				Color = lot.color(barrel.Colors[(index + #spec.Barrels) % #barrel.Colors + 1]),
+				Parent = lot.model,
+			})
+		end
+	end
+
+	local gate = spec.Gateway
+	local gateColor = lot.color(gate.Color)
+	local tower = gate.TowerStuds
+	for _, side in { -1, 1 } do
+		local x = side * gate.HalfStuds
+		lot.box(x - tower[1] / 2, gate.Z - tower[1] / 2, x + tower[1] / 2, gate.Z + tower[1] / 2, base, base + tower[2], { Name = "GateTower", Color = gateColor })
+		lot.box(x - tower[1] / 2 - 0.4, gate.Z - tower[1] / 2 - 0.4, x + tower[1] / 2 + 0.4, gate.Z + tower[1] / 2 + 0.4, base + tower[2], base + tower[2] + 1, { Name = "GateCap", Color = lot.color(gate.Cap) })
+		Kit.ball(lot.at(x, base + tower[2] + 1 + gate.FinialStuds * 0.4, gate.Z), gate.FinialStuds, { Name = "GateFinial", Color = lot.color(gate.Cap), Decor = true, Parent = lot.model })
+	end
+	local beamTop = gate.BeamY + gate.BeamStuds[2]
+	lot.box(-gate.HalfStuds, gate.Z - gate.BeamStuds[1] / 2, gate.HalfStuds, gate.Z + gate.BeamStuds[1] / 2, base + gate.BeamY, base + beamTop, { Name = "GateBeam", Color = gateColor })
+	local gs = gate.SignStuds
+	lot.shapes({
+		{ "box", { 0, beamTop, gate.Z }, gs, "SignBoard", { Name = "GateSign", Tag = "NeonSign", Label = "SignText" } },
+		{ "box", { 0, beamTop + gs[2], gate.Z }, { gs[1], gate.LightBarStuds, gs[3] * 0.6 }, gate.LightBar, { Name = "GateLightBar", Tag = "NeonSign", Decor = true, Shadow = false } },
+	}, base)
 
 	local g = spec.Strings
 	local poleColor, wireColor = lot.color(g.Pole), lot.color(g.Wire)

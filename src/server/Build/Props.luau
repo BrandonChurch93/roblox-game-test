@@ -326,18 +326,50 @@ function Props.flowerBed(m: Modules, parent: Instance, base: Vector3, seed: numb
 	return model
 end
 
+-- A sloped cone of gores in two alternating colors: stacked discs read as plates from the beach (G7.4 round 2).
 function Props.umbrella(m: Modules, parent: Instance, base: Vector3, color: string): Model
 	local c, palette, Kit = m.World.ParkProps.Umbrella, m.Palette, m.Kit
 	local model = begin(m, "Umbrella", parent)
-	local y = c.PoleStuds[2] - c.CanopyStuds[2]
-	for index, tier in c.Tiers do
-		Kit.column(base + UP * y, tier[2], tier[1], { Name = "Canopy", Color = if index % 2 == 1 then color else palette.BuildingWhite, Decor = true, CastShadow = index == 1, Parent = model })
-		y += tier[2]
+	local rim = base + UP * c.RimStuds
+	local apex = rim + UP * c.RiseStuds
+	local pole = Kit.column(base, c.RimStuds + c.RiseStuds, c.PoleStuds, { Name = "Pole", Color = palette.BuildingWhite, Parent = model })
+	local step = 360 / c.Gores
+	for index = 1, c.Gores do
+		local a = Kit.direction((index - 1) * step) * c.RadiusStuds
+		local b = Kit.direction(index * step) * c.RadiusStuds
+		Kit.triangle(apex, rim + (a + b) / 2, (b - a).Magnitude / 2, c.ThickStuds, {
+			Name = "Canopy",
+			Color = if index % 2 == 1 then color else palette.BuildingWhite,
+			Decor = true,
+			Parent = model,
+		}, b - a)
 	end
-	local pole = Kit.column(base, y, c.PoleStuds[1], { Name = "Pole", Color = palette.BuildingWhite, Parent = model })
-	Kit.ball(base + UP * y, c.FinialStuds, { Name = "Finial", Color = color, Decor = true, CastShadow = false, Parent = model })
+	Kit.ball(apex, c.FinialStuds, { Name = "Finial", Color = color, Decor = true, CastShadow = false, Parent = model })
 	model.PrimaryPart = pole
 	return model
+end
+
+-- Text on one face of a sign board, in the game font. m needs City (the sign's pixel density and text share) and Theme.
+function Props.signFace(m: any, board: BasePart, face: Enum.NormalId, text: string, colorHex: string)
+	local sign = m.City.Shell.Sign
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Face"
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = sign.PixelsPerStud
+	gui.LightInfluence = 1
+	gui.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Name = "Title"
+	label.BackgroundTransparency = 1
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.Size = UDim2.fromScale(0.92, sign.TextShare)
+	label.Text = text
+	label.TextScaled = true
+	label.TextColor3 = m.Kit.color(colorHex)
+	label.FontFace = Font.fromName(m.Theme.Font.Family, (Enum.FontWeight :: any)[m.Theme.Font.Display])
+	label.Parent = gui
 end
 
 -- A storm grate lying flat at top, its bars across the frame's X axis.
