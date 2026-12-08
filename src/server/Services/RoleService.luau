@@ -25,7 +25,8 @@ local RoleService = {}
 
 type Actor = Types.Actor
 -- A service that can keep a player in their role (a job, a race) says why, or nil when it does not.
-export type Blocker = (actor: Actor) -> string?
+-- A blocker returns the reason, and may name the notice that explains it (the default is Roles.Busy).
+export type Blocker = (actor: Actor) -> (string?, string?)
 
 local READY_PATH = { "Session", "RoleReadyAt" }
 local PUBLIC_PATH = "Role"
@@ -242,17 +243,17 @@ local function swapCars(actor: Actor, oldRole: string, newRole: string)
 	end
 end
 
-local function blockedBy(actor: Actor): string?
+local function blockedBy(actor: Actor): (string?, string?)
 	if ShowcaseService.isCarrier(actor) or EggService.isHotCarrier(actor) then
-		return Net.Reason.Busy
+		return Net.Reason.Busy, nil
 	end
 	for _, blocker in blockers do
-		local reason = blocker(actor)
+		local reason, notice = blocker(actor)
 		if reason then
-			return reason
+			return reason, notice
 		end
 	end
-	return nil
+	return nil, nil
 end
 
 local function apply(actor: Actor, roleId: string)
@@ -281,9 +282,9 @@ function RoleService.switch(actor: Actor, roleId: string, force: boolean?): (boo
 			notify(actor, "Roles.Cooldown", { seconds = math.ceil(ready - now) })
 			return false, Net.Reason.Busy
 		end
-		local reason = blockedBy(actor)
+		local reason, notice = blockedBy(actor)
 		if reason then
-			notify(actor, "Roles.Busy")
+			notify(actor, notice or "Roles.Busy")
 			return false, reason
 		end
 		-- The car being driven would stop being usable under the driver.

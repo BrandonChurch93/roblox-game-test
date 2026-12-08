@@ -136,7 +136,7 @@ end
 local function refreshJob()
 	local current = job()
 	if not current then
-		HudController.setTracker(nil)
+		HudController.setTrackerFor("job", nil)
 		MinimapController.setMarker(MARKER_ID, nil)
 		clearBeacon()
 		return
@@ -147,7 +147,7 @@ local function refreshJob()
 	if (current.Streak or 0) > 0 then
 		line ..= " · " .. Copy.named(T.Streak, { count = Copy.fillNumber(current.Streak) })
 	end
-	HudController.setTracker({
+	HudController.setTrackerFor("job", {
 		Glyph = glyphName,
 		Title = Jobs[current.Id].Name,
 		Detail = line,
@@ -271,6 +271,11 @@ local function follow()
 			end
 		end
 	end
+end
+
+-- A pet from the library as a still prop: no rarity ring, nothing that collides. Calls use it for the lost pet.
+function JobController.petModel(lookId: string): Model?
+	return strayModel(lookId)
 end
 
 -- The stray this player can pick up now, for the prompt: only in Paws Rescue, only with empty hands.

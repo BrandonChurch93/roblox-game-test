@@ -215,6 +215,19 @@ local function setChannelState(actor: Actor, channel: Channel?)
 	end
 end
 
+function ShowcaseService.standPosition(plot: number, slot: number): Vector3?
+	return standPosition(plot, slot)
+end
+
+-- A Sneak's grab sounds the plot alarm like any snatch; By 0 names no player.
+function ShowcaseService.raiseAlarm(plot: number, slot: number)
+	StateService.setWorld({ WORLD_PATH, plotKey(plot), "Alarm" }, { Slot = slot, By = 0, Until = ClockService.now() + PLAY.AlarmSeconds })
+end
+
+function ShowcaseService.markSafe(plot: number, slot: number)
+	setSafe(plot, slot, ClockService.now() + RULES.ReturnedPetSafeSeconds)
+end
+
 function ShowcaseService.isCarrier(actor: Actor): boolean
 	return carries[actor.UserId] ~= nil
 end

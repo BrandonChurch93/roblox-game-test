@@ -28,7 +28,7 @@ local ResidentService = {}
 
 type Actor = Types.Actor
 export type Pet = { Uid: string, Id: string, Finish: string, Size: string, Auras: { string } }
-export type State = "porch" | "walk" | "water" | "wave" | "honk" | "chase" | "catch" | "return"
+export type State = "porch" | "walk" | "water" | "wave" | "honk" | "chase" | "catch" | "return" | "rush"
 type Resident = {
 	Plot: number,
 	Name: string,
@@ -49,6 +49,8 @@ type Resident = {
 	Until: number,
 	ChaseSpeed: number,
 	Root: BasePart,
+	Pose: State?,
+	PoseSeconds: number?,
 }
 
 local TAG = "ResidentService"
@@ -227,6 +229,15 @@ end
 
 local function idleStep(resident: Resident, now: number, dt: number)
 	local state = resident.State
+	if state == "rush" then
+		local goal = resident.Goal or porch(resident)
+		if moveToward(resident, goal, LIFE.WalkSpeed * LIFE.ReturnSpeedFactor, dt) then
+			faceStreet(resident)
+			setState(resident, resident.Pose or "wave")
+			resident.Until = now + (resident.PoseSeconds or LIFE.WaveSeconds)
+		end
+		return
+	end
 	if state == "wave" or state == "honk" or state == "catch" then
 		if now < resident.Until then
 			return
@@ -539,6 +550,18 @@ function ResidentService.stopChase(plot: number)
 	resident.Root:SetAttribute("Target", 0)
 	resident.Goal = porch(resident)
 	setState(resident, "return")
+end
+
+-- A call sends the resident to the gate: "wave" asks for help, "catch" cheers. A chase keeps priority.
+function ResidentService.summon(plot: number, pose: State, seconds: number)
+	local resident = residents[plot]
+	if not resident or resident.State == "chase" then
+		return
+	end
+	resident.Goal = spot(plot, LIFE.GateCallSpot)
+	resident.Pose = pose
+	resident.PoseSeconds = seconds
+	setState(resident, "rush")
 end
 
 function ResidentService.list(): { { [string]: any } }

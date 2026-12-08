@@ -39,6 +39,7 @@ return {
 			FlopSeconds = 2,
 			TimeOutSeconds = 120,
 			BenchSeats = 3,
+			StandOffsetStuds = 3,
 		},
 		fire = {
 			Name = "Fire Call",
@@ -59,6 +60,8 @@ return {
 			EngineRangeStuds = 60,
 			MinShare = 0.2,
 			BounceStuds = 6,
+			TouchStuds = 2.2,
+			BounceCooldownSeconds = 0.6,
 			SmokeHeightStuds = 60,
 			FlameHeightStuds = { 3, 7 },
 			FlameMinScale = 0.4,

@@ -57,6 +57,7 @@ local lastSeen: { [number]: { Position: Vector3, At: number } } = {}
 local connections: { RBXScriptConnection } = {}
 local random = Random.new(JobRules.Seeds.Stray)
 local accumulated = 0
+local callPickup: ((actor: Actor, id: string) -> (boolean?, string?))? = nil
 
 local function data(actor: Actor): Types.PlayerData
 	return actor.Data :: Types.PlayerData
@@ -388,7 +389,18 @@ function JobService.strays(): { [string]: Stray }
 	return strays
 end
 
+-- A lost pet on a call is picked up through the same interaction as a stray; CalloutService claims its own ids.
+function JobService.setCallPickup(handler: (actor: Actor, id: string) -> (boolean?, string?))
+	callPickup = handler
+end
+
 function JobService.pickStray(actor: Actor, id: string): (boolean, string)
+	if callPickup then
+		local claimed, reason = callPickup(actor, id)
+		if claimed ~= nil then
+			return claimed, reason or Net.Reason.Ok
+		end
+	end
 	local job = jobs[actor.UserId]
 	if not job or job.Id ~= "rescue" then
 		notify(actor, "Jobs.NotInJob")
@@ -641,6 +653,7 @@ function JobService.stop()
 	table.clear(connections)
 	table.clear(jobs)
 	table.clear(strays)
+	callPickup = nil
 end
 
 return JobService

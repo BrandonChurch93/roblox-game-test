@@ -58,6 +58,8 @@ return {
 		ReturnSpeedFactor = 1.4,
 		ArriveStuds = 1,
 		VanSeconds = 6,
+		-- Where a resident stands to wave for help or cheer at a call: just inside the front gate.
+		GateCallSpot = { 3, 7 },
 	},
 	Residents = {
 		{ Name = "Nia", HomeTier = 1, PetDistrictOrder = 1 },

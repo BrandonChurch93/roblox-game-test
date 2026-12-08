@@ -65,9 +65,17 @@ local NOTICE_TONES: { [string]: Toast.Tone } = {
 	["Jobs.Paid"] = "cash",
 	["Jobs.Loop"] = "cash",
 	["Jobs.FreeEgg"] = "good",
+	["Calls.Result.SneakCaught"] = "cash",
+	["Calls.Result.SneakHelped"] = "cash",
+	["Calls.Result.FireOut"] = "cash",
+	["Calls.Result.PetHome"] = "cash",
+	["Calls.Result.SneakGone"] = "bad",
+	["Calls.Result.FireGone"] = "bad",
+	["Calls.Result.PetGone"] = "bad",
 }
 local NOTICE_PREFIX_TONES: { [string]: Toast.Tone } = {
 	["Showcase.Refused."] = "bad",
+	["Calls.Reasons."] = "bad",
 }
 -- Job notices that are not pay, a start or a free egg are refusals.
 local JOB_INFO: { [string]: boolean } = { ["Jobs.Started"] = true, ["Jobs.Quit"] = true }
@@ -96,6 +104,15 @@ local NOTICE_GLYPHS: { [string]: string } = {
 	["Jobs.Loop"] = "badge",
 	["Jobs.FreeEgg"] = "egg",
 	["Jobs.Ran"] = "paw",
+	["Calls.Result.SneakCaught"] = "eye",
+	["Calls.Result.SneakHelped"] = "eye",
+	["Calls.Result.SneakGone"] = "eye",
+	["Calls.Result.FireOut"] = "flame",
+	["Calls.Result.FireGone"] = "flame",
+	["Calls.Result.PetHome"] = "search",
+	["Calls.Result.PetGone"] = "search",
+	["Calls.Reasons.NotFirefighter"] = "flame",
+	["Calls.Reasons.CarryingLostPet"] = "search",
 }
 -- These notices name one job; they wear that job's glyph.
 local JOB_GLYPH_NOTICES: { [string]: boolean } = { ["Jobs.Started"] = true, ["Jobs.Quit"] = true }
@@ -243,7 +260,7 @@ function NotificationController.text(key: string, values: { [string]: any }?): s
 	end
 	local filled: { [string]: string } = {}
 	for name, value in values or {} do
-		if name == "price" and type(value) == "number" then
+		if (name == "price" or name == "amount") and type(value) == "number" then
 			filled[name] = Format.cash(value)
 		elseif type(value) == "number" then
 			filled[name] = Format.number(value)

@@ -1,0 +1,153 @@
+--!strict
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Services = script.Parent.Parent:WaitForChild("Services")
+local Runner = require(Shared.Tests.Runner)
+local Types = require(Shared.Types)
+local Formulas = require(Shared.Formulas)
+local Net = require(Shared.Net)
+local Callouts = require(Shared.Config.Callouts) :: any
+local Game = require(Shared.Config.Game) :: any
+local World = require(Shared.Config.World) :: any
+local CalloutService = require(Services.CalloutService)
+local DataService = require(Services.DataService)
+local RoleService = require(Services.RoleService)
+
+local FAKE_USER_ID = -930000
+local nextFake = FAKE_USER_ID
+local KINDS = Callouts.Kinds
+local FIRE = KINDS.fire
+
+local function fakeActor(at: Vector3?): Types.Actor
+	nextFake -= 1
+	local position = at or Vector3.new(0, 10, 0)
+	local actor = {
+		UserId = nextFake,
+		Name = "Fake" .. math.abs(nextFake),
+		Player = nil,
+		Simulated = true,
+		Data = DataService.template(),
+		Profile = nil,
+		getPosition = function()
+			return position
+		end,
+	}
+	return actor :: any
+end
+
+local function runtimeCalls(): Instance?
+	local runtime = workspace:FindFirstChild(World.Runtime.Root)
+	return runtime and runtime:FindFirstChild("Calls")
+end
+
+local function firePoint(): (string?, Vector3?)
+	for _, part in CollectionService:GetTagged("FirePoint") do
+		local id = part:GetAttribute("Id")
+		if part:IsA("BasePart") and type(id) == "string" then
+			return id, part.Position
+		end
+	end
+	return nil, nil
+end
+
+return function(t: Runner.Context)
+	t.describe("Call pay", function()
+		t.test("a call at par with no streak pays the base, times the multiplier", function()
+			for _, kind in Callouts.Order do
+				local base = Formulas.callBase(kind, 1)
+				t.expect(base > 0).truthy()
+				t.expect(Formulas.callSpeedBonus(kind, KINDS[kind].ParSeconds)).equal(0)
+				t.expect(Formulas.callPay(kind, 1, 0, 0, 2)).equal(base * 2)
+			end
+		end)
+
+		t.test("the speed bonus is full at zero seconds and never negative past par", function()
+			t.expect(Formulas.callSpeedBonus("fire", 0)).equal(Callouts.SpeedBonusMax)
+			t.expect(Formulas.callSpeedBonus("fire", FIRE.ParSeconds * 3)).equal(0)
+			local half = Formulas.callSpeedBonus("fire", FIRE.ParSeconds / 2)
+			t.expect(math.abs(half - Callouts.SpeedBonusMax / 2) < 1e-9).truthy()
+		end)
+
+		t.test("the streak bonus grows by its step and stops at its cap", function()
+			t.expect(Formulas.callStreakBonus(0)).equal(0)
+			t.expect(math.abs(Formulas.callStreakBonus(1) - Callouts.StreakBonusEach) < 1e-9).truthy()
+			t.expect(Formulas.callStreakBonus(10000)).equal(Callouts.StreakBonusMax)
+		end)
+
+		t.test("a helper earns the helper share of the base", function()
+			local base = Formulas.callBase("sneak", 2)
+			t.expect(math.abs(Formulas.callHelperPay("sneak", 2, 1) - base * Callouts.HelperPayShare) < 1e-9).truthy()
+		end)
+
+		t.test("the ambient gap grows from solo to a full server, and on duty is its own range", function()
+			local solo = Formulas.calloutGapRange(1, false)
+			local full = Formulas.calloutGapRange(Game.MaxPlayers, false)
+			t.expect(solo[1]).equal(Callouts.AmbientGapSoloSeconds[1])
+			t.expect(full[2]).equal(Callouts.AmbientGapFullSeconds[2])
+			local duty = Formulas.calloutGapRange(1, true)
+			t.expect(duty[1]).equal(Callouts.OnDutyGapSeconds[1])
+			t.expect(duty[2]).equal(Callouts.OnDutyGapSeconds[2])
+		end)
+	end)
+
+	t.describe("CalloutService fire", function()
+		t.test("the hose is refused with its reason when no fire runs and for another role", function()
+			CalloutService.endAll()
+			local actor = fakeActor()
+			local ok, reason = CalloutService.spray(actor, true)
+			t.expect(ok).equal(false)
+			t.expect(reason).equal(Net.Reason.NotAllowed)
+			RoleService.switch(actor, FIRE.Role, true)
+			ok, reason = CalloutService.spray(actor, true)
+			t.expect(ok).equal(false)
+			t.expect(reason).equal(Net.Reason.TooFar)
+		end)
+
+		t.test("a forced fire at a point publishes its flames, and ending it leaves nothing behind", function()
+			CalloutService.endAll()
+			local id = firePoint()
+			t.expect(id).truthy()
+			local ok, why = CalloutService.startCall("fire", { Kind = "fire", PointId = id } :: any)
+			t.expect(ok).equal(true)
+			t.expect(why).equal(nil)
+			local row = CalloutService.calls().Calls.fire
+			t.expect(row).truthy()
+			local count = 0
+			for _, heat in row.Heat do
+				count += 1
+				t.expect(heat).equal(1)
+			end
+			t.expect(count >= FIRE.Flames[1] and count <= FIRE.Flames[2]).truthy()
+			local again = CalloutService.startCall("fire", { Kind = "fire", PointId = id } :: any)
+			t.expect(again).equal(false)
+			CalloutService.endAll()
+			t.expect(CalloutService.running("fire")).equal(false)
+			local folder = runtimeCalls()
+			t.expect(folder == nil or #folder:GetChildren() == 0).truthy()
+		end)
+
+		t.test("a Firefighter in range may spray, and stopping is always allowed", function()
+			CalloutService.endAll()
+			local id, at = firePoint()
+			CalloutService.startCall("fire", { Kind = "fire", PointId = id } :: any)
+			local actor = fakeActor(at)
+			RoleService.switch(actor, FIRE.Role, true)
+			local ok, reason = CalloutService.spray(actor, true)
+			t.expect(ok).equal(true)
+			t.expect(reason).equal(Net.Reason.Ok)
+			t.expect((CalloutService.spray(actor, false))).equal(true)
+			CalloutService.endAll()
+		end)
+
+		t.test("every fire pick names a resident's plot or a fire point", function()
+			for _ = 1, 50 do
+				local target = CalloutService.pickTarget("fire")
+				if target then
+					t.expect(target.Plot ~= nil or target.PointId ~= nil).truthy()
+				end
+			end
+		end)
+	end)
+end

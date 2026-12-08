@@ -267,6 +267,8 @@ Net.Remotes = {
 	StartJob = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
 	QuitJob = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
 	PickStray = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
+	CalloutSpray = { Kind = "Function", To = "Server", Args = { t.boolean() }, Rate = SENSITIVE_RATE },
+	CallSync = { Kind = "Unreliable", To = "Client" },
 	SnatchAlarm = { Kind = "Event", To = "Client" },
 	Feed = { Kind = "Event", To = "Client" },
 	BonkSwing = { Kind = "Event", To = "Client" },

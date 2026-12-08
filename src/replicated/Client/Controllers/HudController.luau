@@ -430,6 +430,22 @@ function HudController.setTracker(data: Tracker.Data?)
 	tracker:set(data)
 end
 
+-- Races, city events, calls and jobs each own a tracker line; the first in Callouts.TrackerOrder shows.
+local trackerSources: { [string]: Tracker.Data } = {}
+local TRACKER_ORDER: { string } = (require(Shared.Config.Callouts) :: any).TrackerOrder
+
+function HudController.setTrackerFor(source: string, data: Tracker.Data?)
+	trackerSources[source] = data
+	for _, name in TRACKER_ORDER do
+		local shown = trackerSources[name]
+		if shown then
+			tracker:set(shown)
+			return
+		end
+	end
+	tracker:set(nil)
+end
+
 function HudController.setGuide(data: Guide.Data?)
 	local ended = guideData ~= nil and data == nil
 	guideData = data

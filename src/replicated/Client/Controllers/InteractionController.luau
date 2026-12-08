@@ -14,6 +14,7 @@ local Vehicles = require(Shared.Config.Vehicles) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Preview = require(UI.Preview)
 local Theme = require(UI.Theme)
+local CalloutFx = require(script.Parent.CalloutFx)
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
@@ -38,6 +39,7 @@ type Target =
 	| { Kind: "turntable", Car: string }
 	| { Kind: "stand", Plot: number, Slot: number }
 	| { Kind: "stray", Id: string }
+	| { Kind: "hose", Mode: string }
 
 local SCAN_SECONDS: number = Theme.Hud.PromptScanSeconds
 local GRAB_RANGE: number = Balance.NestGrabRangeStuds
@@ -167,6 +169,10 @@ local function choose(): Target?
 	if VehicleController.riding() then
 		return { Kind = "rider" }
 	end
+	local hose = CalloutFx.hosePrompt(position)
+	if hose then
+		return { Kind = "hose", Mode = hose }
+	end
 	local key = if handsFull() then nil else nearestNest(position)
 	if key then
 		return { Kind = "nest", Key = key }
@@ -177,7 +183,7 @@ local function choose(): Target?
 			return { Kind = "stand", Plot = stand.Plot, Slot = stand.Slot }
 		end
 	end
-	local stray = JobController.nearestStray(position)
+	local stray = JobController.nearestStray(position) or CalloutFx.lostPetPickup(position)
 	if stray then
 		return { Kind = "stray", Id = stray }
 	end
@@ -220,6 +226,8 @@ local function targetKey(value: Target?): string?
 		return `stand:{(value :: any).Plot}:{(value :: any).Slot}`
 	elseif value.Kind == "stray" then
 		return "stray:" .. (value :: any).Id
+	elseif value.Kind == "hose" then
+		return "hose:" .. (value :: any).Mode
 	end
 	return value.Kind
 end
@@ -316,6 +324,9 @@ local function refresh(force: boolean?)
 		HudController.setPrompt({ Text = Text.Prompt.Snatch, Action = "Interact", Hold = true })
 	elseif wanted.Kind == "stray" then
 		HudController.setPrompt({ Text = Text.Jobs.Prompt.Stray, Action = "Interact" })
+	elseif wanted.Kind == "hose" then
+		local mode = (wanted :: any).Mode
+		HudController.setPrompt({ Text = if mode == "stop" then Text.Calls.Prompt.Stop else Text.Calls.Prompt.Spray, Action = "Interact" })
 	else
 		HudController.setPrompt({ Text = Text.Prompt.Eggs, Action = "Interact" })
 	end
@@ -443,6 +454,9 @@ local function pressed()
 		UIController.open(TURNTABLE_SCREEN, { Car = (current :: any).Car })
 	elseif current.Kind == "stray" then
 		task.spawn(pickStray, (current :: any).Id)
+	elseif current.Kind == "hose" then
+		CalloutFx.toggleHose()
+		task.delay(SCAN_SECONDS, refresh, true)
 	else
 		UIController.open("Eggs")
 	end
