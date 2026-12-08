@@ -94,6 +94,9 @@ function Sfx.make(key: string, name: Group, parent: Instance?): Sound?
 		sound.PlaybackRegionsEnabled = true
 		sound.PlaybackRegion = NumberRange.new(track.Loop[1], track.Loop[2])
 		sound.LoopRegion = sound.PlaybackRegion
+	elseif track.Region then
+		sound.PlaybackRegionsEnabled = true
+		sound.PlaybackRegion = NumberRange.new(track.Region[1], track.Region[2])
 	end
 	sound.SoundGroup = Sfx.group(name)
 	sound.RollOffMinDistance = Audio.World.MinStuds

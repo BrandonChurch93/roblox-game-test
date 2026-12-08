@@ -1,10 +1,13 @@
 --!nonstrict
 -- Constants for the onboarding guide (`03-GAME-DESIGN.md` section 23). Each value lives here once; read it from this module.
--- Steps 6 to 8 join this list in Phase 8. Step ids are logged as funnel step names and never change.
--- Event: what finishes a step. Fact: a state that already counts as done when the step comes up.
+-- Step ids are logged as funnel step names and never change.
+-- Event: what finishes a step; a step with only a Fact finishes when its fact turns true.
+-- Fact: a state that already counts as done when the step comes up.
 -- Count: a Balance key for how many events the step needs. Target: where the world marker points.
+-- District: the district whose nests a Nest target means (the tutorial district when absent).
 -- CarryTarget: the marker while eggs are carried or in the trunk. Fallback: the step shown instead while nothing is
 -- carried, so a bonk that sends the egg back never leaves "Run home" on screen with empty hands.
+-- Skip: a Balance key of seconds after which the step finishes by itself, so the guide never waits on a big price.
 return {
 	Steps = {
 		{ Id = "grab_egg", Event = "grab", Target = "Nest" },
@@ -12,7 +15,13 @@ return {
 		{ Id = "hatch", Event = "hatch", Fact = "Hatched", Target = "Incubator" },
 		{ Id = "more_eggs", Event = "deliver", Count = "TutorialExtraEggs", Target = "Nest", CarryTarget = "Gate" },
 		{ Id = "first_car", Event = "seat", Fact = "Driving", Target = "Car" },
+		{ Id = "sprint", Fact = "SprintReady", Target = "Gym" },
+		{ Id = "tide_egg", Event = "deliver:boardwalk", Target = "Nest", District = "boardwalk", CarryTarget = "Gate" },
+		{ Id = "home_upgrade", Fact = "HomeUpgraded", Skip = "TutorialHomeStepSkipSeconds", Target = "HomeSign" },
 	},
+	SkipEvent = "skip",
+	GymLandmark = "gym",
+	HomeUpgradedTier = 2,
 	District = "green",
 	ChecklistSize = 3,
 	Marker = {

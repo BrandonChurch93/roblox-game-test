@@ -192,8 +192,16 @@ local function registerFirstCommands()
 		return { Zone = ZoneService.zoneOf(actor) }
 	end)
 
-	AdminService.register("dataRoundTrip", function()
-		return DataService.roundTrip()
+	AdminService.register("dataRoundTrip", function(arguments: Arguments, caller: Actor?)
+		if arguments.Target == nil then
+			return DataService.roundTrip()
+		end
+		local actor = AdminService.target(arguments, caller)
+		local data = actor.Data :: Types.PlayerData?
+		if not data then
+			error("the player has no data", 0)
+		end
+		return DataService.roundTrip(data)
 	end)
 
 	AdminService.register("dataLoadFailure", function(arguments: Arguments)

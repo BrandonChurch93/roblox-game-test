@@ -7,6 +7,7 @@ local Rarities = require(Shared.Config.Rarities) :: any
 local UI = script.Parent.Parent
 local Focus = require(UI.Focus)
 local Glyph = require(UI.Glyph)
+local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
@@ -16,7 +17,7 @@ local Chip = require(script.Parent.Chip)
 local Card = {}
 Card.__index = Card
 
-export type State = "Owned" | "Equipped" | "Locked" | "New" | "Safe" | "Favorite"
+export type State = "Owned" | "Equipped" | "Locked" | "New" | "Safe" | "Favorite" | "Following"
 export type Tag = { Text: string, Fill: string, Gradient: { string }? }
 export type Props = {
 	Name: string,
@@ -43,8 +44,8 @@ export type Props = {
 local COMPONENT = Theme.Component
 local FILL = "Paper"
 local WELL = "Sand"
-local STATE_FILL: { [string]: string } = { Owned = "Mint", Equipped = "Teal", Locked = "Ink", New = "Coral", Safe = "Teal", Favorite = "Coral" }
-local STATE_GLYPH: { [string]: string } = { Safe = "shield", Favorite = "heart" }
+local STATE_FILL: { [string]: string } = { Owned = "Mint", Equipped = "Teal", Locked = "Ink", New = "Coral", Safe = "Teal", Favorite = "Coral", Following = "Teal" }
+local STATE_GLYPH: { [string]: string } = { Safe = "shield", Favorite = "heart", Following = "paw" }
 local SELECTED = "Teal"
 local EMPTY_FILL = "Sand"
 local EMPTY_TEXT = "TextMuted"
@@ -186,7 +187,7 @@ local function fullCard(props: Props, root: Frame)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextScaled = true,
 	}, top)
-	Make.new("UITextSizeConstraint", { MinTextSize = Theme.Size.Caption, MaxTextSize = Theme.Size[nameSize] }, name)
+	Layers.fitText(name, Theme.Size.Caption, Theme.Size[nameSize])
 	local caption = Make.label(props.Caption or "", { Size = captionSize, Font = "Body", Text = "InkSoft", On = FILL }, {
 		AutomaticSize = Enum.AutomaticSize.None,
 		Size = UDim2.new(1, 0, 0, Theme.Size[captionSize] + Theme.Space.XS),
@@ -248,6 +249,7 @@ function Card.new(props: Props)
 			else Theme.color("Ink"),
 		_badge = nil :: Chip.Chip?,
 		_tags = tags,
+		_tagged = props.Tags ~= nil and #props.Tags > 0,
 		_onActivated = props.OnActivated,
 		_connections = {} :: { RBXScriptConnection },
 	}, Card)
@@ -275,8 +277,10 @@ function Card.setState(self: Card, state: State?)
 		self._badge = nil
 	end
 	if state and not self._empty then
+		-- A tag chip already holds the corner row, so the badge folds to its glyph to keep both legible.
+		local compact = self._tagged and STATE_GLYPH[state] ~= nil
 		local badge = Chip.new({
-			Text = Text.Common[state],
+			Text = if compact then nil else Text.Common[state],
 			Glyph = STATE_GLYPH[state],
 			Fill = STATE_FILL[state],
 			Outline = true,

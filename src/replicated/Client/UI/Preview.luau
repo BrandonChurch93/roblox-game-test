@@ -9,6 +9,9 @@ local PetBuild = require(Shared.Config.PetBuild) :: any
 local Pets = require(Shared.Config.Pets) :: any
 local Rarities = require(Shared.Config.Rarities) :: any
 local Text = require(Shared.Config.Text) :: any
+local Eggs = require(Shared.Config.Eggs) :: any
+local Make = require(script.Parent.Make)
+local Theme = require(script.Parent.Theme)
 
 local Preview = {}
 
@@ -56,6 +59,15 @@ function Preview.egg(id: string): Model?
 	local model = source:Clone()
 	bodyOnly(model)
 	return model
+end
+
+-- One Sand stage under every kind looked generic and lost the pale Pond Egg: a light wash of the kind's color sets each apart.
+function Preview.eggStage(well: Frame, eggId: string, corner: string)
+	local tint = Theme.Component.EggStage[Eggs.ById[eggId].Kind]
+	if tint then
+		local wash = Make.fill(tint, { Name = "Stage", Size = UDim2.fromScale(1, 1), BackgroundTransparency = Theme.Component.EggStageTint, ZIndex = 0 }, well)
+		Make.corner(wash, corner)
+	end
 end
 
 function Preview.petName(id: string): string

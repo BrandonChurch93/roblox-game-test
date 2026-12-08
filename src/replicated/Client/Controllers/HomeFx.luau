@@ -1,12 +1,18 @@
 --!strict
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local NightPick = require(Shared.NightPick)
 local Signal = require(Shared.Signal)
 local Config = require(Shared.Config.Lighting) :: any
 local Palette = require(Shared.Config.WorldPalette) :: any
+local VfxConfig = require(Shared.Config.Vfx) :: any
+local World = require(Shared.Config.World) :: any
+local UI = script.Parent.Parent:WaitForChild("UI")
+local Motion = require(UI.Motion)
+local Vfx = require(UI.Vfx)
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local WorldFx = require(script.Parent.WorldFx)
 
@@ -82,6 +88,79 @@ local function applyAll(staggered: boolean)
 	end
 end
 
+local function backOut(share: number, overshoot: number): number
+	local t = share - 1
+	return 1 + (overshoot + 1) * t * t * t + overshoot * t * t
+end
+
+local function puffAround(home: Model, look: any)
+	local frame, size = home:GetBoundingBox()
+	local floor = frame.Position.Y - size.Y / 2 + look.PuffLiftStuds
+	for index = 1, look.PuffSpots do
+		local angle = (index - 1) / look.PuffSpots * 2 * math.pi
+		local at = frame:PointToWorldSpace(Vector3.new(math.cos(angle) * size.X / 2, 0, math.sin(angle) * size.Z / 2))
+		Vfx.puff(Vector3.new(at.X, floor, at.Z), look.PuffCount)
+	end
+end
+
+-- One Heartbeat moves every part with BulkMoveTo: a top tier home holds up to 900 parts, too many for a tween each.
+function HomeFx.rise(home: Model)
+	local look = VfxConfig.HomeBuild
+	local parts: { BasePart } = {}
+	for _, item in home:GetDescendants() do
+		if item:IsA("BasePart") then
+			table.insert(parts, item)
+		end
+	end
+	if #parts == 0 then
+		return
+	end
+	puffAround(home, look)
+	if Motion.isReduced() then
+		return
+	end
+	local bottom, top = math.huge, -math.huge
+	for _, part in parts do
+		bottom = math.min(bottom, part.Position.Y)
+		top = math.max(top, part.Position.Y)
+	end
+	local span = math.max(top - bottom, 1)
+	local final: { CFrame } = table.create(#parts)
+	local starts: { number } = table.create(#parts)
+	for index, part in parts do
+		final[index] = part.CFrame
+		local band = math.min(math.floor((part.Position.Y - bottom) / span * look.Bands), look.Bands - 1)
+		starts[index] = band * look.GapSeconds
+		part.LocalTransparencyModifier = 1
+	end
+	local total = (look.Bands - 1) * look.GapSeconds + look.RiseSeconds
+	local began = os.clock()
+	local frames: { CFrame } = table.create(#parts)
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function()
+		local elapsed = os.clock() - began
+		local done = elapsed >= total or home.Parent == nil
+		for index, part in parts do
+			local share = if done then 1 else math.clamp((elapsed - starts[index]) / look.RiseSeconds, 0, 1)
+			if elapsed >= starts[index] or done then
+				part.LocalTransparencyModifier = 0
+			end
+			frames[index] = final[index] - Vector3.new(0, (1 - backOut(share, look.Overshoot)) * look.DropStuds, 0)
+		end
+		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		if done then
+			connection:Disconnect()
+		end
+	end)
+end
+
+local function fresh(home: Instance)
+	local built = home:GetAttribute("BuiltAt")
+	if home:IsA("Model") and type(built) == "number" and workspace:GetServerTimeNow() - built <= VfxConfig.HomeBuild.FreshSeconds then
+		HomeFx.rise(home)
+	end
+end
+
 function HomeFx.windowStats(): { [string]: number }
 	local windows, on = 0, 0
 	for _, item in CollectionService:GetTagged(WINDOW_TAG) do
@@ -98,6 +177,16 @@ function HomeFx.init()
 		applyAll(false)
 		return HomeFx.windowStats()
 	end)
+	ClientTestBus.register("homeRise", function(args: any)
+		local runtime = workspace:FindFirstChild(World.Runtime.Root)
+		local homes = runtime and runtime:FindFirstChild(World.Runtime.Homes)
+		local home = homes and homes:FindFirstChild(string.format(World.Runtime.HomeName, args.Plot))
+		if home and home:IsA("Model") then
+			HomeFx.rise(home)
+			return true
+		end
+		return false
+	end)
 end
 
 function HomeFx.start()
@@ -112,6 +201,10 @@ function HomeFx.start()
 		end
 	end))
 	applyAll(false)
+	task.spawn(function()
+		local homes = workspace:WaitForChild(World.Runtime.Root):WaitForChild(World.Runtime.Homes)
+		table.insert(connections, homes.ChildAdded:Connect(fresh))
+	end)
 end
 
 function HomeFx.stop()

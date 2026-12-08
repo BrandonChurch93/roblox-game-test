@@ -56,6 +56,9 @@ local function rootPosition(): Vector3?
 end
 
 local function onHatchClosed(hatch: RevealController.Hatch)
+	if hatch.From then
+		return
+	end
 	local at = incubatorAt(player.UserId, hatch.Incubator)
 	if at then
 		Vfx.hatch(at, Preview.rarity(hatch.Pet))

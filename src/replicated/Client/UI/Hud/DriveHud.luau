@@ -7,6 +7,7 @@ local Copy = require(Shared.Copy)
 local Text = require(Shared.Config.Text) :: any
 local Vehicles = require(Shared.Config.Vehicles) :: any
 local UI = script.Parent.Parent
+local CarStats = require(UI.CarStats)
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
@@ -22,7 +23,7 @@ export type Pads = { Throttle: number, Steer: number, Handbrake: boolean, Nitro:
 export type Car = { Id: string, TopSpeed: number, Class: string, NitroSeconds: number }
 
 type Pad = { Name: string, Face: Frame, Scale: UIScale, Fill: string, Touches: { [InputObject]: boolean } }
-type Streak = { Line: Frame, Angle: number, Phase: number, Fill: string }
+type Streak = { Line: Frame, Angle: number, Phase: number }
 
 local DRIVE = Theme.Hud.Drive
 local SEGMENT_LIT = "Teal"
@@ -33,8 +34,8 @@ local PILL_FILL = "Paper"
 local CLASS_FILL = "Ink"
 local HINT_FILL = "Ink"
 local PRESSED_PLAIN = "Sand"
+-- Pale in nitro too: yellow streaks over the sky and palms read as confetti.
 local STREAK_FILL = "Paper"
-local STREAK_BOOST = "Sun"
 local PAD_ITEMS = {
 	{ Name = "Left", Glyph = "arrow_left", Fill = "Paper", Label = nil },
 	{ Name = "Right", Glyph = "arrow_right", Fill = "Paper", Label = nil },
@@ -94,7 +95,7 @@ function DriveHud.new(props: Props)
 			Rotation = 90,
 			Transparency = NumberSequence.new(0, 1),
 		}, line)
-		table.insert(streaks, { Line = line, Angle = random:NextNumber(0, 2 * math.pi), Phase = random:NextNumber(), Fill = STREAK_FILL })
+		table.insert(streaks, { Line = line, Angle = random:NextNumber(0, 2 * math.pi), Phase = random:NextNumber() })
 	end
 
 	local dial = Make.fill("Paper", {
@@ -334,7 +335,7 @@ function DriveHud.setCar(self: DriveHud, car: Car)
 	local share = car.TopSpeed / self._max
 	local count = #self._segments
 	self._boostFrom = math.floor(share * count + 0.5) + 1
-	self._classLabel.Text = Copy.named(Text.Hud.Drive.Class, { class = car.Class })
+	self._classLabel.Text = CarStats.classText(car.Id)
 	self._nitro.Visible = boosted
 	self._lit = -1
 	self:setSpeed(0)
@@ -378,7 +379,7 @@ function DriveHud.setTrunk(self: DriveHud, count: number, capacity: number?)
 end
 
 -- Lines that run out from the middle toward the edges, behind every other part of the HUD; the middle stays clear for the car.
-function DriveHud.setStreaks(self: DriveHud, strength: number, boosting: boolean, dt: number)
+function DriveHud.setStreaks(self: DriveHud, strength: number, dt: number)
 	local on = strength > 0 and not Motion.isReduced()
 	self._streakLayer.Visible = on
 	if not on then
@@ -386,12 +387,7 @@ function DriveHud.setStreaks(self: DriveHud, strength: number, boosting: boolean
 	end
 	local size = self._streakLayer.AbsoluteSize
 	local short, long = DRIVE.StreakLength[1], DRIVE.StreakLength[2]
-	local fill = if boosting then STREAK_BOOST else STREAK_FILL
 	for _, streak in self._streaks do
-		if streak.Fill ~= fill then
-			streak.Fill = fill
-			streak.Line.BackgroundColor3 = Theme.color(fill)
-		end
 		streak.Phase += dt * DRIVE.StreakRate
 		if streak.Phase >= 1 then
 			streak.Phase -= 1

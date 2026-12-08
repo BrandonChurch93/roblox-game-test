@@ -10,10 +10,12 @@ local Log = require(Shared.Log)
 local Net = require(Shared.Net)
 local PlotFrame = require(Shared.PlotFrame)
 local Signal = require(Shared.Signal)
+local SpeedGates = require(Shared.SpeedGates)
 local Types = require(Shared.Types)
-local VehiclePaint = require(Shared.VehiclePaint)
 local VehicleSim = require(Shared.VehicleSim)
+local VehicleTune = require(Shared.VehicleTune)
 local Balance = require(Shared.Config.Balance) :: any
+local Districts = require(Shared.Config.Districts) :: any
 local Cosmetics = require(Shared.Config.VehicleCosmetics) :: any
 local Looks = require(Shared.Config.VehicleLooks) :: any
 local Physics = require(Shared.Config.VehiclePhysics) :: any
@@ -23,9 +25,12 @@ local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local ClockService = require(script.Parent.ClockService)
+local DataService = require(script.Parent.DataService)
+local EconomyService = require(script.Parent.EconomyService)
 local EggService = require(script.Parent.EggService)
 local PlotService = require(script.Parent.PlotService)
 local StateService = require(script.Parent.StateService)
+local ZoneService = require(script.Parent.ZoneService)
 
 local VehicleService = {}
 
@@ -44,12 +49,20 @@ export type Car = {
 	HeldUntil: number,
 	Violations: number,
 	Hook: RBXScriptConnection,
+	Passengers: { Seat },
+	Riders: { [Seat]: Player },
+	Invited: { [Player]: Seat },
+	RiderHooks: { RBXScriptConnection },
 }
 
 local TAG = "VehicleService"
-local VEHICLE_TAG = "Vehicle"
+local SIGNALS = Looks.CarSignals
+local VEHICLE_TAG: string = SIGNALS.Tag
 local BLOCKER_TAG = "VehicleBlocker"
 local SEAT_WELD = "SeatWeld"
+local SERVICE_TAG = "ServicePoint"
+local DEALER_DESK = "dealership_desk"
+local TUNE_BAY = "tune_bay"
 local DEFAULT_GROUP = "Default"
 local VALET_PATH = { "Session", "ValetAt" }
 local SERVER = Physics.Server
@@ -61,6 +74,7 @@ local TINY = 1e-4
 
 local cars: { [number]: Car } = {}
 local resetAt: { [number]: number } = {}
+local friendsOf: { [number]: { [number]: boolean } } = {}
 local characterHooks: { [number]: { RBXScriptConnection } } = {}
 local connections: { RBXScriptConnection } = {}
 local elapsed = 0
@@ -68,6 +82,11 @@ local elapsed = 0
 VehicleService.Violation = Signal.new() :: Signal.Signal<Actor, string>
 VehicleService.Spawned = Signal.new() :: Signal.Signal<Actor, Model>
 VehicleService.Entered = Signal.new() :: Signal.Signal<Actor, string>
+VehicleService.Bought = Signal.new() :: Signal.Signal<Actor, string>
+VehicleService.Granted = Signal.new() :: Signal.Signal<Actor, string>
+VehicleService.GateOpened = Signal.new() :: Signal.Signal<Actor, string>
+VehicleService.TurnedBack = Signal.new() :: Signal.Signal<Actor, string>
+VehicleService.Activated = Signal.new() :: Signal.Signal<Actor, string>
 
 local function notify(actor: Actor, key: string, values: { [string]: any }?)
 	if actor.Player then
@@ -96,22 +115,6 @@ local function template(id: string): Model?
 	local library = assets and assets:FindFirstChild(Physics.Folders.Library)
 	local found = library and library:FindFirstChild(id)
 	return if found and found:IsA("Model") then found else nil
-end
-
-local function paintHex(name: string?): string?
-	for _, row in Cosmetics.PaintColors do
-		if row.Name == name then
-			return row.Color
-		end
-	end
-	return nil
-end
-
-local function applyLook(model: Model, id: string, look: Types.VehicleLook?)
-	local row = Looks.Cars[id]
-	local color = (look and paintHex(look.Paint)) or paintHex(row.Paint)
-	local finish = (look and Looks.Finishes[look.Finish]) or Looks.Finishes.gloss
-	VehiclePaint.apply(model, { Color = color :: string, Finish = finish, Accent = row.Accent }, Looks)
 end
 
 local groundParams = RaycastParams.new()
@@ -222,11 +225,73 @@ local function park(car: Car)
 	car.Chassis.Anchored = true
 end
 
-local function unseat(car: Car)
-	local weld = car.Seat:FindFirstChild(SEAT_WELD)
+local function unseat(seat: Seat)
+	local weld = seat:FindFirstChild(SEAT_WELD)
 	if weld then
 		weld:Destroy()
 	end
+end
+
+local function clearSpot(spot: Vector3, car: Car, character: Model): boolean
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = { car.Model, character }
+	overlap.CollisionGroup = GROUPS.Characters
+	return #workspace:GetPartBoundsInBox(CFrame.new(spot), Physics.Server.ExitClearStuds * Vector3.one, overlap) == 0
+end
+
+local function stepOut(car: Car, character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.Sit = false
+	end
+	local frame = car.Chassis.CFrame
+	local reach = (car.Chassis:GetAttribute("Width") :: number) / 2 + SERVER.ExitSideStuds
+	local lift = SERVER.ExitLiftStuds
+	local ahead = Vector3.new(frame.LookVector.X, 0, frame.LookVector.Z)
+	local spots = {
+		(frame * CFrame.new(-reach, lift, 0)).Position,
+		(frame * CFrame.new(reach, lift, 0)).Position,
+		(frame * CFrame.new(0, (car.Chassis:GetAttribute("Height") :: number) + lift, 0)).Position,
+	}
+	local chosen = spots[#spots]
+	for _, spot in spots do
+		if clearSpot(spot, car, character) then
+			chosen = spot
+			break
+		end
+	end
+	character:PivotTo(CFrame.lookAt(chosen, chosen + (if ahead.Magnitude > TINY then ahead.Unit else -Vector3.zAxis)))
+end
+
+-- Pulled from the seat in the same step it was taken, the humanoid kept its SeatPart for good on server and client.
+local function putOut(car: Car, seat: Seat, humanoid: Humanoid)
+	task.delay(SERVER.SeatSettleSeconds, function()
+		if seat.Occupant ~= humanoid then
+			return
+		end
+		unseat(seat)
+		local character = humanoid.Parent
+		if character and character:IsA("Model") and car.Model.Parent then
+			stepOut(car, character)
+		end
+	end)
+end
+
+-- Passenger seats cannot be touched; the server seats a rider it has checked, and puts anyone else out.
+local function onRider(car: Car, seat: Seat)
+	local humanoid = seat.Occupant
+	if not humanoid then
+		car.Riders[seat] = nil
+		return
+	end
+	local player = Players:GetPlayerFromCharacter(humanoid.Parent)
+	if not player or car.Invited[player] ~= seat then
+		putOut(car, seat, humanoid)
+		return
+	end
+	car.Invited[player] = nil
+	car.Riders[seat] = player
 end
 
 local function onOccupant(car: Car)
@@ -234,7 +299,7 @@ local function onOccupant(car: Car)
 	if humanoid then
 		local player = Players:GetPlayerFromCharacter(humanoid.Parent)
 		if not player or player ~= car.Actor.Player then
-			unseat(car)
+			putOut(car, car.Seat, humanoid)
 			return
 		end
 		local entering = car.Driver ~= player
@@ -256,8 +321,32 @@ local function onOccupant(car: Car)
 	elseif car.Driver then
 		car.Driver = nil
 		car.Sim.Rest = 0
+		car.Model:SetAttribute(SIGNALS.Boosting, false)
 		setOwner(car.Chassis, nil)
 	end
+end
+
+-- Nitro and the horn only show and sound; the driver's client reports them so other players see and hear them.
+function VehicleService.boost(actor: Actor, on: boolean): boolean
+	local car = cars[actor.UserId]
+	if not car or not VehicleService.isDriving(actor) then
+		return false
+	end
+	local row = Vehicles.ById[car.Id]
+	if on and not (row and row.NitroSeconds > 0) then
+		return false
+	end
+	car.Model:SetAttribute(SIGNALS.Boosting, on)
+	return true
+end
+
+function VehicleService.honk(actor: Actor): boolean
+	local car = cars[actor.UserId]
+	if not car or not VehicleService.isDriving(actor) then
+		return false
+	end
+	car.Model:SetAttribute(SIGNALS.HornAt, workspace:GetServerTimeNow())
+	return true
 end
 
 function VehicleService.carOf(actor: Actor): Car?
@@ -283,7 +372,16 @@ function VehicleService.despawn(actor: Actor)
 	end
 	cars[actor.UserId] = nil
 	car.Hook:Disconnect()
-	unseat(car)
+	for _, hook in car.RiderHooks do
+		hook:Disconnect()
+	end
+	for seat, rider in car.Riders do
+		unseat(seat)
+		if rider.Character then
+			stepOut(car, rider.Character)
+		end
+	end
+	unseat(car.Seat)
 	car.Model:Destroy()
 	StateService.setPublic(actor, "Car", false)
 end
@@ -301,7 +399,8 @@ function VehicleService.spawn(actor: Actor, ground: Vector3, facing: Vector3, id
 	model.Name = string.format(Physics.Server.ModelName, actor.UserId)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("OwnerId", actor.UserId)
-	applyLook(model, carId, data.Vehicles.Owned[carId])
+	model:SetAttribute(Looks.SirenAttribute, Looks.SirenHorns[carId])
+	VehicleTune.apply(model, carId, data.Vehicles.Owned[carId])
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Anchored = false
@@ -314,6 +413,16 @@ function VehicleService.spawn(actor: Actor, ground: Vector3, facing: Vector3, id
 	CollectionService:AddTag(model, VEHICLE_TAG)
 	model.Parent = runtimeFolder()
 	local seat = model:FindFirstChild(Looks.Parts.DriverSeat) :: Seat
+	local passengers: { Seat } = {}
+	for _, item in model:GetChildren() do
+		if item:IsA("Seat") and item ~= seat then
+			item.CanTouch = false
+			table.insert(passengers, item)
+		end
+	end
+	table.sort(passengers, function(a: Seat, b: Seat)
+		return a.Name < b.Name
+	end)
 	local car: Car
 	car = {
 		Actor = actor,
@@ -331,7 +440,16 @@ function VehicleService.spawn(actor: Actor, ground: Vector3, facing: Vector3, id
 		Hook = seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 			onOccupant(car)
 		end),
+		Passengers = passengers,
+		Riders = {},
+		Invited = {},
+		RiderHooks = {},
 	}
+	for _, passenger in passengers do
+		table.insert(car.RiderHooks, passenger:GetPropertyChangedSignal("Occupant"):Connect(function()
+			onRider(car, passenger)
+		end))
+	end
 	cars[actor.UserId] = car
 	StateService.setPublic(actor, "Car", model.Name)
 	VehicleService.Spawned:Fire(actor, model)
@@ -538,6 +656,18 @@ local function heartbeat(dt: number)
 	check()
 end
 
+local function holdsHotEgg(actor: Actor): boolean
+	if not EggService.isHot(actor) then
+		return false
+	end
+	for _, eggId in EggService.carried(actor) do
+		if EggService.isContested(eggId) then
+			return true
+		end
+	end
+	return false
+end
+
 function VehicleService.enter(actor: Actor): (boolean, string)
 	local player = actor.Player
 	local car = cars[actor.UserId]
@@ -556,56 +686,103 @@ function VehicleService.enter(actor: Actor): (boolean, string)
 	if (position - car.Chassis.Position).Magnitude > SERVER.EnterRangeStuds then
 		return false, Net.Reason.TooFar
 	end
-	for _, eggId in EggService.carried(actor) do
-		if EggService.isHot(actor) and EggService.isContested(eggId) then
-			notify(actor, "Vehicle.HotEgg")
-			return false, Net.Reason.NotAllowed
-		end
+	if holdsHotEgg(actor) then
+		notify(actor, "Vehicle.HotEgg")
+		return false, Net.Reason.NotAllowed
 	end
 	car.Seat:Sit(humanoid)
 	return true, Net.Reason.Ok
 end
 
-local function clearSpot(spot: Vector3, car: Car, character: Model): boolean
-	local overlap = OverlapParams.new()
-	overlap.FilterType = Enum.RaycastFilterType.Exclude
-	overlap.FilterDescendantsInstances = { car.Model, character }
-	overlap.CollisionGroup = GROUPS.Characters
-	return #workspace:GetPartBoundsInBox(CFrame.new(spot), Physics.Server.ExitClearStuds * Vector3.one, overlap) == 0
+-- Asked once per pair a session: the answer is a web call, and a friendship made mid session is rare.
+local function areFriends(owner: Actor, rider: Player): boolean
+	if not Balance.RideFriendsOnly then
+		return true
+	end
+	if not owner.Player then
+		return false
+	end
+	local known = friendsOf[owner.UserId] or {}
+	friendsOf[owner.UserId] = known
+	if known[rider.UserId] == nil then
+		local ok, result = pcall(function()
+			return (owner.Player :: Player):IsFriendsWithAsync(rider.UserId)
+		end)
+		if not ok then
+			Log.warn(TAG, "Friend check failed: %s", tostring(result))
+			return false
+		end
+		known[rider.UserId] = result == true
+	end
+	return known[rider.UserId]
+end
+
+function VehicleService.ridingIn(player: Player): (Car?, Seat?)
+	for _, car in cars do
+		for seat, rider in car.Riders do
+			if rider == player then
+				return car, seat
+			end
+		end
+	end
+	return nil, nil
+end
+
+function VehicleService.ride(actor: Actor, ownerId: number): (boolean, string)
+	local player = actor.Player
+	local car = cars[ownerId]
+	if not player or not car or ownerId == actor.UserId then
+		return false, Net.Reason.NotFound
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local position = actor:getPosition()
+	if not humanoid or humanoid.Health <= 0 or not position or VehicleService.isDriving(actor) or VehicleService.ridingIn(player) then
+		return false, Net.Reason.NotReady
+	end
+	if (position - car.Chassis.Position).Magnitude > SERVER.EnterRangeStuds then
+		return false, Net.Reason.TooFar
+	end
+	if holdsHotEgg(actor) then
+		notify(actor, "Vehicle.HotEgg")
+		return false, Net.Reason.NotAllowed
+	end
+	if not areFriends(car.Actor, player) then
+		notify(actor, "Vehicle.FriendsOnly")
+		return false, Net.Reason.NotAllowed
+	end
+	if cars[ownerId] ~= car or VehicleService.ridingIn(player) then
+		return false, Net.Reason.Busy
+	end
+	for _, seat in car.Passengers do
+		if not seat.Occupant then
+			car.Invited[player] = seat
+			seat:Sit(humanoid)
+			return true, Net.Reason.Ok
+		end
+	end
+	return false, Net.Reason.Full
 end
 
 function VehicleService.exit(actor: Actor): (boolean, string)
 	local player = actor.Player
-	local car = cars[actor.UserId]
-	if not player or not car or car.Driver ~= player then
+	if not player then
 		return false, Net.Reason.NotFound
 	end
-	local character = player.Character
-	unseat(car)
-	if not character then
-		return true, Net.Reason.Ok
+	local car: Car? = cars[actor.UserId]
+	local seat: Seat? = nil
+	if car and car.Driver == player then
+		seat = car.Seat
+	else
+		car, seat = VehicleService.ridingIn(player)
 	end
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.Sit = false
+	if not car or not seat then
+		return false, Net.Reason.NotFound
 	end
-	local frame = car.Chassis.CFrame
-	local reach = (car.Chassis:GetAttribute("Width") :: number) / 2 + SERVER.ExitSideStuds
-	local lift = SERVER.ExitLiftStuds
-	local ahead = Vector3.new(frame.LookVector.X, 0, frame.LookVector.Z)
-	local spots = {
-		(frame * CFrame.new(-reach, lift, 0)).Position,
-		(frame * CFrame.new(reach, lift, 0)).Position,
-		(frame * CFrame.new(0, (car.Chassis:GetAttribute("Height") :: number) + lift, 0)).Position,
-	}
-	local chosen = spots[#spots]
-	for _, spot in spots do
-		if clearSpot(spot, car, character) then
-			chosen = spot
-			break
-		end
+	unseat(seat)
+	if player.Character then
+		stepOut(car, player.Character)
 	end
-	character:PivotTo(CFrame.lookAt(chosen, chosen + (if ahead.Magnitude > TINY then ahead.Unit else -Vector3.zAxis)))
 	return true, Net.Reason.Ok
 end
 
@@ -635,6 +812,210 @@ function VehicleService.valet(actor: Actor): (boolean, any)
 	StateService.set(actor, VALET_PATH, endsAt)
 	notify(actor, "Vehicle.Arrived")
 	return true, endsAt
+end
+
+-- The whole showroom counts: a car is bought from its turntable as well as at the desk.
+local function nearDealer(actor: Actor): boolean
+	local position = actor:getPosition()
+	if not position then
+		return false
+	end
+	for _, point in CollectionService:GetTagged(SERVICE_TAG) do
+		if point:IsA("BasePart") and point:GetAttribute("Id") == DEALER_DESK then
+			return (point.Position - position).Magnitude <= Balance.DealershipRangeStuds
+		end
+	end
+	return false
+end
+
+function VehicleService.owns(actor: Actor, id: string): boolean
+	local data = actor.Data :: Types.PlayerData?
+	return data ~= nil and data.Vehicles.Owned[id] ~= nil
+end
+
+function VehicleService.buy(actor: Actor, id: string): (boolean, string)
+	local row = Vehicles.ById[id]
+	if not row then
+		return false, Net.Reason.NotFound
+	end
+	if row.Source ~= "cash" or VehicleService.owns(actor, id) then
+		return false, Net.Reason.NotAllowed
+	end
+	if not nearDealer(actor) then
+		return false, Net.Reason.TooFar
+	end
+	if not EconomyService.spend(actor, "Cash", row.Price, EconomyService.Kind.Gameplay, `car_{id}`) then
+		return false, Net.Reason.CannotAfford
+	end
+	StateService.set(actor, { "Vehicles", "Owned", id }, DataService.defaultLook(id))
+	notify(actor, "Vehicle.Bought", { car = row.Name })
+	VehicleService.Bought:Fire(actor, id)
+	return true, Net.Reason.Ok
+end
+
+-- Role, pass, membership and Bay Pass cars arrive here from their owners' services; until those exist, the test bus.
+function VehicleService.grant(actor: Actor, id: string): boolean
+	local row = Vehicles.ById[id]
+	if not row or not actor.Data or VehicleService.owns(actor, id) then
+		return false
+	end
+	StateService.set(actor, { "Vehicles", "Owned", id }, DataService.defaultLook(id))
+	notify(actor, "Vehicle.Bought", { car = row.Name })
+	VehicleService.Granted:Fire(actor, id)
+	return true
+end
+
+-- Opens every Speed Gate the player now passes, for good. A Rank up calls this too (Phase 13).
+function VehicleService.checkGates(actor: Actor): { string }
+	local data = actor.Data :: Types.PlayerData?
+	if not data then
+		return {}
+	end
+	local opened = SpeedGates.opens(data.Vehicles.Owned, data.Rank, data.UnlockedDistricts)
+	for _, district in opened do
+		StateService.set(actor, { "UnlockedDistricts", district }, true)
+		if actor.Player then
+			Net.fire("GateOpened", actor.Player, district)
+		end
+		AnalyticsHub.custom(actor, SERVER.GateOpenedEvent, Districts.ById[district].MinCarSpeed, { district })
+		VehicleService.GateOpened:Fire(actor, district)
+	end
+	return opened
+end
+
+-- A driver turned back at a Speed Gate goes with the car; a rider is put out first and walks back.
+local function moveTurnedBack(actor: Actor, spot: Vector3, facing: Vector3): boolean
+	local car = cars[actor.UserId]
+	if car and VehicleService.isDriving(actor) then
+		place(car, frameOn(spot, facing, car.Chassis))
+		return true
+	end
+	if actor.Player and VehicleService.ridingIn(actor.Player) then
+		VehicleService.exit(actor)
+	end
+	return false
+end
+
+-- A car that is out stays where it stands and changes into the new one, so the player finds it in the same spot.
+function VehicleService.setActive(actor: Actor, id: string): (boolean, string)
+	local row = Vehicles.ById[id]
+	if not row then
+		return false, Net.Reason.NotFound
+	end
+	if not VehicleService.owns(actor, id) then
+		return false, Net.Reason.NotAllowed
+	end
+	if (actor.Data :: Types.PlayerData).Vehicles.Active == id then
+		return true, Net.Reason.Ok
+	end
+	if VehicleService.isDriving(actor) then
+		notify(actor, "Vehicle.Driving")
+		return false, Net.Reason.NotAllowed
+	end
+	StateService.set(actor, { "Vehicles", "Active" }, id)
+	EggService.trimTrunk(actor, row.Trunk)
+	local car = cars[actor.UserId]
+	if car then
+		local frame = car.Chassis.CFrame
+		local position = frame.Position
+		local ground = groundAt(position.X, position.Z, position.Y + SERVER.ValetProbeStuds) or position
+		VehicleService.spawn(actor, ground, frame.LookVector)
+	end
+	notify(actor, "Vehicle.Active", { car = row.Name })
+	VehicleService.Activated:Fire(actor, id)
+	return true, Net.Reason.Ok
+end
+
+local TUNE_SLOTS: { [string]: { Rows: { any }, Owned: string } } = {}
+for slot, entry in Looks.TuneSlots do
+	TUNE_SLOTS[slot] = { Rows = Cosmetics[entry.Rows], Owned = entry.Owned }
+end
+VehicleService.TuneSlots = TUNE_SLOTS
+
+local function cosmeticRow(slot: string, id: string): any?
+	local entry = TUNE_SLOTS[slot]
+	if not entry then
+		return nil
+	end
+	for _, row in entry.Rows do
+		if row.Id == id then
+			return row
+		end
+	end
+	return nil
+end
+
+local function nearService(actor: Actor, pointId: string, range: number): boolean
+	local position = actor:getPosition()
+	if not position then
+		return false
+	end
+	for _, point in CollectionService:GetTagged(SERVICE_TAG) do
+		if point:IsA("BasePart") and point:GetAttribute("Id") == pointId then
+			return (point.Position - position).Magnitude <= range
+		end
+	end
+	return false
+end
+
+function VehicleService.ownsCosmetic(actor: Actor, slot: string, id: string): boolean
+	local row = cosmeticRow(slot, id)
+	if not row then
+		return false
+	end
+	local data = actor.Data :: Types.PlayerData?
+	local owned = data and (data.Cosmetics :: any)[TUNE_SLOTS[slot].Owned]
+	return row.GemPrice == 0 or (owned ~= nil and owned[id] == true)
+end
+
+-- A tune is saved on the car's own row and shows at once on the car if it is out.
+function VehicleService.tune(actor: Actor, carId: string, slot: string, value: string): (boolean, string)
+	if not VehicleService.owns(actor, carId) then
+		return false, Net.Reason.NotAllowed
+	end
+	if slot == "Paint" then
+		if not VehicleTune.paintHex(value) then
+			return false, Net.Reason.NotFound
+		end
+	elseif not cosmeticRow(slot, value) then
+		return false, Net.Reason.NotFound
+	elseif not VehicleService.ownsCosmetic(actor, slot, value) then
+		return false, Net.Reason.NotAllowed
+	end
+	if not nearService(actor, TUNE_BAY, Balance.TuneShopRangeStuds) then
+		return false, Net.Reason.TooFar
+	end
+	StateService.set(actor, { "Vehicles", "Owned", carId, slot }, value)
+	local car = cars[actor.UserId]
+	if car and car.Id == carId then
+		VehicleTune.apply(car.Model, carId, (actor.Data :: Types.PlayerData).Vehicles.Owned[carId])
+		for _, part in car.Model:GetDescendants() do
+			if part:IsA("BasePart") and part.CollisionGroup ~= GROUPS.Vehicles then
+				part.CollisionGroup = GROUPS.Vehicles
+			end
+		end
+	end
+	return true, Net.Reason.Ok
+end
+
+-- A bought item goes on the car at once: the player bought it while looking at it on that car.
+function VehicleService.buyCosmetic(actor: Actor, carId: string, slot: string, id: string): (boolean, string)
+	local row = cosmeticRow(slot, id)
+	if not row then
+		return false, Net.Reason.NotFound
+	end
+	if VehicleService.ownsCosmetic(actor, slot, id) or not VehicleService.owns(actor, carId) then
+		return false, Net.Reason.NotAllowed
+	end
+	if not nearService(actor, TUNE_BAY, Balance.TuneShopRangeStuds) then
+		return false, Net.Reason.TooFar
+	end
+	if not EconomyService.spend(actor, "Gems", row.GemPrice, EconomyService.Kind.Shop, `{string.lower(slot)}_{id}`) then
+		return false, Net.Reason.CannotAfford
+	end
+	StateService.set(actor, { "Cosmetics", TUNE_SLOTS[slot].Owned, id }, true)
+	notify(actor, "Vehicle.CosmeticBought", { item = row.Name })
+	return VehicleService.tune(actor, carId, slot, id)
 end
 
 function VehicleService.reset(actor: Actor): (boolean, any)
@@ -690,6 +1071,10 @@ local function unhookPlayer(player: Player)
 		hook:Disconnect()
 	end
 	characterHooks[player.UserId] = nil
+	friendsOf[player.UserId] = nil
+	for _, car in cars do
+		car.Invited[player] = nil
+	end
 end
 
 local function setupGroups()
@@ -741,7 +1126,13 @@ local function describe(car: Car): { [string]: any }
 	local velocity = chassis.AssemblyLinearVelocity
 	local look = chassis.CFrame.LookVector
 	local owner = if chassis.Anchored then nil else chassis:GetNetworkOwner()
+	local riders = {}
+	for seat, rider in car.Riders do
+		riders[seat.Name] = rider.Name
+	end
 	return {
+		Riders = riders,
+		Seats = #car.Passengers,
 		Id = car.Id,
 		Name = car.Model.Name,
 		Position = { position.X, position.Y, position.Z },
@@ -790,6 +1181,10 @@ local function registerCommands()
 		local ok, reason = VehicleService.enter(actor)
 		return { Ok = ok, Reason = reason }
 	end)
+	AdminService.register("rideCar", function(arguments, caller)
+		local ok, reason = VehicleService.ride(AdminService.target(arguments, caller), arguments.Owner)
+		return { Ok = ok, Reason = reason }
+	end)
 	AdminService.register("exitCar", function(arguments, caller)
 		local ok, reason = VehicleService.exit(AdminService.target(arguments, caller))
 		return { Ok = ok, Reason = reason }
@@ -815,6 +1210,27 @@ local function registerCommands()
 		end
 		return if car then describe(car) else nil
 	end)
+	AdminService.register("grantCar", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		local granted = {}
+		for id, row in Vehicles.ById do
+			if id == arguments.Vehicle or row.Source == arguments.Source or arguments.Source == "all" then
+				if VehicleService.grant(actor, id) then
+					table.insert(granted, id)
+				end
+			end
+		end
+		table.sort(granted)
+		return granted
+	end)
+	AdminService.register("setUnlocked", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		StateService.set(actor, { "UnlockedDistricts", arguments.District }, if arguments.On then true else nil)
+		return (actor.Data :: Types.PlayerData).UnlockedDistricts
+	end)
+	AdminService.register("checkGates", function(arguments, caller)
+		return VehicleService.checkGates(AdminService.target(arguments, caller))
+	end)
 	AdminService.register("despawnCar", function(arguments, caller)
 		VehicleService.despawn(AdminService.target(arguments, caller))
 		return true
@@ -822,6 +1238,10 @@ local function registerCommands()
 	if not RunService:IsStudio() then
 		return
 	end
+	AdminService.register("rideFriendsOnly", function(arguments)
+		Balance.RideFriendsOnly = arguments.On ~= false
+		return Balance.RideFriendsOnly
+	end)
 	local Telemetry = require(script.Parent.Parent.Tests.VehicleTelemetry)
 	local results: { any } = {}
 	local running = false
@@ -829,7 +1249,14 @@ local function registerCommands()
 		if running then
 			error("telemetry is already running", 0)
 		end
-		local ids = if type(arguments.Vehicle) == "string" then { arguments.Vehicle } else Looks.Built
+		local ids: { string } = {}
+		if type(arguments.Vehicle) == "string" then
+			ids = { arguments.Vehicle }
+		else
+			for _, order in { Vehicles.CashOrder, Vehicles.RoleOrder, Vehicles.PremiumOrder } do
+				table.move(order, 1, #order, #ids + 1, ids)
+			end
+		end
 		local names = if type(arguments.Test) == "string" then { arguments.Test } else Telemetry.Tests
 		running = true
 		table.clear(results)
@@ -852,6 +1279,29 @@ local function registerCommands()
 	AdminService.register("telemetryResults", function()
 		return { Running = running, Results = results }
 	end)
+	-- A server owned car drives the given points in the world; Watch names a model whose parts it must not touch.
+	AdminService.register("driveRoute", function(arguments)
+		assert(type(arguments.Vehicle) == "string" and Vehicles.ById[arguments.Vehicle], "Vehicle must be a car id")
+		assert(type(arguments.Points) == "table" and #arguments.Points >= 2, "Points must list two or more points")
+		assert(type(arguments.Speed) == "number" and arguments.Speed > 0, "Speed must be above zero")
+		local points: { Vector3 } = {}
+		for _, point in arguments.Points do
+			table.insert(points, Vector3.new(point[1], point[2], point[3]))
+		end
+		local watch = if type(arguments.Watch) == "string" then workspace:FindFirstChild(arguments.Watch, true) else nil
+		local report = Telemetry.drive(arguments.Vehicle, points, arguments.Speed, watch, workspace)
+		return {
+			Done = report.Done,
+			Seconds = report.Seconds,
+			Deviation = report.Deviation,
+			MaxStep = report.MaxStep,
+			StepAt = report.StepAt and { report.StepAt.X, report.StepAt.Y, report.StepAt.Z },
+			MinUp = report.MinUp,
+			Touched = report.Touched,
+			Final = { report.Final.X, report.Final.Y, report.Final.Z },
+			Watched = watch and watch:GetFullName(),
+		}
+	end)
 end
 
 function VehicleService.init()
@@ -871,6 +1321,18 @@ function VehicleService.start()
 		VehicleService.despawn(actor)
 		resetAt[actor.UserId] = nil
 	end))
+	ZoneService.setMover(moveTurnedBack)
+	for _, signal in { VehicleService.Bought, VehicleService.Granted } do
+		table.insert(connections, (signal :: any):Connect(function(actor: Actor)
+			VehicleService.checkGates(actor)
+		end))
+	end
+	table.insert(connections, ActorService.Added:Connect(function(actor: Actor)
+		VehicleService.checkGates(actor)
+	end))
+	for _, actor in ActorService.all() do
+		VehicleService.checkGates(actor)
+	end
 	table.insert(connections, EggService.Delivered:Connect(function(actor: Actor)
 		if StateService.get(actor, { "Session", "TrunkFullSaid" }) then
 			StateService.set(actor, { "Session", "TrunkFullSaid" }, nil)
@@ -883,6 +1345,13 @@ function VehicleService.start()
 			return false, Net.Reason.NotReady
 		end
 		return VehicleService.enter(actor)
+	end)
+	Net.on("RideCar", function(player: Player, ownerId: number)
+		local actor = ActorService.get(player)
+		if not actor then
+			return false, Net.Reason.NotReady
+		end
+		return VehicleService.ride(actor, ownerId)
 	end)
 	Net.on("ExitCar", function(player: Player)
 		local actor = ActorService.get(player)
@@ -904,6 +1373,46 @@ function VehicleService.start()
 			return false, Net.Reason.NotReady
 		end
 		return VehicleService.reset(actor)
+	end)
+	Net.on("BuyCar", function(player: Player, id: string)
+		local actor = ActorService.get(player)
+		if not actor or not actor.Data then
+			return false, Net.Reason.NotReady
+		end
+		return VehicleService.buy(actor, id)
+	end)
+	Net.on("SetActiveCar", function(player: Player, id: string)
+		local actor = ActorService.get(player)
+		if not actor or not actor.Data then
+			return false, Net.Reason.NotReady
+		end
+		return VehicleService.setActive(actor, id)
+	end)
+	Net.on("TuneCar", function(player: Player, carId: string, slot: string, value: string)
+		local actor = ActorService.get(player)
+		if not actor or not actor.Data then
+			return false, Net.Reason.NotReady
+		end
+		return VehicleService.tune(actor, carId, slot, value)
+	end)
+	Net.on("BuyCosmetic", function(player: Player, carId: string, slot: string, id: string)
+		local actor = ActorService.get(player)
+		if not actor or not actor.Data then
+			return false, Net.Reason.NotReady
+		end
+		return VehicleService.buyCosmetic(actor, carId, slot, id)
+	end)
+	Net.on("CarBoost", function(player: Player, on: boolean)
+		local actor = ActorService.get(player)
+		if actor then
+			VehicleService.boost(actor, on)
+		end
+	end)
+	Net.on("CarHorn", function(player: Player)
+		local actor = ActorService.get(player)
+		if actor then
+			VehicleService.honk(actor)
+		end
 	end)
 
 	table.insert(connections, RunService.PreSimulation:Connect(simulate))

@@ -456,6 +456,42 @@ function EggService.stash(actor: Actor, capacity: number): number
 	return moved
 end
 
+-- After a switch to a car with a smaller trunk the overflow is sold, the cheapest eggs first, so the best ones ride on.
+function EggService.trimTrunk(actor: Actor, capacity: number): (number, number)
+	local over = EggService.trunkCount(actor) - capacity
+	if over <= 0 then
+		return 0, 0
+	end
+	local trunk = table.clone((actor.Data :: Types.PlayerData).Trunk)
+	local kinds: { string } = {}
+	for eggId in trunk do
+		table.insert(kinds, eggId)
+	end
+	table.sort(kinds, function(a: string, b: string): boolean
+		local priceA, priceB = EggService.sellPrice(actor, a), EggService.sellPrice(actor, b)
+		if priceA ~= priceB then
+			return priceA < priceB
+		end
+		return a < b
+	end)
+	local sold, cash = 0, 0
+	for _, eggId in kinds do
+		while over > 0 and (trunk[eggId] or 0) > 0 do
+			trunk[eggId] -= 1
+			if trunk[eggId] == 0 then
+				trunk[eggId] = nil
+			end
+			over -= 1
+			sold += 1
+			cash += EggService.sellPrice(actor, eggId)
+		end
+	end
+	StateService.set(actor, { "Trunk" }, trunk)
+	EconomyService.add(actor, "Cash", cash, EconomyService.Kind.Gameplay, "trunk_overflow")
+	notify(actor, "Eggs.TrunkSold", { count = sold, price = cash })
+	return sold, cash
+end
+
 function EggService.deliver(actor: Actor): Result
 	local data = actor.Data :: Types.PlayerData
 	local list = table.clone(EggService.carried(actor))

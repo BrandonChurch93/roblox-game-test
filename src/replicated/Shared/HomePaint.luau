@@ -50,4 +50,21 @@ function HomePaint.apply(model: Instance, colors: Colors): number
 	return painted
 end
 
+-- Furniture parts carry a `Theme` role; a role whose value names a paint slot follows the owner's paint.
+function HomePaint.applyDecor(model: Instance, theme: { [string]: string }, colors: Colors): number
+	local painted = 0
+	for _, part in model:GetDescendants() do
+		local role = part:GetAttribute("Theme")
+		if role and part:IsA("BasePart") then
+			local value = theme[role]
+			local hex = if value then ((colors :: any)[value] or value) else nil
+			if hex then
+				part.Color = Color3.fromHex(hex)
+				painted += 1
+			end
+		end
+	end
+	return painted
+end
+
 return HomePaint

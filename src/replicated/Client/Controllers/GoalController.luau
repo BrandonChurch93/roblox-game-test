@@ -23,6 +23,7 @@ local WATCHED: { StateController.Path } = {
 	"Vehicles",
 	"UnlockedDistricts",
 	"Tutorial",
+	"Rank",
 }
 
 local player = Players.LocalPlayer
@@ -39,6 +40,7 @@ local function owned(): Goals.Owned
 		Treadmill = sprint.Treadmill or 1,
 		Vehicles = vehicles.Owned or { [Vehicles.StarterVehicle] = true },
 		Unlocked = StateController.get("UnlockedDistricts") or {},
+		Rank = StateController.get("Rank") or 0,
 	}
 end
 

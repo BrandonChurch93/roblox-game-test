@@ -52,7 +52,7 @@ local function lanePoint(lane: number, along: number): Vector3
 	return ORIGIN + Vector3.new(lane, 0, -along)
 end
 
-local function spawnCar(id: string, ground: Vector3, look: Vector3, upsideDown: boolean?): Sim
+local function spawnCar(id: string, ground: Vector3, look: Vector3, upsideDown: boolean?, parent: Instance?): Sim
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local library = assets and assets:FindFirstChild(Physics.Folders.Library)
 	local source = library and library:FindFirstChild(id)
@@ -73,7 +73,7 @@ local function spawnCar(id: string, ground: Vector3, look: Vector3, upsideDown: 
 		frame = (frame + Vector3.yAxis * (chassis:GetAttribute("Height") :: number)) * CFrame.Angles(0, 0, math.pi)
 	end
 	model:PivotTo(frame)
-	model.Parent = trackModel()
+	model.Parent = parent or trackModel()
 	chassis:SetNetworkOwner(nil)
 	return VehicleSim.new(model)
 end
@@ -169,7 +169,7 @@ end
 
 type Follow = { Index: number, Ahead: number, Deviation: number, Done: boolean, MaxTurn: number }
 
-local function follower(sim: Sim, path: Path, speed: number, onStep: ((sim: Sim) -> ())?): (Control, Follow)
+local function follower(sim: Sim, path: Path, speed: number, onStep: ((sim: Sim) -> ())?, lookAhead: number?): (Control, Follow)
 	local state: Follow = { Index = 1, Ahead = 1, Deviation = 0, Done = false, MaxTurn = 0 }
 	local top: number = sim.Stats.TopSpeed
 	local control: Control = function()
@@ -191,7 +191,7 @@ local function follower(sim: Sim, path: Path, speed: number, onStep: ((sim: Sim)
 		end
 		local from = predicted(sim)
 		state.Ahead = nearest(path, from.Position, math.max(state.Ahead, index))
-		local ahead = math.max(TELE.PursuitLookAheadStuds, flatSpeed(sim) * TELE.PursuitLookAheadSeconds)
+		local ahead = math.max(lookAhead or TELE.PursuitLookAheadStuds, flatSpeed(sim) * TELE.PursuitLookAheadSeconds)
 		local targetIndex = math.min(#path.Points, state.Ahead + math.ceil(ahead / TELE.PathStepStuds))
 		local throttle = math.clamp(speed / top + TELE.SpeedHoldGain * (speed - forward(sim)) / top, -1, 1)
 		return { Throttle = throttle, Steer = steerAt(sim, from, path.Points[targetIndex]), Handbrake = false, Nitro = false }
@@ -484,6 +484,86 @@ function tests.recover(id, _stats)
 	local flips = sim.Flips
 	finish(sim)
 	return upright ~= nil and (upright :: number) <= limit, { Seconds = upright, Limit = limit, Flips = flips }
+end
+
+export type DriveReport = {
+	Done: boolean,
+	Seconds: number,
+	Deviation: number,
+	MaxStep: number,
+	StepAt: Vector3?,
+	MinUp: number,
+	Touched: { [string]: number },
+	Final: Vector3,
+}
+
+-- Drives a car along points in the world, not on the test track (GA9.2), then brakes to a stop. After the car settles,
+-- each physics step reads the ride height over the surface under the chassis and its change since the step before,
+-- how upright the car stands, and every part of `watch` inside the car's box from `DriveClearStuds` above the ground up.
+function VehicleTelemetry.drive(id: string, points: { Vector3 }, speed: number, watch: Instance?, parent: Instance): DriveReport
+	local heading = points[2] - points[1]
+	local sim = spawnCar(id, points[1], Vector3.new(heading.X, 0, heading.Z).Unit, false, parent)
+	local model = sim.Model
+	local chassis = sim.Chassis
+	settle(sim)
+	local down = RaycastParams.new()
+	down.FilterType = Enum.RaycastFilterType.Exclude
+	down.FilterDescendantsInstances = { model }
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Include
+	overlap.FilterDescendantsInstances = if watch then { watch } else {}
+	local report: DriveReport = { Done = false, Seconds = 0, Deviation = 0, MaxStep = 0, StepAt = nil, MinUp = 1, Touched = {}, Final = chassis.Position }
+	local last: number? = nil
+	local clear: number = TELE.DriveClearStuds
+	-- Bounding boxes catch the tilted ramp the car drives on, so each candidate is confirmed against this box's real shape.
+	local probe = Instance.new("Part")
+	probe.Anchored = true
+	probe.CanCollide = false
+	probe.CanQuery = false
+	probe.CanTouch = false
+	probe.Transparency = 1
+	probe.Parent = parent
+	local exact = OverlapParams.new()
+	exact.FilterType = Enum.RaycastFilterType.Include
+	local function sample()
+		local hit = workspace:Raycast(chassis.Position, -Vector3.yAxis * TELE.DriveProbeStuds, down)
+		if hit then
+			local height = chassis.Position.Y - hit.Position.Y
+			if last and math.abs(height - last) > report.MaxStep then
+				report.MaxStep = math.abs(height - last)
+				report.StepAt = chassis.Position
+			end
+			last = height
+		end
+		report.MinUp = math.min(report.MinUp, chassis.CFrame.UpVector.Y)
+		if watch then
+			local frame, size = model:GetBoundingBox()
+			local box = frame * CFrame.new(0, clear / 2, 0)
+			local boxSize = size - Vector3.new(0, clear, 0)
+			local candidates = workspace:GetPartBoundsInBox(box, boxSize, overlap)
+			if #candidates > 0 then
+				probe.Size = boxSize
+				probe.CFrame = box
+				exact.FilterDescendantsInstances = candidates
+				for _, part in workspace:GetPartsInPart(probe, exact) do
+					report.Touched[part.Name] = (report.Touched[part.Name] or 0) + 1
+				end
+			end
+		end
+	end
+	local path = makePath(points)
+	local control, follow = follower(sim, path, speed, sample, TELE.DriveLookAheadStuds)
+	report.Seconds = run(sim, control, path.Length / speed * TELE.DriveTimeShare + TELE.SettleSeconds)
+	report.Done = follow.Done
+	report.Deviation = follow.Deviation
+	run(sim, function()
+		sample()
+		return if forward(sim) > TELE.DriveStopSpeed then { Throttle = -1, Steer = 0, Handbrake = false, Nitro = false } else nil
+	end, TELE.SettleSeconds * 4)
+	report.Final = chassis.Position
+	probe:Destroy()
+	finish(sim)
+	return report
 end
 
 function VehicleTelemetry.run(id: string, test: string): Result

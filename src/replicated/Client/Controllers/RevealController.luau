@@ -10,6 +10,7 @@ local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Audio = require(Shared.Config.Audio) :: any
 local Balance = require(Shared.Config.Balance) :: any
+local Finishes = require(Shared.Config.Finishes) :: any
 local Rarities = require(Shared.Config.Rarities) :: any
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
@@ -26,7 +27,7 @@ local HudController = require(script.Parent.HudController)
 
 local RevealController = {}
 
-export type Hatch = { Uid: string?, Pet: string, Finish: string, Size: string, New: boolean, Egg: string, Income: number, Incubator: number? }
+export type Hatch = { Uid: string?, Pet: string, Finish: string, Size: string, New: boolean, Egg: string?, Income: number, Incubator: number?, From: string? }
 
 RevealController.Closed = Signal.new() :: Signal.Signal<Hatch>
 
@@ -376,10 +377,29 @@ local function showNext()
 		columnScale.Scale = math.min(1, Layers.designSize().Y * COMPONENT.RevealFitShare / needed)
 	end)
 
-	local eggModel = Preview.egg(hatch.Egg)
+	local eggModel = if hatch.Egg and not hatch.From then Preview.egg(hatch.Egg) else nil
 	local eggBase: CFrame? = nil
 	if eggModel then
 		eggBase = stageModel(world, camera, eggModel)
+	end
+	-- A fuse shows its source pets swirling into one where a hatch shows the egg.
+	local sources: { { Model: Model, Base: CFrame } } = {}
+	local swirlRadius = 0
+	local from = hatch.From
+	if from then
+		for _ = 1, Finishes.FuseCount do
+			local model = Preview.pet(hatch.Pet, from, hatch.Size)
+			if model then
+				local base, center = stageModel(world, camera, model)
+				local _, extents = visibleBox(model)
+				swirlRadius = math.max(extents.X, extents.Y) * COMPONENT.RevealFuseRadiusShare
+				model:ScaleTo(model:GetScale() * COMPONENT.RevealFuseScale)
+				local shrunk = visibleBox(model)
+				base += center - shrunk
+				model:PivotTo(base)
+				table.insert(sources, { Model = model, Base = base })
+			end
+		end
 	end
 	local petModel: Model? = nil
 	local petBase: CFrame? = nil
@@ -437,6 +457,10 @@ local function showNext()
 			eggModel:Destroy()
 			eggModel = nil
 		end
+		for _, source in sources do
+			source.Model:Destroy()
+		end
+		table.clear(sources)
 		local model = Preview.pet(hatch.Pet, hatch.Finish, hatch.Size)
 		if model then
 			petModel = model
@@ -500,7 +524,9 @@ local function showNext()
 		Motion.tween(cardGroup, Theme.Motion.Base, { GroupTransparency = 0 })
 		local order = math.clamp(Preview.rarityOrder(hatch.Pet), 1, #Audio.Reveal)
 		Sfx.duck(HUD_KEY, true, if order >= Audio.DeepDuck.FromOrder then Audio.DeepDuck.Share else Audio.DuckShare)
-		Sfx.play(Audio.Events.crack, nil, "Ui")
+		if not hatch.From then
+			Sfx.play(Audio.Events.crack, nil, "Ui")
+		end
 		task.delay(Audio.RevealStingDelaySeconds, Sfx.play, Audio.Reveal[order], nil, "Ui")
 	end
 
@@ -511,6 +537,15 @@ local function showNext()
 			if eggModel and eggBase and not reduced then
 				local swing = math.sin(elapsed * COMPONENT.RevealWobbleHz * TAU) * math.rad(COMPONENT.RevealWobbleDegrees) * share
 				eggModel:PivotTo(eggBase * CFrame.Angles(0, 0, swing))
+			end
+			if #sources > 0 and not reduced then
+				local right, up = camera.CFrame.RightVector, camera.CFrame.UpVector
+				local eased = share * share
+				for index, source in sources do
+					local angle = (index - 1) / #sources * TAU + eased * TAU * COMPONENT.RevealFuseTurns
+					local offset = (right * math.cos(angle) + up * math.sin(angle)) * swirlRadius * (1 - eased)
+					source.Model:PivotTo(source.Base + offset)
+				end
 			end
 			glow.Size = UDim2.fromScale(share * GLOW_EGG_SHARE, share * GLOW_EGG_SHARE)
 			halo.Size = glow.Size
@@ -554,10 +589,11 @@ function RevealController.init()
 			Pet = arguments.Pet,
 			Finish = arguments.Finish or "Normal",
 			Size = arguments.Size or "Regular",
-			New = arguments.New ~= false,
-			Egg = arguments.Egg or "green_egg",
+			New = arguments.New ~= false and arguments.From == nil,
+			Egg = if arguments.From then nil else arguments.Egg or "green_egg",
 			Income = arguments.Income or 1,
 			Incubator = arguments.Incubator,
+			From = arguments.From,
 		})
 		return true
 	end)

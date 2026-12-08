@@ -44,10 +44,23 @@ local function emitter(config: any, texture: string, color: Color3, lightEmissio
 	return particles
 end
 
-local function build(m: any, kit: any, id: string, kind: string, palette: { [string]: string }, folder: Instance): { [string]: any }
+local function lookOf(config: any, district: string, kind: string): any
+	local base = config.Looks[kind]
+	assert(base, `BuildEggLibrary: no look {kind}`)
+	local over = config.DistrictLooks and config.DistrictLooks[district] and config.DistrictLooks[district][kind]
+	if not over then
+		return base
+	end
+	local look = table.clone(base)
+	for key, value in over do
+		look[key] = value
+	end
+	return look
+end
+
+local function build(m: any, kit: any, id: string, kind: string, district: string, palette: { [string]: string }, folder: Instance): { [string]: any }
 	local Kit, config = m.Kit, m.Build
-	local look = config.Looks[kind]
-	assert(look, `BuildEggLibrary: no look {kind}`)
+	local look = lookOf(config, district, kind)
 	local shell = config.Shell
 	if look.Shape then
 		shell = { Width = look.Shape.Width, Height = look.Shape.Height, SinkStuds = config.Shell.SinkStuds }
@@ -114,9 +127,10 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 		end
 	end
 
-	if look.Belt then
-		local belt = look.Belt
-		local reach = radii.X * 2 + belt.OverhangStuds * 2
+	for _, belt in look.Belts or (if look.Belt then { look.Belt } else {}) do
+		local lift = belt.LiftStuds or 0
+		local width = if belt.Fit then radii.X * 2 * math.sqrt(math.max(1 - (lift / radii.Y) ^ 2, 0)) else radii.X * 2
+		local reach = width + belt.OverhangStuds * 2
 		part({
 			Name = "Belt",
 			Shape = Enum.PartType.Cylinder,
@@ -148,7 +162,9 @@ local function build(m: any, kit: any, id: string, kind: string, palette: { [str
 				Material = if piece.Glow then Enum.Material.Neon else Enum.Material.SmoothPlastic,
 				CastShadow = not piece.Glow,
 			})
-			sphere(leaf)
+			if not piece.Block then
+				sphere(leaf)
+			end
 		end
 	end
 	if look.Skin then
@@ -339,7 +355,7 @@ local function district(m: any, id: string)
 	for _, kind in m.Build.Kinds do
 		local eggId = row.Eggs[kind]
 		assert(eggId and m.Eggs.ById[eggId], `BuildEggLibrary: {id} has no {kind} egg`)
-		each[eggId] = build(m, kit, eggId, kind, row.Palette, folder)
+		each[eggId] = build(m, kit, eggId, kind, id, row.Palette, folder)
 	end
 	local report = kit:report({ folder })
 	report.Step = "district"

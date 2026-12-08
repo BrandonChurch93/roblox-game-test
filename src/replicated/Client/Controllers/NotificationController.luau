@@ -24,7 +24,10 @@ local NOTICE_TONES: { [string]: Toast.Tone } = {
 	["Eggs.Returned"] = "bad",
 	["Guardian.Bonked"] = "bad",
 	["Guardian.BonkedOne"] = "bad",
+	["Gate.TurnedBack"] = "bad",
+	["Gate.TurnedBackRank"] = "bad",
 	["Sprint.LevelUp"] = "good",
+	["WelcomeBack.Claimed"] = "cash",
 }
 -- A bonk is a comic beat, not an error: it wears the pop's star, not the warning triangle (G6.1 grab round 7).
 local NOTICE_GLYPHS: { [string]: string } = {

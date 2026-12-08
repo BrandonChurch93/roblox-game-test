@@ -102,6 +102,24 @@ return function(t: Runner.Context)
 			t.expect(find(list, "treadmill")).equal(nil)
 		end)
 
+		t.test("no home goal while the next home needs a higher Rank", function()
+			local owned = fresh()
+			local gated: number? = nil
+			for index, row in Homes.Tiers do
+				if index > 1 and row.MinRank > 0 then
+					gated = index
+					break
+				end
+			end
+			t.expect(gated ~= nil).truthy()
+			owned.HomeTier = (gated :: number) - 1
+			owned.Rank = Homes.Tiers[gated :: number].MinRank - 1
+			t.expect(find(Goals.candidates(owned), "home")).equal(nil)
+			owned.Rank = Homes.Tiers[gated :: number].MinRank
+			local home = find(Goals.candidates(owned), "home")
+			t.expect(home and home.Id).equal(tostring(gated))
+		end)
+
 		t.test("every goal glyph is in the glyph set", function()
 			local names: { [string]: boolean } = {}
 			for _, name in Theme.Glyphs do

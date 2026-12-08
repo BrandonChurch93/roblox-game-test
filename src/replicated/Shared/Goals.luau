@@ -13,6 +13,7 @@ export type Owned = {
 	Treadmill: number,
 	Vehicles: { [string]: any },
 	Unlocked: { [string]: boolean },
+	Rank: number?,
 }
 export type Goal = { Kind: string, Id: string, Name: string, Price: number, Glyph: string, Landmark: string? }
 
@@ -42,7 +43,8 @@ end
 function Goals.candidates(owned: Owned): { Goal }
 	local list: { Goal } = {}
 	local tier = Homes.Tiers[owned.HomeTier + 1]
-	if tier then
+	-- A home the player's Rank cannot buy yet is not a step they can take.
+	if tier and (owned.Rank or 0) >= tier.MinRank then
 		table.insert(list, { Kind = "home", Id = tostring(owned.HomeTier + 1), Name = tier.Name, Price = tier.Price, Glyph = "home" })
 	end
 	local belt = Sprint.Treadmills[owned.Treadmill + 1]

@@ -73,7 +73,7 @@ local function span(m: any, deck: Deck, t0: number, t1: number, o0: number, o1: 
 	return m.Kit.slab(ax, az, bx, bz, top, thickness, props)
 end
 
-local function inPlotCorridor(m: any, x: number, z: number, clear: number, frontage: boolean?): boolean
+local function inPlotCorridor(m: any, x: number, z: number, clear: number, frontage: boolean?, yard: boolean?): boolean
 	local World = m.World
 	local layout = World.PlotLayout
 	local gateHalf = World.RoadBuild.GateCorridorHalfStuds
@@ -91,9 +91,28 @@ local function inPlotCorridor(m: any, x: number, z: number, clear: number, front
 			if frontage and localX >= layout.Driveway[1] - clear and localX <= layout.FrontGate[1] + gateHalf + clear then
 				return true
 			end
+			-- A verge palm crossed the showcase stands in every street view of a home.
+			if yard and localX >= layout.ShowcaseYard[1] and localX <= layout.ShowcaseYard[3] + clear then
+				return true
+			end
 		end
 	end
 	return false
+end
+
+-- Verge palms stand on the seams between neighboring plots: anywhere else on a frontage one crossed a driveway or the showcase stands.
+local function plotSeams(World: any): { number }
+	local angles = {}
+	for _, plot in World.Plots do
+		table.insert(angles, plot.AngleDeg)
+	end
+	table.sort(angles)
+	local seams = {}
+	for index, angle in angles do
+		local following = if index == #angles then angles[1] + 360 else angles[index + 1]
+		table.insert(seams, ((angle + following) / 2) % 360)
+	end
+	return seams
 end
 
 local function keptClear(World: any, id: string, x: number, z: number): boolean
@@ -428,11 +447,11 @@ local function ring(m: any, id: string)
 	end
 	task.wait()
 
-	local function place(radius: number, bearingDeg: number, clear: number, frontage: boolean?): number?
+	local function place(radius: number, bearingDeg: number, clear: number, frontage: boolean?, yard: boolean?): number?
 		for _, nudge in { 0, 1.5, -1.5, 3, -3, 4.5, -4.5 } do
 			local direction = Kit.direction(bearingDeg + nudge)
 			local at = center + direction * radius
-			if not inPlotCorridor(m, at.X, at.Z, clear, frontage) then
+			if not inPlotCorridor(m, at.X, at.Z, clear, frontage, yard) then
 				return bearingDeg + nudge
 			end
 		end
@@ -464,11 +483,20 @@ local function ring(m: any, id: string)
 		local treeClear = math.deg(build.TreeJunctionClearStuds / treeRadius)
 		local treeStride = math.deg(World.TreeSpacing / treeRadius)
 		for _, wanted in spread(arc[1] + treeClear, arc[2] - treeClear, treeStride) do
-			local bearing = place(treeRadius, wanted, build.LoopTreeClearStuds)
+			local bearing = place(treeRadius, wanted, build.LoopTreeClearStuds, nil, true)
 			if bearing then
 				local at = center + Kit.direction(bearing) * treeRadius
 				palms += 1
 				m.Props.palm(m, kit, `Palm_{id}_{palms}`, Vector3.new(at.X, World.GroundY, at.Z), math.round(at.X * 31 + at.Z * 17), natureFolder)
+			end
+		end
+		for _, seam in plotSeams(World) do
+			for _, bearing in { seam - 360, seam, seam + 360 } do
+				if bearing >= arc[1] + treeClear and bearing <= arc[2] - treeClear then
+					local at = center + Kit.direction(bearing) * treeRadius
+					palms += 1
+					m.Props.palm(m, kit, `Palm_{id}_{palms}`, Vector3.new(at.X, World.GroundY, at.Z), math.round(at.X * 31 + at.Z * 17), natureFolder)
+				end
 			end
 		end
 		task.wait()

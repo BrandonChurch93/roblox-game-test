@@ -3,10 +3,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Formulas = require(Shared.Formulas)
+local Fuse = require(Shared.Fuse)
 local Runner = require(Shared.Tests.Runner)
 local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
+local Districts = require(Shared.Config.Districts) :: any
 local Eggs = require(Shared.Config.Eggs) :: any
+local Finishes = require(Shared.Config.Finishes) :: any
 local Events = require(Shared.Config.Events) :: any
 local Homes = require(Shared.Config.Homes) :: any
 local Monetization = require(Shared.Config.Monetization) :: any
@@ -364,6 +367,183 @@ return function(t: Runner.Context)
 			local ok, reason = PetService.store(actor, a)
 			t.expect(ok).equal(false)
 			t.expect(reason).equal("full")
+		end)
+
+		t.test("a pet past the owner's Reach earns at the Reach, and more once they reach its district", function()
+			local actor = fakeActor()
+			local far = record("harbor_sardine")
+			local capped = Formulas.petIncome("harbor_sardine", 1, "Normal", "Regular", {}, false)
+			t.expect(Formulas.effectiveDistrictOrder("harbor_sardine", 1)).equal(1)
+			local uid = PetService.add(actor, far) :: string
+			t.expect(PetService.income(actor, PetService.get(actor, uid) :: Types.PetRecord)).near(capped)
+			StateService.set(actor, { "Reach" }, Districts.ById[Pets.ById.harbor_sardine.District].Order)
+			t.expect(PetService.income(actor, PetService.get(actor, uid) :: Types.PetRecord) > capped).truthy()
+		end)
+	end)
+
+	local FUSE = Finishes.FuseCount
+
+	local function addMany(actor: Types.Actor, petId: string, count: number, change: ((Types.PetRecord, number) -> ())?): { string }
+		local list = {}
+		for index = 1, count do
+			local pet = record(petId)
+			if change then
+				change(pet, index)
+			end
+			table.insert(list, PetService.add(actor, pet) :: string)
+		end
+		return list
+	end
+
+	t.describe("Fusing", function()
+		t.test("matching pets fuse into one of the next finish, keeping id and size", function()
+			local actor = fakeActor()
+			local list = addMany(actor, "green_duckling", FUSE, function(pet)
+				pet.Size = "Big"
+			end)
+			local ok, result = PetService.fuse(actor, list)
+			t.expect(ok).truthy()
+			local fused = PetService.get(actor, result.Uid) :: Types.PetRecord
+			t.expect(fused.Id).equal("green_duckling")
+			t.expect(fused.Finish).equal(Finishes.Finishes[2].Id)
+			t.expect(fused.Size).equal("Big")
+			t.expect(fused.Origin).equal(Fuse.Origin)
+			for _, uid in list do
+				t.expect(PetService.get(actor, uid)).equal(nil)
+			end
+			t.expect(data(actor).Stats.pets_fused).equal(1)
+		end)
+
+		t.test("each finish fuses into the next, and the top finish does not fuse", function()
+			for index = 1, #Finishes.Finishes - 1 do
+				t.expect(Fuse.nextFinish(Finishes.Finishes[index].Id)).equal(Finishes.Finishes[index + 1].Id)
+			end
+			local top = Finishes.Finishes[#Finishes.Finishes].Id
+			t.expect(Fuse.nextFinish(top)).equal(nil)
+			local actor = fakeActor()
+			local list = addMany(actor, "green_duckling", FUSE, function(pet)
+				pet.Finish = top
+			end)
+			t.expect(PetService.fuse(actor, list)).equal(false)
+			t.expect(PetService.get(actor, list[1]) ~= nil).truthy()
+		end)
+
+		t.test("auras are dropped in a fuse", function()
+			local actor = fakeActor()
+			local list = addMany(actor, "green_duckling", FUSE, function(pet)
+				pet.Auras = { Finishes.Auras[1].Id }
+			end)
+			local _, result = PetService.fuse(actor, list)
+			t.expect(#(PetService.get(actor, result.Uid) :: Types.PetRecord).Auras).equal(0)
+		end)
+
+		t.test("mismatched id, finish or size, or the wrong count, is refused", function()
+			local actor = fakeActor()
+			local changes: { (Types.PetRecord) -> () } = {
+				function(pet)
+					pet.Id = "green_koi"
+				end,
+				function(pet)
+					pet.Finish = Finishes.Finishes[2].Id
+				end,
+				function(pet)
+					pet.Size = "Huge"
+				end,
+			}
+			for _, change in changes do
+				local list = addMany(actor, "green_duckling", FUSE, function(pet, index)
+					if index == FUSE then
+						change(pet)
+					end
+				end)
+				t.expect(PetService.fuse(actor, list)).equal(false)
+				t.expect(PetService.get(actor, list[1]) ~= nil).truthy()
+			end
+			local short = addMany(actor, "green_duckling", FUSE - 1)
+			t.expect(PetService.fuse(actor, short)).equal(false)
+			local twice = addMany(actor, "green_duckling", FUSE - 1)
+			table.insert(twice, twice[1])
+			t.expect(PetService.fuse(actor, twice)).equal(false)
+		end)
+
+		t.test("bonded and favorite pets are refused", function()
+			local actor = fakeActor()
+			local bonded = addMany(actor, "green_duckling", FUSE, function(pet, index)
+				pet.Bonded = index == 1
+			end)
+			t.expect(PetService.fuse(actor, bonded)).equal(false)
+			local favorite = addMany(actor, "green_duckling", FUSE)
+			PetService.favorite(actor, favorite[2], true)
+			t.expect(PetService.fuse(actor, favorite)).equal(false)
+			t.expect(PetService.get(actor, favorite[2]) ~= nil).truthy()
+		end)
+
+		t.test("the fused pet carries the strongest Paid mark", function()
+			local cases: { { marks: { Types.PaidMark }, want: Types.PaidMark } } = {
+				{ marks = { "egg", "egg", "egg" }, want = "egg" },
+				{ marks = { "luck", "none", "none" }, want = "luck" },
+				{ marks = { "none", "luck", "luck" }, want = "luck" },
+				{ marks = { "none", "none", "none" }, want = "none" },
+				{ marks = { "egg", "luck", "none" }, want = "egg" },
+			}
+			for _, case in cases do
+				local actor = fakeActor()
+				local list = addMany(actor, "green_duckling", FUSE, function(pet, index)
+					pet.Paid = case.marks[(index - 1) % #case.marks + 1]
+				end)
+				local ok, result = PetService.fuse(actor, list)
+				t.expect(ok).truthy()
+				t.expect((PetService.get(actor, result.Uid) :: Types.PetRecord).Paid).equal(case.want)
+			end
+		end)
+
+		t.test("the fused pet takes a slot its sources held, and a follower's place", function()
+			local actor = fakeActor()
+			local list = addMany(actor, "green_duckling", FUSE)
+			PetService.place(actor, list[2], "showcase", 1)
+			PetService.setFollowers(actor, { list[3] })
+			local _, result = PetService.fuse(actor, list)
+			local fused = PetService.get(actor, result.Uid) :: Types.PetRecord
+			t.expect(fused.Slot ~= nil).truthy()
+			t.expect(data(actor).Followers[1]).equal(result.Uid)
+			t.expect(#data(actor).Followers).equal(1)
+		end)
+	end)
+
+	t.describe("Followers", function()
+		t.test("the follower cap is the base, plus the Entourage pass, plus membership", function()
+			local actor = fakeActor()
+			t.expect(PetService.followerCap(actor)).equal(Balance.FollowerSlotsBase)
+			data(actor).Purchases.GiftedPasses.entourage = true
+			t.expect(PetService.followerCap(actor)).equal(Balance.FollowerSlotsBase + Balance.PassExtraFollowers)
+			StateService.set(actor, { "Session", "Member" }, true)
+			t.expect(PetService.followerCap(actor)).equal(Balance.FollowerSlotsBase + Balance.PassExtraFollowers + Monetization.Subscription.ExtraFollowers)
+		end)
+
+		t.test("followers must be owned, unique and within the cap", function()
+			local actor = fakeActor()
+			local list = addMany(actor, "green_duckling", Balance.FollowerSlotsBase + 1)
+			t.expect(PetService.setFollowers(actor, { list[1], list[1] })).equal(false)
+			t.expect(PetService.setFollowers(actor, { "nobody" })).equal(false)
+			t.expect(PetService.setFollowers(actor, list)).equal(false)
+			table.remove(list)
+			t.expect(PetService.setFollowers(actor, list)).truthy()
+			t.expect(#data(actor).Followers).equal(Balance.FollowerSlotsBase)
+			t.expect(PetService.setFollowers(actor, {})).truthy()
+			t.expect(#data(actor).Followers).equal(0)
+		end)
+
+		t.test("a sold pet stops following, and a lapsed pass trims the list", function()
+			local actor = fakeActor()
+			data(actor).Purchases.GiftedPasses.entourage = true
+			local list = addMany(actor, "green_duckling", Balance.FollowerSlotsBase + 1)
+			t.expect(PetService.setFollowers(actor, list)).truthy()
+			PetService.sell(actor, { list[1] })
+			t.expect(table.find(data(actor).Followers, list[1])).equal(nil)
+			StateService.set(actor, { "Followers" }, list)
+			data(actor).Purchases.GiftedPasses.entourage = nil
+			PetService.refresh(actor)
+			t.expect(#data(actor).Followers).equal(Balance.FollowerSlotsBase)
 		end)
 	end)
 end

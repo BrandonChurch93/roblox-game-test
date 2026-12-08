@@ -36,6 +36,27 @@ function Format.number(n: number): string
 	return threeDigits(value) .. SUFFIX[exp]
 end
 
+-- A shortfall rounds up: "Need 199M more" when 199.95M is missing told the player they were closer than they are.
+function Format.numberUp(n: number): string
+	n = math.max(n, 0)
+	if n < 1000 then
+		return string.format("%.0f", math.max(0, math.ceil(n - GUARD)))
+	end
+	local exp = math.min(math.floor(math.log10(n) / 3), LAST_SUFFIX)
+	local value = n / 1000 ^ exp
+	if value >= 1000 and exp < LAST_SUFFIX then
+		exp += 1
+		value = n / 1000 ^ exp
+	end
+	local step = if value >= 100 then 1 elseif value >= 10 then 0.1 else 0.01
+	local up = math.ceil(value / step - GUARD) * step
+	if up >= 1000 and exp < LAST_SUFFIX then
+		exp += 1
+		up = 1
+	end
+	return threeDigits(up) .. SUFFIX[exp]
+end
+
 function Format.rate(n: number): string
 	n = math.max(n, 0)
 	if n >= 1000 then

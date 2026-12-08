@@ -106,7 +106,8 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	end
 
 	for _, piece in spec.Pieces do
-		for _, mirrored in (if piece.Mirror then { false, true } else { false }) do
+		local sides = if piece.Mirror then { false, true } elseif piece.Side == "R" then { true } else { false }
+		for _, mirrored in sides do
 			local shape = piece.Shape
 			if shape == "rod" then
 				local a = flip(vec(piece.From), mirrored)

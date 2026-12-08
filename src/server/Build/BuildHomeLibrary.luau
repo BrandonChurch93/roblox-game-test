@@ -10,12 +10,16 @@ type Home = {
 	Layout: any,
 	Palette: any,
 	Shared: any,
+	FloorMaterial: Enum.Material?,
+	Trophy: any,
+	Pages: number,
 	Theme: any,
 	Colors: { [string]: string },
 	Model: Model,
 	FloorY: number,
 	Props: any,
 	PropModules: any,
+	Builder: any,
 }
 
 local BUILDER = "BuildHomeLibrary"
@@ -32,6 +36,7 @@ local function modules(ctx: Ctx)
 		HomePaint = ctx.load(Shared.HomePaint),
 		Palette = ctx.load(Shared.Config.WorldPalette),
 		Balance = ctx.load(Shared.Config.Balance),
+		Districts = ctx.load(Shared.Config.Districts),
 		Monetization = ctx.load(Shared.Config.Monetization),
 		Budgets = ctx.load(Shared.Config.Budgets),
 		Theme = ctx.load(Shared.Config.Theme),
@@ -45,28 +50,32 @@ local function P(x: number, y: number, z: number): Vector3
 	return Vector3.new(x, y, -z)
 end
 
-local function prepare(h: Home, props: Props): string?
-	local paint = props.Paint
+local function prepare(h: Home, props: Props): (string?, string?)
+	local paint, role = props.Paint, props.Theme
 	props.Paint = nil
+	props.Theme = nil
 	props.Parent = props.Parent or h.Model
 	if paint then
 		props.Color = h.Colors[paint]
 	end
-	return paint
+	return paint, role
 end
 
-local function painted<T>(part: T, paint: string?): T
+local function painted<T>(part: T, paint: string?, role: string?): T
 	if paint then
 		(part :: any):SetAttribute("Paint", paint)
+	end
+	if role then
+		(part :: any):SetAttribute("Theme", role)
 	end
 	return part
 end
 
 local function box(h: Home, x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, props: Props): Part
-	local paint = prepare(h, props)
+	local paint, role = prepare(h, props)
 	props.Size = Vector3.new(math.abs(x1 - x0), math.abs(y1 - y0), math.abs(z1 - z0))
 	props.CFrame = CFrame.new(P((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
-	return painted(h.Kit.part(props), paint)
+	return painted(h.Kit.part(props), paint, role)
 end
 
 -- A box on a wall line: r runs along the wall, p across it.
@@ -78,23 +87,23 @@ local function across(h: Home, axis: string, r0: number, r1: number, p0: number,
 end
 
 local function column(h: Home, x: number, z: number, y0: number, height: number, diameter: number, props: Props): Part
-	local paint = prepare(h, props)
-	return painted(h.Kit.column(P(x, y0, z), height, diameter, props), paint)
+	local paint, role = prepare(h, props)
+	return painted(h.Kit.column(P(x, y0, z), height, diameter, props), paint, role)
 end
 
 local function ball(h: Home, x: number, y: number, z: number, diameter: number, props: Props): Part
-	local paint = prepare(h, props)
-	return painted(h.Kit.ball(P(x, y, z), diameter, props), paint)
+	local paint, role = prepare(h, props)
+	return painted(h.Kit.ball(P(x, y, z), diameter, props), paint, role)
 end
 
 local function beam(h: Home, a: Vector3, b: Vector3, width: number, height: number, props: Props): Part
-	local paint = prepare(h, props)
-	return painted(h.Kit.beam(a, b, width, height, props), paint)
+	local paint, role = prepare(h, props)
+	return painted(h.Kit.beam(a, b, width, height, props), paint, role)
 end
 
 local function rod(h: Home, a: Vector3, b: Vector3, diameter: number, props: Props): Part
-	local paint = prepare(h, props)
-	return painted(h.Kit.rod(a, b, diameter, props), paint)
+	local paint, role = prepare(h, props)
+	return painted(h.Kit.rod(a, b, diameter, props), paint, role)
 end
 
 -- Tagged Lamp: the night switch turns the bulb Neon, and the light budget gives the nearest ones real light.
@@ -135,10 +144,10 @@ local function lampOn(model: Model, bulb: BasePart, look: LampLook?): Light
 end
 
 local function wedge(h: Home, size: Vector3, cframe: CFrame, props: Props): WedgePart
-	local paint = prepare(h, props)
+	local paint, role = prepare(h, props)
 	props.Size = size
 	props.CFrame = cframe
-	return painted(h.Kit.wedge(props), paint)
+	return painted(h.Kit.wedge(props), paint, role)
 end
 
 local function group(h: Home, name: string, slot: number?, extra: boolean?): Model
@@ -235,6 +244,8 @@ local function window(h: Home, axis: string, at: number, inward: number, opening
 		CastShadow = false,
 		Tag = "LitWindow",
 	})
+	-- Lit as a near opaque panel the room window read as a flat cream slab and hid the lit room behind it (G8.3 tiers round 4).
+	pane:SetAttribute("Storefront", true)
 	if alwaysLit then
 		pane:SetAttribute("AlwaysLit", true)
 	end
@@ -362,6 +373,163 @@ local function gableRoof(h: Home, rect: { number }, eaveY: number, roof: any)
 	end
 end
 
+-- A data row names a color by palette key: the owner's paint slot, then the shared home colors, then the world palette.
+local function colorOf(h: Home, key: string): string
+	local value = h.Shared[key] or h.Palette[key]
+	if type(value) == "table" then
+		value = value[1]
+	end
+	assert(type(value) == "string", `BuildHomeLibrary: no color named {key}`)
+	return value
+end
+
+local function lookOf(h: Home, entry: any, name: string, fallback: string?): Props
+	local props: Props = { Name = entry.Name or name }
+	if entry.Color then
+		props.Color = colorOf(h, entry.Color)
+	else
+		props.Paint = entry.Paint or fallback or "Wall"
+	end
+	if entry.Material then
+		props.Material = (Enum.Material :: any)[entry.Material]
+	end
+	if entry.Transparency then
+		props.Transparency = entry.Transparency
+	end
+	if entry.Glow then
+		props.Tag = "NeonSign"
+		props.CastShadow = false
+	end
+	if entry.Decor then
+		props.Decor = true
+		props.CastShadow = false
+	end
+	return props
+end
+
+type Face = { Axis: string, At: number, Out: number }
+
+local function faceOf(rect: { number }, side: string): Face
+	if side == "Front" then
+		return { Axis = "x", At = rect[2], Out = -1 }
+	elseif side == "Back" then
+		return { Axis = "x", At = rect[4], Out = 1 }
+	elseif side == "Left" then
+		return { Axis = "z", At = rect[1], Out = -1 }
+	end
+	return { Axis = "z", At = rect[3], Out = 1 }
+end
+
+-- A window on a solid volume: a trim frame proud of the face and an opaque glass pane proud of the frame, so it reads as glass by day and lights at night.
+local function facePane(h: Home, face: Face, r0: number, r1: number, y0: number, y1: number, mullions: number?, glass: string?, alwaysLit: boolean?)
+	local config = h.Build.Volume
+	local frame = config.FrameStuds
+	local out = face.Out
+	across(h, face.Axis, r0 - frame, r1 + frame, face.At, face.At + out * config.FrameProudStuds, y0 - frame, y1 + frame, {
+		Name = "Frame",
+		Paint = "Trim",
+		Decor = true,
+		CastShadow = false,
+	})
+	local pane = across(h, face.Axis, r0, r1, face.At, face.At + out * config.PaneProudStuds, y0, y1, {
+		Name = "Pane",
+		Material = Enum.Material.Glass,
+		Color = colorOf(h, glass or "WindowDay"),
+		Transparency = config.PaneTransparency,
+		Decor = true,
+		CastShadow = false,
+		Tag = "LitWindow",
+	})
+	if alwaysLit then
+		pane:SetAttribute("AlwaysLit", true)
+	end
+	if y1 - y0 >= config.SkyMinStuds then
+		across(h, face.Axis, r0, r1, face.At, face.At + out * config.SkyProudStuds, y1 - (y1 - y0) * config.SkyShare, y1, {
+			Name = "PaneSky",
+			Material = Enum.Material.Glass,
+			Color = colorOf(h, "GlassSky"),
+			Decor = true,
+			CastShadow = false,
+			Tag = "LitWindow",
+		})
+	end
+	local count = mullions or 0
+	for index = 1, count do
+		local r = r0 + index * (r1 - r0) / (count + 1)
+		across(h, face.Axis, r - config.MullionStuds / 2, r + config.MullionStuds / 2, face.At, face.At + out * config.MullionProudStuds, y0, y1, {
+			Name = "Mullion",
+			Paint = "Trim",
+			Decor = true,
+			CastShadow = false,
+		})
+	end
+end
+
+local function dormers(h: Home, rect: { number }, eaveY: number, roof: any)
+	local config = h.Build.Dormer
+	local half = (rect[4] - rect[2]) / 2
+	local slope = roof.Rise / half
+	for _, x in roof.Dormers do
+		local zf = rect[2] + config.SetBackStuds
+		local yf = eaveY + slope * config.SetBackStuds
+		local x0, x1 = x - config.WidthStuds / 2, x + config.WidthStuds / 2
+		local top = yf + config.HeightStuds
+		box(h, x0, zf, x1, zf + config.DepthStuds, yf - config.SinkStuds, top, { Name = "Dormer", Paint = "Wall" })
+		facePane(h, faceOf({ x0, zf, x1, zf + config.DepthStuds }, "Front"), x0 + config.FrameInsetStuds, x1 - config.FrameInsetStuds, yf + config.SillStuds, top - config.HeadStuds)
+		gableRoof(h, { x0, zf, x1, zf + config.DepthStuds }, top, { Kind = "gable_z", Rise = config.RiseStuds, Overhang = config.OverhangStuds })
+	end
+end
+
+local function roofOn(h: Home, rect: { number }, eaveY: number, roof: any)
+	if roof.Kind == "gable_x" or roof.Kind == "gable_z" then
+		gableRoof(h, rect, eaveY, roof)
+		if roof.Dormers then
+			dormers(h, rect, eaveY, roof)
+		end
+		return
+	end
+	if roof.Kind ~= "flat" then
+		return
+	end
+	local config = h.Build.Roof
+	local over = roof.Overhang or 0
+	local x0, z0, x1, z1 = rect[1] - over, rect[2] - over, rect[3] + over, rect[4] + over
+	local top = eaveY + config.FlatThicknessStuds
+	box(h, x0, z0, x1, z1, eaveY, top, { Name = "Roof", Paint = roof.Paint or "Roof" })
+	local parapet = roof.Parapet
+	if parapet then
+		local t, rise = parapet.ThicknessStuds, parapet.HeightStuds
+		local look = { Name = "Parapet", Paint = parapet.Paint or "Wall" }
+		box(h, x0, z0, x1, z0 + t, top, top + rise, table.clone(look))
+		box(h, x0, z1 - t, x1, z1, top, top + rise, table.clone(look))
+		box(h, x0, z0 + t, x0 + t, z1 - t, top, top + rise, table.clone(look))
+		box(h, x1 - t, z0 + t, x1, z1 - t, top, top + rise, table.clone(look))
+		local cap = parapet.Cap
+		if cap then
+			local reach, high = cap.ReachStuds, top + rise + cap.HeightStuds
+			local capLook = lookOf(h, cap, "ParapetCap", "Trim")
+			capLook.Decor = true
+			capLook.CastShadow = false
+			box(h, x0 - reach, z0 - reach, x1 + reach, z0 + t + reach, top + rise, high, table.clone(capLook))
+			box(h, x0 - reach, z1 - t - reach, x1 + reach, z1 + reach, top + rise, high, table.clone(capLook))
+			box(h, x0 - reach, z0 + t + reach, x0 + t + reach, z1 - t - reach, top + rise, high, table.clone(capLook))
+			box(h, x1 - t - reach, z0 + t + reach, x1 + reach, z1 - t - reach, top + rise, high, table.clone(capLook))
+		end
+	end
+	local edge = roof.Edge
+	if edge then
+		local fascia = config.FasciaStuds
+		local look = lookOf(h, edge, "Fascia", "Trim")
+		look.Decor = true
+		look.CastShadow = false
+		for _, side in edge.Sides do
+			local face = faceOf({ x0, z0, x1, z1 }, side)
+			local r0, r1 = if face.Axis == "x" then x0 else z0, if face.Axis == "x" then x1 else z1
+			across(h, face.Axis, r0, r1, face.At, face.At + face.Out * fascia[1], top - fascia[2], top, table.clone(look))
+		end
+	end
+end
+
 local function shell(h: Home)
 	local spec, build = h.Spec, h.Build
 	local body = spec.Body
@@ -375,6 +543,7 @@ local function shell(h: Home)
 	box(h, x0 + thickness, z0 + thickness, x1 - thickness, z1 - thickness, floorY, floorY + build.Floor.ThicknessStuds, {
 		Name = "Floor",
 		Color = h.Shared.Floor,
+		Material = h.FloorMaterial,
 		CastShadow = false,
 	})
 	local seam = build.Floor.SeamStuds
@@ -448,20 +617,23 @@ local function shell(h: Home)
 		end
 	end
 
-	gableRoof(h, body, eaveY, spec.Roof)
+	roofOn(h, spec.Roof.Rect or body, eaveY, spec.Roof)
 
 	local chimney = spec.Chimney
-	local reach = chimney[3] / 2
-	box(h, chimney[1] - reach, chimney[2] - reach, chimney[1] + reach, chimney[2] + reach, eaveY, eaveY + chimney[4], {
-		Name = "Chimney",
-		Color = h.Shared.Foundation,
-	})
-	box(h, chimney[1] - reach - lip, chimney[2] - reach - lip, chimney[1] + reach + lip, chimney[2] + reach + lip, eaveY + chimney[4], eaveY + chimney[4] + lip * 2, {
-		Name = "ChimneyCap",
-		Paint = "Trim",
-		Decor = true,
-		CastShadow = false,
-	})
+	if chimney then
+		local reach = chimney[3] / 2
+		local from = chimney[5] or eaveY
+		box(h, chimney[1] - reach, chimney[2] - reach, chimney[1] + reach, chimney[2] + reach, from, from + chimney[4], {
+			Name = "Chimney",
+			Color = h.Shared.Foundation,
+		})
+		box(h, chimney[1] - reach - lip, chimney[2] - reach - lip, chimney[1] + reach + lip, chimney[2] + reach + lip, from + chimney[4], from + chimney[4] + lip * 2, {
+			Name = "ChimneyCap",
+			Paint = "Trim",
+			Decor = true,
+			CastShadow = false,
+		})
+	end
 end
 
 -- Tagged Lamp like the street lamps, so the night switch lights each front door with the rest of the town.
@@ -507,10 +679,14 @@ local function garage(h: Home)
 	local x0, z0, x1, z1 = rect[1], rect[2], rect[3], rect[4]
 	local thickness = build.Wall.ThicknessStuds
 	local top = spec.WallHeight
-	local opening = spec.Opening
+	local openings = spec.Openings or { spec.Opening }
 	local floorTop = build.Floor.ThicknessStuds
 	box(h, x0, h.Layout.GarageDoor[2], x1, z1, -build.Floor.FoundationSinkStuds, floorTop, { Name = "GarageFloor", Color = h.Shared.Foundation, CastShadow = false })
-	wall(h, "x", x0, x1, z0, 1, floorTop, top, { { opening[1], opening[2], floorTop, opening[3] } }, false)
+	local holes: { { number } } = {}
+	for _, opening in openings do
+		table.insert(holes, { opening[1], opening[2], floorTop, opening[3] })
+	end
+	wall(h, "x", x0, x1, z0, 1, floorTop, top, holes, false)
 	wall(h, "x", x0, x1, z1, -1, floorTop, top, {}, false)
 	wall(h, "z", z0 + thickness, z1 - thickness, x0, 1, floorTop, top, {}, false)
 	local over = spec.Overhang
@@ -522,23 +698,26 @@ local function garage(h: Home)
 		Decor = true,
 		CastShadow = false,
 	})
-	box(h, opening[1], z0 + thickness * 0.3, opening[2], z0 + thickness * 0.7, opening[3] - build.Garage.LipStuds, opening[3], {
-		Name = "GarageDoor",
-		Color = h.Shared.GarageDoor,
-		Decor = true,
-		CastShadow = false,
-	})
 	local lip, seam = build.Garage.LipStuds, build.Garage.SeamStuds
-	for index = 1, build.Garage.Seams do
-		local y = opening[3] - index * lip / (build.Garage.Seams + 1)
-		box(h, opening[1], z0 + thickness * 0.3 - seam[2], opening[2], z0 + thickness * 0.3, y - seam[1] / 2, y + seam[1] / 2, {
-			Name = "DoorSeam",
-			Paint = "Trim",
+	for _, opening in openings do
+		box(h, opening[1], z0 + thickness * 0.3, opening[2], z0 + thickness * 0.7, opening[3] - lip, opening[3], {
+			Name = "GarageDoor",
+			Color = h.Shared.GarageDoor,
 			Decor = true,
 			CastShadow = false,
 		})
+		for index = 1, build.Garage.Seams do
+			local y = opening[3] - index * lip / (build.Garage.Seams + 1)
+			box(h, opening[1], z0 + thickness * 0.3 - seam[2], opening[2], z0 + thickness * 0.3, y - seam[1] / 2, y + seam[1] / 2, {
+				Name = "DoorSeam",
+				Paint = "Trim",
+				Decor = true,
+				CastShadow = false,
+			})
+		end
 	end
-	wallLamp(h, "GarageLamp", (opening[1] + opening[2]) / 2, z0, opening[3] + (top - opening[3]) / 2)
+	local head = openings[1][3]
+	wallLamp(h, "GarageLamp", (x0 + x1) / 2, z0, head + math.min(top - head, build.Garage.LampAboveStuds * 2) / 2)
 	local shelf = build.Garage.ShelfStuds
 	local middle = (x0 + x1) / 2
 	for _, height in build.Garage.ShelfHeightsStuds do
@@ -581,19 +760,22 @@ local function porch(h: Home)
 	local frontZ = h.Spec.Body[2]
 	box(h, deck[1], deck[2], deck[3], deck[4], -h.Build.Floor.FoundationSinkStuds, floorY, { Name = "PorchDeck", Color = h.Shared.Porch })
 	box(h, step[1], step[2], step[3], step[4], -h.Build.Floor.FoundationSinkStuds, floorY / 2, { Name = "PorchStep", Color = h.Shared.Porch })
-	local size = porchSpec.PostStuds
-	for _, x in porchSpec.PostX do
-		box(h, x - size / 2, porchSpec.PostZ - size / 2, x + size / 2, porchSpec.PostZ + size / 2, floorY, porchSpec.RoofLow + 0.4, {
-			Name = "PorchPost",
-			Paint = "Trim",
+	if porchSpec.RoofLow then
+		local size = porchSpec.PostStuds
+		for _, x in porchSpec.PostX do
+			box(h, x - size / 2, porchSpec.PostZ - size / 2, x + size / 2, porchSpec.PostZ + size / 2, floorY, porchSpec.RoofLow + 0.4, {
+				Name = "PorchPost",
+				Paint = "Trim",
+			})
+		end
+		local reach = porchSpec.RoofReach
+		local span = porchSpec.RoofSpan or { deck[1], deck[3] }
+		local middle = (span[1] + span[2]) / 2
+		beam(h, P(middle, porchSpec.RoofLow, (porchSpec.RoofFront or deck[2]) - reach), P(middle, porchSpec.RoofHigh, frontZ), span[2] - span[1] + reach * 2, h.Build.Roof.ThicknessStuds, {
+			Name = "PorchRoof",
+			Paint = "Roof",
 		})
 	end
-	local reach = porchSpec.RoofReach
-	local middle = (deck[1] + deck[3]) / 2
-	beam(h, P(middle, porchSpec.RoofLow, deck[2] - reach), P(middle, porchSpec.RoofHigh, frontZ), deck[3] - deck[1] + reach * 2, h.Build.Roof.ThicknessStuds, {
-		Name = "PorchRoof",
-		Paint = "Roof",
-	})
 	for _, run in porchSpec.Rails do
 		for _, height in porchSpec.RailHeights do
 			box(h, run[1], porchSpec.PostZ - porchSpec.RailStuds / 2, run[2], porchSpec.PostZ + porchSpec.RailStuds / 2, floorY + height, floorY + height + porchSpec.RailStuds, {
@@ -613,7 +795,10 @@ local function deck(h: Home)
 	local front, side, stairs = spec.Front, spec.Side, spec.Stairs
 	local wood = h.Shared.Porch
 	box(h, front[1], front[2], front[3], front[4], floorY - board, floorY, { Name = "Deck", Color = wood })
-	box(h, side[1], side[2], side[3], side[4], floorY - board, floorY, { Name = "Deck", Color = wood })
+	if side then
+		box(h, side[1], side[2], side[3], side[4], floorY - board, floorY, { Name = "Deck", Color = wood })
+	end
+	local backZ = if side then side[4] else front[4]
 	local skirt = spec.SkirtStuds
 	local low, high = -h.Build.Floor.FoundationSinkStuds, floorY - board
 	local function panel(xa: number, za: number, xb: number, zb: number)
@@ -621,8 +806,10 @@ local function deck(h: Home)
 	end
 	panel(front[1], front[2], stairs[1], front[2] + skirt)
 	panel(stairs[3], front[2], front[3], front[2] + skirt)
-	panel(front[3] - skirt, front[2], front[3], side[4])
-	panel(side[1], side[4] - skirt, side[3], side[4])
+	panel(front[3] - skirt, front[2], front[3], backZ)
+	if side then
+		panel(side[1], side[4] - skirt, side[3], side[4])
+	end
 	panel(front[1], front[2], front[1] + skirt, front[4])
 
 	local steps = stairs[5]
@@ -639,11 +826,18 @@ local function deck(h: Home)
 	local frontZ, rightX = front[2] + inset, front[3] - inset
 	rail(front[1] + inset, frontZ, stairs[1], frontZ)
 	rail(stairs[3], frontZ, rightX, frontZ)
-	rail(rightX, frontZ, rightX, side[4] - inset, true)
-	rail(rightX, side[4] - inset, side[1], side[4] - inset, true)
+	if side then
+		rail(rightX, frontZ, rightX, side[4] - inset, true)
+		rail(rightX, side[4] - inset, side[1], side[4] - inset, true)
+	elseif spec.RightRail ~= false then
+		rail(rightX, frontZ, rightX, front[4], true)
+	end
 	rail(front[1] + inset, frontZ, front[1] + inset, front[4], true)
 
 	local awning = h.Spec.Awning
+	if not awning then
+		return
+	end
 	local wallZ = h.Spec.Body[2]
 	local each = (awning.To - awning.From) / awning.Stripes
 	for index = 1, awning.Stripes do
@@ -770,7 +964,7 @@ local function pad(h: Home, slot: number, x: number, z: number)
 	local y = h.FloorY + h.Build.Floor.ThicknessStuds
 	local model = group(h, "Pad", slot, false)
 	local base = column(h, x, z, y, config.BaseStuds[2], config.BaseStuds[1], { Name = "Base", Paint = "Trim", Parent = model, CastShadow = false })
-	column(h, x, z, y, config.CushionStuds[2], config.CushionStuds[1], { Name = "Cushion", Color = h.Shared.PetPad, Parent = model, CastShadow = false })
+	column(h, x, z, y, config.CushionStuds[2], config.CushionStuds[1], { Name = "Cushion", Color = h.Shared.PetPad, Theme = "Cushion", Parent = model, CastShadow = false })
 	point(base, "PetPoint", P(x, y + config.CushionStuds[2], z))
 	model.PrimaryPart = base
 end
@@ -859,6 +1053,20 @@ local function sign(h: Home)
 	model.PrimaryPart = board
 end
 
+local function roomGlow(h: Home, part: BasePart, look: { Range: number, Brightness: number, GlowDropStuds: number })
+	local point = Instance.new("Attachment")
+	point.Name = "LightPoint"
+	point.CFrame = part.CFrame:ToObjectSpace(CFrame.new(part.Position - Vector3.new(0, look.GlowDropStuds, 0)))
+	point.Parent = part
+	local glow = Instance.new("PointLight")
+	glow.Name = "Light"
+	glow.Range = look.Range
+	glow.Brightness = look.Brightness
+	glow.Color = h.Kit.color(h.Shared.RoomLight)
+	glow.Shadows = false
+	glow.Parent = point
+end
+
 local function interior(h: Home)
 	local spec, build = h.Spec, h.Build
 	local body = spec.Body
@@ -866,20 +1074,21 @@ local function interior(h: Home)
 	local floor = h.FloorY + build.Floor.ThicknessStuds
 	local furniture = build.Furniture
 	local pads = spec.Pads
-	local margin = build.Pad.RugMarginStuds
+	local margin = pads.RugMargin or build.Pad.RugMarginStuds
 	local rx0, rz0, rx1, rz1 = pads.Columns[1] - margin, pads.Rows[1] - margin, pads.Columns[#pads.Columns] + margin, pads.Rows[#pads.Rows] + margin
 	local rugBorder, rugThickness = build.Pad.RugBorderStuds, build.Pad.RugThicknessStuds
 	box(h, rx0, rz0, rx1, rz1, floor, floor + rugThickness, { Name = "Rug", Paint = "Trim", Decor = true, CastShadow = false })
 	box(h, rx0 + rugBorder, rz0 + rugBorder, rx1 - rugBorder, rz1 - rugBorder, floor, floor + rugThickness * 1.5, {
 		Name = "Rug",
 		Color = h.Shared.Rug,
+		Theme = "Rug",
 		Decor = true,
 		CastShadow = false,
 	})
 	local stripe = build.Pad.RugStripeStuds
 	local inset = stripe[1] + stripe[2]
-	box(h, rx0 + stripe[1], rz0 + stripe[1], rx1 - stripe[1], rz1 - stripe[1], floor, floor + rugThickness * 1.7, { Name = "RugStripe", Color = h.Shared.PetPad, Decor = true, CastShadow = false })
-	box(h, rx0 + inset, rz0 + inset, rx1 - inset, rz1 - inset, floor, floor + rugThickness * 1.9, { Name = "Rug", Color = h.Shared.Rug, Decor = true, CastShadow = false })
+	box(h, rx0 + stripe[1], rz0 + stripe[1], rx1 - stripe[1], rz1 - stripe[1], floor, floor + rugThickness * 1.7, { Name = "RugStripe", Color = h.Shared.PetPad, Theme = "Cushion", Decor = true, CastShadow = false })
+	box(h, rx0 + inset, rz0 + inset, rx1 - inset, rz1 - inset, floor, floor + rugThickness * 1.9, { Name = "Rug", Color = h.Shared.Rug, Theme = "Rug", Decor = true, CastShadow = false })
 	-- The wainscot takes the owner's wall paint, so the room matches the house outside; it stops under the lowest sill.
 	local wains = build.Wainscot
 	local ix0, iz0, ix1, iz1 = body[1] + thickness, body[2] + thickness, body[3] - thickness, body[4] - thickness
@@ -913,8 +1122,8 @@ local function interior(h: Home)
 		for _, opening in lifted(openings, h.FloorY) do
 			local low, high = math.max(opening[3] - curtain.DropStuds, railTop), opening[4] + curtain.RiseStuds
 			local width, overlap = curtain.WidthStuds, curtain.OverlapStuds
-			across(h, axis, opening[1] - width + overlap, opening[1] + overlap, face, front, low, high, { Name = "Curtain", Color = h.Shared.Curtain, Decor = true, CastShadow = false })
-			across(h, axis, opening[2] - overlap, opening[2] + width - overlap, face, front, low, high, { Name = "Curtain", Color = h.Shared.Curtain, Decor = true, CastShadow = false })
+			across(h, axis, opening[1] - width + overlap, opening[1] + overlap, face, front, low, high, { Name = "Curtain", Color = h.Shared.Curtain, Theme = "Curtain", Decor = true, CastShadow = false })
+			across(h, axis, opening[2] - overlap, opening[2] + width - overlap, face, front, low, high, { Name = "Curtain", Color = h.Shared.Curtain, Theme = "Curtain", Decor = true, CastShadow = false })
 			local reach = width - overlap + curtain.RodReachStuds
 			across(h, axis, opening[1] - reach, opening[2] + reach, front, back, high - curtain.RodStuds, high, { Name = "CurtainRod", Color = h.Palette.Wood, Decor = true, CastShadow = false })
 		end
@@ -927,8 +1136,10 @@ local function interior(h: Home)
 	local slot = 0
 	for _, z in pads.Rows do
 		for _, x in pads.Columns do
-			slot += 1
-			pad(h, slot, x, z)
+			if slot < h.Row.InteriorSlots then
+				slot += 1
+				pad(h, slot, x, z)
+			end
 		end
 	end
 
@@ -936,14 +1147,15 @@ local function interior(h: Home)
 	local sofa = furniture.Sofa
 	local sx, sz = living.Sofa[1], living.Sofa[2]
 	local halfLength, halfDepth = sofa.LengthStuds / 2, sofa.DepthStuds / 2
-	box(h, sx - halfDepth, sz - halfLength, sx + halfDepth, sz + halfLength, floor, floor + sofa.SeatStuds, { Name = "SofaSeat", Paint = "Trim" })
-	box(h, sx - halfDepth, sz - halfLength, sx - halfDepth + sofa.ArmStuds, sz + halfLength, floor, floor + sofa.BackStuds, { Name = "SofaBack", Paint = "Trim" })
+	box(h, sx - halfDepth, sz - halfLength, sx + halfDepth, sz + halfLength, floor, floor + sofa.SeatStuds, { Name = "SofaSeat", Paint = "Trim", Theme = "Sofa" })
+	box(h, sx - halfDepth, sz - halfLength, sx - halfDepth + sofa.ArmStuds, sz + halfLength, floor, floor + sofa.BackStuds, { Name = "SofaBack", Paint = "Trim", Theme = "Sofa" })
 	for _, side in { -1, 1 } do
 		local edge = sz + side * halfLength
-		box(h, sx - halfDepth, edge - side * sofa.ArmStuds, sx + halfDepth, edge, floor, floor + sofa.SeatStuds + sofa.ArmStuds, { Name = "SofaArm", Paint = "Trim", CastShadow = false })
+		box(h, sx - halfDepth, edge - side * sofa.ArmStuds, sx + halfDepth, edge, floor, floor + sofa.SeatStuds + sofa.ArmStuds, { Name = "SofaArm", Paint = "Trim", Theme = "Sofa", CastShadow = false })
 		ball(h, sx, floor + sofa.SeatStuds + sofa.ArmStuds * 0.6, sz + side * (halfLength - sofa.ArmStuds * 2.2), sofa.ArmStuds * 2, {
 			Name = "Cushion",
 			Color = h.Shared.PetPad,
+			Theme = "Cushion",
 			Decor = true,
 			CastShadow = false,
 		})
@@ -952,6 +1164,7 @@ local function interior(h: Home)
 	box(h, sx + halfDepth - rug.MarginStuds, sz - halfLength - rug.MarginStuds, sx + halfDepth + rug.ReachStuds, sz + halfLength + rug.MarginStuds, floor, floor + build.Pad.RugThicknessStuds, {
 		Name = "Rug",
 		Color = h.Shared.PetPad,
+		Theme = "Cushion",
 		Decor = true,
 		CastShadow = false,
 	})
@@ -1001,28 +1214,98 @@ local function interior(h: Home)
 		Decor = true,
 		CastShadow = false,
 	})
+	-- A box given across the chair (a) and along the way it faces (f), both from its center.
+	local function facingBox(x: number, z: number, facing: string, a0: number, a1: number, f0: number, f1: number, y0: number, y1: number, props: Props): Part
+		local sign = if facing == "+x" or facing == "+z" then 1 else -1
+		if facing == "+x" or facing == "-x" then
+			return box(h, x + sign * f0, z + a0, x + sign * f1, z + a1, y0, y1, props)
+		end
+		return box(h, x + a0, z + sign * f0, x + a1, z + sign * f1, y0, y1, props)
+	end
 	local chair = furniture.Armchair
-	local ax, az = living.Armchair[1], living.Armchair[2]
-	local halfWidth, halfChair = chair.WidthStuds / 2, chair.DepthStuds / 2
-	box(h, ax - halfWidth, az - halfChair, ax + halfWidth, az + halfChair, floor, floor + chair.SeatStuds, { Name = "ChairSeat", Color = h.Shared.Armchair })
-	box(h, ax - halfWidth, az - halfChair, ax + halfWidth, az - halfChair + chair.ArmStuds, floor, floor + chair.BackStuds, { Name = "ChairBack", Color = h.Shared.Armchair })
-	for _, side in { -1, 1 } do
-		local edge = ax + side * halfWidth
-		box(h, edge - side * chair.ArmStuds, az - halfChair, edge, az + halfChair, floor, floor + chair.SeatStuds + chair.ArmStuds, {
-			Name = "ChairArm",
-			Color = h.Shared.Armchair,
+	local function armchair(x: number, z: number, facing: string)
+		local w, d = chair.WidthStuds / 2, chair.DepthStuds / 2
+		facingBox(x, z, facing, -w, w, -d, d, floor, floor + chair.SeatStuds, { Name = "ChairSeat", Color = h.Shared.Armchair, Theme = "Armchair" })
+		facingBox(x, z, facing, -w, w, -d, -d + chair.ArmStuds, floor, floor + chair.BackStuds, { Name = "ChairBack", Color = h.Shared.Armchair, Theme = "Armchair" })
+		for _, side in { -1, 1 } do
+			facingBox(x, z, facing, side * w - side * chair.ArmStuds, side * w, -d, d, floor, floor + chair.SeatStuds + chair.ArmStuds, {
+				Name = "ChairArm",
+				Color = h.Shared.Armchair,
+				Theme = "Armchair",
+				CastShadow = false,
+			})
+		end
+	end
+	armchair(living.Armchair[1], living.Armchair[2], "+z")
+	local lamp = furniture.FloorLamp
+	local function floorLamp(x: number, z: number)
+		column(h, x, z, floor, lamp.PoleStuds[2], lamp.PoleStuds[1], { Name = "LampPole", Color = h.Palette.MetalDark, Decor = true, CastShadow = false })
+		column(h, x, z, floor + lamp.PoleStuds[2] - lamp.ShadeStuds[2] / 2, lamp.ShadeStuds[2], lamp.ShadeStuds[1], {
+			Name = "LampShade",
+			Material = Enum.Material.Neon,
+			Color = h.Shared.IncubatorLamp,
+			Theme = "Shade",
+			Decor = true,
 			CastShadow = false,
 		})
 	end
-	local lamp = furniture.FloorLamp
-	column(h, living.FloorLamp[1], living.FloorLamp[2], floor, lamp.PoleStuds[2], lamp.PoleStuds[1], { Name = "LampPole", Color = h.Palette.MetalDark, Decor = true, CastShadow = false })
-	column(h, living.FloorLamp[1], living.FloorLamp[2], floor + lamp.PoleStuds[2] - lamp.ShadeStuds[2] / 2, lamp.ShadeStuds[2], lamp.ShadeStuds[1], {
-		Name = "LampShade",
-		Material = Enum.Material.Neon,
-		Color = h.Shared.IncubatorLamp,
-		Decor = true,
-		CastShadow = false,
-	})
+	floorLamp(living.FloorLamp[1], living.FloorLamp[2])
+	local dining = living.Dining
+	if dining then
+		local look = furniture.Dining
+		local dx, dz = dining[1], dining[2]
+		local top = look.TopStuds
+		local tableY = floor + look.HeightStuds
+		box(h, dx - top[1] / 2, dz - top[3] / 2, dx + top[1] / 2, dz + top[3] / 2, tableY - top[2], tableY, { Name = "DiningTop", Color = h.Palette.Wood })
+		for _, side in { -1, 1 } do
+			column(h, dx, dz + side * top[3] / 4, floor, look.HeightStuds - top[2], look.PedestalStuds[1], { Name = "DiningLeg", Color = h.Palette.Wood, Decor = true, CastShadow = false })
+		end
+		box(h, dx - look.RunnerStuds[1] / 2, dz - top[3] / 2 + look.RunnerStuds[1], dx + look.RunnerStuds[1] / 2, dz + top[3] / 2 - look.RunnerStuds[1], tableY, tableY + look.RunnerStuds[2], {
+			Name = "Runner",
+			Color = h.Shared.Curtain,
+			Theme = "Curtain",
+			Decor = true,
+			CastShadow = false,
+		})
+		-- A bowl in the trim color read as a black ball on the dark trim tiers: a cream dish holding a fruit.
+		column(h, dx, dz, tableY, look.BowlStuds[2], look.BowlStuds[1], { Name = "Bowl", Color = h.Shared.Plinth, Decor = true, CastShadow = false })
+		ball(h, dx, tableY + look.BowlStuds[2] + look.FruitStuds * 0.3, dz, look.FruitStuds, { Name = "Fruit", Color = h.Shared.ArtSun, Decor = true, CastShadow = false })
+		local seat = look.Chair
+		local half = seat.SeatStuds[1] / 2
+		for _, side in { -1, 1 } do
+			local cx = dx + side * (top[1] / 2 + look.ChairGapStuds + half)
+			local facing = if side < 0 then "+x" else "-x"
+			for _, offset in { -0.5, 0.5 } do
+				local cz = dz + offset * look.ChairSpacingStuds
+				local seatY = floor + seat.SeatHeightStuds
+				facingBox(cx, cz, facing, -half, half, -half, half, seatY - seat.SeatStuds[2], seatY, { Name = "DiningSeat", Color = h.Shared.PetPad, Theme = "Cushion" })
+				facingBox(cx, cz, facing, -half, half, -half, -half + seat.BackStuds[1], seatY, seatY + seat.BackStuds[2], { Name = "DiningBack", Color = h.Palette.Wood, CastShadow = false })
+				facingBox(cx, cz, facing, -seat.LegStuds / 2, seat.LegStuds / 2, -seat.LegStuds / 2, seat.LegStuds / 2, floor, seatY - seat.SeatStuds[2], {
+					Name = "DiningLeg",
+					Color = h.Palette.Wood,
+					Decor = true,
+					CastShadow = false,
+				})
+			end
+		end
+	end
+	local nook = living.Nook
+	if nook then
+		local look = furniture.Nook
+		local nx, nz = nook[1], nook[2]
+		box(h, nx - look.RugStuds[1] / 2, nz - look.RugStuds[2] / 2, nx + look.RugStuds[1] / 2, nz + look.RugStuds[2] / 2, floor, floor + build.Pad.RugThicknessStuds, {
+			Name = "Rug",
+			Color = h.Shared.Rug,
+			Theme = "Rug",
+			Decor = true,
+			CastShadow = false,
+		})
+		armchair(nx, nz - look.ChairGapStuds, "+z")
+		armchair(nx, nz + look.ChairGapStuds, "-z")
+		local side = look.SideTableStuds
+		column(h, nx, nz, floor, side[2], side[1], { Name = "SideTable", Color = h.Palette.Wood, CastShadow = false })
+		floorLamp(nx - chair.WidthStuds / 2 - side[1], nz)
+	end
 	local plant = furniture.Plant
 	column(h, living.Plant[1], living.Plant[2], floor, plant.PotStuds[2], plant.PotStuds[1], { Name = "Pot", Color = h.Shared.Plinth, CastShadow = false })
 	ball(h, living.Plant[1], floor + plant.PotStuds[2] + plant.LeafStuds * 0.35, living.Plant[2], plant.LeafStuds, { Name = "Leaves", Color = h.Palette.Foliage[2], Decor = true, CastShadow = false })
@@ -1120,20 +1403,61 @@ local function interior(h: Home)
 		CastShadow = false,
 	})
 	box(h, cx - trophy.WidthStuds / 2 + trophy.FrameStuds, backFace - 0.4, cx + trophy.WidthStuds / 2 - trophy.FrameStuds, backFace - 0.3, low + trophy.FrameStuds, low + trophy.HeightStuds - trophy.FrameStuds, {
-		-- In the floor wood the empty wall read as one brown slab, and in the wall paint it vanished into the cream wall: the trim color.
+		-- Wood read as one brown slab, wall paint vanished into the wall, and a dark trim hid the glass cups (rounds 1 to 4): one fixed blue.
 		Name = "TrophyBoard",
-		Paint = spec.TrophyPaint or "Trim",
+		Color = h.Trophy.Board,
 		Decor = true,
 		CastShadow = false,
 	})
+	local shelfHalf = trophy.ShelfThicknessStuds / 2
+	local shelfStep = (trophy.HeightStuds - 2 * trophy.FrameStuds - trophy.StripStuds) / trophy.Shelves
+	local function shelfY(index: number): number
+		return low + trophy.FrameStuds + shelfHalf + (index - 1) * shelfStep
+	end
 	for index = 1, trophy.Shelves do
-		local y = low + index * trophy.HeightStuds / (trophy.Shelves + 1)
-		box(h, cx - trophy.WidthStuds / 2 + trophy.FrameStuds, backFace - 0.4 - trophy.ShelfDepthStuds, cx + trophy.WidthStuds / 2 - trophy.FrameStuds, backFace - 0.4, y - 0.15, y + 0.15, {
+		local y = shelfY(index)
+		box(h, cx - trophy.WidthStuds / 2 + trophy.FrameStuds, backFace - 0.4 - trophy.ShelfDepthStuds, cx + trophy.WidthStuds / 2 - trophy.FrameStuds, backFace - 0.4, y - shelfHalf, y + shelfHalf, {
 			Name = "TrophyShelf",
 			Color = h.Palette.Wood,
 			Decor = true,
 			CastShadow = false,
 		})
+	end
+	local inner = trophy.WidthStuds - 2 * trophy.FrameStuds
+	local cupZ = backFace - 0.4 - trophy.ShelfDepthStuds / 2
+	local empty = h.Trophy.Empty
+	local page = 0
+	for row = trophy.Shelves, 1, -1 do
+		local count = math.floor(h.Pages / trophy.Shelves) + (if row <= h.Pages % trophy.Shelves then 1 else 0)
+		local top = shelfY(row) + shelfHalf
+		for slot = 1, count do
+			page += 1
+			local x = cx - inner / 2 + (slot - 0.5) * inner / count
+			column(h, x, cupZ, top, trophy.CupBaseStuds[2], trophy.CupBaseStuds[1], {
+				Name = "TrophyBase",
+				Color = h.Palette.Wood,
+				Decor = true,
+				CastShadow = false,
+			})
+			local cupY = top + trophy.CupBaseStuds[2] + trophy.CupStuds / 2
+			local look = {
+				Color = empty.Color,
+				Material = (Enum.Material :: any)[empty.Material],
+				Transparency = empty.Transparency,
+				Decor = true,
+				CastShadow = false,
+			}
+			local handleY = cupY + trophy.CupStuds * trophy.HandleLiftShare
+			local handleSize = trophy.HandleStuds
+			local handleOpts = table.clone(look)
+			handleOpts.Name = "TrophyHandles"
+			local handles = box(h, x - handleSize[1] / 2, cupZ - handleSize[3] / 2, x + handleSize[1] / 2, cupZ + handleSize[3] / 2, handleY - handleSize[2] / 2, handleY + handleSize[2] / 2, handleOpts)
+			handles:SetAttribute("Page", page)
+			local cupOpts = table.clone(look)
+			cupOpts.Name = "TrophyCup"
+			local cup = ball(h, x, cupY, cupZ, trophy.CupStuds, cupOpts)
+			cup:SetAttribute("Page", page)
+		end
 	end
 	local border = trophy.BorderStuds
 	box(h, cx - trophy.WidthStuds / 2 - border, backFace - 0.15, cx + trophy.WidthStuds / 2 + border, backFace, low - border, low + trophy.HeightStuds + border, {
@@ -1147,6 +1471,7 @@ local function interior(h: Home)
 		Name = "TrophyStrip",
 		Material = Enum.Material.Neon,
 		Color = h.Shared.RoomLight,
+		Theme = "Strip",
 		Decor = true,
 		CastShadow = false,
 	})
@@ -1155,12 +1480,6 @@ local function interior(h: Home)
 	box(h, cx - plaque[1] / 2, backFace - plaque[3], cx + plaque[1] / 2, backFace, plaqueLow, plaqueLow + plaque[2], {
 		Name = "TrophyPlaque",
 		Paint = "Trim",
-		Decor = true,
-		CastShadow = false,
-	})
-	ball(h, cx, plaqueLow + plaque[2] / 2, backFace - plaque[3], trophy.EmblemStuds, {
-		Name = "TrophyEmblem",
-		Color = h.Shared.IncubatorLamp,
 		Decor = true,
 		CastShadow = false,
 	})
@@ -1178,7 +1497,7 @@ local function interior(h: Home)
 	local benchMiddle = (spec.Bench[1] + spec.Bench[2]) / 2
 	local inset = bench.CushionInsetStuds
 	for _, span in { { spec.Bench[1] + inset, benchMiddle - inset / 2 }, { benchMiddle + inset / 2, spec.Bench[2] - inset } } do
-		box(h, span[1], benchFront + inset, span[2], benchBack - inset, seat, seat + bench.CushionStuds, { Name = "BenchCushion", Color = h.Shared.PetPad, Decor = true, CastShadow = false })
+		box(h, span[1], benchFront + inset, span[2], benchBack - inset, seat, seat + bench.CushionStuds, { Name = "BenchCushion", Color = h.Shared.PetPad, Theme = "Cushion", Decor = true, CastShadow = false })
 	end
 
 	local light = build.Light
@@ -1193,17 +1512,37 @@ local function interior(h: Home)
 		local fixture = column(h, at[1], at[2], ceiling - light.DropStuds - light.FixtureStuds[2], light.FixtureStuds[2], light.FixtureStuds[1], {
 			Name = "CeilingLight",
 			Material = Enum.Material.Neon,
-			Color = h.Shared.RoomLight,
+			Color = h.Shared.FixtureGlow,
 			Decor = true,
 			CastShadow = false,
 		})
-		local glow = Instance.new("PointLight")
-		glow.Name = "Light"
-		glow.Range = light.Range
-		glow.Brightness = light.Brightness
-		glow.Color = h.Kit.color(h.Shared.RoomLight)
-		glow.Shadows = false
-		glow.Parent = fixture
+		roomGlow(h, fixture, light)
+	end
+
+	if spec.Chandelier then
+		local c = build.Chandelier
+		local x, z = spec.Chandelier[1], spec.Chandelier[2]
+		local top = ceiling - c.DropStuds
+		local brass = { Color = h.Shared.Brass, Material = Enum.Material.Metal, Decor = true, CastShadow = false }
+		local bulb = { Material = Enum.Material.Neon, Color = h.Shared.FixtureGlow, Decor = true, CastShadow = false }
+		column(h, x, z, top, c.DropStuds, light.CordStuds, { Name = "ChandelierCord", Color = h.Shared.Brass, Decor = true, CastShadow = false })
+		local hub = column(h, x, z, top - c.HubStuds[2], c.HubStuds[2], c.HubStuds[1], table.clone(brass))
+		hub.Name = "ChandelierHub"
+		local tiers = {
+			{ Y = top - c.DiscStuds[2], Disc = c.DiscStuds, Count = c.Bulbs },
+			{ Y = top - c.LowerDropStuds - c.LowerDiscStuds[2], Disc = c.LowerDiscStuds, Count = c.LowerBulbs },
+		}
+		for _, ring in tiers do
+			local disc = column(h, x, z, ring.Y, ring.Disc[2], ring.Disc[1], table.clone(brass))
+			disc.Name = "ChandelierRing"
+			local reach = ring.Disc[1] / 2 - c.BulbStuds / 2
+			for i = 1, ring.Count do
+				local angle = (i - 1) / ring.Count * math.pi * 2
+				local lamp = ball(h, x + math.cos(angle) * reach, ring.Y + ring.Disc[2] + c.BulbLiftStuds, z + math.sin(angle) * reach, c.BulbStuds, table.clone(bulb))
+				lamp.Name = "ChandelierBulb"
+			end
+		end
+		roomGlow(h, hub, c)
 	end
 end
 
@@ -1216,14 +1555,16 @@ local function garden(h: Home)
 		h.Props.tree(h.PropModules, h.Model, P(at[1], 0, at[2]), h.Row.Tier * 200 + index)
 	end
 	local patio = spec.Patio
-	box(h, patio[1], patio[2], patio[3], patio[4], -h.Build.Floor.FoundationSinkStuds, h.Build.Floor.ThicknessStuds, {
-		Name = "Patio",
-		Color = h.Palette.Stone,
-		CastShadow = false,
-	})
+	if patio then
+		box(h, patio[1], patio[2], patio[3], patio[4], -h.Build.Floor.FoundationSinkStuds, h.Build.Floor.ThicknessStuds, {
+			Name = "Patio",
+			Color = h.Palette.Stone,
+			CastShadow = false,
+		})
+	end
 	-- The strip between the driveway and the gate path, outside the showcase yard, so a bed never blocks a stand.
 	local bed = h.Build.Bed
-	for _, rect in spec.Beds do
+	for _, rect in spec.Beds or {} do
 		local edge = bed.EdgeStuds
 		box(h, rect[1], rect[2], rect[3], rect[4], 0, bed.EdgeHeightStuds, { Name = "BedEdge", Color = h.Palette.Stone, CastShadow = false })
 		local soilTop = bed.EdgeHeightStuds + bed.SoilRiseStuds
@@ -1259,8 +1600,274 @@ local function garden(h: Home)
 	end
 end
 
+local function volume(h: Home, v: any)
+	local rect = v.Rect
+	box(h, rect[1], rect[2], rect[3], rect[4], v.Low, v.High, lookOf(h, v, "Volume"))
+	if v.Windows then
+		for side, list in v.Windows do
+			local face = faceOf(rect, side)
+			for _, opening in list do
+				facePane(h, face, opening[1], opening[2], v.Low + opening[3], v.Low + opening[4], opening[5], v.Glass, v.AlwaysLit)
+			end
+		end
+	end
+	local band = h.Build.Volume.BandStuds
+	for _, at in v.Bands or {} do
+		local y = v.Low + at
+		box(h, rect[1] - band[1], rect[2] - band[1], rect[3] + band[1], rect[4] + band[1], y - band[2] / 2, y + band[2] / 2, {
+			Name = "Band",
+			Paint = v.BandPaint or "Trim",
+			Decor = true,
+			CastShadow = false,
+		})
+	end
+	if v.Roof then
+		roofOn(h, v.Roof.Rect or rect, v.High, v.Roof)
+	end
+end
+
+-- Corner fills under a lintel, so a run of columns reads as arches. Axes of a wedge whose right angle sits at the top corner beside a column.
+local SPANDREL_LEFT = { Vector3.new(0, 0, -1), Vector3.new(0, -1, 0), Vector3.new(-1, 0, 0) }
+local SPANDREL_RIGHT = { Vector3.new(0, 0, 1), Vector3.new(0, -1, 0), Vector3.new(1, 0, 0) }
+
+local function arcade(h: Home, e: any)
+	local y0, y1 = h.FloorY, h.FloorY + e.HeightStuds
+	local bay = (e.To - e.From) / e.Bays
+	local col, t = e.ColumnStuds, e.ThicknessStuds
+	for index = 0, e.Bays do
+		column(h, e.From + index * bay, e.Z, y0, e.HeightStuds, col, { Name = "ArcadeColumn", Paint = "Wall" })
+	end
+	local lintelLow = y1 - e.LintelStuds
+	box(h, e.From - col / 2, e.Z - t / 2, e.To + col / 2, e.Z + t / 2, lintelLow, y1, { Name = "Lintel", Paint = "Wall" })
+	local w, rise = bay / 2 - col / 2, e.ArchRiseStuds
+	local function spandrel(x: number, axes: { Vector3 })
+		wedge(h, Vector3.new(t, rise, w), CFrame.fromMatrix(P(x, lintelLow - rise / 2, e.Z), axes[1], axes[2], axes[3]), { Name = "Arch", Paint = "Wall" })
+	end
+	for index = 0, e.Bays - 1 do
+		spandrel(e.From + index * bay + col / 2 + w / 2, SPANDREL_LEFT)
+		spandrel(e.From + (index + 1) * bay - col / 2 - w / 2, SPANDREL_RIGHT)
+	end
+	local reach, middle = e.RoofReachStuds, (e.From + e.To) / 2
+	beam(h, P(middle, y1, e.Z - reach), P(middle, y1 + e.RoofRiseStuds, h.Spec.Body[2]), e.To - e.From + col + reach * 2, h.Build.Roof.ThicknessStuds, {
+		Name = "ArcadeRoof",
+		Paint = "Roof",
+	})
+end
+
+local function pediment(h: Home, e: any)
+	local half = (e.To - e.From) / 2
+	local look = lookOf(h, e, "Pediment")
+	local middle = e.Y + e.Rise / 2
+	local size = Vector3.new(e.DepthStuds, e.Rise, half)
+	wedge(h, size, CFrame.new(P(e.From + half / 2, middle, e.Z)) * CFrame.Angles(0, math.pi / 2, 0), table.clone(look))
+	wedge(h, size, CFrame.new(P(e.To - half / 2, middle, e.Z)) * CFrame.Angles(0, -math.pi / 2, 0), table.clone(look))
+end
+
+local function pool(h: Home, e: any)
+	local c = h.Build.Pool
+	local x0, z0, x1, z1 = e.Rect[1], e.Rect[2], e.Rect[3], e.Rect[4]
+	local y, cope, edge = e.Y, c.CopingStuds, e.Infinity
+	local low, waterTop = y - c.DepthStuds, y - c.WaterDropStuds
+	local look = { Name = "PoolCoping", Color = colorOf(h, e.Coping or "Stone") }
+	if edge ~= "Front" then
+		box(h, x0 - cope, z0 - cope, x1 + cope, z0, low, y, table.clone(look))
+	end
+	if edge ~= "Back" then
+		box(h, x0 - cope, z1, x1 + cope, z1 + cope, low, y, table.clone(look))
+	end
+	if edge ~= "Left" then
+		box(h, x0 - cope, z0, x0, z1, low, y, table.clone(look))
+	end
+	if edge ~= "Right" then
+		box(h, x1, z0, x1 + cope, z1, low, y, table.clone(look))
+	end
+	local wx0, wz0, wx1, wz1 = x0, z0, x1, z1
+	if edge == "Front" then
+		wz0 -= cope
+	elseif edge == "Back" then
+		wz1 += cope
+	elseif edge == "Left" then
+		wx0 -= cope
+	elseif edge == "Right" then
+		wx1 += cope
+	end
+	box(h, wx0, wz0, wx1, wz1, low, waterTop, { Name = "PoolWater", Color = colorOf(h, "Water"), Reflectance = c.Reflectance, CastShadow = false })
+	if edge then
+		local face = faceOf({ wx0, wz0, wx1, wz1 }, edge)
+		local r0, r1 = if face.Axis == "x" then wx0 else wz0, if face.Axis == "x" then wx1 else wz1
+		across(h, face.Axis, r0, r1, face.At, face.At + face.Out * c.LipStuds, low - c.SpillStuds, waterTop, {
+			Name = "PoolSpill",
+			Color = colorOf(h, "WaterDeep"),
+			Decor = true,
+			CastShadow = false,
+		})
+	end
+end
+
+local function fountain(h: Home, e: any)
+	local c = h.Build.Fountain
+	local x, z = e.At[1], e.At[2]
+	local stone, water = colorOf(h, "Stone"), colorOf(h, "Water")
+	local basin, pedestal, bowl = c.BasinStuds, c.PedestalStuds, c.BowlStuds
+	column(h, x, z, 0, basin[2], basin[1], { Name = "FountainBasin", Color = stone })
+	column(h, x, z, basin[2], c.WaterStuds, basin[1] - c.RimStuds * 2, { Name = "FountainWater", Color = water, Reflectance = h.Build.Pool.Reflectance, Decor = true, CastShadow = false })
+	column(h, x, z, basin[2], pedestal[2], pedestal[1], { Name = "FountainPedestal", Color = stone })
+	local bowlTop = basin[2] + pedestal[2] + bowl[2]
+	column(h, x, z, basin[2] + pedestal[2], bowl[2], bowl[1], { Name = "FountainBowl", Color = stone })
+	column(h, x, z, bowlTop, c.WaterStuds, bowl[1] - c.RimStuds * 2, { Name = "FountainWater", Color = water, Decor = true, CastShadow = false })
+	ball(h, x, bowlTop + c.JetStuds * c.JetLiftShare, z, c.JetStuds, { Name = "FountainJet", Color = colorOf(h, "WaterShallow"), Decor = true, CastShadow = false })
+end
+
+local function lightColumn(h: Home, e: any)
+	local c = h.Build.LightColumn
+	local x, z, y0 = e.At[1], e.At[2], e.Y or 0
+	local w, top = c.WidthStuds / 2, y0 + e.HeightStuds
+	box(h, x - w, z - w, x + w, z + w, y0, top, { Name = "LightColumn", Paint = e.Paint or "Trim" })
+	local strip = c.StripStuds
+	box(h, x - strip[1] / 2, z - w - strip[2], x + strip[1] / 2, z - w, y0 + c.FootStuds, top - c.FootStuds, {
+		Name = "LightStrip",
+		Color = colorOf(h, "WindowLit"),
+		Tag = "NeonSign",
+		Decor = true,
+		CastShadow = false,
+	})
+	local cap = c.CapStuds
+	box(h, x - w - cap, z - w - cap, x + w + cap, z + w + cap, top, top + cap, { Name = "LightCap", Color = colorOf(h, e.Cap or "Brass"), Decor = true, CastShadow = false })
+end
+
+local function slats(h: Home, e: any)
+	local face = faceOf(e.Rect, e.Side)
+	local look = lookOf(h, e, "Slat")
+	for r = e.From, e.To, e.EveryStuds do
+		across(h, face.Axis, r - e.WidthStuds / 2, r + e.WidthStuds / 2, face.At, face.At + face.Out * e.DepthStuds, e.Y[1], e.Y[2], table.clone(look))
+	end
+end
+
+local function planter(h: Home, e: any)
+	local c = h.Build.Planter
+	local r = e.Rect
+	local top = (e.Y or 0) + c.HeightStuds
+	box(h, r[1], r[2], r[3], r[4], e.Y or 0, top, lookOf(h, e, "Planter", "Trim"))
+	local long = r[3] - r[1] >= r[4] - r[2]
+	local length = if long then r[3] - r[1] else r[4] - r[2]
+	local count = math.max(1, math.floor(length / c.LeafEveryStuds))
+	for index = 1, count do
+		local share = (index - 0.5) / count
+		local x = if long then r[1] + share * (r[3] - r[1]) else (r[1] + r[3]) / 2
+		local z = if long then (r[2] + r[4]) / 2 else r[2] + share * (r[4] - r[2])
+		ball(h, x, top + c.LeafStuds * c.LeafLiftShare, z, c.LeafStuds, { Name = "PlanterLeaf", Color = h.Palette.Foliage[index % 2 + 1], Decor = true, CastShadow = false })
+	end
+end
+
+local function helipad(h: Home, e: any)
+	local c = h.Build.Helipad
+	local x, z, y, d = e.At[1], e.At[2], e.Y, e.DiameterStuds
+	local t, coat = c.ThicknessStuds, c.PaintStuds
+	local dark, paint = colorOf(h, "Asphalt"), colorOf(h, "LanePaint")
+	column(h, x, z, y, t, d, { Name = "Helipad", Color = dark })
+	column(h, x, z, y + t, coat, d - c.RimStuds * 2, { Name = "HelipadRing", Color = paint, Decor = true, CastShadow = false })
+	column(h, x, z, y + t, coat * 2, d - (c.RimStuds + c.RingStuds) * 2, { Name = "HelipadFill", Color = dark, Decor = true, CastShadow = false })
+	local tall, stroke = c.LetterStuds[1] / 2, c.LetterStuds[2]
+	local reach = tall * c.LetterWidthShare
+	local low, high = y + t, y + t + coat * 3
+	local letter = { Name = "HelipadMark", Color = paint, Decor = true, CastShadow = false }
+	box(h, x - reach - stroke / 2, z - tall, x - reach + stroke / 2, z + tall, low, high, table.clone(letter))
+	box(h, x + reach - stroke / 2, z - tall, x + reach + stroke / 2, z + tall, low, high, table.clone(letter))
+	box(h, x - reach, z - stroke / 2, x + reach, z + stroke / 2, low, high, table.clone(letter))
+	local radius = d / 2 - c.RimStuds / 2
+	for index = 1, c.Lights do
+		local angle = (index - 0.5) / c.Lights * 2 * math.pi
+		ball(h, x + math.cos(angle) * radius, y + t, z + math.sin(angle) * radius, c.LightStuds, {
+			Name = "HelipadLight",
+			Color = colorOf(h, "WindowLit"),
+			Tag = "NeonSign",
+			Decor = true,
+			CastShadow = false,
+		})
+	end
+end
+
+local function glassRail(h: Home, e: any)
+	local c = h.Build.GlassRail
+	local r, y = e.Rect, e.Y
+	box(h, r[1], r[2], r[3], r[4], y, y + c.HeightStuds, {
+		Name = "GlassRail",
+		Material = Enum.Material.Glass,
+		Color = colorOf(h, "WindowDay"),
+		Transparency = c.Transparency,
+		CastShadow = false,
+	})
+	local cap = c.CapStuds
+	box(h, r[1] - cap / 2, r[2] - cap / 2, r[3] + cap / 2, r[4] + cap / 2, y + c.HeightStuds, y + c.HeightStuds + cap, {
+		Name = "RailCap",
+		Paint = e.Paint or "Trim",
+		Decor = true,
+		CastShadow = false,
+	})
+end
+
+local EXTRAS: { [string]: (Home, any) -> () } = {
+	volume = volume,
+	arcade = arcade,
+	pediment = pediment,
+	pool = pool,
+	fountain = fountain,
+	lightcolumn = lightColumn,
+	slats = slats,
+	planter = planter,
+	helipad = helipad,
+	glassrail = glassRail,
+	box = function(h: Home, e: any)
+		box(h, e.Rect[1], e.Rect[2], e.Rect[3], e.Rect[4], e.Y[1], e.Y[2], lookOf(h, e, "Box"))
+	end,
+	roof = function(h: Home, e: any)
+		local shape = table.clone(e)
+		shape.Kind = e.Shape
+		roofOn(h, e.Rect, e.Y, shape)
+	end,
+	columns = function(h: Home, e: any)
+		for _, x in e.Xs do
+			column(h, x, e.Z, e.Y[1], e.Y[2] - e.Y[1], e.DiameterStuds, lookOf(h, e, "Column"))
+			if e.Base then
+				column(h, x, e.Z, e.Y[1], e.Base[2], e.Base[1], lookOf(h, { Paint = "Trim" }, "ColumnBase"))
+			end
+		end
+	end,
+	umbrella = function(h: Home, e: any)
+		h.Props.umbrella(h.PropModules, h.Model, P(e.At[1], e.Y or 0, e.At[2]), colorOf(h, e.Color or "Awning"))
+	end,
+	uplight = function(h: Home, e: any)
+		h.Props.uplight(h.PropModules, h.Model, P(e.At[1], e.Y or 0, e.At[2]), h.Build.Uplight)
+	end,
+	palm = function(h: Home, e: any)
+		h.Props.palm(h.PropModules, h.Builder, "Palm", P(e.At[1], e.Y or 0, e.At[2]), h.Row.Tier * 300 + e.Seed, h.Model)
+	end,
+}
+
+local function extras(h: Home)
+	for _, e in h.Spec.Extras or {} do
+		local make = EXTRAS[e.Kind]
+		assert(make, `BuildHomeLibrary: no extra named {e.Kind}`)
+		make(h, e)
+	end
+end
+
 local function colorsFor(m: any, tier: number): { [string]: string }
 	return m.HomePaint.forTier(m.HomePalette, tier)
+end
+
+local function roomFor(m: any, tier: number): (any, Enum.Material?)
+	local shared = table.clone(m.HomePalette.Shared)
+	local material: Enum.Material? = nil
+	for _, band in m.HomePalette.Interiors do
+		if tier >= band.FromTier then
+			for key, value in band.Colors do
+				shared[key] = value
+			end
+			material = if band.FloorMaterial then (Enum.Material :: any)[band.FloorMaterial] else nil
+		end
+	end
+	return shared, material
 end
 
 local function folder(m: any): Instance
@@ -1291,6 +1898,7 @@ local function tier(m: any, index: number)
 	local homes = folder(m)
 	local kit = m.Kit.new(`{BUILDER}:{index}`)
 	local removed = kit:clear({ homes })
+	local shared, floorMaterial = roomFor(m, index)
 	local model: Model = kit:model(string.format(m.HomeBuild.ModelName, index), nil)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("Tier", index)
@@ -1301,13 +1909,18 @@ local function tier(m: any, index: number)
 		Row = row,
 		Layout = m.World.PlotLayout,
 		Palette = m.Palette,
-		Shared = m.HomePalette.Shared,
+		Shared = shared,
+		FloorMaterial = floorMaterial,
+		Trophy = m.HomePalette.Trophy,
+		-- The district pages and Specials, as `IndexBook.pages` lists them.
+		Pages = #m.Districts.Order + 1,
 		Theme = m.Theme,
 		Colors = colorsFor(m, index),
 		Model = model,
 		FloorY = spec.FloorY,
 		Props = m.Props,
 		PropModules = { Kit = m.Kit, World = m.World, Palette = m.Palette },
+		Builder = kit,
 	}
 	local root = m.Kit.part({
 		Name = "Root",
@@ -1328,11 +1941,21 @@ local function tier(m: any, index: number)
 	if spec.Deck then
 		deck(h)
 	end
+	for _, v in spec.Volumes or {} do
+		volume(h, v)
+	end
+	extras(h)
 	interior(h)
 	garden(h)
 	mailbox(h)
 	sign(h)
 	porchLights(h)
+	-- The city's share of dark windows read as a broken light on the player's own home (G8.3 tiers round 1).
+	for _, part in model:GetDescendants() do
+		if part:HasTag("LitWindow") then
+			part:SetAttribute("AlwaysLit", true)
+		end
+	end
 
 	local stands = row.ShowcaseSlots + m.Monetization.ProductLimits.showcase_slot
 	assert(#spec.Stands == stands, `BuildHomeLibrary: tier {index} needs {stands} stand places`)
@@ -1344,7 +1967,7 @@ local function tier(m: any, index: number)
 	for slot, place in spec.Incubators do
 		incubator(h, slot, place[1], place[2], slot > row.Incubators)
 	end
-	assert(#spec.Pads.Columns * #spec.Pads.Rows == row.InteriorSlots, `BuildHomeLibrary: tier {index} needs {row.InteriorSlots} pads`)
+	assert(#spec.Pads.Columns * #spec.Pads.Rows >= row.InteriorSlots, `BuildHomeLibrary: tier {index} needs room for {row.InteriorSlots} pads`)
 
 	model.Parent = homes
 	local report = kit:report({ homes })

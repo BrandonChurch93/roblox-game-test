@@ -17,6 +17,7 @@ local Season = require(Config.Season) :: any
 local Settings = require(Config.Settings) :: any
 local Titles = require(Config.Titles) :: any
 local VehicleCosmetics = require(Config.VehicleCosmetics) :: any
+local VehicleLooks = require(Config.VehicleLooks) :: any
 local Vehicles = require(Config.Vehicles) :: any
 local ProfileStore = require(script.Parent.Parent.Packages.ProfileStore) :: any
 local ActorService = require(script.Parent.ActorService)
@@ -48,6 +49,8 @@ local MIGRATIONS: { [number]: Migration } = {}
 local store: any = nil
 local mockStore: any = nil
 local released: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local previousSeen: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+local saveHooks: { (data: any) -> () } = {}
 
 local function deepCopy(value: any): any
 	if type(value) ~= "table" then
@@ -79,9 +82,10 @@ local function firstFree(list: { any }): string
 	error("DataService: no free row", 2)
 end
 
-function DataService.defaultLook(): Types.VehicleLook
+function DataService.defaultLook(id: string?): Types.VehicleLook
+	local stock = if id then VehicleLooks.Cars[id] else nil
 	return {
-		Paint = VehicleCosmetics.PaintColors[1].Name,
+		Paint = if stock then stock.Paint else VehicleCosmetics.PaintColors[1].Name,
 		Finish = firstFree(VehicleCosmetics.PaintFinishes),
 		Rims = firstFree(VehicleCosmetics.Rims),
 		Underglow = firstFree(VehicleCosmetics.Underglow),
@@ -141,7 +145,7 @@ function DataService.template(): Types.PlayerData
 		Eggs = {},
 		Incubators = table.create(firstHome.Incubators, false),
 		Trunk = {},
-		Vehicles = { Active = starter, Owned = { [starter] = DataService.defaultLook() } },
+		Vehicles = { Active = starter, Owned = { [starter] = DataService.defaultLook(starter) } },
 		Cosmetics = {
 			PaintFinishes = freeIds(VehicleCosmetics.PaintFinishes),
 			Rims = freeIds(VehicleCosmetics.Rims),
@@ -247,9 +251,26 @@ local function stamp(profile: any)
 		data.CreatedAt = now
 	end
 	data.LastSeenAt = now
+	for _, hook in saveHooks do
+		local ok, why = pcall(hook, data)
+		if not ok then
+			Log.warn(TAG, "A save hook failed: %s", tostring(why))
+		end
+	end
+end
+
+-- Runs just before every save, on the data table being saved.
+function DataService.onSave(hook: (data: any) -> ())
+	table.insert(saveHooks, hook)
+end
+
+-- The time the last session ended: stamping a new session overwrites LastSeenAt at once.
+function DataService.previousSeenAt(actor: Actor): number
+	return previousSeen[actor.Profile] or 0
 end
 
 local function hookSaves(profile: any)
+	previousSeen[profile] = profile.Data.LastSeenAt
 	stamp(profile)
 	profile.OnSave:Connect(function()
 		stamp(profile)
@@ -466,9 +487,9 @@ function DataService.sampleData(): Types.PlayerData
 	return data
 end
 
-function DataService.roundTrip(): RoundTripResult
+function DataService.roundTrip(source: Types.PlayerData?): RoundTripResult
 	local key = TEST_KEY_PREFIX .. "roundtrip_" .. shortId()
-	local written = DataService.sampleData()
+	local written = if source then deepCopy(source) else DataService.sampleData()
 	local first = openSession(mockStore, key, never)
 	if not first then
 		return { Equal = false, Fields = 0, Differences = { "the first session did not start" } }

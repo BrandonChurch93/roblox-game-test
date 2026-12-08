@@ -1,4 +1,5 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +19,7 @@ local UI = script.Parent.Parent:WaitForChild("UI")
 local Motion = require(UI.Motion)
 local Preview = require(UI.Preview)
 local Sfx = require(UI.Sfx)
+local CarFx = require(script.Parent.CarFx)
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
@@ -50,10 +52,7 @@ type Drive = {
 	FollowY: number,
 	WasResting: boolean,
 	Rings: { ParticleEmitter },
-	Flames: { ParticleEmitter },
-	Cores: { ParticleEmitter },
-	Glows: { PointLight },
-	Spots: { Attachment },
+	Nitro: CarFx.Flames?,
 	Lamps: { [BasePart]: Color3 },
 	BrakeGlow: PointLight?,
 	Braking: boolean,
@@ -141,6 +140,8 @@ function VehicleController.ownCar(): Model?
 	return if found and found:IsA("Model") and found.PrimaryPart then found else nil
 end
 
+VehicleController.hornKey = CarFx.hornKey
+
 function VehicleController.isDriving(): boolean
 	return current ~= nil
 end
@@ -152,6 +153,58 @@ function VehicleController.nearCar(position: Vector3): boolean
 	local model = VehicleController.ownCar()
 	local chassis = model and model.PrimaryPart
 	return chassis ~= nil and (chassis.Position - position).Magnitude <= Physics.Server.EnterRangeStuds
+end
+
+local friends: { [number]: boolean } = {}
+
+local function learnFriend(other: Player)
+	if other == player or friends[other.UserId] ~= nil then
+		return
+	end
+	local ok, result = pcall(function()
+		return player:IsFriendsWithAsync(other.UserId)
+	end)
+	friends[other.UserId] = ok and result == true
+end
+
+local function freeSeat(model: Model): boolean
+	for _, item in model:GetChildren() do
+		if item:IsA("Seat") and item.Name ~= DRIVER_SEAT and not item.Occupant then
+			return true
+		end
+	end
+	return false
+end
+
+-- The owner's id of the nearest other player's car this player may ride in, with a seat free.
+function VehicleController.nearRide(position: Vector3): number?
+	if current or VehicleController.riding() then
+		return nil
+	end
+	local best: number? = nil
+	local bestDistance = Physics.Server.EnterRangeStuds
+	for _, item in CollectionService:GetTagged(Looks.CarSignals.Tag) do
+		local owner = item:GetAttribute("OwnerId")
+		local chassis = if item:IsA("Model") then item.PrimaryPart else nil
+		if type(owner) ~= "number" or owner == player.UserId or not chassis then
+			continue
+		end
+		if Balance.RideFriendsOnly and not friends[owner] then
+			continue
+		end
+		local distance = (chassis.Position - position).Magnitude
+		if distance <= bestDistance and freeSeat(item :: Model) then
+			best, bestDistance = owner, distance
+		end
+	end
+	return best
+end
+
+function VehicleController.riding(): boolean
+	local body = humanoid()
+	local seat = body and body.SeatPart
+	local model = seat and seat.Parent
+	return seat ~= nil and seat.Name ~= DRIVER_SEAT and model ~= nil and CollectionService:HasTag(model, Looks.CarSignals.Tag)
 end
 
 local function readInput(): VehicleSim.Input
@@ -278,62 +331,7 @@ local function buildVisual(model: Model, sim: VehicleSim.Sim): Drive
 			table.insert(rings, made)
 		end
 	end
-	local flames: { ParticleEmitter } = {}
-	local cores: { ParticleEmitter } = {}
-	local glows: { PointLight } = {}
-	local spots: { Attachment } = {}
-	local pipes: { Attachment } = {}
-	if body and sim.Stats.NitroSeconds > 0 then
-		for _, child in body:GetChildren() do
-			if child.Name == Looks.Parts.Exhaust and child:IsA("Attachment") then
-				table.insert(pipes, child)
-			end
-		end
-	end
-	for _, pipe in pipes do
-		-- From the pipe mouth the bumper hid half the flame from the chase camera, so it starts behind the car.
-		local exhaust = Instance.new("Attachment")
-		exhaust.Name = "FlameSpot"
-		exhaust.CFrame = pipe.CFrame * CFrame.new(0, 0, VISUAL.FlameBackStuds)
-		exhaust.Parent = pipe.Parent
-		table.insert(spots, exhaust)
-		local outer = emitter(
-			exhaust,
-			VISUAL.FlameTexture,
-			ColorSequence.new(Color3.fromHex(VISUAL.FlameColors[1]), Color3.fromHex(VISUAL.FlameColors[2])),
-			NumberSequence.new(VISUAL.FlameSizeStuds[1], VISUAL.FlameSizeStuds[2]),
-			NumberRange.new(VISUAL.FlameLifeSeconds[1], VISUAL.FlameLifeSeconds[2]),
-			NumberRange.new(VISUAL.FlameSpeed[1], VISUAL.FlameSpeed[2])
-		)
-		local inner = emitter(
-			exhaust,
-			VISUAL.FlameTexture,
-			ColorSequence.new(Color3.fromHex(VISUAL.FlameCoreColor), Color3.fromHex(VISUAL.FlameColors[1])),
-			NumberSequence.new(VISUAL.FlameCoreSizeStuds[1], VISUAL.FlameCoreSizeStuds[2]),
-			NumberRange.new(VISUAL.FlameCoreLifeSeconds[1], VISUAL.FlameCoreLifeSeconds[2]),
-			NumberRange.new(VISUAL.FlameCoreSpeed[1], VISUAL.FlameCoreSpeed[2])
-		)
-		for _, made in { outer, inner } do
-			made.EmissionDirection = Enum.NormalId.Back
-			made.LightEmission = VISUAL.FlameEmission
-			made.SpreadAngle = Vector2.new(VISUAL.FlameSpreadDeg, VISUAL.FlameSpreadDeg)
-			made.LightInfluence = 0
-			made.LockedToPart = true
-			made.Brightness = VISUAL.FlameBrightness
-		end
-		outer.ZOffset = VISUAL.FlameZOffset
-		inner.ZOffset = VISUAL.FlameZOffset + 1
-		local light = Instance.new("PointLight")
-		light.Color = Color3.fromHex(VISUAL.FlameLightColor)
-		light.Brightness = VISUAL.FlameLightBrightness
-		light.Range = VISUAL.FlameLightRangeStuds
-		light.Shadows = false
-		light.Enabled = false
-		light.Parent = exhaust
-		table.insert(flames, outer)
-		table.insert(cores, inner)
-		table.insert(glows, light)
-	end
+	local nitro = if body and sim.Stats.NitroSeconds > 0 then CarFx.flames(model) else nil
 	local lamps: { [BasePart]: Color3 } = {}
 	local tails = model:FindFirstChild(Looks.Parts.Taillights)
 	if tails then
@@ -390,10 +388,7 @@ local function buildVisual(model: Model, sim: VehicleSim.Sim): Drive
 		FollowY = chassis.Position.Y,
 		WasResting = true,
 		Rings = rings,
-		Flames = flames,
-		Cores = cores,
-		Glows = glows,
-		Spots = spots,
+		Nitro = nitro,
 		Lamps = lamps,
 		BrakeGlow = brakeGlow,
 		Braking = false,
@@ -479,14 +474,8 @@ local function animate(drive: Drive, dt: number)
 	for _, skid in drive.Skids do
 		skid.Enabled = skidding
 	end
-	for _, flame in drive.Flames do
-		flame.Rate = if sim.Boosting then VISUAL.FlameRate else 0
-	end
-	for _, core in drive.Cores do
-		core.Rate = if sim.Boosting then VISUAL.FlameCoreRate else 0
-	end
-	for _, glow in drive.Glows do
-		glow.Enabled = sim.Boosting
+	if drive.Nitro then
+		CarFx.setFlames(drive.Nitro, sim.Boosting)
 	end
 	local input = readInput()
 	local braking = input.Handbrake or (input.Throttle < 0 and forward > Physics.Drive.ReverseStartSpeed)
@@ -506,6 +495,9 @@ local function animate(drive: Drive, dt: number)
 		if StateController.get({ "Settings", "CameraShake" }) ~= false and not Motion.isReduced() then
 			drive.Punch = CAMERA.NitroPunchStuds
 		end
+	end
+	if sim.Boosting ~= drive.WasBoosting and drive.Nitro then
+		Net.send("CarBoost", sim.Boosting)
 	end
 	drive.WasBoosting = sim.Boosting
 	local engine = drive.Engine
@@ -729,7 +721,7 @@ local function render(dt: number)
 		hud:setNitro(drive.Sim.Nitro / seconds, drive.Sim.Boosting)
 	end
 	local fast = math.clamp((speed / drive.Sim.Stats.TopSpeed - VISUAL.StreakFromShare) / (1 - VISUAL.StreakFromShare), 0, 1)
-	hud:setStreaks(if drive.Sim.Boosting then 1 else fast, drive.Sim.Boosting, dt)
+	hud:setStreaks(if drive.Sim.Boosting then 1 else fast, dt)
 end
 
 local function step(dt: number)
@@ -770,10 +762,8 @@ local function stop()
 			right:Destroy()
 		end
 	end
-	for _, list in { drive.Flames, drive.Cores, drive.Glows, drive.Spots } :: { { Instance } } do
-		for _, item in list do
-			item:Destroy()
-		end
+	if drive.Nitro then
+		CarFx.clearFlames(drive.Nitro)
 	end
 	for lamp, base in drive.Lamps do
 		lamp.Color = base
@@ -917,12 +907,12 @@ local function watchPlayer(other: Player)
 	end
 end
 
-local function request(name: string): (boolean, any)
+local function request(name: string, ...: any): (boolean, any)
 	if busy then
 		return false, Net.Reason.Busy
 	end
 	busy = true
-	local ok, result = Net.request(name)
+	local ok, result = Net.request(name, ...)
 	busy = false
 	if not ok and result ~= Net.Reason.Busy then
 		NotificationController.toast(Preview.reason(result), "bad")
@@ -933,10 +923,19 @@ end
 local function enter()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if current or not root or not root:IsA("BasePart") or not VehicleController.nearCar(root.Position) then
+	if current or not root or not root:IsA("BasePart") then
 		return
 	end
-	task.spawn(request, "EnterCar")
+	if VehicleController.riding() then
+		task.spawn(request, "ExitCar")
+	elseif VehicleController.nearCar(root.Position) then
+		task.spawn(request, "EnterCar")
+	else
+		local owner = VehicleController.nearRide(root.Position)
+		if owner then
+			task.spawn(request, "RideCar", owner)
+		end
+	end
 end
 
 local function exit()
@@ -948,7 +947,9 @@ end
 local function horn()
 	local drive = current
 	if drive then
-		playOnce(SOUND.Horn, drive.Chassis)
+		playOnce(VehicleController.hornKey(drive.Model), drive.Chassis)
+		CarFx.flash(drive.Model)
+		Net.send("CarHorn")
 	end
 end
 
@@ -1017,10 +1018,36 @@ local function registerCommands()
 		exit()
 		return true
 	end)
+	ClientTestBus.register("rideFriendsOnly", function(arguments: ClientTestBus.Arguments)
+		Balance.RideFriendsOnly = arguments.On ~= false
+		return Balance.RideFriendsOnly
+	end)
 	ClientTestBus.register("carLookBack", function(arguments: ClientTestBus.Arguments)
 		lookBack = arguments.On == true
 		return lookBack
 	end)
+end
+
+-- Rainbow underglow cycles here, on one beat that runs only while a tagged light or strip exists.
+local rainbow: { [Instance]: boolean } = {}
+local rainbowBeat: RBXScriptConnection? = nil
+
+local function rainbowStep()
+	local glow = Looks.Underglow
+	local color = Color3.fromHSV((os.clock() / glow.RainbowSeconds) % 1, glow.RainbowSaturation, 1)
+	for item in rainbow do
+		(item :: any).Color = color
+	end
+end
+
+local function watchRainbow(item: Instance, on: boolean)
+	rainbow[item] = if on and (item:IsA("BasePart") or item:IsA("Light")) then true else nil
+	if next(rainbow) and not rainbowBeat then
+		rainbowBeat = RunService.Heartbeat:Connect(rainbowStep)
+	elseif not next(rainbow) and rainbowBeat then
+		rainbowBeat:Disconnect()
+		rainbowBeat = nil
+	end
 end
 
 function VehicleController.init()
@@ -1029,6 +1056,13 @@ end
 
 function VehicleController.start()
 	table.insert(connections, InputController.on("EnterCar", enter))
+	for _, other in Players:GetPlayers() do
+		task.spawn(learnFriend, other)
+	end
+	table.insert(connections, Players.PlayerAdded:Connect(learnFriend))
+	table.insert(connections, Players.PlayerRemoving:Connect(function(other: Player)
+		friends[other.UserId] = nil
+	end))
 	table.insert(connections, InputController.on("ExitCar", exit))
 	table.insert(connections, InputController.on("Horn", horn))
 	table.insert(connections, InputController.on("Valet", valet))
@@ -1056,6 +1090,16 @@ function VehicleController.start()
 	for _, other in Players:GetPlayers() do
 		watchPlayer(other)
 	end
+	local tag = Looks.Underglow.RainbowTag
+	table.insert(connections, CollectionService:GetInstanceAddedSignal(tag):Connect(function(item: Instance)
+		watchRainbow(item, true)
+	end))
+	table.insert(connections, CollectionService:GetInstanceRemovedSignal(tag):Connect(function(item: Instance)
+		watchRainbow(item, false)
+	end))
+	for _, item in CollectionService:GetTagged(tag) do
+		watchRainbow(item, true)
+	end
 end
 
 function VehicleController.stop()
@@ -1072,6 +1116,11 @@ function VehicleController.stop()
 		hook:Disconnect()
 	end
 	table.clear(characterHooks)
+	if rainbowBeat then
+		rainbowBeat:Disconnect()
+		rainbowBeat = nil
+	end
+	table.clear(rainbow)
 end
 
 return VehicleController

@@ -1,13 +1,16 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Copy = require(Shared.Copy)
 local Formulas = require(Shared.Formulas)
 local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance) :: any
 local Text = require(Shared.Config.Text) :: any
+local Vehicles = require(Shared.Config.Vehicles) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Preview = require(UI.Preview)
 local Theme = require(UI.Theme)
@@ -15,18 +18,32 @@ local ClientTestBus = require(script.Parent.ClientTestBus)
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
 local NotificationController = require(script.Parent.NotificationController)
+local ShowroomController = require(script.Parent.ShowroomController)
 local StateController = require(script.Parent.StateController)
 local UIController = require(script.Parent.UIController)
 local VehicleController = require(script.Parent.VehicleController)
 
 local InteractionController = {}
 
-type Target = { Kind: "nest", Key: string } | { Kind: "hatch", Index: number } | { Kind: "eggs" } | { Kind: "car" }
+type Target =
+	{ Kind: "nest", Key: string }
+	| { Kind: "hatch", Index: number }
+	| { Kind: "eggs" }
+	| { Kind: "car" }
+	| { Kind: "ride" }
+	| { Kind: "rider" }
+	| { Kind: "service", Service: string }
+	| { Kind: "turntable", Car: string }
 
 local SCAN_SECONDS: number = Theme.Hud.PromptScanSeconds
 local GRAB_RANGE: number = Balance.NestGrabRangeStuds
 local HOLD_SECONDS: number = Balance.NestGrabHoldSeconds
 local INCUBATOR_RANGE: number = Balance.IncubatorPromptStuds
+local SERVICE_RANGE: number = Balance.ServicePromptStuds
+local SERVICE_TAG = "ServicePoint"
+local HOME_SIGN = "home_sign"
+local SERVICE_SCREENS: { [string]: string } = { treadmill_shop = "Gym", upgrades_and_egg_sell = "EggLab", dealership = "Dealership", vehicle_customize = "Tune", [HOME_SIGN] = "Home" }
+local TURNTABLE_SCREEN = "Dealership"
 local NEST_REASONS: { [string]: string } = {
 	too_far = Text.Eggs.TooFar,
 	full = Text.Eggs.ArmsFull,
@@ -116,10 +133,33 @@ local function nearIncubator(position: Vector3): (number?, boolean)
 	return nil, near
 end
 
+local function nearService(position: Vector3): string?
+	local best: string? = nil
+	local bestDistance = SERVICE_RANGE
+	for _, point in CollectionService:GetTagged(SERVICE_TAG) do
+		local service = point:GetAttribute("Service")
+		if point:IsA("BasePart") and type(service) == "string" and SERVICE_SCREENS[service] and Text.Prompt.Services[service] then
+			local distance = (point.Position - position).Magnitude
+			if distance <= bestDistance then
+				best, bestDistance = service, distance
+			end
+		end
+	end
+	local home = ownHome()
+	local sign = home and home:FindFirstChild("HomeSign")
+	if sign and sign:IsA("Model") and (sign:GetPivot().Position - position).Magnitude <= bestDistance then
+		best = HOME_SIGN
+	end
+	return best
+end
+
 local function choose(): Target?
 	local position = rootPosition()
 	if not position or UIController.isBlocking() or VehicleController.isDriving() or downed() then
 		return nil
+	end
+	if VehicleController.riding() then
+		return { Kind = "rider" }
 	end
 	local key = if handsFull() then nil else nearestNest(position)
 	if key then
@@ -128,11 +168,23 @@ local function choose(): Target?
 	if VehicleController.nearCar(position) then
 		return { Kind = "car" }
 	end
+	if VehicleController.nearRide(position) then
+		return { Kind = "ride" }
+	end
 	local index, near = nearIncubator(position)
 	if index and StateController.get({ "Settings", "AutoHatch" }) == false then
 		return { Kind = "hatch", Index = index }
 	elseif near then
 		return { Kind = "eggs" }
+	end
+	-- The counter wins over a turntable behind it: at the desk the player asked for the whole showroom.
+	local service = nearService(position)
+	if service then
+		return { Kind = "service", Service = service }
+	end
+	local car = ShowroomController.nearest(position)
+	if car then
+		return { Kind = "turntable", Car = car }
 	end
 	return nil
 end
@@ -144,6 +196,10 @@ local function targetKey(value: Target?): string?
 		return "nest:" .. (value :: any).Key
 	elseif value.Kind == "hatch" then
 		return "hatch:" .. tostring((value :: any).Index)
+	elseif value.Kind == "service" then
+		return "service:" .. (value :: any).Service
+	elseif value.Kind == "turntable" then
+		return "turntable:" .. (value :: any).Car
 	end
 	return value.Kind
 end
@@ -209,6 +265,15 @@ local function refresh(force: boolean?)
 		HudController.setPrompt({ Text = Text.Prompt.Hatch, Action = "Interact" })
 	elseif wanted.Kind == "car" then
 		HudController.setPrompt({ Text = Text.Prompt.Drive, Action = "EnterCar" })
+	elseif wanted.Kind == "ride" then
+		HudController.setPrompt({ Text = Text.Prompt.Ride, Action = "EnterCar" })
+	elseif wanted.Kind == "rider" then
+		HudController.setPrompt({ Text = Text.Prompt.GetOut, Action = "EnterCar" })
+	elseif wanted.Kind == "service" then
+		HudController.setPrompt({ Text = Text.Prompt.Services[(wanted :: any).Service], Action = "Interact" })
+	elseif wanted.Kind == "turntable" then
+		local row = Vehicles.ById[(wanted :: any).Car]
+		HudController.setPrompt({ Text = Copy.named(Text.Prompt.Turntable, { car = row.Name }), Action = "Interact" })
 	else
 		HudController.setPrompt({ Text = Text.Prompt.Eggs, Action = "Interact" })
 	end
@@ -272,8 +337,12 @@ local function pressed()
 		beginHold((current :: any).Key)
 	elseif current.Kind == "hatch" then
 		task.spawn(hatch, (current :: any).Index)
-	elseif current.Kind == "car" then
+	elseif current.Kind == "car" or current.Kind == "ride" or current.Kind == "rider" then
 		InputController.trigger("EnterCar")
+	elseif current.Kind == "service" then
+		UIController.open(SERVICE_SCREENS[(current :: any).Service])
+	elseif current.Kind == "turntable" then
+		UIController.open(TURNTABLE_SCREEN, { Car = (current :: any).Car })
 	else
 		UIController.open("Eggs")
 	end

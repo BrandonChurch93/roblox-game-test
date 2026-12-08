@@ -130,6 +130,10 @@ function IconButton.isDisabled(self: IconButton): boolean
 	return self._disabled
 end
 
+function IconButton.pulse(self: IconButton)
+	Motion.pop(self._scale)
+end
+
 function IconButton.onActivated(self: IconButton, handler: () -> ())
 	self._onActivated = handler
 end

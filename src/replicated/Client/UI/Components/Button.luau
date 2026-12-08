@@ -26,6 +26,7 @@ export type Props = {
 	Busy: boolean?,
 	HoldSeconds: number?,
 	OnActivated: (() -> ())?,
+	OnRefused: (() -> ())?,
 	Sound: UiSound.Name?,
 	Parent: Instance?,
 	LayoutOrder: number?,
@@ -206,6 +207,7 @@ function Button.new(props: Props)
 		_holdConnection = nil :: RBXScriptConnection?,
 		_busyConnection = nil :: RBXScriptConnection?,
 		_onActivated = props.OnActivated,
+		_onRefused = props.OnRefused,
 		_sound = (props.Sound or "click") :: UiSound.Name,
 		_connections = {} :: { RBXScriptConnection },
 	}, Button)
@@ -378,7 +380,11 @@ function Button._wire(self: Button)
 	table.insert(self._connections, hit.Activated:Connect(function()
 		if not usable() then
 			if self._disabled and self._pinned == nil then
-				UiSound.play("error")
+				if self._onRefused then
+					self._onRefused()
+				else
+					UiSound.play("error")
+				end
 			end
 			return
 		end

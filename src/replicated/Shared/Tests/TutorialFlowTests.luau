@@ -3,12 +3,14 @@ local Shared = script.Parent.Parent
 local TutorialFlow = require(Shared.TutorialFlow)
 local Runner = require(script.Parent.Runner)
 local Balance = require(Shared.Config.Balance) :: any
+local Districts = require(Shared.Config.Districts) :: any
 local Text = require(Shared.Config.Text) :: any
 local Tutorial = require(Shared.Config.Tutorial) :: any
 
-local EVENTS = { grab = true, deliver = true, hatch = true, seat = true }
-local TARGETS = { Nest = true, Gate = true, Incubator = true, Car = true }
-local FACTS = { Hatched = true, Driving = true }
+local EVENTS = { grab = true, deliver = true, hatch = true, seat = true, ["deliver:boardwalk"] = true }
+local TARGETS = { Nest = true, Gate = true, Incubator = true, Car = true, Gym = true, HomeSign = true }
+local FACTS = { Hatched = true, Driving = true, SprintReady = true, HomeUpgraded = true }
+local ALL_FACTS = { Hatched = true, Driving = true, SprintReady = true, HomeUpgraded = true }
 
 local function indexOf(id: string): number
 	for index, row in Tutorial.Steps do
@@ -28,12 +30,12 @@ return function(t: Runner.Context)
 	local extra: number = Balance.TutorialExtraEggs
 
 	t.describe("Tutorial steps in Config", function()
-		t.test("steps 1 to 5 in the order of the design", function()
+		t.test("steps 1 to 8 in the order of the design", function()
 			local ids = {}
 			for index, row in steps do
 				ids[index] = row.Id
 			end
-			t.expect(table.concat(ids, ",")).equal("grab_egg,run_home,hatch,more_eggs,first_car")
+			t.expect(table.concat(ids, ",")).equal("grab_egg,run_home,hatch,more_eggs,first_car,sprint,tide_egg,home_upgrade")
 		end)
 
 		t.test("every step names a known event, target and fact, and has its copy", function()
@@ -43,8 +45,17 @@ return function(t: Runner.Context)
 					error("step id " .. row.Id .. " is used twice", 0)
 				end
 				seen[row.Id] = true
-				t.expect(EVENTS[row.Event]).truthy()
+				t.expect(row.Event ~= nil or row.Fact ~= nil).truthy()
+				if row.Event then
+					t.expect(EVENTS[row.Event]).truthy()
+				end
 				t.expect(TARGETS[row.Target]).truthy()
+				if row.District then
+					t.expect(Districts.ById[row.District] ~= nil).truthy()
+				end
+				if row.Skip then
+					t.expect(type(Balance[row.Skip]) == "number" and Balance[row.Skip] >= 1).truthy()
+				end
 				if row.CarryTarget then
 					t.expect(TARGETS[row.CarryTarget]).truthy()
 				end
@@ -118,18 +129,64 @@ return function(t: Runner.Context)
 			t.expect(completed[1]).equal(indexOf("more_eggs"))
 		end)
 
-		t.test("already driving finishes the car step as it comes up, and the guide ends", function()
+		t.test("already driving finishes the car step as it comes up, and Sprint comes next", function()
 			local after, completed = TutorialFlow.advance(at("more_eggs", extra - 1), "deliver", 1, { Driving = true })
-			t.expect(after.Done).equal(true)
-			t.expect(TutorialFlow.current(after)).equal(nil)
+			t.expect(after.Done).equal(false)
+			t.expect(TutorialFlow.current(after)).equal(indexOf("sprint"))
 			t.expect(#completed).equal(2)
 			t.expect(completed[2]).equal(indexOf("first_car"))
+		end)
+
+		t.test("the Sprint step waits for the level, not for any level up", function()
+			local state = at("sprint")
+			local early, none = TutorialFlow.advance(state, nil, nil, { SprintReady = false })
+			t.expect(early.Step).equal(state.Step)
+			t.expect(#none).equal(0)
+			local after, completed = TutorialFlow.advance(state, nil, nil, { SprintReady = true })
+			t.expect(completed[1]).equal(indexOf("sprint"))
+			t.expect(TutorialFlow.current(after)).equal(indexOf("tide_egg"))
+		end)
+
+		t.test("only a beach egg finishes the Tide Pools step", function()
+			local state = at("tide_egg")
+			local pond = TutorialFlow.advance(state, "deliver", 3, {})
+			t.expect(pond.Step).equal(state.Step)
+			local after, completed = TutorialFlow.advance(state, "deliver:boardwalk", 1, {})
+			t.expect(completed[1]).equal(indexOf("tide_egg"))
+			t.expect(TutorialFlow.current(after)).equal(indexOf("home_upgrade"))
+			local _, free = TutorialFlow.presented(state, false)
+			t.expect(free).equal("Nest")
+			local _, loaded = TutorialFlow.presented(state, true)
+			t.expect(loaded).equal("Gate")
+		end)
+
+		t.test("the home step ends the guide when the home is upgraded or when its wait runs out", function()
+			local state = at("home_upgrade")
+			t.expect(TutorialFlow.skipSeconds(state)).equal(Balance.TutorialHomeStepSkipSeconds)
+			local bought, first = TutorialFlow.advance(state, nil, nil, { HomeUpgraded = true })
+			t.expect(bought.Done).equal(true)
+			t.expect(first[1]).equal(indexOf("home_upgrade"))
+			local skipped, second = TutorialFlow.advance(state, Tutorial.SkipEvent, 1, {})
+			t.expect(skipped.Done).equal(true)
+			t.expect(second[1]).equal(indexOf("home_upgrade"))
+			t.expect(TutorialFlow.skipSeconds(skipped)).equal(nil)
+		end)
+
+		t.test("the skip event moves no step that has no wait", function()
+			for index, row in steps do
+				if not row.Skip then
+					local state = { Step = index - 1, Done = false, Count = 0 }
+					t.expect(TutorialFlow.skipSeconds(state)).equal(nil)
+					local after = TutorialFlow.advance(state, Tutorial.SkipEvent, 1, {})
+					t.expect(after.Step).equal(state.Step)
+				end
+			end
 		end)
 
 		t.test("a finished guide ignores every event", function()
 			local finished = TutorialFlow.normalize({ Step = #steps, Done = true })
 			for event in EVENTS do
-				local after, completed = TutorialFlow.advance(finished, event, 1, { Hatched = true, Driving = true })
+				local after, completed = TutorialFlow.advance(finished, event, 1, ALL_FACTS)
 				t.expect(after.Step).equal(#steps)
 				t.expect(#completed).equal(0)
 			end
@@ -146,6 +203,12 @@ return function(t: Runner.Context)
 				{ "deliver", extra, { Hatched = true } },
 				{ "seat", 1, { Hatched = true, Driving = true } },
 				{ "seat", 1, { Hatched = true, Driving = true } },
+				{ "sprint", 1, { Hatched = true, Driving = true, SprintReady = true } },
+				{ "deliver", 1, { Hatched = true, Driving = true, SprintReady = true } },
+				{ "deliver:boardwalk", 1, { Hatched = true, Driving = true, SprintReady = true } },
+				{ "deliver:boardwalk", 1, { Hatched = true, Driving = true, SprintReady = true } },
+				{ Tutorial.SkipEvent, 1, ALL_FACTS },
+				{ Tutorial.SkipEvent, 1, ALL_FACTS },
 			}
 			for _, row in run do
 				local completed

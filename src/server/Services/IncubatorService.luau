@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Formulas = require(Shared.Formulas)
+local IndexBook = require(Shared.IndexBook)
 local Log = require(Shared.Log)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
@@ -17,8 +18,6 @@ local Homes = require(Shared.Config.Homes) :: any
 local Monetization = require(Shared.Config.Monetization) :: any
 local Pets = require(Shared.Config.Pets) :: any
 local Rarities = require(Shared.Config.Rarities) :: any
-local Rewards = require(Shared.Config.Rewards) :: any
-local Upgrades = require(Shared.Config.Upgrades) :: any
 local Vfx = require(Shared.Config.Vfx) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
@@ -29,6 +28,7 @@ local PetService = require(script.Parent.PetService)
 local PolicyFlags = require(script.Parent.PolicyFlags)
 local SettingsService = require(script.Parent.SettingsService)
 local StateService = require(script.Parent.StateService)
+local UpgradeService = require(script.Parent.UpgradeService)
 
 local IncubatorService = {}
 
@@ -69,14 +69,6 @@ local function data(actor: Actor): Types.PlayerData
 	return actor.Data :: Types.PlayerData
 end
 
-local function upgradeValue(actor: Actor, id: string): number
-	local level = data(actor).Upgrades[id] or 0
-	if level <= 0 then
-		return 0
-	end
-	return Upgrades.ById[id].Values[level]
-end
-
 local function tierRow(actor: Actor): any
 	local tier = data(actor).Home.Tier
 	for _, row in Homes.Tiers do
@@ -111,15 +103,9 @@ function IncubatorService.ensureSlots(actor: Actor)
 end
 
 function IncubatorService.luck(actor: Actor): (number, number, number)
-	local indexPercent = 0
-	for _, milestone in Rewards.IndexMilestones do
-		if milestone.Reward.Kind == "luck_bonus_percent" and data(actor).IndexClaimed[tostring(milestone.Count)] then
-			indexPercent += milestone.Reward.Value
-		end
-	end
 	return Formulas.luck({
-		charmPercent = upgradeValue(actor, "lucky_charm"),
-		indexPercent = indexPercent,
+		charmPercent = UpgradeService.value(actor, "lucky_charm"),
+		indexPercent = IndexBook.bonusPercent(data(actor).IndexClaimed, "luck"),
 		rank = data(actor).Rank,
 		luckyHatcher = EconomyService.hasPass(actor, "lucky_hatcher"),
 		potion = boostActive(actor, "potion_luck"),
@@ -131,7 +117,7 @@ function IncubatorService.luck(actor: Actor): (number, number, number)
 end
 
 function IncubatorService.duration(actor: Actor, eggId: string): number
-	local seconds = Eggs.ById[eggId].HatchSeconds * (1 - upgradeValue(actor, "hatch_speed") / PERCENT)
+	local seconds = Eggs.ById[eggId].HatchSeconds * (1 - UpgradeService.value(actor, "hatch_speed") / PERCENT)
 	if EconomyService.hasPass(actor, "fast_hatch") then
 		seconds *= Balance.FastHatchFactor
 	end

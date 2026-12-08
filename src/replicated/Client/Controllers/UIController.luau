@@ -36,8 +36,9 @@ local TAG = "UIController"
 
 UIController.Changed = Signal.new()
 
-local CENTER = UDim2.fromScale(0.5, 0.5)
 local MODAL_Z = 3
+local WELCOME = "WelcomeBack"
+local WELCOME_PATH = { "Session", "WelcomeBack" }
 
 local screens: { [string]: Screen } = {}
 local current: Open? = nil
@@ -244,7 +245,7 @@ function UIController.closeSheet()
 	end
 	if current then
 		current.View.Panel.Close.Instance.Visible = true
-		current.View.Panel.Surface:moveTo(CENTER)
+		current.View.Panel.Surface:moveTo(current.View.Panel:rest())
 		focus(current.View.FirstFocus or current.View.Panel.Close.Hit)
 	end
 	open.Panel.Surface:leave(function()
@@ -470,6 +471,13 @@ function UIController.start()
 			UIController.register(require(module) :: any)
 		end
 	end
+	local function welcome(value: any)
+		if value ~= nil and UIController.current() ~= WELCOME then
+			UIController.open(WELCOME)
+		end
+	end
+	StateController.observe(WELCOME_PATH, welcome)
+	welcome(StateController.get(WELCOME_PATH))
 end
 
 return UIController

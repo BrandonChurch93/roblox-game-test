@@ -54,15 +54,6 @@ local function block(parent: Instance, order: number, width: number, height: num
 	return frame
 end
 
--- One Sand stage under every kind looked generic and lost the pale Pond Egg: a light wash of the kind's color sets each apart.
-local function stage(well: Frame, eggId: string, corner: string)
-	local tint = COMPONENT.EggStage[Eggs.ById[eggId].Kind]
-	if tint then
-		local wash = Make.fill(tint, { Name = "Stage", Size = UDim2.fromScale(1, 1), BackgroundTransparency = COMPONENT.EggStageTint, ZIndex = 0 }, well)
-		Make.corner(wash, corner)
-	end
-end
-
 local function build(context: { close: () -> (), args: any })
 	local StateController = require(Controllers.StateController) :: any
 	local UIController = require(Controllers.UIController) :: any
@@ -167,7 +158,7 @@ local function build(context: { close: () -> (), args: any })
 	local function eggPreview(parent: Instance, eggId: string, height: number, turning: boolean): Frame
 		local well = Make.fill(WELL, { Name = "Preview", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 1 }, parent)
 		Make.corner(well, "Small")
-		stage(well, eggId, "Small")
+		Preview.eggStage(well, eggId, "Small")
 		keep(Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = turning, Parent = well }))
 		return well
 	end
@@ -219,7 +210,7 @@ local function build(context: { close: () -> (), args: any })
 		Make.list(lead, "H", Theme.Space.L)
 		local leadWell = Make.fill(WELL, { Size = UDim2.fromOffset(previewSize, previewSize), LayoutOrder = 1 }, lead)
 		Make.corner(leadWell, "Medium")
-		stage(leadWell, eggId, "Medium")
+		Preview.eggStage(leadWell, eggId, "Medium")
 		local leadEgg = Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = true, Parent = leadWell })
 		local leadLine = Make.label(T.DetailsLead, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
 			AutomaticSize = Enum.AutomaticSize.None,

@@ -68,6 +68,13 @@ function Rail.setBadge(self: Rail, name: string, count: number?, dot: boolean?)
 	end
 end
 
+function Rail.pulse(self: Rail, name: string)
+	local entry = self._entries[name]
+	if entry then
+		entry.Button:pulse()
+	end
+end
+
 function Rail.hits(self: Rail): { GuiButton }
 	local hits: { GuiButton } = {}
 	for _, item in ITEMS do

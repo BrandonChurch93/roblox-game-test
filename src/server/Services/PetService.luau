@@ -5,12 +5,14 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Formulas = require(Shared.Formulas)
+local Fuse = require(Shared.Fuse)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
 local Districts = require(Shared.Config.Districts) :: any
 local Homes = require(Shared.Config.Homes) :: any
+local Monetization = require(Shared.Config.Monetization) :: any
 local Pets = require(Shared.Config.Pets) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
@@ -28,12 +30,24 @@ local UID_LENGTH = 12
 local INCOME_PATH = { "Session", "Income" }
 local MULTIPLIER_PATH = { "Session", "Multiplier" }
 local SLOTS_PUBLIC = { "Slots" }
+local FOLLOWERS_PUBLIC = { "Followers" }
+local FOLLOWERS_PATH = { "Followers" }
+local FOLLOWER_CAP_PATH = { "Session", "FollowerCap" }
+local FUSED_STAT = { "Stats", "pets_fused" }
+local ENTOURAGE_PASS = "entourage"
+local FUSE_NOTICES: { [string]: string } = {
+	favorite = "Pets.Favorite",
+	bonded = "Pets.Bonded",
+	mismatch = "Pets.FuseMismatch",
+	top = "Pets.FuseTop",
+}
 
 local connections: { any } = {}
 local elapsed = 0
 
 PetService.Added = Signal.new() :: Signal.Signal<Actor, string>
 PetService.Changed = Signal.new() :: Signal.Signal<Actor>
+PetService.IndexChanged = Signal.new() :: Signal.Signal<Actor>
 
 local function data(actor: Actor): Types.PlayerData
 	return actor.Data :: Types.PlayerData
@@ -134,7 +148,60 @@ function PetService.sellPrice(actor: Actor, record: PetRecord): number
 	return Formulas.petSellPrice(income, EconomyService.multiplier(actor))
 end
 
+function PetService.followerCap(actor: Actor): number
+	return Balance.FollowerSlotsBase
+		+ (if EconomyService.hasPass(actor, ENTOURAGE_PASS) then Balance.PassExtraFollowers else 0)
+		+ (if EconomyService.isMember(actor) then Monetization.Subscription.ExtraFollowers else 0)
+end
+
+-- A lapsed pass or a pet that left keeps no follower past the cap or without a record.
+local function validFollowers(actor: Actor): { string }
+	local list: { string } = {}
+	local seen: { [string]: boolean } = {}
+	local cap = PetService.followerCap(actor)
+	for _, uid in data(actor).Followers do
+		if #list < cap and not seen[uid] and data(actor).Pets[uid] then
+			seen[uid] = true
+			table.insert(list, uid)
+		end
+	end
+	return list
+end
+
+local function sameList(a: { string }, b: { string }): boolean
+	if #a ~= #b then
+		return false
+	end
+	for index, value in a do
+		if b[index] ~= value then
+			return false
+		end
+	end
+	return true
+end
+
+local function publishFollowers(actor: Actor)
+	local list = validFollowers(actor)
+	if not sameList(list, data(actor).Followers) then
+		StateService.set(actor, FOLLOWERS_PATH, list)
+	end
+	local cap = PetService.followerCap(actor)
+	if StateService.get(actor, FOLLOWER_CAP_PATH) ~= cap then
+		StateService.set(actor, FOLLOWER_CAP_PATH, cap)
+	end
+	if not ActorService.isActive(actor) then
+		return
+	end
+	local shown = {}
+	for _, uid in list do
+		local record = data(actor).Pets[uid]
+		table.insert(shown, { Uid = uid, Id = record.Id, Finish = record.Finish, Size = record.Size })
+	end
+	StateService.setPublic(actor, FOLLOWERS_PUBLIC, shown)
+end
+
 local function publish(actor: Actor)
+	publishFollowers(actor)
 	local slots: { [string]: any } = {}
 	for uid, record in data(actor).Pets do
 		local slot = record.Slot
@@ -156,6 +223,10 @@ local function publish(actor: Actor)
 	PetService.Changed:Fire(actor)
 end
 
+function PetService.refresh(actor: Actor)
+	publish(actor)
+end
+
 local function write(actor: Actor, uid: string, record: PetRecord?)
 	StateService.set(actor, { "Pets", uid }, record)
 end
@@ -173,6 +244,7 @@ function PetService.addToIndex(actor: Actor, petId: string): boolean
 	end
 	StateService.set(actor, { "Index", petId }, true)
 	StateService.increment(actor, { "Stats", "index_new" }, 1)
+	PetService.IndexChanged:Fire(actor)
 	return true
 end
 
@@ -295,6 +367,81 @@ function PetService.sell(actor: Actor, uids: { string }): (boolean, any)
 	return true, { Sold = #uids, Cash = total }
 end
 
+function PetService.setFollowers(actor: Actor, uids: { string }): (boolean, string)
+	local seen: { [string]: boolean } = {}
+	for _, uid in uids do
+		if seen[uid] or not PetService.get(actor, uid) then
+			return false, Net.Reason.NotFound
+		end
+		seen[uid] = true
+	end
+	if #uids > PetService.followerCap(actor) then
+		return false, Net.Reason.Full
+	end
+	StateService.set(actor, FOLLOWERS_PATH, table.clone(uids))
+	publishFollowers(actor)
+	return true, Net.Reason.Ok
+end
+
+function PetService.fuse(actor: Actor, uids: { string }): (boolean, any)
+	local records: { PetRecord } = {}
+	local seen: { [string]: boolean } = {}
+	for _, uid in uids do
+		local record = PetService.get(actor, uid)
+		if not record or seen[uid] then
+			return false, Net.Reason.NotFound
+		end
+		seen[uid] = true
+		table.insert(records, record)
+	end
+	local refusal = Fuse.check(records)
+	if refusal then
+		local key = FUSE_NOTICES[refusal]
+		if key then
+			notify(actor, key)
+		end
+		return false, Net.Reason.NotAllowed
+	end
+	local fused = Fuse.result(records, ClockService.now())
+	-- The fused pet takes the first slot one of its sources held, so fusing placed pets never empties a stand.
+	for _, record in records do
+		if record.Slot then
+			fused = withSlot(fused, record.Slot)
+			break
+		end
+	end
+	local uid = PetService.newUid()
+	while data(actor).Pets[uid] do
+		uid = PetService.newUid()
+	end
+	local followers = table.clone(data(actor).Followers)
+	local followedAt: number? = nil
+	for index = #followers, 1, -1 do
+		if seen[followers[index]] then
+			followedAt = index
+			table.remove(followers, index)
+		end
+	end
+	if followedAt then
+		table.insert(followers, math.min(followedAt, #followers + 1), uid)
+	end
+	for _, source in uids do
+		write(actor, source, nil)
+	end
+	write(actor, uid, fused)
+	StateService.set(actor, FOLLOWERS_PATH, followers)
+	StateService.increment(actor, FUSED_STAT, 1)
+	publish(actor)
+	return true, {
+		Uid = uid,
+		Pet = fused.Id,
+		Finish = fused.Finish,
+		Size = fused.Size,
+		From = records[1].Finish,
+		Income = PetService.income(actor, fused) * EconomyService.multiplier(actor),
+	}
+end
+
 local function tick(dt: number)
 	elapsed += dt
 	if elapsed < Balance.IncomeTickSeconds then
@@ -365,6 +512,16 @@ local function registerCommands()
 		end
 		return { Uid = uid }
 	end, true)
+	AdminService.register("setFollowers", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		local ok, reason = PetService.setFollowers(actor, arguments.Uids or {})
+		return { Ok = ok, Reason = reason }
+	end)
+	AdminService.register("fusePets", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		local ok, result = PetService.fuse(actor, arguments.Uids or {})
+		return { Ok = ok, Result = result }
+	end)
 	AdminService.register("placePet", function(arguments, caller)
 		local actor = AdminService.target(arguments, caller)
 		local ok, reason = PetService.place(actor, arguments.Uid, arguments.Kind, arguments.Index)
@@ -401,6 +558,8 @@ function PetService.start()
 	on("StorePet", PetService.store)
 	on("SellPets", PetService.sell)
 	on("FavoritePet", PetService.favorite)
+	on("FusePets", PetService.fuse)
+	on("SetFollowers", PetService.setFollowers)
 
 	table.insert(connections, RunService.Heartbeat:Connect(tick))
 end

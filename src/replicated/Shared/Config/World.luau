@@ -722,6 +722,10 @@ return {
 	GateBuild = {
 		-- Phase 12 adds the bridge and runway gates once their roads exist.
 		Districts = { "hills" },
+		-- A locked player is set down this far out from the gate's middle, on the side away from the district.
+		ReturnStuds = 26,
+		ReturnLiftStuds = 3,
+		ReturnProbeStuds = 200,
 		Tag = "SpeedGate",
 		BarrierTag = "GateBarrier",
 		ScannerTag = "GateScanner",
@@ -738,14 +742,15 @@ return {
 		Scanner = { Studs = { 0.5, 0.8 }, DropStuds = 0.6, Color = "Awning.2" },
 		Lights = { Count = 9, Studs = { 1.4, 0.7, 0.5 }, Color = "Awning.3" },
 		Sign = {
-			Studs = { 30, 10, 0.8 },
+			Studs = { 30, 12, 0.8 },
 			LiftStuds = 0.2,
 			PixelsPerStud = 24,
 			Board = "SignBoard",
 			Text = "SignText",
 			Need = "Awning.3",
-			TitleShare = 0.28,
-			LineShare = 0.2,
+			-- Title plus four lines (need, Sprint, best, where) fill the board exactly when all show.
+			TitleShare = 0.24,
+			LineShare = 0.16,
 			PadShare = 0.06,
 		},
 		Barrier = {
@@ -973,8 +978,9 @@ return {
 		Backyard = { -46, 132, 46, 150 },
 		FrontGate = { 0, 2 },
 		GateLockButton = { 6, 3 },
-		Mailbox = { -16, 3 },
-		HomeSign = { 34, 4 },
+		-- The sign stood in front of the stand row and hid a showcased pet from the street (G8.3 tiers round 1): it shares the lawn left of the gate, the mailbox at the driveway mouth.
+		Mailbox = { -20, 3 },
+		HomeSign = { -12, 4 },
 		Doormat = { 14, 57 },
 		SpawnPoint = { 14, 40 },
 		FireSpot = { -16, 30 },
@@ -1495,6 +1501,8 @@ return {
 				{ 1100, 0 },
 			},
 			Width = 44,
+			-- x0, z0, x1, z1: Bay Fire Station's curb cut. A lamp stood in the west bay's driveway and stopped the Fire Engine (GA9.2).
+			KeepClear = { { 583, 17, 679, 34 } },
 		},
 		{
 			Id = "quay_rd",

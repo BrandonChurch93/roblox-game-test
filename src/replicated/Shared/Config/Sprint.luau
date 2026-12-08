@@ -16,4 +16,14 @@ return {
 	XpPerLevel = 12,
 	MaxLevel = 44,
 	GymBays = 8,
+	-- Added by the Builder (Phase 8 step 3). The belt runs under the slowest walk speed (base times the carry factor), so every runner keeps up.
+	BeltStuds = 14,
+	TrainTickSeconds = 1,
+	TrainMarginStuds = 1,
+	TrainHeightStuds = 6,
+	DeskRangeStuds = 14,
+	RunCorrectPerStud = 0.35,
+	-- The server sees a runner's position a moment late, so a fresh step onto a belt is asked again while the runner stays on it.
+	TrainRetrySeconds = 0.15,
+	TrainRetries = 4,
 }

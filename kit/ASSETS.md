@@ -39,6 +39,11 @@ The ids live in `src/replicated/Shared/Config/Audio.luau` (`Tracks`). Source APM
 | chime | 9114302180 | Elevator Bell Synth Chimes 3 | ProSoundEffects | Notices (a delivery) | 2026-12-06 |
 | engine | 9125556863 | Ferrari 308 Car Hollow Ticking Engine Start | ProSoundEffects | Car engine | Kit |
 | horn_classic | 9116942696 | Model A Horn 2 | ProSoundEffects | Car horn (Classic) | 2026-12-07 |
+| horn_duck | 1845384542 | Quack Quack | APM | Tune Shop horn (Duck) | 2026-12-08 |
+| horn_melody | 9118193408 | Roach Coach Horn 1 | ProSoundEffects | Tune Shop horn (Melody), first 2.6 s | 2026-12-08 |
+| horn_train | 9120247994 | Train Horn 1 (diesel, dry) | ProSoundEffects | Tune Shop horn (Train) | 2026-12-08 |
+| horn_squeak | 9120222027 | Toy Squeak 1 | ProSoundEffects | Tune Shop horn (Squeak) | 2026-12-08 |
+| horn_fanfare | 1844584907 | Glamour Fanfare 7 | APM | Tune Shop horn (Fanfare), first 2.2 s | 2026-12-08 |
 | door | 9112952572 | 1965 Jaguar E- Type Car Driver Door 1 | ProSoundEffects | Car door | 2026-12-07 |
 | ambient_city | 9112758500 | City Ambience 3 | ProSoundEffects | Day ambience | Kit |
 | ambient_city_night | 9112759731 | City Night Ambience 3 | ProSoundEffects | Night ambience | Kit |
@@ -47,8 +52,13 @@ The ids live in `src/replicated/Shared/Config/Audio.luau` (`Tracks`). Source APM
 | thunder | 9120016037 | Thunder Cracks Big Rumbling Blasts Booming 1 | ProSoundEffects | Storms | Kit |
 | alarm | 9113085764 | Alarm Buzzer 5 | ProSoundEffects | Alarms | Kit |
 | siren | 9117810961 | Police Siren Slow Vehicle Away 2 | ProSoundEffects | Bay Patrol | Kit |
+| siren_engine | 9119163723 | Siren Start And Away 1 | ProSoundEffects | Fire Engine horn, first 1.6 s | 2026-12-08 |
+| fireworks | 9114447104 | Fireworks Fast 2 | ProSoundEffects | A Speed Gate opens | 2026-12-08 |
 | egg_crack | 9113959343 | Crack Egg Crunchy 11 | ProSoundEffects | Hatching | Kit |
 | goose_honk | 138096010 | Goose Honk | Creator Store | Mama Goose's call | 2026-12-06 |
+| crab_click | 9113957592 | Crab Claw Repetitive Clicks 7 | ProSoundEffects | Boss Crab's call | 2026-12-07 |
+| walrus_bark | 9113630344 | Bull Breaths 14 | ProSoundEffects | Captain Walrus's call | 2026-12-07 |
+| cat_hiss | 9120042809 | Tiger Hiss 4 | ProSoundEffects | Big Tom's call | 2026-12-07 |
 | bonk | 3765689841 | Cartoon Bonk | Creator Store | A guardian bonk | 2026-12-06 |
 | chase_tune | 1844630869 | Comedic Chase | APM | While a guardian chases the player | 2026-12-07 |
 | engine_loop_small | 9112787518 | Go Kart Engine Constant 2 | ProSoundEffects | Engine loop, pitched by speed | 2026-12-06 |

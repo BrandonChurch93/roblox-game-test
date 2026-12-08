@@ -39,6 +39,7 @@ type Rig = {
 	Samples: { Sample },
 	Position: Vector3,
 	Yaw: number,
+	Facing: number,
 	Speed: number,
 	Phase: number,
 	State: string,
@@ -260,6 +261,7 @@ local function buildRig(root: BasePart): Rig?
 		Samples = {},
 		Position = root.Position,
 		Yaw = select(2, root.CFrame:ToEulerAnglesYXZ()),
+		Facing = 0,
 		Speed = 0,
 		Phase = 0,
 		State = tostring(root:GetAttribute("State") or "idle"),
@@ -352,12 +354,16 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 	local wingOut = 0
 	local flap = 0
 	local lift = 0
+	local crouch = 0
+	local hips = 0
+	local swat = 0
 
 	local guarding = state == "idle" or state == "return"
 	if guarding then
 		local idle = motion.Idle
+		local nod = if idle.NodDeg then math.sin(now * TAU * idle.NodHz) * idle.NodDeg else 0
 		neck = rx(idle.NeckForwardDeg) * ry(math.sin(now * 0.7) * idle.NeckSwayDeg)
-		head = rx(idle.HeadUpDeg) * rz(math.sin(now * 0.9 + 1) * idle.HeadTiltDeg)
+		head = rx(idle.HeadUpDeg + nod) * rz(math.sin(now * 0.9 + 1) * idle.HeadTiltDeg)
 		wingOut = idle.WingOutDeg
 		if not moving then
 			legSwing = idle.StanceDeg
@@ -371,16 +377,29 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 		head = rx(motion.Run.HeadUpDeg)
 		wingOut = motion.Run.WingOutDeg
 		flap = math.sin(rig.Phase * 2) * motion.Run.WingFlapDeg
+		crouch = motion.Run.CrouchStuds or 0
+		local pounce = motion.Pounce
+		if state == "lunge" and pounce then
+			local share = math.clamp((now - rig.StateSince) / pounce.Seconds, 0, 1)
+			lift = math.sin(share * math.pi) * pounce.LiftStuds
+			lean = pounce.LeanDeg
+			crouch = 0
+		end
 	elseif state == "windup" then
-		lift = -motion.Windup.CrouchStuds
-		neck = rx(motion.Windup.NeckBackDeg)
-		wingOut = motion.Windup.WingOutDeg
+		local windup = motion.Windup
+		crouch = windup.CrouchStuds
+		neck = rx(windup.NeckBackDeg)
+		wingOut = windup.WingOutDeg
+		if windup.WiggleDeg then
+			hips = math.sin((now - rig.StateSince) * TAU * windup.WiggleHz) * windup.WiggleDeg
+		end
 	elseif state == "celebrate" and now - rig.StateSince < motion.Peck.Seconds then
 		local peck = motion.Peck
 		lean = peck.LeanDeg
 		neck = rx(peck.NeckDownDeg)
 		head = rx(peck.HeadDownDeg)
 		wingOut = peck.WingOutDeg
+		swat = peck.SwatDeg or 0
 	elseif state == "celebrate" then
 		local c = motion.Celebrate
 		lift = math.abs(math.sin((now - rig.StateSince) * math.pi * c.HopHz)) * c.HopStuds
@@ -390,14 +409,20 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 		head = rx(c.HeadUpDeg)
 	end
 
-	out.Body = CFrame.new(0, bob + lift, 0) * rx(lean) * rz(roll)
+	local swingLeg = if motion.LegAxis == "z" then rz else rx
+	-- A leg that rides on the body already moves with its lift.
+	local legLift = if rig.Joints.LegL and rig.Joints.LegL.Parent then 0 else lift
+	local hindLift = if rig.Joints.HindL and rig.Joints.HindL.Parent then 0 else lift
+	out.Body = CFrame.new(0, bob + lift - crouch, 0) * ry(hips) * rx(lean) * rz(roll)
 	out.Neck = neck
 	out.Head = head
 	out.WingL = rz(-(wingOut + flap))
 	out.WingR = rz(wingOut + flap)
-	out.LegL = CFrame.new(0, lift, 0) * rx(legSwing)
-	out.LegR = CFrame.new(0, lift, 0) * rx(-legSwing)
-	out.Tail = ry(swing * 6)
+	out.LegL = CFrame.new(0, legLift, 0) * swingLeg(legSwing)
+	out.LegR = CFrame.new(0, legLift, 0) * swingLeg(-legSwing) * rx(swat)
+	out.HindL = CFrame.new(0, hindLift, 0) * swingLeg(-legSwing)
+	out.HindR = CFrame.new(0, hindLift, 0) * swingLeg(legSwing)
+	out.Tail = ry(swing * (motion.TailSwayDeg or 6))
 	local honk = now < rig.HonkUntil
 	local rest = if guarding then motion.Idle.JawOpenDeg else 0
 	out.Jaw = rx(-(if honk then math.max(rest, motion.JawOpenDeg * math.abs(math.sin((rig.HonkUntil - now) * TAU * 2))) else rest))
@@ -419,9 +444,14 @@ local function render(rig: Rig, dt: number)
 	rig.Position = target
 	rig.Yaw = yaw :: number
 
-	local base = CFrame.new(rig.Position) * CFrame.Angles(0, rig.Yaw, 0)
-	local wanted = poses(rig, now, dt)
 	local alpha = 1 - math.exp(-dt * GuardianBuild.PoseSharpness)
+	local sideStep = rig.Spec.Motion.SideStepDeg
+	local stepping = sideStep ~= nil
+		and rig.Speed > rig.RunSpeed * 0.05
+		and (rig.State == "idle" or rig.State == "return" or rig.State == "chase")
+	rig.Facing = angleLerp(rig.Facing, if stepping then math.rad(sideStep) else 0, alpha)
+	local base = CFrame.new(rig.Position) * CFrame.Angles(0, rig.Yaw + rig.Facing, 0)
+	local wanted = poses(rig, now, dt)
 	for _, name in rig.Order do
 		local joint = rig.Joints[name]
 		joint.Pose = joint.Pose:Lerp(wanted[name] or CFrame.identity, alpha)

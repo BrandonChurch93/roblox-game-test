@@ -1,4 +1,5 @@
 --!strict
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -87,7 +88,19 @@ function Layers.init()
 	end
 	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	guis.Hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(refresh)
 	watchCamera()
+end
+
+-- How far the engine's own top bar reaches into the Screens layer, in design pixels.
+function Layers.engineBand(): number
+	local screens = roots.Screens
+	if not screens then
+		return 0
+	end
+	local inset = GuiService:GetGuiInset()
+	local top = screens.AbsolutePosition.Y + inset.Y
+	return math.max(0, GuiService.TopbarInset.Max.Y - top) / currentScale
 end
 
 function Layers.root(name: LayerName): Frame
@@ -116,6 +129,21 @@ function Layers.designSize(): Vector2
 		return Vector2.new(Theme.Layout.ReferenceHeight, Theme.Layout.ReferenceHeight)
 	end
 	return hud.AbsoluteSize / currentScale
+end
+
+-- A text size constraint counts screen pixels, not design pixels: unscaled it holds TextScaled text above the box on small screens.
+function Layers.fitText(label: TextLabel, minSize: number, maxSize: number): UITextSizeConstraint
+	local constraint = Make.new("UITextSizeConstraint", {}, label) :: UITextSizeConstraint
+	local function apply()
+		constraint.MinTextSize = math.max(1, math.floor(minSize * currentScale))
+		constraint.MaxTextSize = math.max(constraint.MinTextSize, math.ceil(maxSize * currentScale))
+	end
+	apply()
+	local connection = Layers.Changed:Connect(apply)
+	constraint.Destroying:Connect(function()
+		connection:Disconnect()
+	end)
+	return constraint
 end
 
 function Layers.isSheet(): boolean

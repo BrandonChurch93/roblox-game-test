@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
+local IndexBook = require(Shared.IndexBook)
 local Signal = require(Shared.Signal)
 local Vehicles = require(Shared.Config.Vehicles) :: any
 local World = require(Shared.Config.World) :: any
@@ -253,7 +254,8 @@ local function layoutQuick()
 end
 
 local function refreshToasts()
-	local height = bottom.AbsoluteSize.Y / Layers.scale()
+	-- A hidden HUD frees the bottom edge, and an open screen's footer sits where the lifted stack would land.
+	local height = if root.Visible then bottom.AbsoluteSize.Y / Layers.scale() else 0
 	local offset = if height > 0 then height + bottomLift + Theme.Space.M else 0
 	NotificationController.setBottomOffset(math.max(COMPONENT.ToastBottomOffset, offset))
 end
@@ -352,6 +354,10 @@ end
 
 function HudController.setBadge(name: string, count: number?, dot: boolean?)
 	rail:setBadge(name, count, dot)
+end
+
+function HudController.pulseRail(name: string)
+	rail:pulse(name)
 end
 
 function HudController.setBoosts(list: { BoostChips.Boost })
@@ -660,6 +666,7 @@ function HudController.start()
 	Layers.Changed:Connect(layout)
 	InputController.DeviceChanged:Connect(layout)
 	bottom:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshToasts)
+	root:GetPropertyChangedSignal("Visible"):Connect(refreshToasts)
 	strip.Instance:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshBanner)
 	UIController.Changed:Connect(refreshShown)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -696,6 +703,12 @@ function HudController.start()
 	end
 	showZone(StateController.get({ "Session", "Zone" }))
 	StateController.observe({ "Session", "Zone" }, showZone)
+	local function refreshMenuBadge()
+		HudController.setBadge("Menu", #IndexBook.claimable(StateController.get("Index") or {}, StateController.get("IndexClaimed") or {}))
+	end
+	refreshMenuBadge()
+	StateController.observe("Index", refreshMenuBadge)
+	StateController.observe("IndexClaimed", refreshMenuBadge)
 
 	running = true
 	RunService.RenderStepped:Connect(refreshEdges)

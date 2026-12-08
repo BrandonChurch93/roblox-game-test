@@ -54,6 +54,10 @@ return {
 		["Eggs.DeliveredMany"] = "chime",
 		["Eggs.OverflowSold"] = "coin",
 		["Eggs.Sold"] = "coin",
+		["Home.Upgraded"] = "stinger_levelup",
+		["Home.DecorBought"] = "sparkle",
+		["Vehicle.CosmeticBought"] = "sparkle",
+		["WelcomeBack.Claimed"] = "coin",
 	},
 	Ui = {
 		click = "ui_click",
@@ -94,6 +98,12 @@ return {
 		engine = { AssetId = 9125556863, Title = "Ferrari 308 Car Hollow Ticking Engine Start", Source = "ProSoundEffects" },
 		-- An old-car ahooga and a small car's door fit a toy car; an air horn and a house door did not (G6.1 sound round 6).
 		horn_classic = { AssetId = 9116942696, Title = "Model A Horn 2", Source = "ProSoundEffects", Volume = 0.7 },
+		-- The Tune Shop horns, one key per VehicleCosmetics.Horns id. Region plays only the first seconds of a long take.
+		horn_duck = { AssetId = 1845384542, Title = "Quack Quack", Source = "APM" },
+		horn_melody = { AssetId = 9118193408, Title = "Roach Coach Horn 1", Source = "ProSoundEffects", Region = { 0, 2.6 } },
+		horn_train = { AssetId = 9120247994, Title = "Train Horn 1 (diesel, dry)", Source = "ProSoundEffects", Volume = 0.6 },
+		horn_squeak = { AssetId = 9120222027, Title = "Toy Squeak 1", Source = "ProSoundEffects" },
+		horn_fanfare = { AssetId = 1844584907, Title = "Glamour Fanfare 7", Source = "APM", Region = { 0, 2.2 } },
 		door = { AssetId = 9112952572, Title = "1965 Jaguar E- Type Car Driver Door 1", Source = "ProSoundEffects", Volume = 1.1 },
 		-- The first birds bed measured a mean of 9 against 25 for the city bed; this one measures 15 over its whole length (G6.1 sound rounds 1 and 6).
 		ambient_city = { AssetId = 9112758500, Title = "City Ambience 3", Source = "ProSoundEffects", Volume = 1.5, Loop = { 0.25, 47.95 } },
@@ -106,6 +116,11 @@ return {
 		egg_crack = { AssetId = 9113959343, Title = "Crack Egg Crunchy 11", Source = "ProSoundEffects", Volume = 1.4 },
 		-- The loss stays under the delivery, the getaway and the Uncommon reveal and up (G6.1 sound rounds 7 and 8).
 		goose_honk = { AssetId = 138096010, Title = "Goose Honk", Source = "Creator Store", Volume = 0.55 },
+		-- Peak loudness times Volume matches the honk's, near 160; the walrus clip peaks at 33 (Phase 8 step 1).
+		crab_click = { AssetId = 9113957592, Title = "Crab Claw Repetitive Clicks 7", Source = "ProSoundEffects", Volume = 1.4 },
+		-- No licensed walrus or sea lion exists in the store; a short bellowing grunt reads as the bark.
+		walrus_bark = { AssetId = 9113630344, Title = "Bull Breaths 14", Source = "ProSoundEffects", Volume = 4.5 },
+		cat_hiss = { AssetId = 9120042809, Title = "Tiger Hiss 4", Source = "ProSoundEffects", Volume = 2.4 },
 		bonk = { AssetId = 3765689841, Title = "Cartoon Bonk", Source = "Creator Store", Volume = 0.42 },
 		chase_tune = { AssetId = 1844630869, Title = "Comedic Chase", Source = "APM", Volume = 0.4 },
 		guardian_lunge = { AssetId = 9126229255, Title = "Whoosh By Fast Airy Swooshing Whipping Thuds", Source = "ProSoundEffects", Volume = 0.5 },
@@ -115,6 +130,9 @@ return {
 		car_land = { AssetId = 9113480915, Title = "Body Fall Thud 2", Source = "ProSoundEffects", Volume = 1.4 },
 		car_bump = { AssetId = 9117447963, Title = "Plastic Break Impact Plastic Window Thud 2", Source = "ProSoundEffects", Volume = 0.5 },
 		nitro_whoosh = { AssetId = 9114439997, Title = "Fire Whoosh 14", Source = "ProSoundEffects", Volume = 0.8 },
+		fireworks = { AssetId = 9114447104, Title = "Fireworks Fast 2", Source = "ProSoundEffects" },
+		-- The high and low tones up close are the first 1.6 s (loudness near 190, then the engine drives away); kept under the honk's 160.
+		siren_engine = { AssetId = 9119163723, Title = "Siren Start And Away 1", Source = "ProSoundEffects", Volume = 0.65, Region = { 0, 1.6 } },
 		-- The bubble pops measured near silent (peak loudness 1 to 8, against 300 to 400 for the bonk); G6.1 sound.
 		egg_grab = { AssetId = 9113537815, Title = "Boink Wet Suction Pop Blip Hollow 3", Source = "ProSoundEffects", Volume = 0.4 },
 		trunk_stash = { AssetId = 9113205534, Title = "Audi Car Trunk Opening Closing 1", Source = "ProSoundEffects", Volume = 1.2 },
@@ -137,9 +155,6 @@ return {
 		"footstep_sand",
 		"footstep_grass",
 		"engine_loop_sport",
-		"crab_click",
-		"walrus_bark",
-		"cat_hiss",
 		"bear_growl",
 		"robot_chirp",
 		"eagle_screech",
@@ -162,7 +177,6 @@ return {
 		"fire_crackle_loop",
 		"hose_spray_loop",
 		"steam_hiss",
-		"siren_engine",
 		"sneak_alert",
 		"lost_pet_cry",
 	},

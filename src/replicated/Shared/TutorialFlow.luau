@@ -10,12 +10,14 @@ export type State = { Step: number, Done: boolean, Count: number }
 export type Facts = { [string]: boolean }
 export type Step = {
 	Id: string,
-	Event: string,
+	Event: string?,
 	Target: string,
 	Fact: string?,
 	Count: string?,
+	District: string?,
 	CarryTarget: string?,
 	Fallback: number?,
+	Skip: string?,
 }
 
 function TutorialFlow.steps(): { Step }
@@ -71,7 +73,9 @@ function TutorialFlow.advance(state: State, event: string?, amount: number?, fac
 	local number = TutorialFlow.current(result)
 	if number and event then
 		local row: Step = Tutorial.Steps[number]
-		if row.Event == event then
+		if row.Skip and event == Tutorial.SkipEvent then
+			finish(result, completed)
+		elseif row.Event == event then
 			result.Count += math.max(amount or 1, 0)
 			if result.Count >= TutorialFlow.needed(number) then
 				finish(result, completed)
@@ -107,6 +111,16 @@ function TutorialFlow.presented(state: State, carrying: boolean): (number?, stri
 		return number, row.CarryTarget
 	end
 	return number, row.Target
+end
+
+-- Seconds until the current step finishes by itself, or nil when it never does.
+function TutorialFlow.skipSeconds(state: State): number?
+	local number = TutorialFlow.current(state)
+	local row: Step? = if number then Tutorial.Steps[number] else nil
+	if row and row.Skip then
+		return Balance[row.Skip]
+	end
+	return nil
 end
 
 -- The checklist shows the steps in groups of ChecklistSize: the group that holds the given step.

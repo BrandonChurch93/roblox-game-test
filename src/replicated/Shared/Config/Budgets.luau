@@ -8,6 +8,8 @@ return {
 	CarPartsMax = 90,
 	GuardianPartsMax = 140,
 	PetsRenderedMax = 120,
+	-- Followers of other players beyond this many are not built; the local player's own always are.
+	FollowersRenderedMax = 24,
 	PetParts = { Min = 14, Max = 28, HighMax = 40, HighRarities = { Mythic = true, Secret = true } },
 	EggParts = { Max = 32 },
 	GuardianParts = { Min = 60, Max = 140 },

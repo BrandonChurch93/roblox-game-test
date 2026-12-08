@@ -369,10 +369,30 @@ function Formulas.offlineEarnings(incomePerSecond: number, elapsedSeconds: numbe
 end
 
 function Formulas.carryCapacity(backpackLevel: number): number
-	if backpackLevel > 0 then
-		return Upgrades.ById.backpack.Values[backpackLevel]
+	return Formulas.upgradeValue("backpack", backpackLevel)
+end
+
+-- Level 0 is the game without the upgrade: the base each system already uses.
+function Formulas.upgradeBase(id: string): number
+	local rules = Showcase.Rules
+	if id == "backpack" then
+		return Balance.CarryCapacityBase
+	elseif id == "bonker" then
+		return rules.BonkStunSeconds
+	elseif id == "gate_lock_time" then
+		return rules.GateLockSeconds
+	elseif id == "gate_lock_cooldown" then
+		return rules.GateLockCooldownSeconds
 	end
-	return Balance.CarryCapacityBase
+	return 0
+end
+
+function Formulas.upgradeValue(id: string, level: number): number
+	local values = Upgrades.ById[id].Values
+	if level > 0 then
+		return values[math.min(level, #values)]
+	end
+	return Formulas.upgradeBase(id)
 end
 
 function Formulas.eggSellPrice(districtOrder: number, playerMult: number): number

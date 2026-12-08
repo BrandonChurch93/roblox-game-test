@@ -1,4 +1,5 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,13 +30,19 @@ local FOLDER_NAME = "TutorialMarker"
 local EGG_FOLDER = "Eggs"
 local HOMES_FOLDER = "Homes"
 local INCUBATOR = "Incubator"
-local NEST_PREFIX = Tutorial.District .. "_"
 local DOT_START_STUDS = 4
+local BAY_TAG = "TreadmillBay"
+local HOME_SIGN = "HomeSign"
+local QUESTS = "Quests"
 
-local habitat: any = nil
+local habitats: { [string]: any } = {}
 for _, row in World.Habitats do
-	if row.District == Tutorial.District then
-		habitat = row
+	habitats[row.District] = row
+end
+local gym: any = nil
+for _, row in World.Landmarks do
+	if row.Id == Tutorial.GymLandmark then
+		gym = row
 	end
 end
 
@@ -164,14 +171,16 @@ local function ownHome(): Instance?
 	return if type(index) == "number" and homes then homes:FindFirstChild(string.format("Plot%02d", index)) else nil
 end
 
-local function nearestNest(from: Vector3): Vector3?
+local function nearestNest(from: Vector3, district: string): Vector3?
+	local prefix = district .. "_"
+	local habitat = habitats[district]
 	local runtime = workspace:FindFirstChild(World.Runtime.Root)
 	local eggs = runtime and runtime:FindFirstChild(EGG_FOLDER)
 	local best: Vector3? = nil
 	local bestDistance = math.huge
 	for _, model in if eggs then eggs:GetChildren() else {} do
 		local key = model:GetAttribute("Nest")
-		if model:IsA("Model") and type(key) == "string" and string.sub(key, 1, #NEST_PREFIX) == NEST_PREFIX then
+		if model:IsA("Model") and type(key) == "string" and string.sub(key, 1, #prefix) == prefix then
 			local position = model:GetPivot().Position
 			local distance = (position - from).Magnitude
 			if distance < bestDistance then
@@ -192,9 +201,26 @@ local function rectCenter(plot: any, rect: { number }, y: number): Vector3
 	return PlotFrame.point(plot, y, (rect[1] + rect[3]) / 2, (rect[2] + rect[4]) / 2)
 end
 
-local function resolve(kind: string, from: Vector3): Vector3?
+local function nearestBay(from: Vector3): Vector3?
+	local best: Vector3? = nil
+	local bestDistance = math.huge
+	for _, bay in CollectionService:GetTagged(BAY_TAG) do
+		if bay:IsA("BasePart") and bay:IsDescendantOf(workspace) then
+			local distance = (bay.Position - from).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = bay.Position, distance
+			end
+		end
+	end
+	return best
+end
+
+local function resolve(kind: string, from: Vector3, district: string): Vector3?
 	if kind == "Nest" then
-		return nearestNest(from)
+		return nearestNest(from, district)
+	elseif kind == "Gym" then
+		-- The bays stream in only near the gym: from afar the lot's center leads there.
+		return nearestBay(from) or (if gym then Vector3.new(gym.Position[1], gym.Y, gym.Position[2]) else nil)
 	end
 	local plot = ownPlot()
 	if not plot then
@@ -223,6 +249,15 @@ local function resolve(kind: string, from: Vector3): Vector3?
 			return car:GetPivot().Position
 		end
 		return rectCenter(plot, LAYOUT.Driveway, y)
+	elseif kind == "HomeSign" then
+		local home = ownHome()
+		local sign = home and home:FindFirstChild(HOME_SIGN, true)
+		if sign and sign:IsA("Model") then
+			return sign:GetPivot().Position
+		elseif sign and sign:IsA("BasePart") then
+			return sign.Position
+		end
+		return rectCenter(plot, LAYOUT.Porch, y)
 	end
 	return nil
 end
@@ -291,7 +326,8 @@ local function refreshTarget()
 		hideMarker()
 		return
 	end
-	local point = resolve(current.Target, from)
+	local row = TutorialFlow.steps()[current.Number]
+	local point = resolve(current.Target, from, (row and row.District) or Tutorial.District)
 	if not point then
 		hideMarker()
 		return
@@ -467,9 +503,16 @@ function TutorialController.init()
 end
 
 function TutorialController.start()
+	local wasDone = TutorialFlow.normalize(StateController.get("Tutorial")).Done
 	local function changed()
 		present()
 		refreshTarget()
+		-- Only the moment the guide ends in play: a player who finished it earlier is not nudged again on join.
+		local done = TutorialFlow.normalize(StateController.get("Tutorial")).Done
+		if done and not wasDone then
+			HudController.pulseRail(QUESTS)
+		end
+		wasDone = done
 	end
 	for _, path in { "Tutorial", { "Settings", "TutorialGuide" }, { "Session", "Carry" }, "Trunk" } do
 		table.insert(unobserve, StateController.observe(path, changed))

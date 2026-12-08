@@ -1,6 +1,8 @@
 --!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local PetLook = require(ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared"):WaitForChild("PetLook"))
 local UI = script.Parent.Parent
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
@@ -15,6 +17,7 @@ export type Props = {
 	Size: UDim2?,
 	Turning: boolean?,
 	Angle: number?,
+	Fill: number?,
 	Fallback: string?,
 	FallbackOn: string?,
 	Parent: Instance?,
@@ -33,6 +36,7 @@ export type Viewport3D = typeof(setmetatable({} :: {
 	_distance: number,
 	_angle: number,
 	_turning: boolean,
+	_fill: number,
 }, Viewport3D))
 
 local COMPONENT = Theme.Component
@@ -57,10 +61,10 @@ local function aim(self: Viewport3D)
 	self._camera.CFrame = CFrame.new(self._center) * turn * CFrame.new(offset.X, offset.Y, self._distance)
 end
 
-local function stillDistance(points: { Vector3 }, offset: Vector2, aspect: number): number
+local function stillDistance(points: { Vector3 }, offset: Vector2, aspect: number, fill: number): number
 	local distance = 0
 	for _, point in points do
-		local need = math.max(math.abs(point.Y - offset.Y) / (TAN_HALF * FILL), math.abs(point.X - offset.X) / (TAN_HALF * aspect * FILL))
+		local need = math.max(math.abs(point.Y - offset.Y) / (TAN_HALF * fill), math.abs(point.X - offset.X) / (TAN_HALF * aspect * fill))
 		distance = math.max(distance, need + point.Z)
 	end
 	return distance
@@ -78,7 +82,7 @@ local function fit(self: Viewport3D)
 		for index, point in self._points do
 			points[index] = view:VectorToObjectSpace(point - self._center)
 		end
-		local distance = stillDistance(points, Vector2.zero, aspect)
+		local distance = stillDistance(points, Vector2.zero, aspect, self._fill)
 		local low, high = Vector2.one * math.huge, -Vector2.one * math.huge
 		for _, point in points do
 			local depth = distance - point.Z
@@ -88,15 +92,15 @@ local function fit(self: Viewport3D)
 		end
 		local offset = (low + high) / 2 * distance
 		self._offset = offset
-		self._distance = stillDistance(points, offset, aspect)
+		self._distance = stillDistance(points, offset, aspect, self._fill)
 		aim(self)
 		return
 	end
 	self._offset = Vector2.zero
 	local halfFoot = Vector2.new(extents.X, extents.Z).Magnitude / 2
 	local halfHeight = extents.Y / 2 * math.cos(TILT) + halfFoot * math.abs(math.sin(TILT))
-	local vertical = halfHeight / (TAN_HALF * FILL)
-	local horizontal = halfFoot / (TAN_HALF * aspect * FILL)
+	local vertical = halfHeight / (TAN_HALF * self._fill)
+	local horizontal = halfFoot / (TAN_HALF * aspect * self._fill)
 	self._distance = math.max(vertical, horizontal) + halfFoot * DEPTH_MARGIN
 	aim(self)
 end
@@ -165,6 +169,7 @@ function Viewport3D.new(props: Props): Viewport3D
 		_distance = 1,
 		_angle = props.Angle or START_ANGLE,
 		_turning = props.Turning ~= false,
+		_fill = props.Fill or FILL,
 	}, Viewport3D)
 	frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if self._model then
@@ -194,6 +199,7 @@ function Viewport3D.setModel(self: Viewport3D, model: Model?)
 		setLive(self, false)
 		return
 	end
+	PetLook.forViewport(model)
 	model.Parent = self._world
 	self._model = model
 	local pivot, extents = model:GetBoundingBox()

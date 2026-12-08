@@ -2,14 +2,17 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local IndexBook = require(Shared.IndexBook)
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
 local Focus = require(UI.Focus)
 local Glyph = require(UI.Glyph)
+local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local UiSound = require(UI.UiSound)
+local Badge = require(UI.Components.Badge)
 local Panel = require(UI.Components.Panel)
 local Controllers = UI.Parent.Controllers
 
@@ -38,6 +41,13 @@ local TILES = {
 
 local function build(context: { close: () -> (), args: any })
 	local UIController = require(Controllers.UIController) :: any
+	local StateController = require(Controllers.StateController) :: any
+	-- A tile's badge mirrors what its screen has waiting.
+	local BADGES: { [string]: () -> number } = {
+		Index = function()
+			return #IndexBook.claimable(StateController.get("Index") or {}, StateController.get("IndexClaimed") or {})
+		end,
+	}
 	local size: number = COMPONENT.MenuTileSize
 	local columns: number = COMPONENT.MenuColumns
 	local gap = Theme.Space.M
@@ -52,6 +62,7 @@ local function build(context: { close: () -> (), args: any })
 	}, grid)
 
 	local connections: { RBXScriptConnection } = {}
+	local badges: { Badge.Badge } = {}
 	local first: GuiObject? = nil
 	for order, tile in TILES do
 		local live = UIController.has(tile.Id) and tile.Id ~= "Menu"
@@ -76,9 +87,15 @@ local function build(context: { close: () -> (), args: any })
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextScaled = true,
 		}, column)
-		Make.new("UITextSizeConstraint", { MaxTextSize = Theme.Size.Label }, name)
+		Layers.fitText(name, Theme.Size.Caption, Theme.Size.Label)
 		if not live then
 			Make.label(Text.Common.ComingSoon, { Size = "Caption", Font = "Body", Text = "TextMuted", On = fill }, { LayoutOrder = 3 }, column)
+		end
+		local count = if live then (BADGES[tile.Id] and BADGES[tile.Id]() or 0) else 0
+		if count > 0 then
+			local badge = Badge.new({ Parent = face })
+			badge:set(count)
+			table.insert(badges, badge)
 		end
 		local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 2, Selectable = live }, holder)
 		if live then
@@ -100,6 +117,9 @@ local function build(context: { close: () -> (), args: any })
 		Destroy = function()
 			for _, connection in connections do
 				connection:Disconnect()
+			end
+			for _, badge in badges do
+				badge:Destroy()
 			end
 		end,
 	}

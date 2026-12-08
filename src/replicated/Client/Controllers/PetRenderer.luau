@@ -29,6 +29,7 @@ type Rig = {
 	Glints: { BasePart },
 	Twinkle: { Seconds: number, OnShare: number }?,
 	Point: Attachment,
+	Home: Model?,
 	Base: CFrame,
 	Seed: number,
 	Hover: boolean,
@@ -73,7 +74,7 @@ type Limb = {
 	InHead: boolean,
 	Parent: number?,
 }
-type Want = { Key: string, Owner: string, Entry: any, Point: Attachment, Distance: number }
+type Want = { Key: string, Owner: string, Entry: any, Point: Attachment, Distance: number, Scale: number }
 
 local MOTION = PetBuild.Motion
 local TAU = 2 * math.pi
@@ -228,6 +229,9 @@ local function build(want: Want): Rig?
 	end
 	local model = source:Clone()
 	PetLook.apply(model, entry.Finish, entry.Size)
+	if want.Scale ~= 1 then
+		model:ScaleTo(model:GetScale() * want.Scale)
+	end
 	local home = want.Point:FindFirstAncestorWhichIsA("Model")
 	while home and home.Parent ~= homesFolder do
 		home = home:FindFirstAncestorWhichIsA("Model")
@@ -289,6 +293,7 @@ local function build(want: Want): Rig?
 		Glints = glints,
 		Twinkle = if look and look.Glints then look.Glints.Twinkle else nil,
 		Point = want.Point,
+		Home = home,
 		Base = base,
 		Seed = rng:NextNumber(0, 100),
 		Hover = model:GetAttribute("Hover") == true,
@@ -350,6 +355,7 @@ local function resync()
 						Entry = pet,
 						Point = point,
 						Distance = (point.WorldPosition - from).Magnitude,
+						Scale = PetBuild.SlotScale[kind] or 1,
 					})
 				end
 			end
@@ -746,6 +752,11 @@ local function render(dt: number)
 	local mine = localRoot()
 	local night = WorldFx.isNight()
 	for _, rig in rigs do
+		-- A bought or upgraded home rises out of the ground: a base taken when the pet was built left it under the floor.
+		if (rig.Point.WorldPosition - rig.Base.Position).Magnitude > MOTION.RebaseStuds then
+			rig.Base = if rig.Home then streetFacing(rig.Home, rig.Point) else rig.Point.WorldCFrame
+			rig.Model:PivotTo(rig.Base)
+		end
 		if (rig.Base.Position - from).Magnitude <= MOTION.AnimateStuds then
 			animate(rig, now, dt, points, mine, night)
 		end

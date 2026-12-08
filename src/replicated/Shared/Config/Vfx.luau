@@ -254,4 +254,43 @@ return {
 		Transparency = 0.05,
 		SpreadDeg = 60,
 	},
+	-- A new home rises out of the plot in height bands, bottom first, with Sand dust along its footing.
+	-- FreshSeconds: a home that streams in later than this after it was built appears whole.
+	HomeBuild = {
+		FreshSeconds = 6,
+		Bands = 9,
+		DropStuds = 14,
+		RiseSeconds = 0.5,
+		GapSeconds = 0.16,
+		Overshoot = 1.4,
+		PuffSpots = 8,
+		PuffCount = 16,
+		PuffLiftStuds = 1,
+	},
+	-- The Speed Gate opening, played for the player it opened for only: the scanner flashes, the beam lights turn
+	-- green one after another, the barrier sinks into the road and shells burst over the beam in the district color.
+	-- Opened far from the gate, the player gets the banner and sting now and the gate plays when it next streams in.
+	SpeedGate = {
+		OpenLight = "Mint",
+		ScanFlashes = 3,
+		ScanSeconds = 0.18,
+		SweepSeconds = 1.1,
+		DropDelaySeconds = 0.5,
+		DropSeconds = 1.3,
+		SinkStuds = 0.6,
+		-- At 46 sparks of 1.6 studs a shell read as a speck from the road 60 studs out (G9.3 capture gate_open_t3).
+		Shells = 8,
+		ShellEverySeconds = 0.28,
+		ShellDelaySeconds = 0.9,
+		ShellRiseStuds = { 8, 20 },
+		ShellSpreadShare = 0.9,
+		ShellSparks = 90,
+		ShellSparkStuds = { 3.2, 0.4 },
+		ShellFlashStuds = 18,
+		ShellFlashSeconds = 0.5,
+		Sting = "stinger_levelup",
+		Pop = "fireworks",
+		BannerSeconds = 4,
+		BannerGlyph = "unlock",
+	},
 }

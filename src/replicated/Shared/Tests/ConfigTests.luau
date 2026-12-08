@@ -3,6 +3,7 @@ local Shared = script.Parent.Parent
 local Config = Shared.Config
 local Copy = require(Shared.Copy)
 local Runner = require(script.Parent.Runner)
+local Audio = require(Config.Audio) :: any
 local Balance = require(Config.Balance) :: any
 local Badges = require(Config.Badges) :: any
 local Districts = require(Config.Districts) :: any
@@ -25,6 +26,7 @@ local Stats = require(Config.Stats) :: any
 local Titles = require(Config.Titles) :: any
 local Upgrades = require(Config.Upgrades) :: any
 local VehicleCosmetics = require(Config.VehicleCosmetics) :: any
+local VehicleLooks = require(Config.VehicleLooks) :: any
 local Vehicles = require(Config.Vehicles) :: any
 
 local PERCENT_TOTAL = 100
@@ -279,6 +281,50 @@ return function(t: Runner.Context)
 				end
 			end
 			expectVehicle(Monetization.Subscription.GrantsOnce.Vehicle, "Subscription.GrantsOnce")
+		end)
+
+		t.test("every siren horn belongs to a real car with a light bar and names a real track", function()
+			local count = 0
+			for id, track in VehicleLooks.SirenHorns do
+				count += 1
+				local row = Vehicles.ById[id]
+				assert(row, `{id} is not a car`)
+				local look = VehicleLooks.Cars[id]
+				local body = VehicleLooks.Bodies[row.Body]
+				local override = look and look.Body
+				local bar = if override and override.LightBar ~= nil then override.LightBar else body and body.LightBar
+				assert(bar, `{id} has no light bar to flash`)
+				assert(Audio.Tracks[track], `{id} siren {track} has no track`)
+			end
+			t.expect(count > 0).equal(true)
+			t.expect((pcall(function()
+				return (Enum.Material :: any)[VehicleLooks.SirenFlash.OffMaterial]
+			end))).equal(true)
+		end)
+
+		t.test("every vehicle has a look with a real paint, shapes and a role for its sign", function()
+			local paints: { [string]: boolean } = {}
+			for _, row in VehicleCosmetics.PaintColors do
+				paints[row.Name] = true
+			end
+			for vehicleId, vehicle in Vehicles.ById do
+				local look = VehicleLooks.Cars[vehicleId]
+				if not look then
+					error("no VehicleLooks.Cars row for " .. vehicleId, 0)
+				end
+				t.expect(VehicleLooks.Bodies[vehicle.Body] ~= nil).truthy()
+				if not paints[look.Paint] then
+					error(vehicleId .. " paints " .. tostring(look.Paint) .. ", which is not a paint color", 0)
+				end
+				t.expect(table.find(VehicleLooks.Shapes.Grille, look.Grille) ~= nil).truthy()
+				t.expect(table.find(VehicleLooks.Shapes.Lights, look.Lights) ~= nil).truthy()
+				t.expect(table.find(VehicleLooks.Shapes.Stripe, look.Stripe) ~= nil).truthy()
+				if look.Sign then
+					t.expect(VehicleLooks.Common.Signs[look.Sign] ~= nil).truthy()
+					t.expect(vehicle.Role ~= nil).truthy()
+				end
+			end
+			t.expect(count(VehicleLooks.Cars)).equal(Vehicles.TotalCount)
 		end)
 
 		t.test("every title id resolves", function()

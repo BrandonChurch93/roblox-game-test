@@ -8,6 +8,8 @@ local Log = require(Shared.Log)
 local Types = require(Shared.Types)
 local PlotFrame = require(Shared.PlotFrame)
 local HomePaint = require(Shared.HomePaint)
+local HomeTrophies = require(Shared.HomeTrophies)
+local IndexBook = require(Shared.IndexBook)
 local World = require(Shared.Config.World) :: any
 local Homes = require(Shared.Config.Homes) :: any
 local HomeBuild = require(Shared.Config.HomeBuild) :: any
@@ -105,8 +107,20 @@ local function writeName(index: number, text: string)
 	end
 end
 
+local function decorOf(id: string?): { [string]: string }
+	return HomePalette.Decor[id or ""] or HomePalette.Decor[Homes.DecorThemes[1].Id]
+end
+
 -- Clones the tier's home onto the plot, paints it, keeps the slots this owner has and marks them with the plot index.
-local function place(index: number, tier: number, colors: HomePaint.Colors, keep: Keep, ownerId: number, resident: string?): Model?
+local function trophiesOf(seen: { [string]: boolean }): { HomeTrophies.State }
+	local states: { HomeTrophies.State } = {}
+	for _, page in IndexBook.pages() do
+		table.insert(states, HomeTrophies.state(IndexBook.found(seen, page.Pets), #page.Pets))
+	end
+	return states
+end
+
+local function place(index: number, tier: number, colors: HomePaint.Colors, keep: Keep, trophies: { HomeTrophies.State }, ownerId: number, resident: string?, decor: string?, built: boolean?): Model?
 	local old = homes[index]
 	if old then
 		old:Destroy()
@@ -125,7 +139,12 @@ local function place(index: number, tier: number, colors: HomePaint.Colors, keep
 	home:SetAttribute("Tier", source:GetAttribute("Tier") or tier)
 	home:SetAttribute("OwnerId", ownerId)
 	home:SetAttribute("Resident", resident or "")
+	if built then
+		home:SetAttribute("BuiltAt", workspace:GetServerTimeNow())
+	end
 	HomePaint.apply(home, colors)
+	HomePaint.applyDecor(home, decorOf(decor), colors)
+	HomeTrophies.apply(home, trophies, HomePalette.Trophy)
 	for _, item in home:GetDescendants() do
 		if not item:IsA("Model") or item.Parent == nil then
 			continue
@@ -159,7 +178,8 @@ local function placeResident(index: number)
 	local paint = HomePalette.Residents[row.Name]
 	local colors = if paint then HomePaint.colors(HomePalette, paint.Wall, paint.Trim) else nil
 	local spec = tierRow(tier)
-	place(index, tier, colors or HomePaint.forTier(HomePalette, tier), { Stands = spec.ShowcaseSlots, Incubators = spec.Incubators }, 0, row.Name)
+	local trophies = HomeTrophies.resident(tier, #IndexBook.pages(), HomeBuild.Furniture.Trophy.ResidentCompletePerTier)
+	place(index, tier, colors or HomePaint.forTier(HomePalette, tier), { Stands = spec.ShowcaseSlots, Incubators = spec.Incubators }, trophies, 0, row.Name)
 	writeName(index, row.Name)
 end
 
@@ -223,9 +243,7 @@ function PlotService.assign(actor: Actor): number?
 	end
 	ownerOf[index] = actor
 	plotOfUser[actor.UserId] = index
-	local data = actor.Data :: any
-	local tier = data.Home.Tier
-	place(index, tier, HomePaint.forTier(HomePalette, tier, data.Home.Wall, data.Home.Trim), keepFor(actor), actor.UserId, nil)
+	PlotService.refresh(actor, false)
 	writeName(index, if actor.Player then actor.Player.DisplayName else actor.Name)
 	StateService.setPublic(actor, "Plot", index)
 	local player = actor.Player
@@ -244,6 +262,43 @@ function PlotService.assign(actor: Actor): number?
 	end
 	Log.info(TAG, "%s owns plot %d", actor.Name, index)
 	return index
+end
+
+local function colorsFor(actor: Actor): HomePaint.Colors
+	local home = (actor.Data :: any).Home
+	return HomePaint.forTier(HomePalette, home.Tier, home.Wall, home.Trim)
+end
+
+-- Builds the owner's home again from their data; `built` marks it so clients play the build animation.
+function PlotService.refresh(actor: Actor, built: boolean): Model?
+	local index = plotOfUser[actor.UserId]
+	if not index then
+		return nil
+	end
+	local data = actor.Data :: any
+	local home = data.Home
+	return place(index, home.Tier, colorsFor(actor), keepFor(actor), trophiesOf(data.Index), actor.UserId, nil, home.Decor, built)
+end
+
+-- The trophy wall follows the Index without rebuilding the home.
+function PlotService.showIndex(actor: Actor)
+	local index = plotOfUser[actor.UserId]
+	local model = index and homes[index]
+	if model then
+		HomeTrophies.apply(model, trophiesOf((actor.Data :: any).Index), HomePalette.Trophy)
+	end
+end
+
+-- Paint and decor change colors only, so the model stays and nothing is rebuilt.
+function PlotService.repaint(actor: Actor)
+	local index = plotOfUser[actor.UserId]
+	local model = index and homes[index]
+	if not model then
+		return
+	end
+	local colors = colorsFor(actor)
+	HomePaint.apply(model, colors)
+	HomePaint.applyDecor(model, decorOf((actor.Data :: any).Home.Decor), colors)
 end
 
 function PlotService.release(actor: Actor)

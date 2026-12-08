@@ -5,11 +5,15 @@ local RunService = game:GetService("RunService")
 
 local Config = script.Parent:WaitForChild("Config")
 local Balance = require(Config.Balance) :: any
+local Finishes = require(Config.Finishes) :: any
 local Game = require(Config.Game) :: any
 local Homes = require(Config.Homes) :: any
 local Monetization = require(Config.Monetization) :: any
+local Pets = require(Config.Pets) :: any
 local Settings = require(Config.Settings) :: any
+local Sprint = require(Config.Sprint) :: any
 local Theme = require(Config.Theme) :: any
+local Upgrades = require(Config.Upgrades) :: any
 local Log = require(script.Parent.Log)
 
 local Net = {}
@@ -166,6 +170,7 @@ end
 table.sort(settingNames)
 
 local PET_SLOT_KINDS = { "interior", "showcase" }
+local TUNE_SLOTS = (require(Config.VehicleLooks) :: any).TuneOrder
 local INCUBATOR_SLOT_MAX = 0
 local PET_SLOT_MAX = 0
 for _, tier in Homes.Tiers do
@@ -174,6 +179,11 @@ for _, tier in Homes.Tiers do
 end
 INCUBATOR_SLOT_MAX += Balance.PassExtraIncubators + Monetization.Subscription.ExtraIncubators
 PET_SLOT_MAX += Monetization.ProductLimits.showcase_slot
+local FOLLOWER_MAX = Balance.FollowerSlotsBase + Balance.PassExtraFollowers + Monetization.Subscription.ExtraFollowers
+local UPGRADE_LEVEL_MAX = 0
+for _, row in Upgrades.ById do
+	UPGRADE_LEVEL_MAX = math.max(UPGRADE_LEVEL_MAX, #row.Values)
+end
 
 local ADMIN_ARGUMENT_FIELDS = {
 	Target = t.optional(t.integer(Game.Net.AdminTargetMin, Game.Net.AdminTargetMax)),
@@ -204,6 +214,7 @@ Net.Remotes = {
 		Rate = SENSITIVE_RATE,
 	},
 	Notice = { Kind = "Event", To = "Client" },
+	GateOpened = { Kind = "Event", To = "Client" },
 	GuardianSync = { Kind = "Unreliable", To = "Client" },
 	Bonked = { Kind = "Event", To = "Client" },
 	NestHold = { Kind = "Event", To = "Server", Args = { t.id() } },
@@ -223,10 +234,29 @@ Net.Remotes = {
 	StorePet = { Kind = "Function", To = "Server", Args = { t.id() } },
 	SellPets = { Kind = "Function", To = "Server", Args = { t.array(t.id(), Balance.PetSellBatchMax) }, Rate = SENSITIVE_RATE },
 	FavoritePet = { Kind = "Function", To = "Server", Args = { t.id(), t.boolean() } },
+	FusePets = { Kind = "Function", To = "Server", Args = { t.array(t.id(), Finishes.FuseCount) }, Rate = SENSITIVE_RATE },
+	SetFollowers = { Kind = "Function", To = "Server", Args = { t.array(t.id(), FOLLOWER_MAX) } },
 	EnterCar = { Kind = "Function", To = "Server", Args = {} },
 	ExitCar = { Kind = "Function", To = "Server", Args = {} },
+	RideCar = { Kind = "Function", To = "Server", Args = { t.integer(Game.Net.AdminTargetMin, Game.Net.AdminTargetMax) }, Rate = SENSITIVE_RATE },
 	Valet = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
 	ResetCar = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	BuyCar = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
+	SetActiveCar = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
+	-- A paint value is a color name with spaces, so it is a short string the service checks against Config.
+	TuneCar = { Kind = "Function", To = "Server", Args = { t.id(), t.enum(TUNE_SLOTS), t.string(ID_MAX_LENGTH) } },
+	BuyCosmetic = { Kind = "Function", To = "Server", Args = { t.id(), t.enum(TUNE_SLOTS), t.id() }, Rate = SENSITIVE_RATE },
+	CarBoost = { Kind = "Event", To = "Server", Args = { t.boolean() } },
+	CarHorn = { Kind = "Event", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	Treadmill = { Kind = "Function", To = "Server", Args = { t.optional(t.integer(1, Sprint.GymBays)) } },
+	BuyTreadmill = { Kind = "Function", To = "Server", Args = { t.integer(1, #Sprint.Treadmills) }, Rate = SENSITIVE_RATE },
+	BuyUpgrade = { Kind = "Function", To = "Server", Args = { t.id(), t.integer(1, UPGRADE_LEVEL_MAX) }, Rate = SENSITIVE_RATE },
+	UpgradeHome = { Kind = "Function", To = "Server", Args = { t.integer(1, #Homes.Tiers) }, Rate = SENSITIVE_RATE },
+	SetHomePaint = { Kind = "Function", To = "Server", Args = { t.id(), t.id() } },
+	SetDecor = { Kind = "Function", To = "Server", Args = { t.id() } },
+	BuyDecor = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
+	ClaimIndex = { Kind = "Function", To = "Server", Args = { t.integer(1, Pets.DistrictPetCount) }, Rate = SENSITIVE_RATE },
+	ClaimWelcome = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
 } :: { [string]: RemoteSpec }
 
 local instances: { [string]: Instance } = {}

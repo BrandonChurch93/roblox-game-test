@@ -5,11 +5,13 @@
 -- Each look's Body, Speckle and Cracks name a district palette color; BodyHex, SpeckleHex and CrackHex are fixed colors. SpeckleCount and SpeckleScale change the shared speckle set for one look.
 -- Bands are rings of balls round the shell at a pitch, Count to a ring, turned by YawOffset. A Belt is a flat ring round the middle, OverhangStuds proud of the shell, tipped by TiltDeg.
 -- Crown pieces are ellipsoids placed from the top of the shell. Lumps are balls of the shell's material, in LumpHex or the shell's color, at a yaw and pitch, sunk LumpSinkShare of their size, so each kind has its own outline.
+-- Belts lists several belts; a belt with Fit is sized to the shell's width at its LiftStuds, so it can sit away from the middle. A Crown piece with Block is a box, not an ellipsoid.
+-- DistrictLooks[district][kind] replaces those keys of Looks[kind] for that district's egg; false clears a key.
 -- A Skin is a faint Neon shell just outside the body: it keeps a warm body warm on its shaded side, where the cool world ambient would turn it olive.
 -- A light sits inside the shell and lights what is around the egg; with LiftStuds it sits that far above the top and lights the egg itself.
 return {
 	Folder = "Eggs",
-	Districts = { "green" },
+	Districts = { "green", "boardwalk", "harbor", "downtown" },
 	Kinds = { "Day", "Night", "Golden", "Meteor" },
 
 	-- Nest eggs are the slice's payoff and read small from the path; carried and incubator eggs keep their old size through their scales.
@@ -145,6 +147,83 @@ return {
 			Light = { Range = 9, Brightness = 1.6, ColorHex = "#FF9A50", LiftStuds = 1 },
 			Sparkle = { Rate = 5, Lifetime = { 1, 1.8 }, Speed = { 0.4, 0.9 }, Size = { 0.22, 0 } },
 			Smoke = { Rate = 30, Lifetime = { 1.2, 2 }, Speed = { 1, 2 }, Size = { 1.2, 2.6 }, ColorHex = "#5A5E68", Transparency = 0.3 },
+		},
+	},
+
+	-- Every Moonlit egg keeps the crescent; its shell, stars and light take the district's night tone.
+	DistrictLooks = {
+		boardwalk = {
+			-- A sea glass shell with a sandy belt low down, a ring of foam dots and a coral starfish lying on top.
+			Day = {
+				BodyHex = "#33C4C9",
+				Skin = false,
+				Light = { Range = 6, Brightness = 1, ColorHex = "#D8FFF8", LiftStuds = 1.2 },
+				Bands = {
+					{ Pitch = 44, Count = 7, Studs = 0.26, ColorHex = "#F4FFFC" },
+					{ Pitch = 30, Count = 7, Studs = 0.2, ColorHex = "#F4FFFC", YawOffset = 25 },
+				},
+				Belts = {
+					{ Studs = 0.42, OverhangStuds = 0.03, ColorHex = "#FFE6A8", LiftStuds = 0.5, Fit = true },
+				},
+				-- Arms 0.74 long lay flat to the shell and did not show from the side: longer, thicker arms on a raised middle.
+				Crown = {
+					{ At = { 0, 0.02, 0.48 }, Size = { 0.42, 0.26, 1.0 }, Turn = { 22, 0, 0 }, ColorHex = "#FF6F91", Ring = 5 },
+					{ At = { 0, 0.12, 0 }, Size = { 0.62, 0.36, 0.62 }, ColorHex = "#FF8FA8" },
+				},
+			},
+			Night = {
+				BodyHex = "#1E8C9A",
+				SpeckleHex = "#B4FFF2",
+				Light = { Range = 10, Brightness = 1.4, ColorHex = "#7FF5E6" },
+			},
+		},
+		harbor = {
+			-- A sailor blue shell with two white stripes and a life ring slipped over the top.
+			Day = {
+				BodyHex = "#2F6FA8",
+				Skin = false,
+				Light = { Range = 6, Brightness = 1, ColorHex = "#E6F0FF", LiftStuds = 1.2 },
+				Bands = false,
+				Belts = {
+					{ Studs = 0.3, OverhangStuds = 0.03, ColorHex = "#E9EEF2", LiftStuds = 0.5, Fit = true },
+					{ Studs = 0.26, OverhangStuds = 0.03, ColorHex = "#E9EEF2", LiftStuds = 1.0, Fit = true },
+				},
+				-- A ring of radius 0.55 sat half in the shell and read as knobs: a wider, fatter ring standing clear of it.
+				Crown = {
+					{ At = { 0, -0.3, 0.72 }, Size = { 0.66, 0.46, 0.5 }, ColorHex = "#FF9F1C", Ring = 4 },
+					{ At = { 0, -0.3, 0.72 }, Size = { 0.66, 0.46, 0.5 }, ColorHex = "#F4F6F8", Ring = 4, Yaw = 45 },
+				},
+			},
+			Night = {
+				BodyHex = "#2C5FA0",
+				SpeckleHex = "#FFE9A8",
+				Light = { Range = 10, Brightness = 1.4, ColorHex = "#FFD98A" },
+			},
+		},
+		downtown = {
+			-- A sky blue shell with a ring of white cloud puffs and three little towers on top, the tallest with a red light.
+			Day = {
+				BodyHex = "#3D8BFD",
+				Skin = false,
+				Light = { Range = 6, Brightness = 1, ColorHex = "#E6F0FF", LiftStuds = 1.6 },
+				-- An even ring of puffs read as a pearl necklace: four clumps of three, and taller towers.
+				Bands = {
+					{ Pitch = 22, Count = 4, Studs = 0.62, ColorHex = "#F2F5FA" },
+					{ Pitch = 20, Count = 4, Studs = 0.44, ColorHex = "#F2F5FA", YawOffset = 17 },
+					{ Pitch = 30, Count = 4, Studs = 0.42, ColorHex = "#F2F5FA", YawOffset = 8 },
+				},
+				Crown = {
+					{ At = { -0.36, 0.2, 0.05 }, Size = { 0.42, 0.95, 0.42 }, ColorHex = "#F2F5FA", Block = true },
+					{ At = { 0.05, 0.45, -0.05 }, Size = { 0.48, 1.45, 0.48 }, ColorHex = "#FF5A5F", Block = true },
+					{ At = { 0.42, 0.08, 0.08 }, Size = { 0.38, 0.7, 0.38 }, ColorHex = "#FFD23F", Block = true },
+					{ At = { 0.05, 1.25, -0.05 }, Size = { 0.2, 0.2, 0.2 }, ColorHex = "#FF3B3B", Glow = true },
+				},
+			},
+			Night = {
+				BodyHex = "#6A3FC8",
+				SpeckleHex = "#FFE08A",
+				Light = { Range = 10, Brightness = 1.4, ColorHex = "#FFC870" },
+			},
 		},
 	},
 

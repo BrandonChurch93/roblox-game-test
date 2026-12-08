@@ -11,6 +11,24 @@ local CSG_OPTIONS = {
 	CollisionFidelity = Enum.CollisionFidelity.Box,
 	RenderFidelity = Enum.RenderFidelity.Precise,
 }
+-- Every key a body row or a car's Body override may hold: a misspelt flag would otherwise draw nothing and pass.
+local BODY_KEYS: { [string]: boolean } = {}
+for _, key in {
+	"Size", "Wheelbase", "Belt", "Hood", "Cabin", "RoofShare", "CabinInset", "Windshield", "RearGlass",
+	"DoorLines", "Fenders", "Sill", "Bubble", "Teardrop", "OpenTop", "RollHoop", "Frame", "LowScreen",
+	"Bed", "BedRails", "RoofRails", "RoofRack", "Scoop", "RoofScoop", "WideRear", "Wedge", "Wing", "Fin",
+	"Skirts", "Splitter", "Intakes", "TailBar", "ExposedEngine", "BigRear", "BoxBody", "RoofLadder",
+	"LightBar", "HoseReels", "Panel", "Fairing", "FoldedTop", "Spare", "BedRack", "Board",
+} do
+	BODY_KEYS[key] = true
+end
+local LOOK_KEYS: { [string]: boolean } = {}
+for _, key in {
+	"Grille", "Lights", "Tail", "TailScale", "Bezel", "RearBumperShare", "Bumper", "Stripe", "Paint", "Accent",
+	"Body", "Sign", "SirenColors", "TwoTone", "RoleHubs", "Hubs",
+} do
+	LOOK_KEYS[key] = true
+end
 
 local function modules(ctx: Ctx)
 	local Shared = game.ReplicatedStorage.Source.Shared
@@ -20,6 +38,7 @@ local function modules(ctx: Ctx)
 		Vehicles = ctx.load(Shared.Config.Vehicles),
 		Cosmetics = ctx.load(Shared.Config.VehicleCosmetics),
 		Budgets = ctx.load(Shared.Config.Budgets),
+		Roles = ctx.load(Shared.Config.Roles),
 		Paint = ctx.load(Shared.VehiclePaint),
 		Kit = ctx.load(game.ServerScriptService.Source.Build.Kit),
 	}
@@ -82,11 +101,21 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	local car = m.Vehicles.ById[id]
 	local look = looks.Cars[id]
 	assert(car and look, `{BUILDER}: no vehicle {id}`)
-	local body = looks.Bodies[car.Body]
-	assert(body, `{BUILDER}: no body {car.Body}`)
-	for _, unsupported in { "OpenTop", "RollHoop", "Frame", "RoofRails", "RoofRack", "Scoop", "WideRear", "LowScreen", "Skirts", "Splitter", "RollCage", "ExposedEngine", "BigRear", "Wing" } do
-		assert(not body[unsupported], `{BUILDER}: {car.Body} needs {unsupported}, which this builder does not draw yet`)
+	local base = looks.Bodies[car.Body]
+	assert(base, `{BUILDER}: no body {car.Body}`)
+	for key in look do
+		assert(LOOK_KEYS[key], `{BUILDER}: {id} has the look key {key}, which this builder does not read`)
 	end
+	-- A car's Body row overrides its body's row key by key; false turns a body feature off.
+	local body: any = table.clone(base)
+	for key, value in look.Body or {} do
+		body[key] = value
+	end
+	for key in body do
+		assert(BODY_KEYS[key], `{BUILDER}: {id} has the body key {key}, which this builder does not draw`)
+	end
+	local role = if car.Role then m.Roles.ById[car.Role] else nil
+	local roleHex: string = if role then role.TagColor else colors.Trim
 
 	local L, W, H, D = body.Size[1], body.Size[2], body.Size[3], body.Size[4]
 	local R = D / 2
@@ -143,6 +172,39 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	local wheelWidth = D * common.WheelWidthShare
 	local wheelX = W / 2 - wheelWidth / 2 - common.WheelInsetStuds
 	local zFront, zRear = -wheelbase / 2, wheelbase / 2
+	-- Visual only: the simulation runs every wheel at the rear radius R.
+	local function axleR(z: number): number
+		return if body.BigRear and z == zFront then R * common.FrontWheelShare else R
+	end
+	local function archOf(z: number): number
+		return 2 * (axleR(z) + common.ArchGapStuds)
+	end
+
+	local cabinW = W - 2 * body.CabinInset
+	local z0 = -L / 2 + L * body.Hood
+	local cabinLen = L * body.Cabin
+	local z1 = z0 + cabinLen
+	local roofTop = H
+	local roofBottom = H - common.RoofThicknessStuds
+	local roofLen = cabinLen * body.RoofShare
+	local slopes = cabinLen - roofLen
+	local frontRun = slopes * body.Windshield / (body.Windshield + body.RearGlass)
+	local rearRun = slopes - frontRun
+	local r0, r1 = z0 + frontRun, z1 - rearRun
+	local midZ = (z0 + z1) / 2
+	local open = body.OpenTop == true
+	local cockpitDepth = math.min(common.CockpitDepthStuds, low * common.CockpitMaxShare)
+	local floorY = yb - cockpitDepth
+
+	-- Seats: hips low enough that a seated R15 head stays under the roof; in an open car they sit on the cockpit floor.
+	local seatTop = if open then floorY + common.SeatStuds[2] else math.clamp(roofBottom - common.SeatHeadroomStuds, c + common.SeatMinLiftStuds, yb)
+	local rows = if car.Seats > 2 then 2 else 1
+	local seatMid = if rows > 1 then midZ else (r0 + r1) / 2 + L * common.SeatAlongShare
+	local seatRows: { number } = {}
+	for row = 1, rows do
+		table.insert(seatRows, seatMid + (row - (rows + 1) / 2) * common.SeatRowStuds)
+	end
+	local seatsEnd = seatRows[#seatRows] + common.SeatStuds[3] / 2 + common.SeatBackStuds[3]
 
 	-- Lower body: a rounded side profile with the wheel arches cut out.
 	local bubbleRow: any = body.Bubble
@@ -209,17 +271,18 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		shell = roundSides(shell, W / 2, bow :: number)
 	end
 	local cuts: { BasePart } = {}
-	local arch = 2 * (R + common.ArchGapStuds)
+	local arch = archOf(zRear)
 	local archInner = wheelX - wheelWidth / 2 - common.ArchGapStuds
 	local archLength = W / 2 - archInner + 1
-	local flare = if body.Fenders then common.FenderStuds[2] else 0
-	if body.Fenders then
+	local fenderZs: { number } = if body.Fenders then { zFront, zRear } elseif body.WideRear then { zRear } else {}
+	local flare = if body.Fenders then common.FenderStuds[2] elseif body.WideRear then common.WideRearStuds else 0
+	if #fenderZs > 0 then
 		-- Fenders join the shell: separate rings read as pieces stuck on.
 		local thick, depth = common.FenderStuds[1], common.FenderStuds[3]
 		local inner, outer = arch / 2, arch / 2 + thick
 		local span = depth + flare
 		local rings: { BasePart } = {}
-		for _, z in { zFront, zRear } do
+		for _, z in fenderZs do
 			for _, side in { -1, 1 } do
 				local cx = side * (W / 2 - depth + span / 2)
 				local holes: { BasePart } = { cutter(Vector3.new(span + 1, outer, 2 * outer + 1), CFrame.new(cx, R - outer / 2, z)) }
@@ -293,11 +356,15 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		return if facing.Magnitude > 0 then facing.Unit else Vector3.new(0, 0, zSign)
 	end
 	for _, z in { zFront, zRear } do
+		local a = archOf(z)
 		for _, side in { -1, 1 } do
 			for _, spin in spins do
-				table.insert(cuts, cutter(Vector3.new(archLength, arch, arch), CFrame.new(side * (archInner + archLength / 2), R, z) * spin, Enum.PartType.Cylinder))
+				table.insert(cuts, cutter(Vector3.new(archLength, a, a), CFrame.new(side * (archInner + archLength / 2), axleR(z), z) * spin, Enum.PartType.Cylinder))
 			end
 		end
+	end
+	if open then
+		table.insert(cuts, cutter(Vector3.new(cabinW, cockpitDepth + 1, cabinLen), CFrame.new(0, floorY + (cockpitDepth + 1) / 2, midZ)))
 	end
 	local noseShare = 0.45
 	if body.Wedge then
@@ -316,9 +383,10 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	finish(shell, "Paint")
 	-- A dark back wall in each arch: the cut face in body color made the wheels look stuck on.
 	for _, z in { zFront, zRear } do
+		local a = archOf(z)
 		for _, side in { -1, 1 } do
-			local disc = cutter(Vector3.new(common.LinerStuds, arch, arch), CFrame.new(side * (archInner + common.LinerStuds / 2), R, z), Enum.PartType.Cylinder)
-			local liner = intersect(disc, { cutter(Vector3.new(1, low, arch + 1), CFrame.new(side * archInner, middle, z)) })
+			local disc = cutter(Vector3.new(common.LinerStuds, a, a), CFrame.new(side * (archInner + common.LinerStuds / 2), axleR(z), z), Enum.PartType.Cylinder)
+			local liner = intersect(disc, { cutter(Vector3.new(1, low, a + 1), CFrame.new(side * archInner, middle, z)) })
 			liner.Name = "ArchLiner"
 			liner.UsePartColor = true
 			liner.Color = Kit.color(colors.Liner)
@@ -343,22 +411,23 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		return c + low * noseShare + (yb - (c + low * noseShare)) * t
 	end
 
-	local tubOuter = R + common.ArchGapStuds + common.TubStuds
 	local tubInner = archInner - common.TubStuds
 	local tubLength = W / 2 - tubInner
 	for _, z in { zFront, zRear } do
-		if 2 * R + common.ArchGapStuds - hoodTop(z) > common.TubMinStuds then
+		local r, a = axleR(z), archOf(z)
+		local tubOuter = r + common.ArchGapStuds + common.TubStuds
+		if 2 * r + common.ArchGapStuds - hoodTop(z) > common.TubMinStuds then
 			for _, side in { -1, 1 } do
-				local center = CFrame.new(side * (tubInner + tubLength / 2), R, z)
+				local center = CFrame.new(side * (tubInner + tubLength / 2), r, z)
 				local disc = Vector3.new(tubLength, 2 * tubOuter, 2 * tubOuter)
 				local tub = cutter(disc, center, Enum.PartType.Cylinder)
 				for i = 2, #spins do
 					tub = intersect(tub, { cutter(disc, center * spins[i], Enum.PartType.Cylinder) })
 				end
-				tub = intersect(tub, { cutter(Vector3.new(tubLength + 1, tubOuter, 2 * tubOuter + 1), CFrame.new(center.X, R + tubOuter / 2, z)) })
+				tub = intersect(tub, { cutter(Vector3.new(tubLength + 1, tubOuter, 2 * tubOuter + 1), CFrame.new(center.X, r + tubOuter / 2, z)) })
 				local holes: { BasePart } = {}
 				for _, spin in spins do
-					table.insert(holes, cutter(Vector3.new(archLength, arch, arch), CFrame.new(side * (archInner + archLength / 2), R, z) * spin, Enum.PartType.Cylinder))
+					table.insert(holes, cutter(Vector3.new(archLength, a, a), CFrame.new(side * (archInner + archLength / 2), r, z) * spin, Enum.PartType.Cylinder))
 				end
 				tub = subtract(tub, holes)
 				tub.Name = "WheelTub"
@@ -371,24 +440,16 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	end
 
 	-- Cabin: glass with the windshield and rear slopes cut, a roof and pillars in body color.
-	local cabinW = W - 2 * body.CabinInset
-	local z0 = -L / 2 + L * body.Hood
-	local cabinLen = L * body.Cabin
-	local z1 = z0 + cabinLen
-	local roofTop = H
-	local roofBottom = H - common.RoofThicknessStuds
-	local roofLen = cabinLen * body.RoofShare
-	local slopes = cabinLen - roofLen
-	local frontRun = slopes * body.Windshield / (body.Windshield + body.RearGlass)
-	local rearRun = slopes - frontRun
-	local r0, r1 = z0 + frontRun, z1 - rearRun
-	local midZ = (z0 + z1) / 2
 	local bubble: any = body.Bubble
-	local domed = type(bubble) == "table"
+	local domeRow: any = bubble or (if body.Teardrop then common.Teardrop else nil)
+	local domed = type(domeRow) == "table"
+	-- A two tone roof keeps the accent whatever the finish: in the Accent group the neon finish lit the whole roof.
+	local roofHex = if look.TwoTone then look.Accent else paint
+	local roofGroup = if look.TwoTone then "Trim" else "Paint"
 	local function dome(grow: number, box: BasePart): BasePart
 		local h = roofTop - yb
-		local rx = arcRadius(cabinLen / 2, h * (1 - bubble.EndShare))
-		local rz = arcRadius(cabinW / 2, bubble.SideDropStuds)
+		local rx = arcRadius(cabinLen / 2, h * (1 - domeRow.EndShare))
+		local rz = arcRadius(cabinW / 2, domeRow.SideDropStuds)
 		local alongX = cutter(Vector3.new(cabinW + 2 * grow + 2, 2 * (rx + grow), 2 * (rx + grow)), CFrame.new(0, roofTop - rx, midZ), Enum.PartType.Cylinder)
 		local alongZ = cutter(Vector3.new(cabinLen + 2 * grow + 2, 2 * (rz + grow), 2 * (rz + grow)), CFrame.new(0, roofTop - rz, midZ) * CFrame.Angles(0, math.pi / 2, 0), Enum.PartType.Cylinder)
 		-- One call with both cutters keeps what lies inside either of them, so the cuts run one at a time.
@@ -401,11 +462,11 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		end
 		return shape
 	end
-	local glassPart: BasePart
-	if domed then
+	local glassPart: BasePart? = nil
+	if domed and not open then
 		local h = roofTop - yb
 		glassPart = dome(0, cutter(Vector3.new(cabinW, h, cabinLen), CFrame.new(0, yb + h / 2, midZ)))
-	else
+	elseif not open then
 		local glassHeight = roofBottom - yb
 		local glass = cutter(Vector3.new(cabinW, glassHeight, cabinLen), CFrame.new(0, yb + glassHeight / 2, midZ))
 		local glassCuts: { BasePart } = {}
@@ -424,25 +485,46 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		end
 		glassPart = if #glassCuts > 0 then subtract(glass, glassCuts) else glass
 	end
-	glassPart.Name = "Cabin"
-	glassPart.UsePartColor = true
-	glassPart.Color = Kit.color(colors.Glass)
-	-- Not the Glass material: through a solid cabin its refraction reads as static noise on screen.
-	glassPart.Material = Enum.Material[looks.GlassMaterial]
-	glassPart.Transparency = looks.GlassTransparency
-	glassPart.Reflectance = looks.GlassReflectance
-	glassPart.CastShadow = false
-	finish(glassPart, "Glass")
+	if glassPart then
+		glassPart.Name = "Cabin"
+		glassPart.UsePartColor = true
+		glassPart.Color = Kit.color(colors.Glass)
+		-- Not the Glass material: through a solid cabin its refraction reads as static noise on screen.
+		glassPart.Material = Enum.Material[looks.GlassMaterial]
+		glassPart.Transparency = looks.GlassTransparency
+		glassPart.Reflectance = looks.GlassReflectance
+		glassPart.CastShadow = false
+		finish(glassPart, "Glass")
+	end
+	if open then
+		-- The cut face in body color read as a hole in the car.
+		add({ Name = "CockpitFloor", Size = Vector3.new(cabinW, 0.2, cabinLen), CFrame = CFrame.new(0, floorY + 0.1, midZ), Color = colors.Liner }, "Trim")
+	end
+	if body.LowScreen then
+		local bottom = Vector3.new(0, yb, z0)
+		local top = Vector3.new(0, H, z0 + (H - yb) * common.ScreenRake)
+		local screen = Kit.beam(bottom, top, cabinW, common.ScreenThicknessStuds, {
+			Name = "Screen",
+			Color = colors.Glass,
+			Material = Enum.Material[looks.GlassMaterial],
+			Transparency = looks.ScreenTransparency,
+			Reflectance = looks.GlassReflectance,
+			CastShadow = false,
+		})
+		finish(screen, "Glass")
+		local frame = Kit.rod(top - Vector3.new(cabinW / 2, 0, 0), top + Vector3.new(cabinW / 2, 0, 0), common.ScreenFrameStuds, { Name = "ScreenFrame", Color = colors.Trim })
+		finish(frame, "Trim")
+	end
 
 	local over = common.RoofOverhangStuds
-	if domed then
+	if bubble then
 		local cap, depth = bubble.CapStuds, bubble.CapDepthStuds
 		local roof = dome(cap, cutter(Vector3.new(cabinW + 2 * cap, depth + cap, roofLen), CFrame.new(0, roofTop + cap - (depth + cap) / 2, midZ)))
 		roof.Name = "Roof"
 		roof.UsePartColor = true
-		roof.Color = Kit.color(paint)
+		roof.Color = Kit.color(roofHex)
 		roof.CastShadow = true
-		finish(roof, "Paint")
+		finish(roof, roofGroup)
 		local grow = bubble.PillarGrowStuds
 		local h = roofTop - yb
 		for i, share in bubble.PillarShares do
@@ -450,31 +532,50 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 			local hoop = dome(grow, box)
 			hoop.Name = ({ "PillarA", "PillarB", "PillarC" })[i] or "PillarB"
 			hoop.UsePartColor = true
-			hoop.Color = Kit.color(paint)
+			hoop.Color = Kit.color(roofHex)
 			hoop.CastShadow = true
-			finish(hoop, "Paint")
+			finish(hoop, roofGroup)
 		end
-	else
+	elseif not domed and not open then
 		add({
 			Name = "Roof",
 			Size = Vector3.new(cabinW + 2 * over, roofTop - roofBottom, math.max(roofLen, 0.2) + 2 * over),
 			CFrame = CFrame.new(0, (roofTop + roofBottom) / 2, (r0 + r1) / 2),
-			Color = paint,
-		}, "Paint")
+			Color = roofHex,
+		}, roofGroup)
+	end
+	if body.Panel and not open and not domed then
+		local pz = z1 - cabinLen * body.Panel
+		local proud = common.PanelProudStuds
+		local h = roofBottom - yb
+		local len = z1 - pz
+		add({ Name = "Panel", Size = Vector3.new(cabinW + 2 * proud, h, len), CFrame = CFrame.new(0, yb + h / 2, (pz + z1) / 2), Color = paint }, "Paint")
+		local win = common.PanelWindow
+		for _, side in { -1, 1 } do
+			add({
+				Name = "PanelWindow",
+				Size = Vector3.new(0.1, h * win[1], len * win[2]),
+				CFrame = CFrame.new(side * (cabinW / 2 + proud + 0.04), yb + h * win[3], (pz + z1) / 2),
+				Color = colors.Glass,
+			}, "Trim")
+		end
 	end
 	local pillar = common.PillarStuds
 	for _, side in { -1, 1 } do
 		local x = side * (cabinW / 2 - pillar / 2 + 0.05)
-		if not domed then
-			local p = Kit.beam(Vector3.new(x, yb, z0), Vector3.new(x, roofBottom + 0.1, r0), pillar, pillar, { Name = "PillarA", Color = paint })
-			finish(p, "Paint")
-			local q = Kit.beam(Vector3.new(x, yb, z1), Vector3.new(x, roofBottom + 0.1, r1), pillar * 1.4, pillar, { Name = "PillarC", Color = paint })
-			finish(q, "Paint")
+		if not domed and not open then
+			local p = Kit.beam(Vector3.new(x, yb, z0), Vector3.new(x, roofBottom + 0.1, r0), pillar, pillar, { Name = "PillarA", Color = roofHex })
+			finish(p, roofGroup)
+			local q = Kit.beam(Vector3.new(x, yb, z1), Vector3.new(x, roofBottom + 0.1, r1), pillar * 1.4, pillar, { Name = "PillarC", Color = roofHex })
+			finish(q, roofGroup)
 			if roofLen > 4 then
-				add({ Name = "PillarB", Size = Vector3.new(pillar, roofBottom - yb + 0.1, pillar), CFrame = CFrame.new(x, (yb + roofBottom + 0.1) / 2, (r0 + r1) / 2), Color = paint }, "Paint")
+				add({ Name = "PillarB", Size = Vector3.new(pillar, roofBottom - yb + 0.1, pillar), CFrame = CFrame.new(x, (yb + roofBottom + 0.1) / 2, (r0 + r1) / 2), Color = roofHex }, roofGroup)
 			end
 		end
-		if domed then
+		if open and not body.LowScreen then
+			continue
+		end
+		if bubble then
 			-- A round head on a stalk: a block on the belt read as a stray part.
 			local zm = z0 + cabinLen * bubble.PillarShares[1] - common.PillarStuds
 			local head = Vector3.new(side * (cabinW / 2 + common.MirrorReachStuds), yb + common.MirrorStuds[2], zm)
@@ -514,6 +615,29 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		end
 		add({ Name = "Tailgate", Size = Vector3.new(W, wallHeight, wall), CFrame = CFrame.new(0, yb + wallHeight / 2, bedBack + wall / 2), Color = paint }, "Paint")
 		add({ Name = "BedFloor", Size = Vector3.new(W - 2 * wall, 0.2, bedLen), CFrame = CFrame.new(0, yb + 0.05, (bedFront + bedBack) / 2), Color = colors.Trim }, "Trim")
+		if body.BedRack then
+			local t = common.RailStuds
+			local rx = W / 2 - wall / 2
+			local top = roofTop + common.RailLiftStuds
+			local front, back = bedFront + t, bedBack - t
+			for _, z in { front, back } do
+				for _, side in { -1, 1 } do
+					finish(Kit.rod(Vector3.new(side * rx, yb + wallHeight, z), Vector3.new(side * rx, top, z), t, { Name = "BedRack", Color = colors.Trim }), "Trim")
+				end
+				finish(Kit.rod(Vector3.new(-rx, top, z), Vector3.new(rx, top, z), t, { Name = "BedRack", Color = colors.Trim }), "Trim")
+			end
+			for _, side in { -1, 1 } do
+				finish(Kit.rod(Vector3.new(side * rx, top, front), Vector3.new(side * rx, top, back), t, { Name = "BedRack", Color = colors.Trim }), "Trim")
+			end
+		end
+	end
+	if body.Spare then
+		local s = common.Spare
+		local d = D * s.Share
+		local y = c + low * s.LiftShare
+		local z = endAt(y) - 0.1
+		finish(Kit.rod(Vector3.new(0, y, z), Vector3.new(0, y, z + s.DepthStuds), d, { Name = "Spare", Color = colors.Tire }), "Trim")
+		finish(Kit.rod(Vector3.new(0, y, z + s.DepthStuds - 0.05), Vector3.new(0, y, z + s.DepthStuds + 0.08), d * s.RimShare, { Name = "SpareRim", Color = colors.Rim }), "Trim")
 	end
 
 	-- Bumpers, grille, lights, exhaust.
@@ -535,6 +659,10 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	end
 	local front = -L / 2 - 0.05
 	local grilleY = c + low * (if body.Wedge then 0.2 else 0.36)
+	if not body.Wedge then
+		-- On tall bodies the bumper, a share of the height, stood in front of the whole grille.
+		grilleY = math.max(grilleY, c + bumper + common.GrilleOverBumperStuds)
+	end
 	local lightY = c + low * (if body.Wedge then 0.38 else 0.62)
 	local grille = look.Grille
 	local function frontBox(name: string, size: Vector3, x: number, y: number, color: string, group: string, z: number?)
@@ -616,8 +744,8 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 			add({ Name = "Vent", Size = Vector3.new(W * common.VentWidthShare, common.VentStuds, common.VentStuds), CFrame = CFrame.new(0, y, endAt(y) - common.VentStuds * 0.3), Color = colors.Grille }, "Trim")
 		end
 	end
-	if body.LightBar then
-		add({ Name = "LightBar", Size = Vector3.new(W * 0.84, 0.36, common.LightDepthStuds), CFrame = CFrame.new(0, tailY, back), Color = colors.Taillight, Material = Enum.Material.Neon, CastShadow = false, Parent = taillights })
+	if body.TailBar then
+		add({ Name = "TailBar", Size = Vector3.new(W * 0.84, 0.36, common.LightDepthStuds), CFrame = CFrame.new(0, tailY, back), Color = colors.Taillight, Material = Enum.Material.Neon, CastShadow = false, Parent = taillights })
 	else
 		for _, side in { -1, 1 } do
 			local facing = facingAt(tailY, side * lightX, 1)
@@ -673,8 +801,10 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		for _, side in { -1, 1 } do
 			local x = side * (stripeW + common.StripeGapStuds) / 2
 			stripeAlong(x, nose, z0, hoodTop(nose), hoodTop(z0), stripeW)
-			stripeAlong(x, r0, r1 + 0.01, roofTop, roofTop, stripeW)
-			if not body.Bed then
+			if not open and not domed then
+				stripeAlong(x, r0, r1 + 0.01, roofTop, roofTop, stripeW)
+			end
+			if not body.Bed and not body.BoxBody then
 				stripeAlong(x, z1, L / 2 - edge, yb, yb, stripeW)
 			end
 		end
@@ -714,10 +844,7 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		end
 	end
 
-	-- Seats: hips low enough that a seated R15 head stays under the roof.
-	local seatTop = math.clamp(roofBottom - common.SeatHeadroomStuds, c + common.SeatMinLiftStuds, yb)
-	local seatZ = (r0 + r1) / 2 + L * common.SeatAlongShare
-	local function seat(name: string, x: number)
+	local function seat(name: string, x: number, seatZ: number)
 		local s = Instance.new("Seat")
 		s.Name = name
 		s.Size = Vector3.new(common.SeatStuds[1], common.SeatStuds[2], common.SeatStuds[3])
@@ -734,9 +861,302 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 			Color = colors.Seat,
 		}, "Trim")
 	end
-	seat(names.DriverSeat, -W * common.SeatSideShare)
-	if car.Seats >= 2 then
-		seat(names.PassengerSeat, W * common.SeatSideShare)
+	local seatX = W * common.SeatSideShare
+	if car.Seats == 1 then
+		seat(names.DriverSeat, 0, seatRows[1])
+	else
+		seat(names.DriverSeat, -seatX, seatRows[1])
+		seat(names.PassengerSeat, seatX, seatRows[1])
+	end
+	if rows > 1 then
+		seat(string.format(names.RearSeat, 2), -seatX, seatRows[2])
+		seat(string.format(names.RearSeat, 3), seatX, seatRows[2])
+	end
+
+	local function trimRod(name: string, a: Vector3, b: Vector3, diameter: number, color: string)
+		finish(Kit.rod(a, b, diameter, { Name = name, Color = color }), "Trim")
+	end
+	local function ball(name: string, at: Vector3, diameter: number, color: string)
+		add({ Name = name, Shape = Enum.PartType.Ball, Size = Vector3.one * diameter, CFrame = CFrame.new(at), Color = color }, "Trim")
+	end
+
+	if body.RollHoop then
+		local t = common.HoopStuds
+		local hx = cabinW / 2 - t / 2
+		local hz = seatsEnd + common.HoopBehindStuds
+		local corners = { Vector3.new(-hx, H, hz), Vector3.new(hx, H, hz) }
+		for _, top in corners do
+			trimRod("RollHoop", Vector3.new(top.X, floorY, hz), top, t, colors.Trim)
+			ball("RollHoop", top, t, colors.Trim)
+		end
+		trimRod("RollHoop", corners[1], corners[2], t, colors.Trim)
+		if body.Frame then
+			local f = common.FrameStuds
+			local zf = z0 + (H - yb) * common.ScreenRake
+			local fronts = { Vector3.new(-hx, H, zf), Vector3.new(hx, H, zf) }
+			for i, top in fronts do
+				trimRod("Frame", Vector3.new(top.X, floorY, z0), top, f, colors.Trim)
+				trimRod("Frame", top, corners[i], f, colors.Trim)
+				ball("Frame", top, f, colors.Trim)
+				local tail = Vector3.new(top.X * common.FrameBraceShare, yb, math.min(L / 2 - edge, hz + (H - yb)))
+				trimRod("Frame", corners[i], tail, f, colors.Trim)
+			end
+			trimRod("Frame", fronts[1], fronts[2], f, colors.Trim)
+		end
+	end
+
+	local behind = math.max(seatsEnd, z1)
+	if body.Fairing then
+		local d, len, lift = common.FairingStuds[1], common.FairingStuds[2], common.FairingStuds[3]
+		local xs = if car.Seats == 1 then { 0 } else { -seatX, seatX }
+		for _, x in xs do
+			local a = Vector3.new(x, yb + lift, behind + d / 2)
+			finish(Kit.rod(a, Vector3.new(x, yb + lift, math.min(behind + len, L / 2 - edge)), d, { Name = "Fairing", Color = paint }), "Paint")
+			add({ Name = "Fairing", Shape = Enum.PartType.Ball, Size = Vector3.one * d, CFrame = CFrame.new(a), Color = paint }, "Paint")
+		end
+	end
+	if body.FoldedTop then
+		local d = common.FoldedTopStuds
+		trimRod("FoldedTop", Vector3.new(-cabinW / 2, yb, behind + d / 2), Vector3.new(cabinW / 2, yb, behind + d / 2), d, colors.Liner)
+	end
+
+	if body.RoofRails or body.RoofRack then
+		local rx = cabinW / 2 - common.RailInsetStuds
+		local lift = common.RailLiftStuds
+		local ry = roofTop + lift
+		local za, zb = r0 + common.RailInsetStuds, r1 - common.RailInsetStuds
+		for _, side in { -1, 1 } do
+			trimRod("RoofRail", Vector3.new(side * rx, ry, za), Vector3.new(side * rx, ry, zb), common.RailStuds, colors.Trim)
+			for _, z in { za, zb } do
+				add({ Name = "RoofRail", Size = Vector3.new(common.RailStuds, lift, common.RailStuds), CFrame = CFrame.new(side * rx, roofTop + lift / 2, z), Color = colors.Trim }, "Trim")
+			end
+		end
+		if body.RoofRack then
+			local barY = ry + common.RailStuds / 2
+			for i = 1, common.RackBars do
+				local z = za + (zb - za) * (i - 0.5) / common.RackBars
+				trimRod("RoofRack", Vector3.new(-rx, barY, z), Vector3.new(rx, barY, z), common.RailStuds, colors.Trim)
+			end
+			if body.Board then
+				local b = common.Board
+				local y = barY + common.RailStuds / 2 + b.ThickStuds / 2
+				local zc = (za + zb) / 2
+				local straight = b.LengthStuds - b.WidthStuds
+				add({ Name = "Board", Size = Vector3.new(b.WidthStuds, b.ThickStuds, straight), CFrame = CFrame.new(0, y, zc), Color = look.Accent }, "Trim")
+				for _, zSign in { -1, 1 } do
+					add({ Name = "Board", Shape = Enum.PartType.Cylinder, Size = Vector3.new(b.ThickStuds, b.WidthStuds, b.WidthStuds), CFrame = CFrame.new(0, y, zc + zSign * straight / 2) * CFrame.Angles(0, 0, math.pi / 2), Color = look.Accent }, "Trim")
+				end
+			end
+		end
+	end
+
+	local function scoop(name: string, size: { number }, z: number, baseY: number)
+		local y = baseY + size[2] / 2
+		add({ Name = name, Size = Vector3.new(size[1], size[2], size[3]), CFrame = CFrame.new(0, y, z), Color = paint }, "Paint")
+		local share = common.ScoopMouthShare
+		add({ Name = name .. "Mouth", Size = Vector3.new(size[1] * share, size[2] * share, 0.1), CFrame = CFrame.new(0, y, z - size[3] / 2 - 0.03), Color = colors.Grille }, "Trim")
+	end
+	if body.Scoop then
+		local z = -L / 2 + L * body.Hood * common.ScoopAlongShare
+		scoop("Scoop", common.ScoopStuds, z, hoodTop(z))
+	end
+	if body.RoofScoop then
+		scoop("RoofScoop", common.RoofScoopStuds, r0 + common.RoofScoopStuds[3] / 2, roofTop)
+	end
+
+	if body.Skirts then
+		local proud, tall = common.SkirtStuds[1], common.SkirtStuds[2]
+		local za, zb = zFront + axleR(zFront) + common.ArchGapStuds, zRear - R - common.ArchGapStuds
+		for _, side in { -1, 1 } do
+			add({ Name = "Skirt", Size = Vector3.new(proud, tall, zb - za), CFrame = CFrame.new(side * (W / 2 + proud / 2 - 0.03), c + tall / 2, (za + zb) / 2), Color = paint }, "Paint")
+		end
+	end
+	if body.Splitter then
+		local s = common.SplitterStuds
+		add({ Name = "Splitter", Size = Vector3.new(W * s[1], s[2], s[3]), CFrame = CFrame.new(0, c + s[2] / 2, -L / 2 - common.SplitterLeadStuds + s[3] / 2), Color = colors.Trim }, "Trim")
+	end
+
+	if body.Fin == "spine" then
+		local thick, tall = common.FinStuds[1], (roofTop - yb) * common.SpineShare
+		local za, zb = z1, L / 2 - edge
+		add({ Name = "Fin", Shape = Enum.PartType.Wedge, Size = Vector3.new(thick, tall, zb - za), CFrame = CFrame.new(0, yb + tall / 2, (za + zb) / 2) * CFrame.Angles(0, math.pi, 0), Color = paint }, "Paint")
+	elseif body.Fin then
+		local thick, tall = common.FinStuds[1], common.FinStuds[2]
+		local za, zb = z1, L / 2 - edge
+		local xs = if body.Fin == "twin" then { -W * common.FinTwinShare, W * common.FinTwinShare } else { 0 }
+		for _, x in xs do
+			-- A wedge part is tallest at its +Z end, the tail.
+			add({ Name = "Fin", Shape = Enum.PartType.Wedge, Size = Vector3.new(thick, tall, zb - za), CFrame = CFrame.new(x, yb + tall / 2, (za + zb) / 2), Color = paint }, "Paint")
+		end
+	end
+	if body.Wing then
+		local wing = common.Wings[body.Wing]
+		assert(wing, `{BUILDER}: no wing {body.Wing}`)
+		local span = W * wing.Span
+		local t = common.WingThicknessStuds
+		local zc = L / 2 - math.max(common.WingInsetStuds, edge) - wing.Chord / 2
+		local y = yb + wing.Lift
+		add({ Name = "Wing", Size = Vector3.new(span, t, wing.Chord), CFrame = CFrame.new(0, y + t / 2, zc), Color = paint }, "Paint")
+		if wing.Posts then
+			local post = common.WingPostStuds
+			local plate = wing.Endplate
+			for _, side in { -1, 1 } do
+				add({ Name = "WingPost", Size = Vector3.new(post, wing.Lift, post * 2), CFrame = CFrame.new(side * span * common.WingPostShare, yb + wing.Lift / 2, zc), Color = colors.Trim }, "Trim")
+				add({ Name = "WingPlate", Size = Vector3.new(plate[1], plate[2], wing.Chord), CFrame = CFrame.new(side * (span / 2 + plate[1] / 2), y + t / 2, zc), Color = paint }, "Paint")
+			end
+		end
+	end
+
+	if body.ExposedEngine then
+		local e = common.Engine
+		local hood = L * body.Hood
+		local bw, bl = W * e.BlockShare[1], hood * e.BlockShare[2]
+		local zc = -L / 2 + hood / 2
+		local blockTop = yb + e.BlockStuds
+		add({ Name = "EngineBlock", Size = Vector3.new(bw, e.BlockStuds, bl), CFrame = CFrame.new(0, yb + e.BlockStuds / 2, zc), Color = colors.Trim }, "Trim")
+		for _, side in { -1, 1 } do
+			add({ Name = "EngineHead", Size = Vector3.new(e.HeadStuds, e.HeadStuds, bl), CFrame = CFrame.new(side * bw * e.HeadShare, blockTop + e.HeadStuds / 2, zc), Color = colors.Rim }, "Trim")
+			for i = 1, e.Headers do
+				local z = zc - bl / 2 + bl * (i - 0.5) / e.Headers
+				trimRod("Header", Vector3.new(side * bw / 2, yb + e.BlockStuds / 2, z), Vector3.new(side * (W / 2 + e.HeaderStuds), yb - e.BlockStuds / 2, z + 2 * e.HeaderStuds), e.HeaderStuds, colors.Rim)
+			end
+		end
+		local top = blockTop + e.HeadStuds
+		trimRod("AirCleaner", Vector3.new(0, top - 0.05, zc), Vector3.new(0, top + e.CleanerStuds[2], zc), e.CleanerStuds[1], colors.Rim)
+	end
+
+	local bar = common.LightBar
+	local barZ = if body.BoxBody then r0 + bar.Studs[3] else (r0 + r1) / 2
+	if body.LightBar then
+		local width = math.min(bar.Studs[1], cabinW * bar.CabinShare)
+		local depth = bar.Studs[3]
+		add({ Name = "LightBarHousing", Size = Vector3.new(width, bar.Studs[2], depth), CFrame = CFrame.new(0, roofTop + bar.Studs[2] / 2, barZ), Color = roleHex }, "Trim")
+		local sirenColors = look.SirenColors or bar.Colors
+		local gap = bar.GapStuds
+		local lens = (width - (bar.Lenses + 1) * gap) / bar.Lenses
+		for i = 1, bar.Lenses do
+			local phase = (i - 1) % 2 + 1
+			local part = add({
+				Name = names.Siren,
+				Size = Vector3.new(lens, bar.LensStuds, depth - 2 * gap),
+				CFrame = CFrame.new(-width / 2 + gap + lens / 2 + (i - 1) * (lens + gap), roofTop + bar.Studs[2] + bar.LensStuds / 2, barZ),
+				Color = colors[sirenColors[phase]],
+				Material = (Enum.Material :: any)[looks.SirenFlash.OffMaterial],
+				CastShadow = false,
+			}, "Lights")
+			part:SetAttribute(looks.SirenPhaseAttribute, phase)
+		end
+	end
+
+	if body.BoxBody then
+		local box = common.Box
+		local za, zb = z1 + box.GapStuds, L / 2 - box.GapStuds
+		local bottom, top = yb - box.DropStuds, H + box.RiseStuds
+		local bw = W + 2 * box.ProudStuds
+		local mid = (za + zb) / 2
+		add({ Name = "BoxBody", Size = Vector3.new(bw, top - bottom, zb - za), CFrame = CFrame.new(0, (top + bottom) / 2, mid), Color = paint }, "Paint")
+		local bandY = bottom + (top - bottom) * box.BandShare
+		add({ Name = "Band", Size = Vector3.new(bw + box.ProudStuds, box.BandStuds, zb - za + box.ProudStuds), CFrame = CFrame.new(0, bandY + box.BandStuds / 2, mid), Color = look.Accent }, "Accent")
+		local doorBottom, doorTop = bandY + box.BandStuds + box.MarginStuds, top - box.MarginStuds
+		local doorsFrom = za + box.MarginStuds
+		if body.HoseReels then
+			local reel = common.Reel
+			local reelZ = za + box.MarginStuds + reel.DiameterStuds / 2
+			local reelY = doorBottom + reel.DiameterStuds / 2
+			for _, side in { -1, 1 } do
+				local face = side * bw / 2
+				trimRod("HoseReel", Vector3.new(face - side * 0.1, reelY, reelZ), Vector3.new(face + side * reel.WidthStuds, reelY, reelZ), reel.DiameterStuds, colors.Trim)
+				trimRod("HoseReelHub", Vector3.new(face, reelY, reelZ), Vector3.new(face + side * (reel.WidthStuds + 0.1), reelY, reelZ), reel.DiameterStuds * reel.HubShare, colors.Rim)
+			end
+			doorsFrom = reelZ + reel.DiameterStuds / 2 + box.MarginStuds
+		end
+		local doorsTo = zb - box.MarginStuds
+		local doorLen = (doorsTo - doorsFrom - (box.Doors - 1) * box.DoorGapStuds) / box.Doors
+		for _, side in { -1, 1 } do
+			for i = 1, box.Doors do
+				local z = doorsFrom + doorLen / 2 + (i - 1) * (doorLen + box.DoorGapStuds)
+				add({ Name = "RollDoor", Size = Vector3.new(box.DoorProudStuds, doorTop - doorBottom, doorLen), CFrame = CFrame.new(side * (bw / 2 + box.DoorProudStuds / 2), (doorTop + doorBottom) / 2, z), Color = paint }, "Paint")
+			end
+		end
+		-- Chevrons on the back, each stripe rising toward the middle.
+		local ch = common.Chevrons
+		local reach = ch.Studs[2] / 2 * math.sqrt(0.5)
+		local y = bottom + (top - bottom) * ch.HeightShare
+		for _, side in { -1, 1 } do
+			for i = 1, ch.PerSide do
+				local x = side * bw / 2 * (i - 0.5) / ch.PerSide
+				local stripe = Kit.beam(Vector3.new(x + side * reach, y - reach, zb + 0.03), Vector3.new(x - side * reach, y + reach, zb + 0.03), 0.06, ch.Studs[1], { Name = "Chevron", Color = roleHex })
+				finish(stripe, "Trim")
+			end
+		end
+		if body.RoofLadder then
+			local lad = common.Ladder
+			local lx = W * lad.WidthShare / 2
+			local ly = top + lad.LiftStuds
+			local la = barZ + bar.Studs[3] / 2 + lad.EndInsetStuds
+			local lb = zb + lad.OverhangStuds
+			for _, side in { -1, 1 } do
+				trimRod("Ladder", Vector3.new(side * lx, ly, la), Vector3.new(side * lx, ly, lb), lad.RailStuds, colors.Rim)
+			end
+			for i = 1, lad.Rungs do
+				local z = la + (lb - la) * (i - 0.5) / lad.Rungs
+				trimRod("Ladder", Vector3.new(-lx, ly, z), Vector3.new(lx, ly, z), lad.RungStuds, colors.Rim)
+			end
+			for _, z in { la + lad.FootStuds, zb - lad.FootStuds } do
+				add({ Name = "LadderFoot", Size = Vector3.new(2 * lx + lad.RailStuds, lad.LiftStuds, lad.FootStuds), CFrame = CFrame.new(0, top + lad.LiftStuds / 2, z), Color = colors.Trim }, "Trim")
+			end
+		end
+		ball("Bell", Vector3.new(0, roofTop + common.BellStuds / 2, r0 - over + common.BellStuds / 2), common.BellStuds, colors.Rim)
+	end
+
+	local sign = look.Sign
+	if sign then
+		assert(role, `{BUILDER}: {id} has a sign but no role`)
+		local row = common.Signs[sign]
+		assert(row, `{BUILDER}: no sign {sign}`)
+		local roofZ = (r0 + r1) / 2
+		if sign == "taxi" or sign == "parcel" then
+			local s = row.Studs
+			local y = roofTop + s[2] / 2
+			add({ Name = "Sign", Size = Vector3.new(s[1], s[2], s[3]), CFrame = CFrame.new(0, y, roofZ), Color = if sign == "taxi" then colors.Tape else colors.Parcel }, "Trim")
+			if sign == "taxi" then
+				add({ Name = "SignBand", Size = Vector3.new(s[1] + 0.06, s[2] * row.BandShare, s[3] + 0.06), CFrame = CFrame.new(0, y, roofZ), Color = colors.Grille }, "Trim")
+			else
+				add({ Name = "SignTape", Size = Vector3.new(row.TapeStuds, s[2] + 0.06, s[3] + 0.06), CFrame = CFrame.new(0, y, roofZ), Color = roleHex }, "Trim")
+				add({ Name = "SignTape", Size = Vector3.new(s[1] + 0.06, s[2] + 0.06, row.TapeStuds), CFrame = CFrame.new(0, y, roofZ), Color = roleHex }, "Trim")
+			end
+		elseif sign == "paw" then
+			local p, post = row.PlateStuds, row.PostStuds
+			local plateY = roofTop + post[2] + p[2] / 2
+			add({ Name = "SignPost", Size = Vector3.new(post[1], post[2], p[3] / 2), CFrame = CFrame.new(0, roofTop + post[2] / 2, roofZ), Color = colors.Trim }, "Trim")
+			add({ Name = "Sign", Size = Vector3.new(p[1], p[2], p[3]), CFrame = CFrame.new(0, plateY, roofZ), Color = colors.Tape }, "Trim")
+			local through = p[1] / 2 + row.ProudStuds
+			local padY = plateY - p[2] * row.PadDropShare
+			trimRod("Paw", Vector3.new(-through, padY, roofZ), Vector3.new(through, padY, roofZ), row.PadStuds, roleHex)
+			for _, degrees in row.ToeDegrees do
+				local turn = math.rad(degrees)
+				local reach = row.PadStuds * row.ToeReach
+				local y, z = padY + math.cos(turn) * reach, roofZ + math.sin(turn) * reach
+				trimRod("Paw", Vector3.new(-through, y, z), Vector3.new(through, y, z), row.ToeStuds, roleHex)
+			end
+		elseif sign == "flag" then
+			local mast, flag = row.MastStuds, row.FlagStuds
+			local x, z = W / 2 - row.InsetStuds, L / 2 - row.InsetStuds
+			local top = yb + mast[2]
+			trimRod("FlagMast", Vector3.new(x, yb - 0.1, z), Vector3.new(x, top, z), mast[1], colors.Trim)
+			add({ Name = "Flag", Size = Vector3.new(flag[1], flag[2], flag[3]), CFrame = CFrame.new(x, top - flag[2] / 2, z + flag[3] / 2), Color = roleHex }, "Trim")
+		elseif sign == "roundel" then
+			local d = math.min(row.DiameterStuds, low * row.LowShare)
+			local y = c + low / 2
+			local z = (zFront + zRear) / 2
+			for _, side in { -1, 1 } do
+				local face = side * sideAt(y)
+				trimRod("Roundel", Vector3.new(face - side * 0.1, y, z), Vector3.new(face + side * row.ProudStuds, y, z), d, colors.Tape)
+				trimRod("Roundel", Vector3.new(face, y, z), Vector3.new(face + side * 2 * row.ProudStuds, y, z), d * row.RingShare, roleHex)
+			end
+		else
+			error(`{BUILDER}: unknown sign {sign}`, 0)
+		end
 	end
 
 	-- Wheels hang from attachments on the chassis; the client places and spins them.
@@ -756,13 +1176,14 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		spring.Visible = false
 		spring.Parent = chassis
 		local wheel = Kit.group(string.format(names.Wheel, key), model)
-		local axis = CFrame.new(x, R, z)
-		local tire = add({ Name = names.Tire, Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth, D, D), CFrame = axis, Color = colors.Tire, Parent = wheel })
-		add({ Name = names.Rim, Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth + 0.06, D * common.RimShare, D * common.RimShare), CFrame = axis, Color = colors.Rim, Parent = wheel })
+		local d = 2 * axleR(z)
+		local axis = CFrame.new(x, axleR(z), z)
+		local tire = add({ Name = names.Tire, Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth, d, d), CFrame = axis, Color = colors.Tire, Parent = wheel })
+		add({ Name = names.Rim, Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth + 0.06, d * common.RimShare, d * common.RimShare), CFrame = axis, Color = colors.Rim, Parent = wheel })
 		-- A ring between rim and hub: a single bar across the rim read as a screw head.
-		add({ Name = "HubRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth + 0.1, D * common.HubRingShare, D * common.HubRingShare), CFrame = axis, Color = colors.Hub, Parent = wheel })
-		add({ Name = names.Hub, Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth + 0.14, D * common.HubShare, D * common.HubShare), CFrame = axis, Color = colors.Rim, Parent = wheel })
-		add({ Name = "HubCap", Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth + 0.18, D * common.HubCapShare, D * common.HubCapShare), CFrame = axis, Color = colors.Trim, Parent = wheel })
+		add({ Name = "HubRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth + 0.1, d * common.HubRingShare, d * common.HubRingShare), CFrame = axis, Color = if look.RoleHubs then roleHex elseif look.Hubs == "Accent" then look.Accent else colors.Hub, Parent = wheel })
+		add({ Name = names.Hub, Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth + 0.14, d * common.HubShare, d * common.HubShare), CFrame = axis, Color = colors.Rim, Parent = wheel })
+		add({ Name = "HubCap", Shape = Enum.PartType.Cylinder, Size = Vector3.new(wheelWidth + 0.18, d * common.HubCapShare, d * common.HubCapShare), CFrame = axis, Color = colors.Trim, Parent = wheel })
 		wheel.PrimaryPart = tire
 		wheel:SetAttribute("Key", key)
 	end
@@ -848,9 +1269,12 @@ local function vehicle(m: any, id: string)
 end
 
 local function steps(ctx: Ctx): { Args }
+	local Vehicles = ctx.load(game.ReplicatedStorage.Source.Shared.Config.Vehicles)
 	local list: { Args } = {}
-	for _, id in ctx.load(game.ReplicatedStorage.Source.Shared.Config.VehicleLooks).Built do
-		table.insert(list, { Step = "vehicle", Vehicle = id })
+	for _, order in { Vehicles.CashOrder, Vehicles.RoleOrder, Vehicles.PremiumOrder } do
+		for _, id in order do
+			table.insert(list, { Step = "vehicle", Vehicle = id })
+		end
 	end
 	return list
 end

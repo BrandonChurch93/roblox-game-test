@@ -11,23 +11,29 @@ return {
 	Folder = "Pets",
 	Districts = { "green", "boardwalk", "harbor", "downtown" },
 	HeightStuds = 3,
+	-- From the ring road a pet on a stand stood about 15 pixels tall (G8.3 tiers round 3): a stand pet draws larger than a pet in the room.
+	-- At 1.4 a stand pet was still about 25 pixels tall from the street camera (round 4).
+	SlotScale = { showcase = 1.8, interior = 1 },
 	FinishLooks = {
 		Gold = {
 			Body = "#F2C430",
 			Accent = "#B07A1E",
 			Belly = "#FFF0B8",
 			Glow = "#FFF3C4",
-			Material = "SmoothPlastic",
-			Reflectance = 0.25,
+			-- Metal takes its specular from the body color, so gold reads as polished metal; plastic with reflectance mirrored the sky and went olive.
+			Material = "Metal",
+			Reflectance = 0,
+			-- A ViewportFrame has no sky for metal to mirror, so card previews fall back to plastic or the gold turns mustard.
+			Viewport = { Material = "SmoothPlastic" },
 			Sparkle = "#FFF1B0",
 			SparkleSpread = 180,
 			SparkleRate = 10,
 			SparkleStuds = 0.7,
 			SparkleGlow = 1,
-			Glints = { Count = 5, Studs = 0.36, Color = "#FFF6D0", Direction = { -0.35, 0.5, -0.79 }, Twinkle = { Seconds = 2.4, OnShare = 0.75 } },
+			Glints = { Count = 3, Studs = 0.22, Color = "#FFF6D0", Direction = { -0.35, 0.5, -0.79 }, Twinkle = { Seconds = 2.4, OnShare = 0.75 } },
 			Light = { Color = "#FFD36B", Brightness = 1, Range = 6 },
-			-- A warm fill keeps the shaded side yellow; without it the sky light turns gold into olive.
-			Lift = { Fill = "#FFD24A", FillTransparency = 0.72, Outline = "#FFF1B0", OutlineTransparency = 0.5 },
+			-- A fill would flatten the metal's shading into a glaze; the pale rim alone separates it from warm rooms.
+			Lift = { Fill = "#FFD24A", FillTransparency = 1, Outline = "#FFF1B0", OutlineTransparency = 0.5 },
 		},
 		Diamond = {
 			Body = "#5CCBF2",
@@ -87,6 +93,31 @@ return {
 		},
 	},
 	ThemeRoles = { Eye = "Shade", Shine = "Paper", Paper = "Paper" },
+	-- Pets walking with their owner. Formation spots are { side, row }: side in SideStuds, rows behind from BehindStuds.
+	Follow = {
+		Formation = { { -1, 1 }, { 1, 1 }, { 0, 2 }, { -1, 3 }, { 1, 3 }, { 0, 4 }, { -1, 5 } },
+		BehindStuds = 4.5,
+		SideStuds = 3.2,
+		RowStuds = 4,
+		Spring = { Hz = 1.6, Damping = 0.8 },
+		MaxSpeed = 70,
+		SnapStuds = 60,
+		MoveSpeedMin = 1.2,
+		StepHz = 2.6,
+		StepFullSpeed = 16,
+		StepStuds = 0.55,
+		LeanDeg = 6,
+		CurbStuds = 0.35,
+		HopStuds = 1.4,
+		HopSeconds = 0.32,
+		FallSharpness = 14,
+		HoverLiftStuds = 2.2,
+		TurnSharpness = 9,
+		RayUpStuds = 4,
+		RayDownStuds = 24,
+		RenderStuds = 220,
+		ResyncSeconds = 1,
+	},
 	Motion = {
 		AnimateStuds = 90,
 		ResyncSeconds = 2,
@@ -179,6 +210,8 @@ return {
 		HeadReachPadStuds = 0.25,
 		HeadBelowShare = 0.6,
 		HopNearStuds = 10,
+		-- A slot point further than this from a pet's base moves the pet with it (a home rising out of the ground).
+		RebaseStuds = 0.05,
 		-- At 1.1 a hop read as a jump out of the stand.
 		HopStuds = 0.5,
 		HopSeconds = 0.45,

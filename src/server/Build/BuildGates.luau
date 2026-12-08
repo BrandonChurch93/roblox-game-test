@@ -229,9 +229,12 @@ local function gate(m: any, kit: any, district: string)
 	local front = face(m, board, Enum.NormalId.Back)
 	label(m, front, "Title", info.Name, sign.TitleShare, sign.Text, m.Theme.Font.Display, 1)
 	label(m, front, "Need", need, sign.LineShare, sign.Need, m.Theme.Font.Heading, 2)
-	local best = label(m, front, "Best", "", sign.LineShare, sign.Text, m.Theme.Font.Body, 3)
+	if info.RecommendedSprintLevel > 0 then
+		label(m, front, "Sprint", named(copy.Sprint, { level = number(info.RecommendedSprintLevel) }), sign.LineShare, sign.Text, m.Theme.Font.Heading, 3)
+	end
+	local best = label(m, front, "Best", "", sign.LineShare, sign.Text, m.Theme.Font.Body, 4)
 	best.Visible = false
-	label(m, front, "Where", named(copy.Where, { place = placeName(World, "dealership") }), sign.LineShare, sign.Text, m.Theme.Font.Body, 4)
+	label(m, front, "Where", named(copy.Where, { place = placeName(World, "dealership") }), sign.LineShare, sign.Text, m.Theme.Font.Body, 5)
 	local back = face(m, board, Enum.NormalId.Front)
 	label(m, back, "Title", info.Name, sign.TitleShare, sign.Text, m.Theme.Font.Display, 1)
 

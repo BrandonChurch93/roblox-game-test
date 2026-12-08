@@ -411,6 +411,14 @@ function Vfx.hatch(at: Vector3, rarityId: string)
 	end
 end
 
+-- One firework shell: a flash and a burst of sparks in the sky.
+function Vfx.shell(at: Vector3, color: Color3)
+	count("shell")
+	local look = Config.SpeedGate
+	swell("HatchFlash", at, color, look.ShellFlashStuds, 0, look.ShellFlashSeconds)
+	emitAt("HatchSparks", at, reduced(look.ShellSparks), color, NumberSequence.new(look.ShellSparkStuds[1], look.ShellSparkStuds[2]))
+end
+
 function Vfx.coinBurst(at: Vector3)
 	count("coinBurst")
 	local coin = Config.Coin
@@ -649,6 +657,11 @@ function Vfx.dust(parent: BasePart): ParticleEmitter?
 	local holder = source:Clone() :: Attachment
 	holder.Parent = parent
 	return holder:FindFirstChildOfClass("ParticleEmitter")
+end
+
+function Vfx.puff(at: Vector3, amount: number)
+	count("puff")
+	emitAt("Dust", at, reduced(amount))
 end
 
 function Vfx.setDust(emitter: ParticleEmitter, running: boolean)

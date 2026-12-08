@@ -243,4 +243,19 @@ function PetLook.apply(model: Model, finish: string, size: string)
 	end
 end
 
+-- Call after apply on a model that will draw inside a ViewportFrame.
+function PetLook.forViewport(model: Model)
+	local look = PetBuild.FinishLooks[model:GetAttribute("Finish") :: string]
+	local viewport = look and look.Viewport
+	if not viewport then
+		return
+	end
+	local material = (Enum.Material :: any)[viewport.Material]
+	for _, part in toned(model) do
+		if part.Material ~= Enum.Material.Neon then
+			part.Material = material
+		end
+	end
+end
+
 return PetLook
