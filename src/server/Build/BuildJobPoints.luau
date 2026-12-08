@@ -112,6 +112,14 @@ local function goodSpot(m: any, x: number, z: number, zone: string, clear: numbe
 	if hit.Position.Y <= m.World.WaterY then
 		return nil
 	end
+	if not on then
+		local params = RaycastParams.new()
+		params.IncludeInstances = { workspace.Terrain }
+		local terrain = workspace:Raycast(Vector3.new(x, hit.Position.Y + 1, z), Vector3.new(0, -400, 0), params)
+		if not terrain or hit.Position.Y - terrain.Position.Y > c.MaxLiftStuds then
+			return nil
+		end
+	end
 	if inHabitat(m, x, z) then
 		return nil
 	end

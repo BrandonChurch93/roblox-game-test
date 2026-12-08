@@ -730,6 +730,7 @@ return {
 		ProbeTopStuds = 120,
 		SearchStuds = 40,
 		HabitatMarginStuds = 12,
+		MaxLiftStuds = 1.5,
 		MinNormalY = 0.9,
 		NoGround = { "Sidewalk", "Curb" },
 		Taxi = {
