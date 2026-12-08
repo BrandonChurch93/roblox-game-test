@@ -14,6 +14,7 @@ local function modules(ctx: Ctx)
 		Theme = ctx.load(Shared.Config.Theme),
 		Kit = ctx.load(Build.Kit),
 		Layout = ctx.load(Build.RoadLayout),
+		Plan = ctx.load(Build.Plan),
 		Props = ctx.load(Build.Props),
 	}
 end
@@ -85,7 +86,15 @@ local function islandMap(m: any, gui: SurfaceGui, here: { number })
 	local function inside(p: { number }): boolean
 		return p[1] >= rect[1] and p[1] <= rect[3] and p[2] >= rect[2] and p[2] <= rect[4]
 	end
+	local roads: { [string]: any } = {}
 	for _, row in World.Roads do
+		roads[row.Id] = row
+	end
+	for _, planned in m.Plan.Roads do
+		local row = roads[planned.Id]
+		if not row or table.find(map.SkipKinds, row.Kind) then
+			continue
+		end
 		local thickness = math.max(row.Width * scale, map.RoadMinPixels)
 		if row.Kind == "ring" then
 			local ring = box(holder, "Ring", at(row.Center[1], row.Center[2]), Vector2.one * (row.Radius * 2 * scale), road)
@@ -96,12 +105,13 @@ local function islandMap(m: any, gui: SurfaceGui, here: { number })
 			stroke.Thickness = thickness
 			stroke.Parent = ring
 		elseif row.Points then
+			local count = math.min(#row.Points, m.Plan.PointLimits[row.Id] or #row.Points)
 			local all = true
-			for _, p in row.Points do
-				all = all and inside(p)
+			for index = 1, count do
+				all = all and inside(row.Points[index])
 			end
 			if all then
-				for index = 1, #row.Points - 1 do
+				for index = 1, count - 1 do
 					local a, b = at(row.Points[index][1], row.Points[index][2]), at(row.Points[index + 1][1], row.Points[index + 1][2])
 					local delta = b - a
 					box(holder, "Road", (a + b) / 2, Vector2.new(delta.Magnitude + thickness, thickness), road, math.deg(math.atan2(delta.Y, delta.X)))

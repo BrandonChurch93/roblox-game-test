@@ -196,6 +196,20 @@ function Props.tree(m: Modules, parent: Instance, base: Vector3, seed: number)
 	puffs(m, parent, "Crown", base + UP * (height + crown * config.CrownLift), crown, heading, shape, m.World.Canopy.Tag)
 end
 
+-- A tall tree of stacked crowns, darker than the round tree: the hills' redwoods.
+function Props.conifer(m: Modules, parent: Instance, base: Vector3, seed: number)
+	local config = m.World.Conifer
+	local random = Random.new(seed)
+	local height = random:NextNumber(config.TrunkHeightStuds[1], config.TrunkHeightStuds[2])
+	local crown = random:NextNumber(config.CrownStuds[1], config.CrownStuds[2])
+	m.Kit.column(base, height + crown * config.CrownLift, config.TrunkStuds, {
+		Name = "Trunk",
+		Color = m.Palette[config.TrunkColor],
+		Parent = parent,
+	})
+	puffs(m, parent, "Crown", base + UP * (height + crown * config.CrownLift), crown, random:NextNumber(0, math.pi * 2), config.Puffs, m.World.Canopy.Tag)
+end
+
 function Props.bush(m: Modules, parent: Instance, base: Vector3, seed: number)
 	local config = m.World.Bush
 	local random = Random.new(seed)

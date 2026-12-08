@@ -116,10 +116,114 @@ local function groves(m: any, kit: any, zone: string, config: any)
 	assert(trees > 0, `BuildNature: the {zone} groves found no open ground`)
 end
 
+local function segmentDistance(px: number, pz: number, a: { number }, b: { number }): number
+	local dx, dz = b[1] - a[1], b[2] - a[2]
+	local t = math.clamp(((px - a[1]) * dx + (pz - a[2]) * dz) / (dx * dx + dz * dz), 0, 1)
+	local cx, cz = a[1] + dx * t, a[2] + dz * t
+	return math.sqrt((px - cx) ^ 2 + (pz - cz) ^ 2)
+end
+
+-- Trees that follow the ground over a slope: round trees low down, conifers above ConiferAboveY.
+local function slopeGroves(m: any, kit: any, zone: string, config: any)
+	local World, Kit = m.World, m.Kit
+	local folder = Kit.folder(zone, "Nature")
+	local random = Random.new(config.Seed)
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { workspace.Terrain }
+	local below = RaycastParams.new()
+	below.FilterType = Enum.RaycastFilterType.Include
+	below.FilterDescendantsInstances = { workspace.Terrain }
+	local materials: { [Enum.Material]: boolean } = {}
+	for _, name in config.Materials do
+		materials[(Enum.Material :: any)[name]] = true
+	end
+	local keep = config.KeepOff
+	local road: any = nil
+	for _, row in World.Roads do
+		if row.Id == keep.Road then
+			road = row
+		end
+	end
+	assert(road, `BuildNature: no road {keep.Road}`)
+	local reach = road.Width / 2 + keep.MarginStuds
+	local function offRoad(x: number, z: number): boolean
+		for index = keep.FromPoint, keep.ToPoint - 1 do
+			if segmentDistance(x, z, road.Points[index], road.Points[index + 1]) < reach then
+				return false
+			end
+		end
+		for _, rect in config.KeepOut do
+			if x >= rect[1] and x <= rect[3] and z >= rect[2] and z <= rect[4] then
+				return false
+			end
+		end
+		return true
+	end
+	local area, cell = config.Area, config.CellStuds
+	local midX, midZ = (area[1] + area[3]) / 2, (area[2] + area[4]) / 2
+	local quarters: { Model } = {}
+	local function quarter(x: number, z: number): Model
+		local index = (if x < midX then 1 else 2) + (if z < midZ then 0 else 2)
+		local model = quarters[index]
+		if not model then
+			model = Kit.static(kit:model(`SlopeGrove{index}`, nil))
+			model.Parent = folder
+			params:AddToFilter(model)
+			quarters[index] = model
+		end
+		return model
+	end
+	local trees = 0
+	for x = area[1] + cell / 2, area[3], cell do
+		for z = area[2] + cell / 2, area[4], cell do
+			local px = x + random:NextNumber(-1, 1) * config.JitterStuds
+			local pz = z + random:NextNumber(-1, 1) * config.JitterStuds
+			local seed = random:NextInteger(1, 100000)
+			local bushRoll = random:NextNumber()
+			local bushBearing = random:NextNumber(0, 360)
+			local bushReach = random:NextNumber(config.BushOffsetStuds[1], config.BushOffsetStuds[2])
+			if math.noise(px / config.NoiseScaleStuds, pz / config.NoiseScaleStuds, config.Seed / 1000) < config.NoiseKeep then
+				continue
+			end
+			if not offRoad(px, pz) then
+				continue
+			end
+			local hit = workspace:Raycast(Vector3.new(px, config.ProbeTopStuds, pz), Vector3.yAxis * -config.ProbeTopStuds * 2, below)
+			if not hit or not materials[hit.Material] or hit.Normal.Y < config.MinNormalY then
+				continue
+			end
+			local spot = hit.Position - Vector3.yAxis * config.SinkStuds
+			if #workspace:GetPartBoundsInRadius(hit.Position + Vector3.yAxis * config.ClearStuds, config.ClearStuds, params) > 0 then
+				continue
+			end
+			local model = quarter(px, pz)
+			if hit.Position.Y > config.ConiferAboveY then
+				m.Props.conifer(m, model, spot, seed)
+			else
+				m.Props.tree(m, model, spot, seed)
+			end
+			trees += 1
+			if bushRoll < config.BushShare then
+				local probe = Vector3.new(px, config.ProbeTopStuds, pz) + Kit.direction(bushBearing) * bushReach
+				local bushHit = workspace:Raycast(probe, Vector3.yAxis * -config.ProbeTopStuds * 2, below)
+				if bushHit and materials[bushHit.Material] and offRoad(probe.X, probe.Z) then
+					m.Props.bush(m, model, bushHit.Position - Vector3.yAxis * config.SinkStuds, seed + 1)
+				end
+			end
+		end
+		task.wait()
+	end
+	assert(trees > 0, `BuildNature: the {zone} slope found no open ground`)
+end
+
 local builders: { [string]: (m: any, kit: any) -> () } = {
 	green = green,
 	loop = function(m: any, kit: any)
 		groves(m, kit, "loop", m.World.LoopGroves)
+	end,
+	hills = function(m: any, kit: any)
+		slopeGroves(m, kit, "hills", m.World.SlopeGroves.hills)
 	end,
 }
 
