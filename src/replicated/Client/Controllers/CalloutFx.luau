@@ -228,21 +228,33 @@ local function stationModel(): Model?
 	return nil
 end
 
+-- Kept per part so a ring that starts while another swings never takes a swung pose for the rest.
+local bellRest: { [BasePart]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+local lightRest: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
+local ringing: RBXScriptConnection? = nil
+
 -- The station's bell rings and its bay lights blink until `untilAt` on the server clock. Skipped when the station is not streamed in.
 local function ringBell(untilAt: number)
 	local station = stationModel()
 	if not station then
 		return
 	end
+	if ringing then
+		ringing:Disconnect()
+		ringing = nil
+	end
 	local bell = station:FindFirstChild("Bell", true)
 	local lights: { [BasePart]: Color3 } = {}
 	for _, part in station:GetDescendants() do
 		if part:IsA("BasePart") and part.Name == "BayLight" then
-			lights[part] = part.Color
+			lightRest[part] = lightRest[part] or part.Color
+			lights[part] = lightRest[part]
 		end
 	end
-	local rest = if bell and bell:IsA("BasePart") then bell.CFrame else nil
+	local rest: CFrame? = nil
 	if bell and bell:IsA("BasePart") then
+		bellRest[bell] = bellRest[bell] or bell.CFrame
+		rest = bellRest[bell]
 		Sfx.play("fire_bell", bell)
 	end
 	local flash = hexColor(FX.BellFlashColor)
@@ -262,8 +274,12 @@ local function ringBell(untilAt: number)
 		end
 		if done then
 			connection:Disconnect()
+			if ringing == connection then
+				ringing = nil
+			end
 		end
 	end)
+	ringing = connection
 end
 
 local function buildFire(row: any): FireView
