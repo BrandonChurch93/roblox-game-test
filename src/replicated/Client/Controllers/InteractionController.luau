@@ -17,6 +17,7 @@ local Theme = require(UI.Theme)
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
+local JobController = require(script.Parent.JobController)
 local NotificationController = require(script.Parent.NotificationController)
 local ShowcaseController = require(script.Parent.ShowcaseController)
 local ShowroomController = require(script.Parent.ShowroomController)
@@ -36,6 +37,7 @@ type Target =
 	| { Kind: "service", Service: string }
 	| { Kind: "turntable", Car: string }
 	| { Kind: "stand", Plot: number, Slot: number }
+	| { Kind: "stray", Id: string }
 
 local SCAN_SECONDS: number = Theme.Hud.PromptScanSeconds
 local GRAB_RANGE: number = Balance.NestGrabRangeStuds
@@ -44,7 +46,7 @@ local INCUBATOR_RANGE: number = Balance.IncubatorPromptStuds
 local SERVICE_RANGE: number = Balance.ServicePromptStuds
 local SERVICE_TAG = "ServicePoint"
 local HOME_SIGN = "home_sign"
-local SERVICE_SCREENS: { [string]: string } = { treadmill_shop = "Gym", upgrades_and_egg_sell = "EggLab", dealership = "Dealership", vehicle_customize = "Tune", jobs_and_roles = "Roles", roles = "Roles", [HOME_SIGN] = "Home" }
+local SERVICE_SCREENS: { [string]: string } = { treadmill_shop = "Gym", upgrades_and_egg_sell = "EggLab", dealership = "Dealership", vehicle_customize = "Tune", jobs_and_roles = "Jobs", roles = "Roles", rescue_drop = "Jobs", patrol_beat = "Jobs", [HOME_SIGN] = "Home" }
 local TURNTABLE_SCREEN = "Dealership"
 local NEST_REASONS: { [string]: string } = {
 	too_far = Text.Eggs.TooFar,
@@ -175,6 +177,10 @@ local function choose(): Target?
 			return { Kind = "stand", Plot = stand.Plot, Slot = stand.Slot }
 		end
 	end
+	local stray = JobController.nearestStray(position)
+	if stray then
+		return { Kind = "stray", Id = stray }
+	end
 	if VehicleController.nearCar(position) then
 		return { Kind = "car" }
 	end
@@ -212,6 +218,8 @@ local function targetKey(value: Target?): string?
 		return "turntable:" .. (value :: any).Car
 	elseif value.Kind == "stand" then
 		return `stand:{(value :: any).Plot}:{(value :: any).Slot}`
+	elseif value.Kind == "stray" then
+		return "stray:" .. (value :: any).Id
 	end
 	return value.Kind
 end
@@ -306,6 +314,8 @@ local function refresh(force: boolean?)
 		HudController.setPrompt({ Text = Copy.named(Text.Prompt.Turntable, { car = row.Name }), Action = "Interact" })
 	elseif wanted.Kind == "stand" then
 		HudController.setPrompt({ Text = Text.Prompt.Snatch, Action = "Interact", Hold = true })
+	elseif wanted.Kind == "stray" then
+		HudController.setPrompt({ Text = Text.Jobs.Prompt.Stray, Action = "Interact" })
 	else
 		HudController.setPrompt({ Text = Text.Prompt.Eggs, Action = "Interact" })
 	end
@@ -404,6 +414,16 @@ local function hatch(index: number)
 	refresh(true)
 end
 
+local function pickStray(id: string)
+	if busy then
+		return
+	end
+	busy = true
+	Net.request("PickStray", id)
+	busy = false
+	refresh(true)
+end
+
 local function pressed()
 	local current = target
 	if not current or UIController.isBlocking() then
@@ -421,6 +441,8 @@ local function pressed()
 		UIController.open(SERVICE_SCREENS[(current :: any).Service])
 	elseif current.Kind == "turntable" then
 		UIController.open(TURNTABLE_SCREEN, { Car = (current :: any).Car })
+	elseif current.Kind == "stray" then
+		task.spawn(pickStray, (current :: any).Id)
 	else
 		UIController.open("Eggs")
 	end

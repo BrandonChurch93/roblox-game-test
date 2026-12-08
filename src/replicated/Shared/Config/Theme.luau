@@ -375,6 +375,10 @@ return {
 			neon = { Glow = 0.4 },
 		},
 		-- Eight role cards in two rows of four fill the body on desktop and tablet; a phone sheet shows two a row and scrolls.
+		JobsPanelWidth = 900,
+		JobsPanelHeight = 640,
+		JobRowHeight = 112,
+		JobBadge = 72,
 		RolesPanelWidth = 1100,
 		RolesPanelHeight = 760,
 		RoleColumns = 4,
@@ -679,6 +683,23 @@ return {
 		LegendGlyph = 14,
 	},
 	-- A disc in the role's color with its glyph over each player's head; no text, the role's only player facing mark.
+	-- A tall light column at a job's target, seen over roofs, with the job's glyph on a disc at its foot.
+	JobBeacon = {
+		HeightStuds = 60,
+		WidthStuds = 1.6,
+		Color = "Sun",
+		Transparency = 0.45,
+		DiscPx = 56,
+		GlyphPx = 34,
+		RingPx = 4,
+		LiftStuds = 5,
+		MapFill = "Sun",
+		StrayMapFill = "Mint",
+		StrayGlyph = "paw",
+		-- A carried stray rides this high over the carrier's head.
+		CarryLiftStuds = 1.6,
+		CarryScale = 0.8,
+	},
 	RoleTag = {
 		Px = 64,
 		GlyphPx = 40,

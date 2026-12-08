@@ -61,10 +61,16 @@ local NOTICE_TONES: { [string]: Toast.Tone } = {
 	["Roles.Cooldown"] = "bad",
 	["Roles.Busy"] = "bad",
 	["Roles.CarForRole"] = "bad",
+	["Jobs.Paid"] = "cash",
+	["Jobs.Loop"] = "cash",
+	["Jobs.FreeEgg"] = "good",
 }
 local NOTICE_PREFIX_TONES: { [string]: Toast.Tone } = {
 	["Showcase.Refused."] = "bad",
 }
+-- Job notices that are not pay, a start or a free egg are refusals.
+local JOB_INFO: { [string]: boolean } = { ["Jobs.Started"] = true, ["Jobs.Quit"] = true }
+local JOB_PREFIX = "Jobs."
 -- A bonk is a comic beat, not an error: it wears the pop's star, not the warning triangle (G6.1 grab round 7).
 local NOTICE_GLYPHS: { [string]: string } = {
 	["Guardian.Bonked"] = "star",
@@ -85,6 +91,11 @@ local NOTICE_GLYPHS: { [string]: string } = {
 	["Roles.Cooldown"] = "clock",
 	["Roles.Mastered"] = "trophy",
 	["Roles.MasteryWaits"] = "paw",
+	["Jobs.Paid"] = "coin",
+	["Jobs.Loop"] = "badge",
+	["Jobs.FreeEgg"] = "egg",
+	["Jobs.Started"] = "parcel",
+	["Jobs.Ran"] = "paw",
 }
 
 local function toneOf(key: string): Toast.Tone
@@ -96,6 +107,9 @@ local function toneOf(key: string): Toast.Tone
 		if string.sub(key, 1, #prefix) == prefix then
 			return prefixTone
 		end
+	end
+	if string.sub(key, 1, #JOB_PREFIX) == JOB_PREFIX and not JOB_INFO[key] then
+		return "bad"
 	end
 	return "info"
 end
