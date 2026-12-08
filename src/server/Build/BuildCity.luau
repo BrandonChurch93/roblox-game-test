@@ -519,7 +519,34 @@ local function shell(lot: Lot)
 		end
 	end
 
-	lot.box(x0 - 0.15, z0 - 0.15, x1 + 0.15, z1 + 0.15, top, top + defaults.BaseStuds, { Name = "Base", Color = trimColor, Decor = true, CastShadow = false })
+	-- A ring under the walls, not a slab: a slab sat over the floor inside, hid the rug and bay lines and buried wheels and feet (Phase 7 station interior).
+	local baseTop = top + defaults.BaseStuds
+	local function plinth(ax0: number, az0: number, ax1: number, az1: number)
+		lot.box(ax0, az0, ax1, az1, top, baseTop, { Name = "Base", Color = trimColor, Decor = true, CastShadow = false })
+	end
+	local frontCuts = {}
+	for _, opening in openings do
+		if opening[5] ~= 2 then
+			table.insert(frontCuts, { opening[1], opening[2] })
+		end
+	end
+	for _, piece in m.Layout.subtract(x0 - 0.15, x1 + 0.15, frontCuts) do
+		plinth(piece[1], z0 - 0.15, piece[2], z0 + wallT)
+	end
+	plinth(x0 - 0.15, z1 - wallT, x1 + 0.15, z1 + 0.15)
+	for _, side in { -1, 1 } do
+		local sideCuts = {}
+		for _, bay in spec.SideBays or {} do
+			if bay[1] == side then
+				table.insert(sideCuts, { bay[2] - bay[3] / 2, bay[2] + bay[3] / 2 })
+			end
+		end
+		local xa = if side < 0 then x0 - 0.15 else x1 - wallT
+		local xb = if side < 0 then x0 + wallT else x1 + 0.15
+		for _, piece in m.Layout.subtract(z0 + wallT, z1 - wallT, sideCuts) do
+			plinth(xa, piece[1], xb, piece[2])
+		end
+	end
 	lot.box(x0, z0, x1, z1, top + height - defaults.CeilingStuds, top + height, { Name = "Roof", Color = lot.color("Concrete") })
 	if height > ground then
 		lot.box(x0 + wallT, z0 + wallT, x1 - wallT, z1 - wallT, top + ground - defaults.CeilingStuds, top + ground, { Name = "Ceiling", Color = lot.color("BuildingWhite"), CastShadow = false })
