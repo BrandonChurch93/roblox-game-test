@@ -964,15 +964,19 @@ return {
 				{ Name = "Tail", Shape = "rod", Anchor = "Tail", From = { 0, 0.3, 1.3 }, To = { 0, 1.0, 1.85 }, Size = { 0.1 }, Color = "Pink" },
 			},
 		},
-		-- Face on, the round fish rig read as a ball: a slim body with a dark stripe along its side.
+		-- Face on, the round fish rig read as a ball and a silver body read as a pale blob: a long body with a blue back, the way a sardine is seen.
 		harbor_sardine = {
 			Pieces = {
-				Body = { Size = { 0.95, 1.25, 2.4 } },
-				Taper = { Size = { 0.7, 0.9, 1.5 } },
-				Face = { At = { 0, 1.55, -0.7 }, Size = { 0.95, 1.1, 1.15 } },
+				Body = { At = { 0, 1.5, 0.25 }, Size = { 1.05, 1.3, 2.9 } },
+				Taper = { At = { 0, 1.52, 1.45 }, Size = { 0.7, 0.95, 1.8 } },
+				Face = { At = { 0, 1.55, -0.8 }, Size = { 1.05, 1.15, 1.2 } },
+				Belly = { At = { 0, 1.25, -0.1 }, Size = { 0.85, 0.7, 2.2 } },
+				Dorsal = { At = { 0, 2.2, 0.45 }, Size = { 0.12, 0.7, 0.95 }, Turn = { -20, 0, 0 }, Color = "Navy" },
 			},
+			Anchors = { Tail = { 0, 1.52, 2.25 } },
 			Add = {
-				{ Name = "Stripe", Shape = "patch", On = "Body", Yaw = -90, Pitch = 12, Size = { 1.9, 0.16, 0.2 }, Turn = { 0, 0, 0 }, Role = "Accent", Mirror = true },
+				{ Name = "Back", Shape = "ell", At = { 0, 1.82, 0.35 }, Size = { 0.86, 0.62, 3.0 }, Color = "#4E7FA8" },
+				{ Name = "Stripe", Shape = "patch", On = "Body", Yaw = -90, Pitch = 4, Size = { 2.2, 0.14, 0.2 }, Turn = { 0, 0, 0 }, Color = "Navy", Mirror = true },
 			},
 		},
 		-- Seals and walruses lie on the ground on flippers: on the fish rig they floated like balloons.
@@ -1166,9 +1170,14 @@ return {
 				Belly = { At = { 0, 1.0, -0.42 }, Size = { 1.0, 1.3, 0.7 } },
 				Head = { At = { 0, 2.2, -0.25 }, Size = { 1.4, 1.35, 1.35 } },
 				Beak = { At = { 0, 2.0, -0.95 }, Color = "Bill", Size = { 0.42, 0.42, 0.5 }, Turn = { 32, 0, 0 } },
-				Wing = { Role = "Accent", At = { -0.7, 1.15, 0.4 }, Size = { 0.24, 1.2, 1.4 }, Turn = { 20, 0, -4 } },
+				Wing = { Role = "Accent", At = { -0.72, 1.2, 0.6 }, Size = { 0.24, 1.0, 1.95 }, Turn = { 30, 0, -4 } },
 			},
+			-- The dark mask merged head and body into one lump: a falcon reads by pale cheeks, a yellow eye ring and a dark tear stripe.
+			RemoveExtras = { "mask" },
 			Add = {
+				{ Name = "Cheek", Shape = "ell", At = { -0.4, 1.95, -0.62 }, Size = { 0.55, 0.62, 0.5 }, Role = "Belly", Mirror = true },
+				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.5, 0.6, 0.1 }, Color = "Bill" },
+				{ Name = "Tear", Shape = "ell", Anchor = "Eye", At = { 0, -0.38, 0.02 }, Size = { 0.15, 0.42, 0.1 }, Role = "Accent" },
 				{ Name = "Bar", Shape = "patch", On = "Belly", Yaw = 180, Pitch = 10, Size = { 0.55, 0.08, 0.1 }, Role = "Accent" },
 				{ Name = "Bar", Shape = "patch", On = "Belly", Yaw = 180, Pitch = -15, Size = { 0.6, 0.08, 0.1 }, Role = "Accent" },
 			},
@@ -1184,12 +1193,14 @@ return {
 			},
 			Anchors = { Top = { 0, 3.3, -0.42 } },
 		},
-		-- Small folded wings on the back hid behind the head: wide membranes spread to the sides with a scalloped edge.
+		-- Small folded wings hid behind the head and near black membranes read as puffs: wide body colored membranes spread to the sides on dark finger bones.
 		downtown_bat = {
 			RemoveExtras = { "wings" },
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -1.35, 1.85, 0.3 }, Size = { 1.9, 1.2, 0.12 }, Turn = { 0, -10, -12 }, Role = "Accent", Mirror = true },
-				{ Name = "Wing", Shape = "ell", At = { -1.7, 1.42, 0.38 }, Size = { 0.9, 0.55, 0.1 }, Turn = { 0, -10, 20 }, Role = "Accent", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.45, 1.9, 0.3 }, Size = { 2.2, 1.35, 0.1 }, Turn = { 0, -15, -12 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.85, 1.4, 0.4 }, Size = { 1.0, 0.6, 0.09 }, Turn = { 0, -15, 20 }, Role = "Body", Mirror = true },
+				{ Name = "Finger", Shape = "rod", From = { -0.55, 2.0, 0.22 }, To = { -2.5, 2.45, 0.6 }, Size = { 0.1 }, Role = "Accent", Mirror = true },
+				{ Name = "Finger", Shape = "rod", From = { -0.55, 2.0, 0.22 }, To = { -2.3, 1.15, 0.6 }, Size = { 0.09 }, Role = "Accent", Mirror = true },
 				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.6, 0.68, 0.12 }, Role = "Belly" },
 			},
 		},
