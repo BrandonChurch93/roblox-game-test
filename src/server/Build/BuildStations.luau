@@ -73,10 +73,12 @@ local function islandMap(m: any, gui: SurfaceGui, here: { number })
 	local function at(x: number, z: number): Vector2
 		return Vector2.new((x - rect[1]) * scale, (z - rect[2]) * scale)
 	end
+	local lands: { { number } } = {}
 	for _, pair in map.Land do
 		for _, entry in World.Land do
 			if entry.Id == pair[1] then
 				local r = entry.Rect
+				table.insert(lands, r)
 				local land = box(holder, "Land", (at(r[1], r[2]) + at(r[3], r[4])) / 2, Vector2.new(r[3] - r[1], r[4] - r[2]) * scale, colorOf(m,pair[2]))
 				round(land, UDim.new(0, (entry.CornerRadius or 0) * scale))
 			end
@@ -119,8 +121,16 @@ local function islandMap(m: any, gui: SurfaceGui, here: { number })
 			end
 		end
 	end
+	local function onLand(p: { number }): boolean
+		for _, r in lands do
+			if p[1] >= r[1] and p[1] <= r[3] and p[2] >= r[2] and p[2] <= r[4] then
+				return true
+			end
+		end
+		return false
+	end
 	for _, row in World.Stations do
-		if inside(row.Position) and (row.Position[1] ~= here[1] or row.Position[2] ~= here[2]) then
+		if onLand(row.Position) and (row.Position[1] ~= here[1] or row.Position[2] ~= here[2]) then
 			local dot = box(holder, "Station", at(row.Position[1], row.Position[2]), Vector2.one * map.StationPixels, colorOf(m,map.StationColor))
 			round(dot, UDim.new(0.5, 0))
 		end
