@@ -34,7 +34,7 @@ local World = require(Config.World) :: any
 local CalloutFx = {}
 
 type FlameView = { Fx: Vfx.Flame?, Base: number, Shown: number, Out: boolean, Root: BasePart? }
-type Gear = { Nozzle: BasePart, Tip: Attachment, Tank: Attachment?, Clipped: BasePart?, Spray: Sound? }
+type Gear = { Nozzle: BasePart, Tip: Attachment, Tank: Attachment?, Clipped: BasePart?, Spray: Sound?, Shoulder: Motor6D?, ShoulderRest: CFrame? }
 type FireView = {
 	Key: number,
 	Model: Model,
@@ -356,11 +356,21 @@ local function gearFor(view: FireView, userKey: string): Gear?
 		Vfx.callHose(made, tail, nozzle)
 	end
 	local gear: Gear = { Nozzle = nozzle, Tip = tip, Tank = tank, Clipped = if clipped and clipped:IsA("BasePart") then clipped else nil, Spray = loop("hose_spray_loop", nozzle) }
+	local upperArm = character:FindFirstChild("RightUpperArm")
+	local shoulder = upperArm and upperArm:FindFirstChild("RightShoulder")
+	if shoulder and shoulder:IsA("Motor6D") then
+		gear.Shoulder = shoulder
+		gear.ShoulderRest = shoulder.C0
+		shoulder.C0 = shoulder.C0 * CFrame.Angles(math.rad(FX.HoldArmDeg), 0, 0)
+	end
 	view.Gear[userKey] = gear
 	return gear
 end
 
 local function dropGear(gear: Gear)
+	if gear.Shoulder and gear.ShoulderRest then
+		gear.Shoulder.C0 = gear.ShoulderRest
+	end
 	gear.Nozzle:Destroy()
 	if gear.Tank then
 		gear.Tank:Destroy()

@@ -321,6 +321,8 @@ return {
 		-- While spraying, the nozzle leaves the tank for the right hand on a hose.
 		HeldNozzleStuds = { 0.7, 0.16 },
 		HeldNozzleColor = "InkSoft",
+		-- The spraying arm swings up to aim the nozzle: hanging at the side the stream read as coming from the hip.
+		HoldArmDeg = 75,
 		HoseWidthStuds = 0.14,
 		HoseCurveStuds = 1.2,
 		HoseColor = "InkSoft",

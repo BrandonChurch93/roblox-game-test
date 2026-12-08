@@ -796,14 +796,14 @@ function Vfx.callHose(from: Attachment, to: Attachment, parent: Instance): Beam?
 	return beam
 end
 
--- A nozzle welded into a hand, its tip pointing ahead of the hand.
+-- A nozzle welded into a hand, running on along the arm: its tip (+X) points where the raised arm points.
 function Vfx.heldNozzle(hand: BasePart): BasePart?
 	local source = template("CallNozzle")
 	if not source then
 		return nil
 	end
 	local nozzle = source:Clone() :: BasePart
-	nozzle.CFrame = hand.CFrame * CFrame.new(0, -hand.Size.Y / 2, -nozzle.Size.X / 2) * CFrame.Angles(0, math.pi / 2, 0)
+	nozzle.CFrame = hand.CFrame * CFrame.new(0, -hand.Size.Y / 2 - nozzle.Size.X / 4, 0) * CFrame.Angles(0, 0, -math.pi / 2)
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = hand
 	weld.Part1 = nozzle
