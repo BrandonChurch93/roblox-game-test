@@ -844,7 +844,7 @@ local function sneakRoute(plot: number, slot: number, start: Point, exit: Point)
 		pathBetween(`{start.Id}>front{plot}`, start.Position, outside),
 		pathBetween(`gate{plot}>stand{plot}.{slot}`, gate, besideStand),
 		pathBetween(`stand{plot}.{slot}>gate{plot}`, besideStand, gate),
-		pathBetween(`gate{plot}>{exit.Id}`, gate, exit.Position),
+		pathBetween(`front{plot}>{exit.Id}`, outside, exit.Position),
 	}
 	for index = 1, 4 do
 		if not legs[index] then
