@@ -788,9 +788,9 @@ return {
 	-- Start arches and checkpoint volumes of the routes in Races.Routes whose roads are built (BuildRaces).
 	RaceBuild = {
 		Routes = {
-			loop_sprint = { StartBearingDeg = 135, Counterclockwise = true },
+			loop_sprint = { StartBearingDeg = 112.5, Counterclockwise = true },
 			downtown_circuit = { StartInsetStuds = 30 },
-			coast_run = { StartInsetStuds = 44 },
+			coast_run = { StartInsetStuds = 54 },
 			harbor_dash = { StartInsetStuds = 60 },
 		},
 		StartTag = "RaceStart",

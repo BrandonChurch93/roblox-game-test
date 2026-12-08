@@ -188,14 +188,28 @@ local function arch(m: any, kit: any, route: any, at: Vector3, travel: Vector3, 
 	local lineIn, lineOut = inner, width / 2 - 0.5
 	local columns = math.floor((lineOut - lineIn) / square)
 	local first = lineIn + ((lineOut - lineIn) - columns * square) / 2
+	-- A light band under the dark squares, so the dark ones read against the asphalt.
+	local bandMid = at + right * (first + columns * square / 2)
+	Kit.part({
+		Name = "StartLine",
+		Size = Vector3.new(columns * square, 0.05, checker.Rows * square),
+		CFrame = CFrame.new(bandMid.X, deck + checker.LiftStuds, bandMid.Z) * look,
+		Color = colorOf(m, checker.Colors[1]),
+		Decor = true,
+		CastShadow = false,
+		Parent = model,
+	})
 	for row = 1, checker.Rows do
 		for column = 1, columns do
+			if (row + column) % 2 == 0 then
+				continue
+			end
 			local center = at + right * (first + (column - 0.5) * square) + travel * ((row - (checker.Rows + 1) / 2) * square)
 			Kit.part({
-				Name = "StartLine",
+				Name = "StartSquare",
 				Size = Vector3.new(square, 0.05, square),
-				CFrame = CFrame.new(center.X, deck + checker.LiftStuds, center.Z) * look,
-				Color = colorOf(m, checker.Colors[(row + column) % 2 + 1]),
+				CFrame = CFrame.new(center.X, deck + checker.LiftStuds + 0.02, center.Z) * look,
+				Color = colorOf(m, checker.Colors[2]),
 				Decor = true,
 				CastShadow = false,
 				Parent = model,
