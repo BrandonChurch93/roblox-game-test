@@ -32,6 +32,7 @@ local function modules(ctx: Ctx)
 		Rarities = ctx.load(Shared.Config.Rarities),
 		Budgets = ctx.load(Shared.Config.Budgets),
 		Theme = ctx.load(Shared.Config.Theme),
+		Roles = ctx.load(Shared.Config.Roles),
 		Kit = ctx.load(Build.Kit),
 	}
 end
@@ -619,15 +620,38 @@ local function district(m: any, id: string)
 	return report
 end
 
+-- Role pets belong to no district: the mastery list in Config/Roles names them.
+local function roles(m: any)
+	local folder = folderOf(m)
+	local kit = m.Kit.new(`{BUILDER}:roles`)
+	local removed = kit:clear({ folder })
+	local each: { [string]: any } = {}
+	for _, roleId in m.Roles.Order do
+		local petId = m.Roles.ById[roleId].MasteryPet
+		if petId ~= "" then
+			each[petId] = build(m, kit, petId, folder)
+		end
+	end
+	local report = kit:report({ folder })
+	report.Step = "roles"
+	report.Removed = removed
+	report.Each = each
+	return report
+end
+
 local function steps(ctx: Ctx): { Args }
 	local list: { Args } = {}
 	for _, id in ctx.load(game.ReplicatedStorage.Source.Shared.Config.PetBuild).Districts do
 		table.insert(list, { Step = "district", District = id })
 	end
+	table.insert(list, { Step = "roles" })
 	return list
 end
 
 local function run(ctx: Ctx, args: Args?)
+	if args and args.Step == "roles" then
+		return roles(modules(ctx))
+	end
 	assert(args and args.District, "BuildPetLibrary: give a district")
 	return district(modules(ctx), args.District)
 end

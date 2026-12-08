@@ -263,6 +263,7 @@ Net.Remotes = {
 	SnatchCancel = { Kind = "Event", To = "Server", Args = {} },
 	Bonk = { Kind = "Function", To = "Server", Args = {} },
 	GateLock = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	SetRole = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
 	SnatchAlarm = { Kind = "Event", To = "Client" },
 	Feed = { Kind = "Event", To = "Client" },
 	BonkSwing = { Kind = "Event", To = "Client" },

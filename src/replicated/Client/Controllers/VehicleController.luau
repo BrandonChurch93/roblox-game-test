@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Formulas = require(Shared.Formulas)
 local Net = require(Shared.Net)
 local Spring = require(Shared.Spring)
 local VehicleSim = require(Shared.VehicleSim)
@@ -728,6 +729,7 @@ local function step(dt: number)
 	local drive = current
 	if drive and drive.Chassis.Parent then
 		drive.Sim.SpeedFactor = speedFactor
+		drive.Sim.RechargeSeconds = Formulas.nitroRechargeSeconds(StateController.get("Role"))
 		VehicleSim.step(drive.Sim, readInput(), dt)
 	end
 end

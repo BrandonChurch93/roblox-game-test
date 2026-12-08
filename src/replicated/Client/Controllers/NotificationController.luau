@@ -56,6 +56,11 @@ local NOTICE_TONES: { [string]: Toast.Tone } = {
 	["Showcase.CarrierOnFoot"] = "bad",
 	["Showcase.GoHomeEggs"] = "bad",
 	["Showcase.GoHomeBusy"] = "bad",
+	["Roles.Switched"] = "good",
+	["Roles.Mastered"] = "good",
+	["Roles.Cooldown"] = "bad",
+	["Roles.Busy"] = "bad",
+	["Roles.CarForRole"] = "bad",
 }
 local NOTICE_PREFIX_TONES: { [string]: Toast.Tone } = {
 	["Showcase.Refused."] = "bad",
@@ -76,6 +81,10 @@ local NOTICE_GLYPHS: { [string]: string } = {
 	["Showcase.LockRecharge"] = "lock",
 	["Eggs.GoldenNest"] = "egg",
 	["Eggs.GoldenSoon"] = "egg",
+	["Roles.Switched"] = "people",
+	["Roles.Cooldown"] = "clock",
+	["Roles.Mastered"] = "trophy",
+	["Roles.MasteryWaits"] = "paw",
 }
 
 local function toneOf(key: string): Toast.Tone

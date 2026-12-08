@@ -17,6 +17,7 @@ local Rewards = require(Config.Rewards) :: any
 local Showcase = require(Config.Showcase) :: any
 local Upgrades = require(Config.Upgrades) :: any
 local Callouts = require(Config.Callouts) :: any
+local Roles = require(Config.Roles) :: any
 local Game = require(Config.Game) :: any
 local Budgets = require(Config.Budgets) :: any
 
@@ -299,6 +300,34 @@ function Formulas.jobPay(
 		* Jobs[jobId].PayFactor
 		* (1 + speedBonus + streakBonus + roleBonus)
 		* playerMult
+end
+
+-- A role's perk number by its key in `Roles.ById[role].Perks`, 0 when the role has no such perk.
+function Formulas.rolePerk(roleId: string?, key: string): number
+	local row = roleId and Roles.ById[roleId]
+	local value = row and row.Perks[key]
+	return if type(value) == "number" then value else 0
+end
+
+local JOB_PERKS = { delivery = "DeliveryPayBonus", taxi = "TaxiPayBonus", rescue = "RescuePayBonus" }
+
+function Formulas.roleJobBonus(roleId: string?, jobId: string): number
+	local key = JOB_PERKS[jobId]
+	return if key then Formulas.rolePerk(roleId, key) else 0
+end
+
+function Formulas.nitroRechargeSeconds(roleId: string?): number
+	return Vehicles.NitroRechargeSeconds / (1 + Formulas.rolePerk(roleId, "NitroRechargeBonus"))
+end
+
+function Formulas.racePrize(cash: number, roleId: string?): number
+	return cash * (1 + Formulas.rolePerk(roleId, "RacePayBonus"))
+end
+
+-- The role a car belongs to, or nil for a car anyone may drive.
+function Formulas.carRole(vehicleId: string): string?
+	local row = Vehicles.ById[vehicleId]
+	return row and row.Role
 end
 
 function Formulas.callBase(kind: string, reachOrder: number): number

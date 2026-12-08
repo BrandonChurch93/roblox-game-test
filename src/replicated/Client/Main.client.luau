@@ -24,6 +24,7 @@ local ORDER = {
 	"ProxyFx",
 	"GuardianRenderer",
 	"ResidentRenderer",
+	"RoleTagController",
 	"PetRenderer",
 	"FollowerRenderer",
 	"EggRenderer",

@@ -19,6 +19,7 @@ local Districts = require(Shared.Config.Districts) :: any
 local Cosmetics = require(Shared.Config.VehicleCosmetics) :: any
 local Looks = require(Shared.Config.VehicleLooks) :: any
 local Physics = require(Shared.Config.VehiclePhysics) :: any
+local Roles = require(Shared.Config.Roles) :: any
 local Vehicles = require(Shared.Config.Vehicles) :: any
 local World = require(Shared.Config.World) :: any
 local ActorService = require(script.Parent.ActorService)
@@ -905,6 +906,17 @@ local function moveTurnedBack(actor: Actor, spot: Vector3, facing: Vector3): boo
 	return false
 end
 
+-- RoleService sets this: a role car is owned for good but driven only in its role.
+local driveRule: ((actor: Actor, id: string) -> boolean)? = nil
+
+function VehicleService.setDriveRule(rule: (actor: Actor, id: string) -> boolean)
+	driveRule = rule
+end
+
+function VehicleService.mayDrive(actor: Actor, id: string): boolean
+	return driveRule == nil or (driveRule :: any)(actor, id)
+end
+
 -- A car that is out stays where it stands and changes into the new one, so the player finds it in the same spot.
 function VehicleService.setActive(actor: Actor, id: string): (boolean, string)
 	local row = Vehicles.ById[id]
@@ -912,6 +924,11 @@ function VehicleService.setActive(actor: Actor, id: string): (boolean, string)
 		return false, Net.Reason.NotFound
 	end
 	if not VehicleService.owns(actor, id) then
+		return false, Net.Reason.NotAllowed
+	end
+	if not VehicleService.mayDrive(actor, id) then
+		local role = Roles.ById[row.Role]
+		notify(actor, "Roles.CarForRole", { car = row.Name, role = if role then role.Name else "" })
 		return false, Net.Reason.NotAllowed
 	end
 	if (actor.Data :: Types.PlayerData).Vehicles.Active == id then

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Config = require(Shared.Config.Theme) :: any
 local Rarities = require(Shared.Config.Rarities) :: any
+local Roles = require(Shared.Config.Roles) :: any
 
 local Theme = {}
 
@@ -111,6 +112,21 @@ end
 
 function Theme.rarityTextOn(id: string): Color3
 	return Theme.color(rarity(id).TextOn)
+end
+
+local ROLE_TEXT: string = Config.RoleTag.Glyph
+
+-- Role colors are data like rarities: Ink on every TagColor is held to the large-text minimum by a test, so role names on them stay at Title size or above.
+function Theme.roleFill(id: string): Color3
+	local row = Roles.ById[id]
+	if not row then
+		error("Theme: no role named " .. tostring(id), 2)
+	end
+	return hex(row.TagColor)
+end
+
+function Theme.roleText(): Color3
+	return Theme.color(ROLE_TEXT)
 end
 
 function Theme.rarityNameOnDark(id: string, fillRole: string): Color3

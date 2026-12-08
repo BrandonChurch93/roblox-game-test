@@ -5,6 +5,7 @@ local Formulas = require(Shared.Formulas)
 local Runner = require(script.Parent.Runner)
 local Theme = require(Config.Theme) :: any
 local Rarities = require(Config.Rarities) :: any
+local Roles = require(Config.Roles) :: any
 
 local DARK_FILLS = { "Ink", "Shade" }
 local STRIP_FILL = "Shade"
@@ -78,6 +79,22 @@ return function(t: Runner.Context)
 				end
 			end
 			t.expect(checked > 0).truthy()
+		end)
+
+		t.test("the role ink meets the large minimum on every role color, and every role has a known glyph", function()
+			local known: { [string]: boolean } = {}
+			for _, name in Theme.Glyphs do
+				known[name] = true
+			end
+			for _, roleId in Roles.Order do
+				expectContrast(color(Theme.RoleTag.Glyph), Roles.ById[roleId].TagColor, Theme.ContrastMinLarge, roleId .. " tag")
+				local glyph = Theme.Component.RoleGlyphs[roleId]
+				if not known[glyph] then
+					error(roleId .. " has no known glyph: " .. tostring(glyph), 0)
+				end
+				local upper = string.upper(Roles.ById[roleId].TagColor)
+				t.expect(upper ~= PURE_BLACK and upper ~= PURE_WHITE).truthy()
+			end
 		end)
 
 		t.test("no pure black and no pure white in the theme or the rarities", function()

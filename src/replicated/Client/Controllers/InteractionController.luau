@@ -44,7 +44,7 @@ local INCUBATOR_RANGE: number = Balance.IncubatorPromptStuds
 local SERVICE_RANGE: number = Balance.ServicePromptStuds
 local SERVICE_TAG = "ServicePoint"
 local HOME_SIGN = "home_sign"
-local SERVICE_SCREENS: { [string]: string } = { treadmill_shop = "Gym", upgrades_and_egg_sell = "EggLab", dealership = "Dealership", vehicle_customize = "Tune", [HOME_SIGN] = "Home" }
+local SERVICE_SCREENS: { [string]: string } = { treadmill_shop = "Gym", upgrades_and_egg_sell = "EggLab", dealership = "Dealership", vehicle_customize = "Tune", jobs_and_roles = "Roles", roles = "Roles", [HOME_SIGN] = "Home" }
 local TURNTABLE_SCREEN = "Dealership"
 local NEST_REASONS: { [string]: string } = {
 	too_far = Text.Eggs.TooFar,

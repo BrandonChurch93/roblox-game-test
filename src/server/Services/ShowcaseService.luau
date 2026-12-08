@@ -824,11 +824,6 @@ local function registerCommands()
 		StateService.set(actor, { "PlaytimeSeconds" }, tonumber(arguments.Amount) or 0)
 		return data(actor).PlaytimeSeconds
 	end)
-	AdminService.register("setRole", function(arguments, caller)
-		local actor = AdminService.target(arguments, caller)
-		StateService.set(actor, { "Role" }, tostring(arguments.Id))
-		return data(actor).Role
-	end)
 	AdminService.register("snatchReset", function(arguments, caller)
 		local actor = AdminService.target(arguments, caller)
 		snatchReady[actor.UserId] = nil

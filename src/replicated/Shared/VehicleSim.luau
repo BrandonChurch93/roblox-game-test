@@ -35,6 +35,7 @@ export type Sim = {
 	Flips: number,
 	SpeedFactor: number,
 	GripFactor: number,
+	RechargeSeconds: number,
 	Forward: number,
 	Rest: number,
 	SlideExit: number,
@@ -118,6 +119,7 @@ function VehicleSim.new(model: Model): Sim
 		Flips = 0,
 		SpeedFactor = 1,
 		GripFactor = 1,
+		RechargeSeconds = Vehicles.NitroRechargeSeconds,
 		Forward = 0,
 		Rest = 0,
 		SlideExit = 0,
@@ -207,7 +209,7 @@ local function nitro(sim: Sim, input: Input, dt: number): boolean
 	if boosting then
 		sim.Nitro = math.max(sim.Nitro - dt, 0)
 	else
-		sim.Nitro = math.min(sim.Nitro + dt * seconds / Vehicles.NitroRechargeSeconds, seconds)
+		sim.Nitro = math.min(sim.Nitro + dt * seconds / sim.RechargeSeconds, seconds)
 	end
 	sim.Boosting = boosting
 	return boosting

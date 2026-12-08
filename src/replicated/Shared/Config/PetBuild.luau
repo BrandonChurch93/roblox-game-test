@@ -233,6 +233,7 @@ return {
 		Pearl = "#F4EEFF",
 		Bill = "#FFC23D",
 		Pink = "#FF9FB0",
+		Cardboard = "#C99A5E",
 	},
 	GlassTransparency = 0.2,
 	Eyes = {
@@ -611,6 +612,21 @@ return {
 			{ Shape = "patch", Yaw = -120, Pitch = 38, Size = { 0.32, 0.85, 0.4 }, Role = "Accent" },
 			{ Shape = "patch", Yaw = -60, Pitch = 38, Size = { 0.32, 0.85, 0.4 }, Role = "Accent" },
 			{ Shape = "patch", Yaw = 0, Pitch = 88, Size = { 0.62, 0.62, 0.4 }, Role = "Accent" },
+		},
+		-- Two tape bands a hair larger than the box cross on its lid, so it reads as a parcel and not a crate.
+		parcel = {
+			{ Shape = "box", Anchor = "Back", At = { 0, 0.42, 0.05 }, Size = { 0.95, 0.7, 0.85 }, Turn = { 0, 12, 0 }, Role = "Cardboard" },
+			{ Shape = "box", Anchor = "Back", At = { 0, 0.42, 0.05 }, Size = { 0.2, 0.72, 0.87 }, Turn = { 0, 12, 0 }, Role = "Paper" },
+			{ Shape = "box", Anchor = "Back", At = { 0, 0.42, 0.05 }, Size = { 0.97, 0.72, 0.2 }, Turn = { 0, 12, 0 }, Role = "Paper" },
+		},
+		meter = {
+			{ Shape = "box", Anchor = "Back", At = { 0, 0.32, 0 }, Size = { 0.62, 0.42, 0.5 }, Role = "Accent" },
+			{ Shape = "box", Anchor = "Back", At = { 0, 0.36, -0.26 }, Size = { 0.46, 0.2, 0.04 }, Role = "Moon", Neon = true },
+		},
+		helmet = {
+			{ Shape = "ell", Anchor = "Top", At = { 0, 0.1, 0.05 }, Size = { 1.35, 0.95, 1.4 }, Role = "Accent" },
+			{ Shape = "ell", Anchor = "Top", At = { 0, 0.12, 0.05 }, Size = { 0.28, 0.97, 1.42 }, Role = "Paper" },
+			{ Shape = "ell", Anchor = "Top", At = { 0, -0.08, -0.58 }, Size = { 1.0, 0.3, 0.3 }, Role = "Glass" },
 		},
 	},
 	-- Spots and stripes lie on this piece of the rig when the rig names no Surface.
