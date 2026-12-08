@@ -338,14 +338,15 @@ local function insideZone(course: Course, position: Vector3): boolean
 	return math.abs(p.X) <= half.X and math.abs(p.Y) <= half.Y and math.abs(p.Z) <= half.Z
 end
 
--- A start only on entering the zone heading the race's way: a car that finishes on its own start line, or idles in it, never starts again.
-local function watchStarts(actor: Actor, chassis: BasePart)
+-- A start only on entering the zone heading the race's way: a car that finishes on its own start line, idles in it, or leaves a race inside it, never starts again.
+-- The zones are kept while racing too, so the memory is never stale when a race ends.
+local function watchStarts(actor: Actor, chassis: BasePart, canStart: boolean)
 	local was = zonesIn[actor.UserId] or {}
 	local now: { [string]: boolean } = {}
 	for id, course in courses do
 		if insideZone(course, chassis.Position) then
 			now[id] = true
-			if not was[id] and not races[actor.UserId] and flatUnit(chassis.CFrame.LookVector):Dot(course.Facing) >= Races.HeadingDot then
+			if canStart and not was[id] and not races[actor.UserId] and flatUnit(chassis.CFrame.LookVector):Dot(course.Facing) >= Races.HeadingDot then
 				RaceService.begin(actor, id)
 			end
 		end
@@ -393,6 +394,7 @@ local function step()
 				continue
 			end
 			local chassis = (car :: any).Chassis :: BasePart
+			watchStarts(actor, chassis, false)
 			if race.Phase == "countdown" then
 				if now >= race.GoAt then
 					race.Phase = "racing"
@@ -412,7 +414,7 @@ local function step()
 				end
 			end
 		elseif driving then
-			watchStarts(actor, (car :: any).Chassis)
+			watchStarts(actor, (car :: any).Chassis, true)
 		else
 			zonesIn[actor.UserId] = nil
 		end
