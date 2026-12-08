@@ -668,7 +668,8 @@ return {
 			RiseMaxStuds = 4,
 			PixelsPerStud = 45,
 			-- A Gold pet went olive at night under the street light alone (G10.9 round 1): each label lights its pet from above after dark.
-			Light = { Color = "Paper", Brightness = 1.6, RangeStuds = 11, AngleDeg = 70 },
+			-- At brightness 1.6 the Gold drake still read olive in round 2.
+			Light = { Color = "Paper", Brightness = 4, RangeStuds = 14, AngleDeg = 80 },
 			MaxDistanceStuds = 80,
 			Fill = "Shade",
 			FillTransparency = 0.08,
@@ -686,9 +687,10 @@ return {
 			Color = "Coral",
 			HeightsStuds = { 1.2, 2.5, 3.8 },
 			-- Thin bars, and Neon made see-through for the pulse, all but vanished from the street (p10_yard_day_wide, p10_gatelock_night_b): opaque bars pulse in color, a faint sheet fills the opening.
-			BarStuds = 0.4,
+			BarStuds = 0.6,
 			CurtainStuds = 0.1,
-			CurtainTransparency = 0.78,
+			-- At 0.78 the opening read as an ordinary low gate (G10.9 round 2): a coral sheet that is plainly a barrier.
+			CurtainTransparency = 0.55,
 			PostStuds = { 0.5, 4.4 },
 			Transparency = 0,
 			PulseHz = 1.6,
@@ -697,12 +699,14 @@ return {
 			PulseShare = 0.15,
 			FrontStuds = 2,
 			GateModel = "Gate",
-			Plate = { Studs = 2.6, LiftStuds = 2.4, Px = 160, GlyphPx = 104, Fill = "Coral", Glyph = "Ink" },
+			Plate = { Studs = 3.4, ProudStuds = 0.2, LiftStuds = 2.4, Px = 160, GlyphPx = 104, Fill = "Coral", Glyph = "Ink" },
 		},
 		-- The on and off flash was dark half the time and missed in a still (G10.9 round 1): the stand pulses between two fills and a beam rises from it.
-		Alarm = { Color = "Coral", FlashHz = 2, FillTransparency = 0.25, FillLow = 0.7, BeamStuds = { 1.4, 16 }, BeamTransparency = 0.45, Sound = "alarm", SoundRangeStuds = 120, SoundSeconds = 3 },
+		-- Round 2: the beam and ring were weaker than a Mythic's everyday glow, so the alarm got lost in the yard.
+		Alarm = { Color = "Coral", FlashHz = 2, FillTransparency = 0.15, FillLow = 0.55, BeamStuds = { 2.2, 18 }, BeamTransparency = 0.2, Sound = "alarm", SoundRangeStuds = 120, SoundSeconds = 3 },
 		-- A thin outline over a pet hovering clear of the head read as a pet floating near someone (G10.9 round 1): arms up, a stronger glow and a marker over the pet.
-		Carry = { AboveHeadStuds = 1.1, BobStuds = 0.25, BobHz = 1.4, SpinDegPerSecond = 45, Scale = 0.9, Glow = "Coral", HotGlow = "Sun", GlowFill = 0.5, GlowOutline = 0, ArmsUpDeg = 165, Marker = { Px = 44, GlyphPx = 28, LiftStuds = 1.6, Fill = "Coral", Glyph = "Ink", RangeStuds = 300 } },
+		-- Round 2: a fill of 0.5 flattened the carrier into one pink mass and the marker was too small to find; the outline carries the color now.
+		Carry = { AboveHeadStuds = 1.1, OnHandsStuds = 0.1, BobStuds = 0.25, BobHz = 1.4, SpinDegPerSecond = 45, Scale = 0.9, Glow = "Coral", HotGlow = "Sun", GlowFill = 0.8, GlowOutline = 0, ArmsUpDeg = 165, Marker = { Px = 64, GlyphPx = 40, LiftStuds = 1.2, Fill = "Coral", Glyph = "Ink", RangeStuds = 300 } },
 		Mallet = { HandleStuds = { 0.3, 2.4, 0.3 }, HeadStuds = { 1.5, 1, 1 }, Head = "Coral", Handle = "Sand", RestDeg = -20, SwingDeg = 95, SwingSeconds = 0.12, ReturnSeconds = 0.22 },
 		AlertSeconds = 6,
 		AlertPicturePx = 36,

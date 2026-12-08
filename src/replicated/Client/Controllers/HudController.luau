@@ -179,7 +179,8 @@ local function refreshEdges()
 	snatchEdge:point(if snatched then snatched + Vector3.new(0, HUD.EdgeMark.Snatch.LiftStuds, 0) else nil, edges, avoid)
 	dangerEdge:point(if chaser and not snatched then chaser.Position + lift else nil, edges, avoid)
 	-- A chase off screen owns the edge (two discs on one side read as one alarm); while she is in view the run home keeps its mark (G6.1 five minutes round 4).
-	guideEdge:point(if driving or dangerEdge.Instance.Visible or snatchEdge.Instance.Visible then nil else guideTarget, edges, avoid)
+	-- A guide held by an alert or a pet carry drops its mark too: the goal pin pulled away from the chase (G10.9 round 2). An egg carry keeps it, it points home.
+	guideEdge:point(if driving or next(guideHolds) ~= nil or dangerEdge.Instance.Visible or snatchEdge.Instance.Visible then nil else guideTarget, edges, avoid)
 end
 
 local function refreshMap()

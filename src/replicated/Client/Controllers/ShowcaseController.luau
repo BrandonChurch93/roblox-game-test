@@ -41,7 +41,7 @@ type Label = { Part: Part, Key: string, Guis: { SurfaceGui }, Stand: Stand, Lift
 type Fence = { Model: Model, Bars: { BasePart } }
 type Alarm = { Until: number, Slot: number, Highlight: Highlight?, Sound: Sound?, Beam: BasePart? }
 type Arm = Motor6D | AnimationConstraint
-type Carried = { Key: string, Look: string, Model: Model?, Glow: Highlight?, Hot: boolean, Lift: number, Marker: BillboardGui?, Arms: { Arm } }
+type Carried = { Key: string, Look: string, Model: Model?, Glow: Highlight?, Hot: boolean, Lift: number, Tall: number, Marker: BillboardGui?, Arms: { Arm } }
 type Alert = { Banner: any, Arrow: Frame, Target: () -> Vector3?, Viewport: any }
 type SlotOwner = { Owner: string?, Resident: boolean, Slots: { [string]: any } }
 
@@ -56,6 +56,7 @@ local DOTS = LOOK.MapDots
 local RULES = Showcase.Rules
 local PLAY = Showcase.Play
 local TAU = 2 * math.pi
+local HANDS = { "RightHand", "LeftHand" }
 local SHOWCASE_PREFIX = "showcase_"
 local MARKER_PREFIX = "showcase:"
 local HOME_FOLDER = "Homes"
@@ -462,7 +463,7 @@ local function lockPlate(at: CFrame, parent: Instance)
 	local disc = Instance.new("Part")
 	disc.Name = "LockPlate"
 	disc.Shape = Enum.PartType.Cylinder
-	disc.Size = Vector3.new(FENCE.CurtainStuds * 2, plate.Studs, plate.Studs)
+	disc.Size = Vector3.new(FENCE.BarStuds + plate.ProudStuds, plate.Studs, plate.Studs)
 	disc.CFrame = at
 	disc.Color = Theme.color(plate.Fill)
 	disc.Material = Enum.Material.SmoothPlastic
@@ -504,13 +505,14 @@ local function buildFence(plot: number): Fence
 	local bars: { BasePart } = {}
 	local color = Theme.color(FENCE.Color)
 	local z = FENCE.FrontStuds
-	local function part(size: Vector3, cframe: CFrame, neon: boolean): Part
+	-- Solid plastic, not Neon: neon bars bloomed to pale white and spilled orange light across lawns, reading as laser streaks (G10.9 round 2).
+	local function part(size: Vector3, cframe: CFrame, barrier: boolean): Part
 		local made = Instance.new("Part")
 		made.Size = size
 		made.CFrame = cframe
-		made.Color = if neon then color else Theme.color("InkSoft")
-		made.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		made.Transparency = if neon then FENCE.Transparency else 0
+		made.Color = if barrier then color else Theme.color("InkSoft")
+		made.Material = Enum.Material.SmoothPlastic
+		made.Transparency = if barrier then FENCE.Transparency else 0
 		made.Anchored = true
 		made.CanCollide = false
 		made.CanQuery = false
@@ -537,7 +539,9 @@ local function buildFence(plot: number): Fence
 		curtain.Transparency = FENCE.CurtainTransparency
 		if span == spans[1] then
 			lockPlate(frame * CFrame.new(0, FENCE.Plate.LiftStuds, 0), model)
+			continue
 		end
+		-- Only the driveway mouth needs posts; at the gate they poked out of the pillars as dark strips.
 		for _, side in { -1, 1 } do
 			local post = FENCE.PostStuds
 			part(Vector3.new(post[1], post[2], post[1]), frame * CFrame.new(0, post[2] / 2, side * length / 2), false)
@@ -754,7 +758,7 @@ local function refreshCarried(now: number)
 				current = nil
 			end
 			if not current then
-				local made: Carried = { Key = key, Look = look, Hot = type(carrying) ~= "table", Lift = 0, Arms = {} }
+				local made: Carried = { Key = key, Look = look, Hot = type(carrying) ~= "table", Lift = 0, Tall = 0, Arms = {} }
 				if type(carrying) == "table" then
 					local model = Preview.pet(carrying.Id, carrying.Finish, carrying.Size)
 					local tall = 0
@@ -780,6 +784,7 @@ local function refreshCarried(now: number)
 						model.Parent = container
 						made.Model = model
 					end
+					made.Tall = tall
 					made.Marker = carrierMarker(character, tall)
 					made.Arms = carryArms(character)
 				end
@@ -805,8 +810,25 @@ local function followCarried(now: number)
 		if model and head and head:IsA("BasePart") then
 			local bob = if reduced then 0 else math.sin(now * TAU * CARRY.BobHz) * CARRY.BobStuds
 			local spin = if reduced then 0 else math.rad(now * CARRY.SpinDegPerSecond)
-			local at = head.Position + Vector3.new(0, head.Size.Y / 2 + CARRY.AboveHeadStuds + entry.Lift + bob, 0)
+			local rest = head.Position.Y + head.Size.Y / 2 + CARRY.AboveHeadStuds
+			-- On the raised hands when there are any: over the head the pet floated a stud clear of them (G10.9 round 2).
+			if #entry.Arms > 0 and character then
+				local top = -math.huge
+				for _, name in HANDS do
+					local hand = character:FindFirstChild(name)
+					if hand and hand:IsA("BasePart") then
+						top = math.max(top, hand.Position.Y + hand.Size.Y / 2)
+					end
+				end
+				if top > -math.huge then
+					rest = top + CARRY.OnHandsStuds
+				end
+			end
+			local at = Vector3.new(head.Position.X, rest + entry.Lift + bob, head.Position.Z)
 			model:PivotTo(CFrame.new(at) * CFrame.Angles(0, spin, 0))
+			if entry.Marker then
+				entry.Marker.StudsOffsetWorldSpace = Vector3.new(0, rest + entry.Tall + CARRY.Marker.LiftStuds - head.Position.Y, 0)
+			end
 		end
 	end
 end
@@ -828,7 +850,7 @@ end
 
 local function showAlert(text: string, petId: string, finish: string?, size: string?, seconds: number, target: () -> Vector3?)
 	clearAlert()
-	local banner = NotificationController.banner(text, "alert", seconds, "paw")
+	local banner = NotificationController.banner(text, "alert", seconds, false)
 	local root = banner.Instance
 	local picture = LOOK.AlertPicturePx
 	local viewport = Viewport3D.new({ Model = Preview.pet(petId, finish, size), Size = UDim2.fromOffset(picture, picture), Turning = false, Parent = root })

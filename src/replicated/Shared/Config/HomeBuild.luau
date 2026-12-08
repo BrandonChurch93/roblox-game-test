@@ -85,6 +85,8 @@ return {
 		BoardBottomStuds = 2,
 		PixelsPerStud = 40,
 		TextShare = 0.56,
+		-- At 0.9 "Beach Cottage" and "Modern Loft" touched the board ends (G10.9 round 2).
+		TextWidthShare = 0.8,
 	},
 	-- At 1.5 the pendants with cream walls blew the room out to white (G8.3 tiers round 2).
 	-- A light in the fixture, three studs under the ceiling, painted a white blob over it (round 3); a downward cone left the walls dim.

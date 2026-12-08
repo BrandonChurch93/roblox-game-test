@@ -27,3 +27,39 @@ Critics' three changes, in short:
 - Carrier: the glow is a faint outline; the pet floats with the arms down; the tracker contradicts the notice "Take it to your gate"; a strong marker or beam so others see a carrier from far away.
 
 Fixed before round 1 scoring: back row labels rise per frame to clear the row in front from the camera (945f1db); residents climb only a step and their spots probe from under the canopies (27783c8, 4ad301f); the carried pet rests on its visible bottom 0.5 studs over the head (cbee471).
+
+## Round 2 · 2026-12-08, commits 0c5ade8 to 2a29ffb
+
+Fixes from round 1:
+
+- Yard: labels at 80 percent, each over its own pet, rising only to clear a label in a nearer row that overlaps it side to side (8dcaeda); a downward light under each label at night; "+$" ticks staggered 0.35 s and pulled 4 studs toward the camera so they draw in front of the labels (5b1e7e2).
+- Alarm: the snatch feed line goes to everyone but the owner (only the banner speaks to the owner); a coral beam over the stand, the highlight pulses between 0.7 and 0.25 fill so it is never fully off; the guide tracker is held while an alert or a carry runs.
+- Gate Lock: a coral lock plate across the gate, its face drawn unlit so it stays coral at night (2a29ffb).
+- Snatch alert and carrier: simulated players can have a body (`simulatePlayer{Body=true}`, theme colored, feet on the ground) so the alert, glow, arms and marker can be seen; the carrier's arms go up through `Transform` each frame (b9907fb); a paw marker over the carried pet.
+- Toasts wrap to a second line instead of cutting the end off (the lost pet line dropped its minutes with a long name) (2a29ffb).
+
+Engine facts found this round:
+
+- Current R15 rigs from `CreateHumanoidModelFromDescription` use `AnimationConstraint` shoulders, not `Motor6D`, and their `C0` is read only on server and client. A pose has to be written to `Transform` after the Animator each frame (`PreSimulation`).
+- A `BillboardGui` with `AlwaysOnTop = true` does not show in `screen_capture`, wherever it is parented. Effects that must be judged from captures stay off `AlwaysOnTop`.
+
+Shots: `r2_yard_day`, `r2_yard_night`, `r2_alarm`, `r2_gatelock`, `r2_resident_t2`, `r2_resident_t4`, `r2_resident_t5`, `r2_snatch_alert`, `r2_carrier`. Tier 4 is now Dev (plot 6) and tier 9 is dropped for this phase: districts 5 to 9 have no pet models until their phases.
+
+| Surface | Shots | Mine | Critic | Final |
+|---|---|---|---|---|
+| Showcase yard, day and night | `r2_yard_day`, `r2_yard_night` | 7 | 6 | 6 |
+| Alarm | `r2_alarm` | 7 | 6 | 6 |
+| Gate Lock on | `r2_gatelock` | 7 | 6 | 6 |
+| Resident homes, three tiers | `r2_resident_t2`, `t4`, `t5` | 7 | 6 | 6 |
+| Snatch alert | `r2_snatch_alert` | 7 | 6 | 6 |
+| Carrier | `r2_carrier` | 7 | 6 | 6 |
+
+Critics' changes, in short:
+
+- Every critic: the flat yellow discs on the road read as stray parts. They are the tutorial path dots (the staged player never finished the tutorial, which a tier 7 owner would have).
+- Yard: "+$" ticks cover the label text (name, rarity, rate); the Gold drake goes olive at night; the hedge is one flat box; the owner sign does not glow.
+- Alarm: the stand's beam and ring are weaker than the Mythic's everyday glow; no sense of time left; the banner carries both the pet picture and a paw glyph.
+- Gate Lock: bars pale and see-through, the plate washed out; red post strips poke from the pillars; framing left the mailbox out.
+- Residents: the driveway bars read as laser streaks along the front and spill orange light; stands sit behind the hedge; tier sign text touches the plank ends; labels cut by gate posts.
+- Snatch alert: the carrier's outline barely shows on a coral tinted body; the yellow goal pin competes with the chase.
+- Carrier: the pet floats above the hands; the fill flattens the avatar into one pink mass; the marker is small.

@@ -118,7 +118,7 @@ function NotificationController.toast(text: string, tone: Toast.Tone?, glyph: st
 	task.delay(Theme.ToastSeconds, drop, toast)
 end
 
-function NotificationController.banner(text: string, tone: Banner.Tone?, seconds: number?, glyph: string?): Banner.Banner
+function NotificationController.banner(text: string, tone: Banner.Tone?, seconds: number?, glyph: (string | false)?): Banner.Banner
 	NotificationController.clearBanner()
 	bannerToken += 1
 	local mine = bannerToken

@@ -12,7 +12,8 @@ export type Tone = "alert" | "event" | "info" | "good"
 export type Props = {
 	Text: string,
 	Tone: Tone?,
-	Glyph: string?,
+	-- false leaves the glyph out, for a banner that brings its own picture.
+	Glyph: (string | false)?,
 	Parent: Instance?,
 	LayoutOrder: number?,
 }
@@ -41,9 +42,11 @@ function Banner.new(props: Props)
 	Make.padding(root, Theme.Space.L, 0, pad, 0)
 	Make.list(root, "H", Theme.Space.M)
 	local scale = Make.scale(root)
-	local glyph = Glyph.new(props.Glyph or GLYPH[tone], glyphSize, textColor)
-	glyph.LayoutOrder = 1
-	glyph.Parent = root
+	if props.Glyph ~= false then
+		local glyph = Glyph.new(props.Glyph or GLYPH[tone], glyphSize, textColor)
+		glyph.LayoutOrder = 1
+		glyph.Parent = root
+	end
 	local label = Make.label(props.Text, { Size = "Label", Font = "Heading", Color = textColor }, {
 		Size = UDim2.fromScale(0, 1),
 		AutomaticSize = Enum.AutomaticSize.X,

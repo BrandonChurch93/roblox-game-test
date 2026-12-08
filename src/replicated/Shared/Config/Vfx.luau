@@ -47,9 +47,9 @@ return {
 	StandTick = {
 		Seconds = 5,
 		RangeStuds = 70,
-		-- Above a hovering pet's wings and larger: at lift 3.4 and scale 1 the wings crossed it (G6.1 effects round 2).
-		LiftStuds = 5.4,
-		RiseStuds = 2.4,
+		-- Pops from the pedestal in front of the pet and fades below its label: risen through the label it covered the name and rate (G10.9 round 2).
+		LiftStuds = 0.6,
+		RiseStuds = 1.8,
 		LifeSeconds = 1.3,
 		WidthPx = 160,
 		HeightPx = 44,

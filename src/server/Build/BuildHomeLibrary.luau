@@ -1044,7 +1044,7 @@ local function sign(h: Home)
 	label.BackgroundTransparency = 1
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Position = UDim2.fromScale(0.5, 0.5)
-	label.Size = UDim2.fromScale(0.9, config.TextShare)
+	label.Size = UDim2.fromScale(config.TextWidthShare, config.TextShare)
 	label.Text = h.Row.Name
 	label.TextScaled = true
 	label.TextColor3 = h.Kit.color(h.Palette.SignText)
