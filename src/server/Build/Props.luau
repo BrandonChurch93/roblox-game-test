@@ -329,10 +329,13 @@ end
 function Props.umbrella(m: Modules, parent: Instance, base: Vector3, color: string): Model
 	local c, palette, Kit = m.World.ParkProps.Umbrella, m.Palette, m.Kit
 	local model = begin(m, "Umbrella", parent)
-	local pole = Kit.column(base, c.PoleStuds[2] + c.PeakStuds[2], c.PoleStuds[1], { Name = "Pole", Color = palette.BuildingWhite, Parent = model })
-	Kit.column(base + UP * (c.PoleStuds[2] - c.CanopyStuds[2]), c.CanopyStuds[2], c.CanopyStuds[1], { Name = "Canopy", Color = color, Decor = true, Parent = model })
-	Kit.column(base + UP * c.PoleStuds[2], c.PeakStuds[2], c.PeakStuds[1], { Name = "Peak", Color = palette.BuildingWhite, Decor = true, CastShadow = false, Parent = model })
-	Kit.ball(base + UP * (c.PoleStuds[2] + c.PeakStuds[2]), c.FinialStuds, { Name = "Finial", Color = color, Decor = true, CastShadow = false, Parent = model })
+	local y = c.PoleStuds[2] - c.CanopyStuds[2]
+	for index, tier in c.Tiers do
+		Kit.column(base + UP * y, tier[2], tier[1], { Name = "Canopy", Color = if index % 2 == 1 then color else palette.BuildingWhite, Decor = true, CastShadow = index == 1, Parent = model })
+		y += tier[2]
+	end
+	local pole = Kit.column(base, y, c.PoleStuds[1], { Name = "Pole", Color = palette.BuildingWhite, Parent = model })
+	Kit.ball(base + UP * y, c.FinialStuds, { Name = "Finial", Color = color, Decor = true, CastShadow = false, Parent = model })
 	model.PrimaryPart = pole
 	return model
 end

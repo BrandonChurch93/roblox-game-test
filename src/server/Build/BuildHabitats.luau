@@ -672,10 +672,28 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local base = Kit.disc(cx, cz, shelf.RadiusStuds, top, shelf.ThicknessStuds, { Name = "Shelf", Color = color(shelf.Color), Material = slate, Parent = model })
 	for _, terrace in build.Terraces do
-		Kit.disc(cx + terrace[1], cz + terrace[2], terrace[3], top + terrace[4], terrace[4] + 0.2, { Name = "Terrace", Color = color(shelf.Color), Material = slate, Parent = model })
+		Kit.disc(cx + terrace[1], cz + terrace[2], terrace[3], top + terrace[4], terrace[4] + 0.2, { Name = "Terrace", Color = color(build.TerraceColor), Material = slate, Parent = model })
+	end
+
+	local skirt = build.Skirt
+	local outerRadius = shelf.RadiusStuds + skirt.ReachStuds
+	local skirtWidth = chord(outerRadius, skirt.SegmentDeg) + 0.4
+	for bearing = 0, 360 - skirt.SegmentDeg, skirt.SegmentDeg do
+		local outward = Kit.direction(bearing)
+		local mid = center + outward * (shelf.RadiusStuds + skirt.ReachStuds / 2 - 0.2)
+		local spot = Vector3.new(mid.X, top - skirt.DropStuds / 2, mid.Z)
+		Kit.wedge({
+			Name = "Skirt",
+			Size = Vector3.new(skirtWidth, skirt.DropStuds, skirt.ReachStuds + 0.4),
+			CFrame = CFrame.lookAt(spot, spot + outward),
+			Color = color(skirt.Color),
+			Material = slate,
+			Parent = model,
+		})
 	end
 
 	local rocks = build.EdgeRocks
+	local rockMaterial = (Enum.Material :: any)[rocks.Material]
 	local rockRandom = Random.new(rocks.Seed)
 	for index = 1, rocks.Count do
 		local bearing = (index - 0.5) * 360 / rocks.Count + rockRandom:NextNumber(-rocks.BearingJitterDeg, rocks.BearingJitterDeg)
@@ -699,7 +717,7 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 			Size = Vector3.new(size, height, size * rockRandom:NextNumber(0.6, 1)),
 			CFrame = CFrame.new(spot.X, top - height * rocks.SinkShare, spot.Z) * CFrame.Angles(math.rad(rockRandom:NextNumber(-tilt, tilt)), math.rad(rockRandom:NextNumber(0, 360)), math.rad(rockRandom:NextNumber(-tilt, tilt))),
 			Color = color(tone),
-			Material = slate,
+			Material = rockMaterial,
 			Parent = model,
 		})
 	end
@@ -717,8 +735,8 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 		for bearing = 0, 360 - segment, segment do
 			arcBox(Kit, poolCenter, rimRadius, bearing + segment / 2, chord(rimRadius + p.RimStuds / 2, segment), p.RimStuds, floorY - 0.2, p.RimLiftStuds + 0.2, {
 				Name = "PoolRim",
-				Color = Palette.Stone,
-				Material = slate,
+				Color = color(p.Rim),
+				Material = rockMaterial,
 				Parent = model,
 			})
 		end
@@ -737,7 +755,15 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 			local bearing = poolRandom:NextNumber(0, 360)
 			local size = poolRandom:NextNumber(p.RimRockStuds[1], p.RimRockStuds[2])
 			local spot = poolCenter + Kit.direction(bearing) * (rimRadius + p.RimStuds * 0.3)
-			Kit.ball(Vector3.new(spot.X, floorY + size * 0.15, spot.Z), size, { Name = "RimRock", Color = color(shelf.Color), Material = slate, Parent = model })
+			local height = size * 0.6
+			Kit.part({
+				Name = "RimRock",
+				Size = Vector3.new(size, height, size * poolRandom:NextNumber(0.6, 1)),
+				CFrame = CFrame.new(spot.X, floorY + height * 0.2, spot.Z) * CFrame.Angles(math.rad(poolRandom:NextNumber(-18, 18)), math.rad(poolRandom:NextNumber(0, 360)), math.rad(poolRandom:NextNumber(-18, 18))),
+				Color = color(p.RimRockColors[poolRandom:NextInteger(1, #p.RimRockColors)]),
+				Material = rockMaterial,
+				Parent = model,
+			})
 		end
 		for _ = 1, weed.PerPool do
 			local bearing = weedRandom:NextNumber(0, 360)

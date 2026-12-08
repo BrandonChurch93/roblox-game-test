@@ -2117,6 +2117,13 @@ local function stall(lot: Lot, frame: CFrame, s: any, awning: string, goods: { s
 	end
 	local flap = framed(lot, model, frame, "Flap", Vector3.new(w, s.FlapStuds, 0.12), Vector3.new(0, b.Y - s.FlapStuds / 2, b.Z), "BuildingWhite", { Decor = true, CastShadow = false })
 	flap.Color = Kit.color(awning)
+	-- Unlit stalls read as a closed lot at night (Phase 7, Westside).
+	local lamp = s.Lamp
+	if lamp then
+		local hookY = s.Low - lamp.DropStuds
+		Kit.rod((frame * CFrame.new(0, s.Low, front + 0.6)).Position, (frame * CFrame.new(0, hookY, front + 0.6)).Position, 0.1, { Name = "LampCord", Color = lot.color("MetalDark"), Decor = true, CastShadow = false, Parent = model })
+		Kit.ball((frame * CFrame.new(0, hookY - lamp.BulbStuds / 2, front + 0.6)).Position, lamp.BulbStuds, { Name = "StallLamp", Color = lot.color(lamp.Color), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = model })
+	end
 	local crate, heap = s.CrateStuds, s.HeapStuds
 	local function crates(count: number, y: number, z: number)
 		for index = 1, count do
@@ -2628,6 +2635,7 @@ function Custom.marina(lot: Lot, _helpers: Helpers)
 	lot.shapes({ { "box", { hx, door[2] + 0.4, hz - d / 2 - 0.35 }, { sign[1], sign[2], 0.5 }, "SignBoard", { Name = "BoathouseSign", Tag = "NeonSign", Label = "SignText" } } }, ground)
 
 	gravel(lot, spec.Paths or {}, spec.Path, ground)
+	furnish(lot, ground)
 	lot.top = ground
 end
 

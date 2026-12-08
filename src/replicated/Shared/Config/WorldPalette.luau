@@ -39,6 +39,7 @@ return {
 	SeaFar = "#2C9DB0",
 	LilyPad = "#3F9E5A",
 	Stone = "#C9CCD3",
+	RockWet = "#6E8088",
 	PathGravel = "#EAD7B0",
 	PathEdge = "#C9A878",
 	Awning = { "#FF6B5B", "#1FB5AC", "#FFD23F", "#5BB8FF" },

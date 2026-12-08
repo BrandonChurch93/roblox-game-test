@@ -479,6 +479,36 @@ local function shell(lot: Lot)
 		end
 	end
 
+	-- A blank side wall read as a dead block from the street corner (Phase 7, Main Street).
+	local sideGlass = defaults.SideGlass
+	for _, run in spec.SideGlass or {} do
+		local side, from, to = run[1], run[2], run[3]
+		local face = if side < 0 then x0 else x1
+		local function slab(reach: number, za: number, zb: number, y0: number, y1: number, props: Props): BasePart
+			local outer = face + side * reach
+			return lot.box(math.min(face, outer), za, math.max(face, outer), zb, top + y0, top + y1, props)
+		end
+		local cuts = {}
+		for _, bay in spec.SideBays or {} do
+			if bay[1] == side then
+				table.insert(cuts, { bay[2] - bay[3] / 2 - defaults.FrameStuds * 2, bay[2] + bay[3] / 2 + defaults.FrameStuds * 2 })
+			end
+		end
+		for _, piece in m.Layout.subtract(from, to, cuts) do
+			local za, zb = piece[1], piece[2]
+			local pane = slab(sideGlass.ProudStuds, za, zb, glassBottom, glassTop, { Name = "Glass", Color = lot.color("WindowDay"), CastShadow = false })
+			pane:AddTag("LitWindow")
+			local count = math.max(1, math.round((zb - za) / sideGlass.EveryStuds))
+			for index = 0, count do
+				local at = za + index * (zb - za) / count
+				slab(sideGlass.MullionProudStuds, at - defaults.MullionStuds / 2, at + defaults.MullionStuds / 2, glassBottom, glassTop, { Name = "Mullion", Color = lot.color("MetalDark"), Decor = true, CastShadow = false })
+			end
+			for _, band in { { glassBottom - defaults.FrameStuds, glassBottom }, { glassTop, glassTop + defaults.FrameStuds } } do
+				slab(sideGlass.MullionProudStuds, za - defaults.FrameStuds / 2, zb + defaults.FrameStuds / 2, band[1], band[2], { Name = "Frame", Color = trimColor, Decor = true, CastShadow = false })
+			end
+		end
+	end
+
 	-- Upper floors: window panes laid on the faces, a trim band at each floor.
 	local window = spec.UpperWindow or defaults.UpperWindow
 	local function panes(faceAxis: string, fixed: number, outward: number, from: number, to: number)

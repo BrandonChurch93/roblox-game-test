@@ -96,6 +96,19 @@ local function inPlotCorridor(m: any, x: number, z: number, clear: number, front
 	return false
 end
 
+local function keptClear(World: any, id: string, x: number, z: number): boolean
+	for _, road in World.Roads do
+		if road.Id == id then
+			for _, rect in road.KeepClear or {} do
+				if x >= rect[1] and x <= rect[3] and z >= rect[2] and z <= rect[4] then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
 local function straight(m: any, id: string)
 	local World, Kit, Layout, Palette = m.World, m.Kit, m.Layout, m.Palette
 	local build = World.RoadBuild
@@ -177,6 +190,9 @@ local function straight(m: any, id: string)
 						shifted = at
 					end
 					local x, z = Layout.point(deck, shifted, lampOffset)
+					if keptClear(World, id, x, z) then
+						continue
+					end
 					local tx, tz = Layout.point(deck, shifted, 0)
 					local bearing = math.deg(math.atan2(tx - x, -(tz - z)))
 					lamps += 1
@@ -228,6 +244,9 @@ local function straight(m: any, id: string)
 				end
 				for index, at in spread(from + build.TreeJunctionClearStuds, to - build.TreeJunctionClearStuds, World.TreeSpacing) do
 					local x, z = Layout.point(deck, at, 0)
+					if keptClear(World, id, x, z) then
+						continue
+					end
 					palms += 1
 					m.Props.palm(m, kit, `Palm_{id}_{palms}`, Vector3.new(x, inlayTop, z), math.round(x * 31 + z * 17), natureFolder)
 					if index % 10 == 0 then

@@ -246,12 +246,17 @@ return {
 		-- Tide Pools on the rock spit. Offsets from the habitat center in world axes; the walkway from the promenade lands at the north edge.
 		boardwalk = {
 			-- The spit's rock rises and falls by up to a stud, so the shelf is a slab lifted clear of it.
-			Shelf = { RadiusStuds = 80, LiftStuds = 0.9, ThicknessStuds = 3, Color = "Rock", Material = "Slate" },
+			-- Grey slate on grey rock read as a stamped platform; sandstone ties the shelf to the beach (W11, Phase 7).
+			Shelf = { RadiusStuds = 80, LiftStuds = 0.9, ThicknessStuds = 3, Color = "SandstoneDark", Material = "Sandstone" },
+			-- A ring of wedges that slopes from the shelf's lip into the rock: the bare disc edge read as a built wall (W11, Phase 7).
+			Skirt = { ReachStuds = 8, DropStuds = 4.5, SegmentDeg = 6, Color = "Sandstone" },
 			Terraces = { { -34, 22, 22, 0.5 }, { 36, -26, 18, 0.4 }, { 30, 40, 14, 0.3 } },
-			EdgeRocks = { Count = 72, RadiusStuds = 80, SizeStuds = { 3, 8 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "BuildingShadow", "Terrain.Basalt" }, GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -3, 2.5 }, TiltDeg = 24, SinkShare = 0.4 },
+			TerraceColor = "Sandstone",
+			EdgeRocks = { Count = 44, RadiusStuds = 80, SizeStuds = { 3, 7 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "SandstoneDark", "Stone" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
 			-- x, z, radius
 			Pools = { { -18, -22, 13 }, { 26, 12, 10 }, { -40, 34, 9 }, { 8, 46, 8 }, { 46, -36, 9 }, { -8, 16, 6 } },
-			Pool = { RimStuds = 1.2, RimLiftStuds = 0.35, WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 7, RimRockStuds = { 1.2, 2.4 }, Seed = 61 },
+			-- Rim rocks are faceted blocks: round ones read as marbles round a bowl.
+			Pool = { RimStuds = 1.6, RimLiftStuds = 0.2, Rim = "RockWet", WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 9, RimRockStuds = { 1.4, 3.2 }, RimRockColors = { "Rock", "SandstoneDark", "RockWet" }, Seed = 61 },
 			Shells = { Count = 44, SizeStuds = { 0.6, 1.3 }, Seed = 71, Colors = { "Blossom.3", "Blossom.4", "Sand", "Blossom.1" } },
 			-- x, z, yaw
 			Starfish = { { 18, -40, 20 }, { -46, -8, 75 }, { 34, 30, 140 }, { -12, 60, 200 }, { 56, 4, 300 } },
@@ -327,7 +332,8 @@ return {
 			{ Weight = 4, Puffs = { { 1, 0, 0, 0, 2 }, { 0.72, 0.3, 0.26, 0.1, 1 }, { 0.58, -0.32, 0.12, -0.2, 3 }, { 0.5, 0.05, -0.1, 0.36, 1 } } },
 			{ Weight = 2, Puffs = { { 0.8, 0, -0.1, 0, 2 }, { 0.68, 0, 0.5, 0, 1 }, { 0.48, 0, 0.98, 0, 3 }, { 0.5, 0.22, 0.2, 0.2, 2 } } },
 			{ Weight = 2, Puffs = { { 0.82, 0, 0, 0, 1 }, { 0.68, 0.5, -0.1, 0.1, 2 }, { 0.68, -0.5, -0.06, -0.1, 2 }, { 0.58, 0.05, 0.3, 0.4, 3 }, { 0.55, 0, 0.25, -0.45, 1 } } },
-			{ Weight = 1, Puffs = { { 1, 0, 0, 0, 3, "Blossom" }, { 0.72, 0.3, 0.26, 0.1, 4, "Blossom" }, { 0.58, -0.32, 0.12, -0.2, 3, "Blossom" }, { 0.5, 0.05, -0.1, 0.36, 1, "Blossom" } } },
+			-- Pink with one leafy puff: pink, cream and orange together read as a scoop of ice cream (Phase 7, Westside).
+			{ Weight = 1, Puffs = { { 1, 0, 0, 0, 3, "Blossom" }, { 0.72, 0.3, 0.26, 0.1, 3, "Blossom" }, { 0.58, -0.32, 0.12, -0.2, 3 }, { 0.5, 0.05, -0.1, 0.36, 3, "Blossom" } } },
 		},
 	},
 	Conifer = {
@@ -383,7 +389,8 @@ return {
 			SoilLiftStuds = 0.8,
 			Rings = { { 0, 1, 2.8 }, { 0.45, 6, 2.2 }, { 0.8, 10, 1.7 } },
 		},
-		Umbrella = { PoleStuds = { 0.4, 8 }, CanopyStuds = { 10, 0.5 }, PeakStuds = { 5, 0.9 }, FinialStuds = 0.8 },
+		-- Canopy tiers bottom up, { diameter, height }, in the umbrella's color and white by turns: one flat disc read as a table top on a pole (W10, Phase 7).
+		Umbrella = { PoleStuds = { 0.4, 8 }, CanopyStuds = { 10, 0.5 }, Tiers = { { 10, 0.45 }, { 8, 0.45 }, { 5.8, 0.45 }, { 3.4, 0.4 } }, FinialStuds = 0.8 },
 		Grate = { SizeStuds = 6, FrameStuds = 0.6, Bars = 5, BarStuds = 0.45, ThicknessStuds = 0.25, LiftStuds = 0.04 },
 	},
 	Green = {
@@ -1351,6 +1358,8 @@ return {
 				{ 1100, -480 },
 			},
 			Width = 48,
+			-- x0, z0, x1, z1: Bayline Motors' frontage. A lamp on its door line split the sign and two median palms hung their fronds over the view of it (W06, Phase 7).
+			KeepClear = { { 96, -512, 144, -470 } },
 		},
 		{
 			Id = "ocean_drive",
@@ -1401,6 +1410,8 @@ return {
 				{ 480, -920 },
 			},
 			Width = 44,
+			-- City Hall's walk: a lamp on it stood in the middle of the view of the portico (W09, Phase 7).
+			KeepClear = { { -12, -960, 12, -930 } },
 		},
 		{
 			Id = "shoreline_dr",
