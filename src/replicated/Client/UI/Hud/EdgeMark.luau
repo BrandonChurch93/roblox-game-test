@@ -45,20 +45,26 @@ end
 
 export type EdgeMark = typeof(EdgeMark.new({ Fill = "Sun", Glyph = "pin" }))
 
--- Slides along the edge past every shown item, to the nearer side that stays on screen: pinned on them, the mark covered the guide card (G6.1 five minutes round 5), and pushed left past it, the home button (grab round 8).
+-- Slides along its own edge past every shown item, to the nearer side that stays on screen: pinned on them, the mark covered the guide card (G6.1 five minutes round 5), pushed left past it, the home button (grab round 8), and on a side edge it sat on the wallet (Phase 7 night pass).
 local function clear(at: Vector2, origin: Vector2, bounds: Vector2, inset: number, avoid: { GuiObject }): Vector2
 	local reach = LOOK.SizePx / 2 + LOOK.PointerPx + LOOK.MarginPx
+	local alongY = at.X <= inset + 0.5 or at.X >= bounds.X - inset - 0.5
 	local best: Vector2? = nil
 	for _, way in { -1, 1 } do
-		local x = at.X
+		local spot = at
 		for _ = 0, #avoid do
 			local moved = false
 			for _, item in avoid do
 				local size = item.AbsoluteSize
 				if item.Visible and size.X > 0 then
 					local corner = item.AbsolutePosition - origin
-					if x > corner.X - reach and x < corner.X + size.X + reach and at.Y > corner.Y - reach and at.Y < corner.Y + size.Y + reach then
-						x = if way < 0 then corner.X - reach else corner.X + size.X + reach
+					local far = corner + size
+					if spot.X > corner.X - reach and spot.X < far.X + reach and spot.Y > corner.Y - reach and spot.Y < far.Y + reach then
+						if alongY then
+							spot = Vector2.new(spot.X, if way < 0 then corner.Y - reach else far.Y + reach)
+						else
+							spot = Vector2.new(if way < 0 then corner.X - reach else far.X + reach, spot.Y)
+						end
 						moved = true
 					end
 				end
@@ -67,8 +73,9 @@ local function clear(at: Vector2, origin: Vector2, bounds: Vector2, inset: numbe
 				break
 			end
 		end
-		if x >= inset and x <= bounds.X - inset and (best == nil or math.abs(x - at.X) < math.abs(best.X - at.X)) then
-			best = Vector2.new(x, at.Y)
+		local free = if alongY then spot.Y >= inset and spot.Y <= bounds.Y - inset else spot.X >= inset and spot.X <= bounds.X - inset
+		if free and (best == nil or (spot - at).Magnitude < (best - at).Magnitude) then
+			best = spot
 		end
 	end
 	return best or at

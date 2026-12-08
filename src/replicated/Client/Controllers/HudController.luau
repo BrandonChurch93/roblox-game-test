@@ -159,7 +159,10 @@ local function refreshEdges()
 	local at = if body and body:IsA("BasePart") then body.Position else nil
 	local chaser = if at and not driving then nearestChaser(at) else nil
 	local lift = Vector3.new(0, HUD.EdgeMark.Danger.LiftStuds, 0)
-	local avoid: { GuiObject } = { bottom }
+	local avoid: { GuiObject } = { bottom, left, rail.Instance, boosts.Instance }
+	if minimap then
+		table.insert(avoid, minimap.Instance)
+	end
 	for _, holder in quick:shown() do
 		table.insert(avoid, holder)
 	end
