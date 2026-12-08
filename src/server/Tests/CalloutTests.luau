@@ -10,7 +10,9 @@ local Formulas = require(Shared.Formulas)
 local Net = require(Shared.Net)
 local Budgets = require(Shared.Config.Budgets) :: any
 local Callouts = require(Shared.Config.Callouts) :: any
+local Districts = require(Shared.Config.Districts) :: any
 local Game = require(Shared.Config.Game) :: any
+local Pets = require(Shared.Config.Pets) :: any
 local PersonBuild = require(Shared.Config.PersonBuild) :: any
 local Vfx = require(Shared.Config.Vfx) :: any
 local World = require(Shared.Config.World) :: any
@@ -203,6 +205,38 @@ return function(t: Runner.Context)
 					t.expect(target.Plot ~= nil or target.PointId ~= nil).truthy()
 				end
 			end
+		end)
+	end)
+
+	t.describe("CalloutService lost pet", function()
+		t.test("over 100 picks the pet is inside its circle, on a good spot, with a main island look", function()
+			local LOST = KINDS.lost_pet
+			local mainDistricts: { [string]: boolean } = {}
+			for order = 1, LOST.LookMaxDistrictOrder do
+				mainDistricts[Pets.ByDistrict[Districts.Order[order]][1]] = true
+			end
+			local started = 0
+			for _ = 1, 100 do
+				CalloutService.endAll()
+				local target = CalloutService.pickTarget("lost_pet")
+				if target and target.Spot then
+					local spot = target.Spot :: any
+					t.expect((CalloutService.startCall("lost_pet", target))).equal(true)
+					local row = CalloutService.calls().lost_pet
+					t.expect(row).truthy()
+					local circle = row.Circle
+					local offset = Vector2.new(spot.Position.X - circle[1], spot.Position.Z - circle[2]).Magnitude
+					t.expect(offset <= circle[3]).truthy()
+					t.expect(offset <= LOST.SearchOffsetStuds + 1e-6).truthy()
+					t.expect(table.find(Callouts.MainIslandZones, spot.Zone) ~= nil).truthy()
+					t.expect(Vector2.new(spot.Position.X - row.Gate[1], spot.Position.Z - row.Gate[3]).Magnitude >= LOST.MinStudsFromHome).truthy()
+					t.expect(mainDistricts[row.Look]).equal(true)
+					t.expect(row.Spot).equal(nil)
+					started += 1
+				end
+			end
+			CalloutService.endAll()
+			t.expect(started >= 100).truthy()
 		end)
 	end)
 
