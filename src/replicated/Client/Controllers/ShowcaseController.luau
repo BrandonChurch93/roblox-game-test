@@ -358,6 +358,10 @@ local function buildFence(plot: number): Fence
 		for _, height in FENCE.HeightsStuds do
 			table.insert(bars, part(Vector3.new(FENCE.BarStuds, FENCE.BarStuds, length), frame * CFrame.new(0, height, 0), true))
 		end
+		local curtainHeight = FENCE.PostStuds[2]
+		local curtain = part(Vector3.new(FENCE.CurtainStuds, curtainHeight, length), frame * CFrame.new(0, curtainHeight / 2, 0), true)
+		curtain.Name = "Curtain"
+		curtain.Transparency = FENCE.CurtainTransparency
 		for _, side in { -1, 1 } do
 			local post = FENCE.PostStuds
 			part(Vector3.new(post[1], post[2], post[1]), frame * CFrame.new(0, post[2] / 2, side * length / 2), false)
@@ -1056,10 +1060,11 @@ function ShowcaseController.start()
 	table.insert(connections, RunService.RenderStepped:Connect(function()
 		local now = os.clock()
 		local server = serverNow()
+		local beat = if Motion.isReduced() then 0 else math.sin(now * TAU * FENCE.PulseHz) * 0.5 + 0.5
+		local barColor = Theme.color(FENCE.Color):Lerp(Theme.color(FENCE.PulseColor), FENCE.PulseShare * beat)
 		for _, fence in fences do
-			local beat = if Motion.isReduced() then 0 else math.sin(now * TAU * FENCE.PulseHz) * 0.5 + 0.5
 			for _, bar in fence.Bars do
-				bar.Transparency = FENCE.Transparency + FENCE.PulseShare * beat
+				bar.Color = barColor
 			end
 		end
 		for _, alarm in alarms do

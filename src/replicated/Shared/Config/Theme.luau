@@ -678,12 +678,15 @@ return {
 		Fence = {
 			Color = "Coral",
 			HeightsStuds = { 1.2, 2.5, 3.8 },
-			-- At 0.16 the bars all but vanished in daylight from the street (p10_yard_day_wide).
-			BarStuds = 0.26,
+			-- Thin bars, and Neon made see-through for the pulse, all but vanished from the street (p10_yard_day_wide, p10_gatelock_night_b): opaque bars pulse in color, a faint sheet fills the opening.
+			BarStuds = 0.4,
+			CurtainStuds = 0.1,
+			CurtainTransparency = 0.78,
 			PostStuds = { 0.5, 4.4 },
-			Transparency = 0.12,
+			Transparency = 0,
 			PulseHz = 1.6,
-			PulseShare = 0.35,
+			PulseColor = "Paper",
+			PulseShare = 0.45,
 			FrontStuds = 2,
 			GateModel = "Gate",
 		},
