@@ -1,0 +1,249 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Copy = require(Shared.Copy)
+local Format = require(Shared.Format)
+local Net = require(Shared.Net)
+local Races = require(Shared.Config.Races) :: any
+local Stats = require(Shared.Config.Stats) :: any
+local Text = require(Shared.Config.Text) :: any
+local UI = script.Parent.Parent
+local Make = require(UI.Make)
+local Theme = require(UI.Theme)
+local Components = UI.Components
+local Button = require(Components.Button)
+local Chip = require(Components.Chip)
+local Panel = require(Components.Panel)
+local Segmented = require(Components.Segmented)
+
+local T = Text.Leaderboards
+local COMPONENT = Theme.Component
+local FILL = "Paper"
+local ROW_FILL = "Sand"
+local LINE = "Ink"
+local SOFT = "InkSoft"
+local MINE = "Teal"
+local TAB_SERVER = "Server"
+local TAB_GLOBAL = "Global"
+
+type Owned = { Destroy: (any) -> () }
+
+local function boardRow(id: string): any
+	for _, row in Stats.Leaderboards do
+		if row.Id == id then
+			return row
+		end
+	end
+	return Stats.Leaderboards[1]
+end
+
+local function routeRow(id: string): any
+	for _, row in Races.Routes do
+		if row.Id == id then
+			return row
+		end
+	end
+	return Races.Routes[1]
+end
+
+local function valueText(kind: string, value: number): string
+	if kind == "cash" then
+		return Format.cash(value)
+	elseif kind == "time" then
+		return Format.raceTime(value)
+	end
+	return Format.number(value)
+end
+
+local function build(context: { close: () -> (), args: any })
+	local owned: { Owned } = {}
+	local running = true
+	local tab = TAB_SERVER
+	local board: string = Stats.Leaderboards[1].Id
+	local route: string = Races.Routes[1].Id
+	local asked = 0
+	local result: any? = nil
+
+	local function keep<X>(object: X): X
+		table.insert(owned, object :: any)
+		return object
+	end
+
+	local load: () -> ()
+
+	local panel = Panel.new({
+		Title = T.Title,
+		Glyph = "trophy",
+		Name = "Leaderboards",
+		Width = COMPONENT.BoardsPanelWidth,
+		Height = COMPONENT.BoardsPanelHeight,
+		Tabs = { { Id = TAB_SERVER, Text = T.Server }, { Id = TAB_GLOBAL, Text = T.Global } },
+		SelectedTab = tab,
+		OnTab = function(id: string)
+			tab = id
+			load()
+		end,
+		OnClose = context.close,
+	})
+	local body = panel.Body
+	Make.list(body, "V", Theme.Space.M)
+
+	local items = {}
+	for _, row in Stats.Leaderboards do
+		table.insert(items, { Id = row.Id, Text = row.Name })
+	end
+	local picker = Segmented.new({
+		Items = items,
+		Selected = board,
+		Parent = body,
+		LayoutOrder = 1,
+		OnChanged = function(id: string)
+			board = id
+			load()
+		end,
+	})
+	local routes = Make.frame({ Name = "Routes", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, body)
+	Make.list(routes, "H", Theme.Space.S, { Wraps = true })
+	local heading = Make.label("", { Size = "Title", Font = "Heading", Text = LINE, On = FILL }, { Name = "Heading", LayoutOrder = 3 }, body)
+	local list = Make.frame({ Name = "Rows", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4 }, body)
+	Make.list(list, "V", Theme.Space.XS)
+	local routeButtons: { Owned } = {}
+
+	local function key(): string
+		return if boardRow(board).PerRoute then route else board
+	end
+
+	local function drawRoutes()
+		for _, object in routeButtons do
+			object:Destroy()
+		end
+		table.clear(routeButtons)
+		local perRoute = boardRow(board).PerRoute == true
+		routes.Visible = perRoute
+		if not perRoute then
+			return
+		end
+		for index, row in Races.Routes do
+			local chosen = row.Id == route
+			table.insert(routeButtons, Button.new({
+				Text = row.Name,
+				Variant = if chosen then "primary" else "ghost",
+				Size = "Small",
+				Parent = routes,
+				LayoutOrder = index,
+				Name = row.Id,
+				OnActivated = function()
+					route = row.Id
+					load()
+				end,
+			}))
+		end
+	end
+
+	local function line(row: any, kind: string, order: number)
+		local mine = row.Mine == true
+		local face = Make.fill(if mine then FILL else ROW_FILL, {
+			Name = "Row" .. tostring(order),
+			Size = UDim2.new(1, 0, 0, COMPONENT.BoardRowHeight),
+			LayoutOrder = order,
+		}, list)
+		Make.corner(face, "Medium")
+		Make.stroke(face, if mine then "Heavy" else "Thin", if mine then MINE else LINE)
+		Make.padding(face, Theme.Space.L, 0)
+		Make.list(face, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		local on = if mine then FILL else ROW_FILL
+		Make.label(if row.Rank > 0 then Format.number(row.Rank) else "", { Size = "Label", Font = "Numbers", Text = SOFT, On = on }, {
+			Name = "Rank",
+			AutomaticSize = Enum.AutomaticSize.None,
+			Size = UDim2.fromOffset(COMPONENT.BoardRankWidth, COMPONENT.BoardRowHeight),
+			LayoutOrder = 1,
+		}, face)
+		local name = Make.label(row.Name, { Size = "Label", Font = "Heading", Text = LINE, On = on }, {
+			Name = "Name",
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			AutomaticSize = Enum.AutomaticSize.None,
+			Size = UDim2.new(0, 0, 0, COMPONENT.BoardRowHeight),
+			LayoutOrder = 2,
+		}, face)
+		Make.flex(name)
+		if mine then
+			keep(Chip.new({ Text = T.You, Fill = MINE, Size = "Small", Parent = face, LayoutOrder = 3, Name = "You" }))
+		end
+		Make.label(valueText(kind, row.Value), { Size = "Label", Font = "Numbers", Text = LINE, On = on }, { Name = "Value", LayoutOrder = 4 }, face)
+	end
+
+	local function note(text: string)
+		Make.label(text, { Size = "Body", Font = "Body", Text = SOFT, On = FILL }, { Name = "Note", LayoutOrder = 1 }, list)
+	end
+
+	local function drawRows()
+		for _, object in owned do
+			object:Destroy()
+		end
+		table.clear(owned)
+		for _, child in list:GetChildren() do
+			if not child:IsA("UIListLayout") then
+				child:Destroy()
+			end
+		end
+		local row = boardRow(board)
+		heading.Text = if row.PerRoute then Copy.named(T.Racers, { route = routeRow(route).Name }) else row.Name
+		local current = result
+		if not current or current.Key ~= key() then
+			note(T.Loading)
+			return
+		end
+		if #current.Rows == 0 then
+			note(if current.Loaded then T.Empty else T.Loading)
+		end
+		local shownMine = false
+		for index, entry in current.Rows do
+			line(entry, current.Kind, index)
+			shownMine = shownMine or entry.Mine == true
+		end
+		if current.Mine and not shownMine then
+			line(current.Mine, current.Kind, #current.Rows + 1)
+		end
+	end
+
+	load = function()
+		asked += 1
+		local ticket = asked
+		result = nil
+		drawRoutes()
+		drawRows()
+		local wanted = key()
+		local global = tab == TAB_GLOBAL
+		task.spawn(function()
+			local ok, value = Net.request("Leaderboard", wanted, global)
+			if not running or ticket ~= asked then
+				return
+			end
+			result = if ok and type(value) == "table" then value else { Key = wanted, Kind = "count", Rows = {}, Loaded = true }
+			drawRows()
+		end)
+	end
+
+	load()
+
+	return {
+		Panel = panel,
+		FirstFocus = picker:hits()[1],
+		Destroy = function()
+			running = false
+			for _, object in owned do
+				object:Destroy()
+			end
+			for _, object in routeButtons do
+				object:Destroy()
+			end
+			picker:Destroy()
+		end,
+	}
+end
+
+return {
+	Name = "Leaderboards",
+	build = build,
+}

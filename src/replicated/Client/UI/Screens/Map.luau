@@ -21,6 +21,7 @@ local Controllers = UI.Parent.Controllers
 local T = Text.Map
 local MAP = Theme.Map
 local KINDS = MAP.Kinds
+local RACE = (require(Shared.Config.Theme) :: any).Race
 local HUD = Theme.Hud
 local BOUNDS = World.Bounds
 local SPAN = Vector2.new(BOUNDS.MaxX - BOUNDS.MinX, BOUNDS.MaxZ - BOUNDS.MinZ)
@@ -296,6 +297,7 @@ local function build(context: { close: () -> (), args: any })
 	local MinimapController = require(Controllers.MinimapController) :: any
 	local VehicleController = require(Controllers.VehicleController) :: any
 	local HudController = require(Controllers.HudController) :: any
+	local StateController = require(Controllers.StateController) :: any
 	local panel = Panel.new({
 		Title = T.Title,
 		Glyph = "pin",
@@ -386,8 +388,19 @@ local function build(context: { close: () -> (), args: any })
 	for _, item in MinimapController.places() do
 		local kind = item.Kind
 		local fill, glyph = item.Fill, item.Glyph
+		local name: string = item.Name
 		if kind == "Habitat" and not MinimapController.isOpen(item.District) then
 			fill, glyph = KINDS.HabitatLocked.Fill, KINDS.HabitatLocked.Glyph
+		elseif kind == "Race" then
+			-- A race start shows the player's medal on it: the trophy on the medal's color, and the medal in its name.
+			local record = StateController.get({ "Races", item.Id })
+			local medal = if type(record) == "table" and type(record.Medal) == "string" and record.Medal ~= "" then record.Medal else nil
+			if medal then
+				fill, glyph = RACE.MedalFill[medal], RACE.MedalGlyph
+				name = name .. " · " .. Copy.named(Text.Races.MapMedal, { medal = Text.Races.Medals[medal] })
+			else
+				name = name .. " · " .. Text.Races.MapNone
+			end
 		end
 		local point = toCanvas(item.At.X, item.At.Y)
 		local small = KINDS[kind].Small == true
@@ -399,10 +412,10 @@ local function build(context: { close: () -> (), args: any })
 			ZIndex = if small then Z.Places else Z.Places + 1,
 		}, placesLayer)
 		local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = Z.Places, Selectable = false }, dot)
-		table.insert(untips, Tooltip.attach(hit, item.Name))
+		table.insert(untips, Tooltip.attach(hit, name))
 		table.insert(connections, hit.Activated:Connect(function()
 			UiSound.play("click")
-			say(item.Name)
+			say(name)
 			if kind == "Station" then
 				MinimapController.StationChosen:Fire(item.Id)
 			end
