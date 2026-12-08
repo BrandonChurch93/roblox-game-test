@@ -199,7 +199,7 @@ return {
 			PuffCount = 14,
 			-- The left hand's center in the person frame (the Skin ball of Body); the right one mirrors it.
 			HandAt = { -1.42, 2.02, 0 },
-			PetOverHandsStuds = 0.9,
+			PetOverHandsStuds = 0.4,
 			CarryTagLiftStuds = 4.4,
 		},
 	},
