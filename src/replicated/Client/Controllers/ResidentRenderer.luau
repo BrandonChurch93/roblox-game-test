@@ -171,16 +171,7 @@ local function sampleAt(rig: Rig, time: number): (Vector3?, number?)
 end
 
 local function walkPose(rig: Rig, out: { [string]: CFrame }, dt: number, running: boolean)
-	local gait = if running then MOTION.Run else MOTION.Walk
-	local share = math.clamp(rig.Speed / gait.PerSpeed, 0.4, 1.4)
-	rig.Phase = (rig.Phase + dt * TAU * gait.StepHz * share) % TAU
-	local swing = math.sin(rig.Phase)
-	out.Hips = CFrame.new(0, math.abs(swing) * gait.BobStuds, 0)
-	out.Torso = if running then rx(-MOTION.Run.LeanDeg) else CFrame.identity
-	out.LegL = rx(swing * gait.LegSwingDeg)
-	out.LegR = rx(-swing * gait.LegSwingDeg)
-	out.ArmL = rx(-swing * gait.ArmSwingDeg)
-	out.ArmR = rx(swing * gait.ArmSwingDeg)
+	rig.Phase = PersonRig.walk(out, rig.Phase, dt, rig.Speed, running)
 end
 
 local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }

@@ -20,7 +20,7 @@ local function modules(ctx: Ctx)
 		Sprint = ctx.load(Shared.Config.Sprint),
 		Callouts = ctx.load(Shared.Config.Callouts),
 		Kit = ctx.load(Build.Kit),
-		Layout = ctx.load(Build.RoadLayout),
+		Layout = ctx.load(Shared.RoadLayout),
 		Props = ctx.load(Build.Props),
 		Ground = ctx.load(Build.Ground),
 		Custom = ctx.load(Build.CityCustom),

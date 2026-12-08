@@ -1,6 +1,6 @@
 --!nonstrict
--- What the build has reached. The terrain cut, BuildRoads and BuildAll read the same lists, so a road
--- is added here once when its phase builds it. Each road names the zone folder its models live in.
+-- What the build has reached. The terrain cut, BuildRoads, the tests and the client's traffic read the same lists,
+-- so a road is added here once when its phase builds it. Each road names the zone folder its models live in.
 return {
 	Roads = {
 		{ Id = "sunset_loop", Zone = "loop" },

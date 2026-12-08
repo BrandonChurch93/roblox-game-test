@@ -15,8 +15,8 @@ local function modules(ctx: Ctx)
 		Palette = ctx.load(Shared.Config.WorldPalette),
 		PlotFrame = ctx.load(Shared.PlotFrame),
 		Kit = ctx.load(Build.Kit),
-		Layout = ctx.load(Build.RoadLayout),
-		Plan = ctx.load(Build.Plan),
+		Layout = ctx.load(Shared.RoadLayout),
+		Plan = ctx.load(Shared.RoadPlan),
 	}
 end
 
@@ -323,7 +323,7 @@ local function plots(m: any)
 			ring = deck
 		end
 	end
-	assert(ring, "BuildPlots: the plots' street is not in Build/Plan")
+	assert(ring, "BuildPlots: the plots' street is not in Shared/RoadPlan")
 	local mouths = Layout.mouths(World, decks, ring)
 	local level = Layout.levels(World)
 	local count = 0

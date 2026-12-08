@@ -24,11 +24,11 @@ local function modules(ctx: Ctx)
 		Zones = ctx.load(Shared.Zones),
 		Ground = ctx.load(Build.Ground),
 		Kit = ctx.load(Build.Kit),
-		Layout = ctx.load(Build.RoadLayout),
+		Layout = ctx.load(Shared.RoadLayout),
 		Decks = {} :: { any },
 	}
 	local ids: { string } = {}
-	local Plan = ctx.load(Build.Plan)
+	local Plan = ctx.load(Shared.RoadPlan)
 	for _, row in Plan.Roads do
 		table.insert(ids, row.Id)
 	end

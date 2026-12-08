@@ -156,6 +156,17 @@ return {
 		sneak = { Hair = "short", Hat = "flatcap", Extras = { "stripes", "mask" }, Props = {}, Colors = { Skin = "#E3B48F", Hair = "#4A3A30", Shirt = "#5E6E92", Sleeve = "#5E6E92", Pants = "#4B4F66", Shoes = "#3E3848", Accent = "#5E6E92", Trim = "#3E3848", Hat = "#77728A" } },
 	},
 	SneakLook = "sneak",
+	-- Pedestrians (Config/Life.Pedestrians.Looks): the same kit in less variety, no props, at most one extra.
+	PedestrianLooks = {
+		walker_a = { Hair = "short", Extras = {}, Props = {}, Colors = { Skin = "#E0AC85", Hair = "#3B2A22", Shirt = "#5C8FBF", Sleeve = "#5C8FBF", Pants = "#3E4452", Shoes = "#2E2A2A", Accent = "#5C8FBF", Trim = "#3B2A22" } },
+		walker_b = { Hair = "long", Extras = {}, Props = {}, Colors = { Skin = "#8D5A3B", Hair = "#221A17", Shirt = "#E9B44C", Sleeve = "#8D5A3B", Pants = "#4B4E6D", Shoes = "#E8E2D6", Accent = "#E9B44C", Trim = "#221A17" } },
+		walker_c = { Hair = "bob", Hat = "cap", Extras = {}, Props = {}, Colors = { Skin = "#F1C9A5", Hair = "#8C4A2F", Shirt = "#7FB069", Sleeve = "#F1C9A5", Pants = "#5A5F66", Shoes = "#3A2A22", Accent = "#3E6A9E", Trim = "#2A2328", Hat = "#3E6A9E" } },
+		walker_d = { Hair = "beard", Extras = { "glasses" }, Props = {}, Colors = { Skin = "#C68A5E", Hair = "#4A3A2E", Shirt = "#D9D4C8", Sleeve = "#D9D4C8", Pants = "#6B5A47", Shoes = "#4A3324", Accent = "#5C8A4E", Trim = "#4A3324" } },
+		walker_e = { Hair = "curly", Extras = {}, Props = {}, Colors = { Skin = "#5E3A26", Hair = "#221A17", Shirt = "#E86F5A", Sleeve = "#E86F5A", Pants = "#2F3E56", Shoes = "#F2EFE8", Accent = "#E86F5A", Trim = "#221A17" } },
+		walker_f = { Hair = "bun", Extras = { "scarf" }, Props = {}, Colors = { Skin = "#F6D8C0", Hair = "#B3ADA4", Shirt = "#8E7CC3", Sleeve = "#8E7CC3", Pants = "#3D4B63", Shoes = "#4A3B52", Accent = "#F2B134", Trim = "#4A3B52" } },
+		walker_g = { Hair = "short", Hat = "flatcap", Extras = {}, Props = {}, Colors = { Skin = "#9C6644", Hair = "#2A1F1A", Shirt = "#4AA3A2", Sleeve = "#4AA3A2", Pants = "#3C3F4A", Shoes = "#5A3D2B", Accent = "#4AA3A2", Trim = "#2A1F1A", Hat = "#6B5A47" } },
+		walker_h = { Hair = "long", Hat = "sunhat", Extras = {}, Props = {}, Colors = { Skin = "#E0AC85", Hair = "#D9A441", Shirt = "#F7A1C4", Sleeve = "#E0AC85", Pants = "#F0E0C2", Shoes = "#C9873A", Accent = "#F7A1C4", Trim = "#6B4A2E", Hat = "#F3D46A" } },
+	},
 	-- A resident's look, by the name in Config/Showcase.Residents.
 	ResidentLooks = {
 		Nia = "nia",

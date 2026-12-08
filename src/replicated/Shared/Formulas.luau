@@ -366,6 +366,16 @@ function Formulas.pedestriansWithPets(count: number): number
 	return math.floor(count * Budgets.PedestrianPets.Share + 0.5)
 end
 
+-- A quality level from 1 to Budgets.Quality.Levels as a share between the lowest and the highest.
+function Formulas.qualityShare(level: number): number
+	return math.clamp((level - 1) / (Budgets.Quality.Levels - 1), 0, 1)
+end
+
+-- A count from a { High, Low } budget row at a quality share.
+function Formulas.qualityCount(row: { High: number, Low: number }, share: number): number
+	return math.floor(row.Low + (row.High - row.Low) * math.clamp(share, 0, 1) + 0.5)
+end
+
 function Formulas.raceMedalSeconds(lengthStuds: number, topSpeed: number): { [string]: number }
 	local seconds: { [string]: number } = {}
 	for medal, pace in Races.MedalPace do

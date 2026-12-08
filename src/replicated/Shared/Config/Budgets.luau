@@ -17,6 +17,12 @@ return {
 	LightsInViewMax = 40,
 	Traffic = { High = 24, Low = 6 },
 	Pedestrians = { High = 30, Low = 8 },
+	ParkedCars = { High = 36, Low = 10 },
+	Gulls = { High = 16, Low = 5 },
+	Pigeons = { High = 24, Low = 8 },
+	Boats = { High = 6, Low = 2 },
+	-- The engine's own level is locked to Roblox scripts; the player's saved choice is read instead, and Automatic counts as AutoShare.
+	Quality = { Levels = 10, AutoShare = 1, AutoShareTouch = 0.45 },
 	ServerScriptMsMax = 4,
 	ClientFrameMsMax = 8,
 	MemoryInvestigateMb = 1400,

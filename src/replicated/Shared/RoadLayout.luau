@@ -1,6 +1,6 @@
 --!strict
 -- Where the built roads lie: decks, junctions, sidewalk strips, curb corners, the terrain cut.
--- Pure, requires nothing: the game's tests and the generators both use it.
+-- Pure, requires nothing: the generators, the tests and the client's traffic all use it.
 local RoadLayout = {}
 
 local EPSILON = 0.01

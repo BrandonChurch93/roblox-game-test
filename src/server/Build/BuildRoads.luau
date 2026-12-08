@@ -15,8 +15,8 @@ local function modules(ctx: Ctx)
 		Budgets = ctx.load(Shared.Config.Budgets),
 		PlotFrame = ctx.load(Shared.PlotFrame),
 		Kit = ctx.load(Build.Kit),
-		Layout = ctx.load(Build.RoadLayout),
-		Plan = ctx.load(Build.Plan),
+		Layout = ctx.load(Shared.RoadLayout),
+		Plan = ctx.load(Shared.RoadPlan),
 		Props = ctx.load(Build.Props),
 		Ground = ctx.load(Build.Ground),
 		Decks = {} :: { Deck },
@@ -825,7 +825,7 @@ local function pier(m: any, id: string)
 end
 
 local function steps(ctx: Ctx): { Args }
-	local Plan = ctx.load(game.ServerScriptService.Source.Build.Plan)
+	local Plan = ctx.load(game.ReplicatedStorage.Source.Shared.RoadPlan)
 	local list: { Args } = {}
 	for _, row in Plan.Roads do
 		table.insert(list, { Step = "road", Road = row.Id })
@@ -849,7 +849,7 @@ local function run(ctx: Ctx, args: Args?)
 				return if deck.Shape == "ring" then ring(m, id) else straight(m, id)
 			end
 		end
-		error(`BuildRoads: {id} is not in Build/Plan`, 0)
+		error(`BuildRoads: {id} is not in Shared/RoadPlan`, 0)
 	end
 	error("BuildRoads: unknown step " .. tostring(args.Step), 0)
 end

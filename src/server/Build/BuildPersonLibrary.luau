@@ -65,7 +65,7 @@ end
 local function build(m: any, kit: any, id: string, folder: Instance): { [string]: any }
 	local Kit = m.Kit
 	local spec = m.Build
-	local look = spec.Looks[id]
+	local look = spec.Looks[id] or spec.PedestrianLooks[id]
 	assert(look, `{BUILDER}: no look {id}`)
 	assert(spec.Hair[look.Hair], `{BUILDER}: {id} has no hair {look.Hair}`)
 	assert(not look.Hat or spec.Hats[look.Hat], `{BUILDER}: {id} has no hat {look.Hat}`)
@@ -212,8 +212,11 @@ end
 local function steps(ctx: Ctx): { Args }
 	local list: { Args } = {}
 	local ids = {}
-	for id in ctx.load(game.ReplicatedStorage.Source.Shared.Config.PersonBuild).Looks do
-		table.insert(ids, id)
+	local spec = ctx.load(game.ReplicatedStorage.Source.Shared.Config.PersonBuild)
+	for _, looks in { spec.Looks, spec.PedestrianLooks } do
+		for id in looks do
+			table.insert(ids, id)
+		end
 	end
 	table.sort(ids)
 	for _, id in ids do

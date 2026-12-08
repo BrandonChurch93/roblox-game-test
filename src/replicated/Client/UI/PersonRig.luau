@@ -23,6 +23,7 @@ export type Rig = {
 export type Poses = { [string]: CFrame }
 
 local JOINT_PREFIX = "Joint_"
+local TAU = 2 * math.pi
 local CHAIR = "chair"
 
 function PersonRig.rx(deg: number): CFrame
@@ -31,6 +32,22 @@ end
 
 function PersonRig.rz(deg: number): CFrame
 	return CFrame.Angles(0, 0, math.rad(deg))
+end
+
+-- A walk or run cycle: moves the phase on by the speed, fills the poses and returns the new phase.
+function PersonRig.walk(out: Poses, phase: number, dt: number, speed: number, running: boolean): number
+	local motion = PersonBuild.Motion
+	local gait = if running then motion.Run else motion.Walk
+	local share = math.clamp(speed / gait.PerSpeed, 0.4, 1.4)
+	local turned = (phase + dt * TAU * gait.StepHz * share) % TAU
+	local swing = math.sin(turned)
+	out.Hips = CFrame.new(0, math.abs(swing) * gait.BobStuds, 0)
+	out.Torso = if running then PersonRig.rx(-motion.Run.LeanDeg) else CFrame.identity
+	out.LegL = PersonRig.rx(swing * gait.LegSwingDeg)
+	out.LegR = PersonRig.rx(-swing * gait.LegSwingDeg)
+	out.ArmL = PersonRig.rx(-swing * gait.ArmSwingDeg)
+	out.ArmR = PersonRig.rx(swing * gait.ArmSwingDeg)
+	return turned
 end
 
 function PersonRig.template(lookId: string): Model?

@@ -15,7 +15,7 @@ local function modules(ctx: Ctx)
 		Lighting = ctx.load(Shared.Config.Lighting),
 		Theme = ctx.load(Shared.Config.Theme),
 		Kit = ctx.load(Build.Kit),
-		Layout = ctx.load(Build.RoadLayout),
+		Layout = ctx.load(Shared.RoadLayout),
 		Props = ctx.load(Build.Props),
 	}
 end
