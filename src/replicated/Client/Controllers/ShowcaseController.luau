@@ -300,8 +300,12 @@ local function standPet(owners: { [number]: SlotOwner }, stand: Stand): any?
 	return nil
 end
 
--- One height per stand row, always a full label above the row in front, so a tall pet in front never pushes its label into the row behind.
-local function rowLifts(owners: { [number]: SlotOwner }): { [number]: { [number]: number } }
+local function ownLift(pet: any): number
+	return petHeight(pet) + LABEL.ClearStuds + LABEL.HeightStuds / 2
+end
+
+-- Each label sits over its own pet; a row only sets the lowest a label behind it may sit, a full label above the tallest one in front (one height per row floated short pets' labels far up, G10.9 round 2).
+local function rowFloors(owners: { [number]: SlotOwner }): { [number]: { [number]: number } }
 	local base: { [number]: { [number]: number } } = {}
 	local last: { [number]: number } = {}
 	for _, stand in stands do
@@ -309,34 +313,33 @@ local function rowLifts(owners: { [number]: SlotOwner }): { [number]: { [number]
 		if pet then
 			local rows = base[stand.Plot] or {}
 			base[stand.Plot] = rows
-			rows[stand.Row] = math.max(rows[stand.Row] or 0, petHeight(pet) + LABEL.ClearStuds + LABEL.HeightStuds / 2)
+			rows[stand.Row] = math.max(rows[stand.Row] or 0, ownLift(pet))
 			last[stand.Plot] = math.max(last[stand.Plot] or 0, stand.Row)
 		end
 	end
-	local lifts: { [number]: { [number]: number } } = {}
+	local floors: { [number]: { [number]: number } } = {}
 	for plot, rows in base do
 		local out: { [number]: number } = {}
-		local floor: number? = nil
+		local floor = 0
 		for row = 0, last[plot] do
 			if rows[row] then
-				local lift = if floor then math.max(rows[row], floor) else rows[row]
-				out[row] = lift
-				floor = lift + LABEL.HeightStuds + LABEL.RowGapStuds
+				out[row] = floor
+				floor = math.max(rows[row], floor) + LABEL.HeightStuds + LABEL.RowGapStuds
 			end
 		end
-		lifts[plot] = out
+		floors[plot] = out
 	end
-	return lifts
+	return floors
 end
 
 local function refreshLabels(owners: { [number]: SlotOwner }, now: number)
 	local keep: { [string]: boolean } = {}
-	local lifts = rowLifts(owners)
+	local floors = rowFloors(owners)
 	for key, stand in stands do
 		local pet = standPet(owners, stand)
 		if pet then
 			local locked = pet.NoSnatch ~= nil or safeUntil(stand.Plot, stand.Slot) > now
-			local lift = lifts[stand.Plot][stand.Row]
+			local lift = math.max(ownLift(pet), floors[stand.Plot][stand.Row])
 			local look = `{pet.Uid}|{pet.Id}|{pet.Size}|{pet.Income}|{locked}|{math.round(lift * 100)}`
 			local label = labels[key]
 			if label and (label.Key ~= look or label.Stand ~= stand) then
@@ -406,26 +409,27 @@ local function liftLabels()
 		for row = 0, lastRow[plot] do
 			local list = rows[row]
 			if list then
-				local rest, depth = -math.huge, 0
+				local depth = 0
 				for _, label in list do
-					local point = label.Stand.Point.WorldPosition
-					rest = math.max(rest, point.Y + label.Lift)
-					depth += (point - eye):Dot(look)
+					depth += (label.Stand.Point.WorldPosition - eye):Dot(look)
 				end
 				depth /= #list
-				local center = rest
+				local need = -math.huge
 				if frontTop and frontDepth > 0 and depth > frontDepth then
-					local bottom = eye.Y + (frontTop - eye.Y) * depth / frontDepth
-					center = math.clamp(bottom + LABEL.HeightStuds / 2, rest, rest + LABEL.RiseMaxStuds)
+					need = eye.Y + (frontTop - eye.Y) * depth / frontDepth + LABEL.HeightStuds / 2
 				end
+				local top = -math.huge
 				for _, label in list do
+					local rest = label.Stand.Point.WorldPosition.Y + label.Lift
+					local center = math.max(rest, math.min(need, rest + LABEL.RiseMaxStuds))
 					local part = label.Part
 					local shift = center - part.Position.Y
 					if math.abs(shift) > 0.01 then
 						part.CFrame += Vector3.new(0, shift, 0)
 					end
+					top = math.max(top, center)
 				end
-				frontTop = center + LABEL.HeightStuds / 2 + LABEL.RowGapStuds
+				frontTop = top + LABEL.HeightStuds / 2 + LABEL.RowGapStuds
 				frontDepth = depth
 			end
 		end
