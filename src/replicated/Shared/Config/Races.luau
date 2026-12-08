@@ -99,6 +99,8 @@ return {
 	-- A run longer than the route at this share of the car's top speed is out of time: half of Bronze pace.
 	TimeLimitPace = 0.25,
 	ProgressWindowStuds = 120,
+	-- A route that just ended starts again only after the car has been this far from its start: a ring's finish runs into its own start zone.
+	RestartClearStuds = 60,
 	Rivals = {
 		Enabled = true,
 		List = {

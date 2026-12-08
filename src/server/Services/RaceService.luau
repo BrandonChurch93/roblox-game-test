@@ -64,6 +64,7 @@ RaceService.Finished = Signal.new() :: Signal.Signal<Actor, string, number, stri
 local courses: { [string]: Course } = {}
 local races: { [number]: Race } = {}
 local zonesIn: { [number]: { [string]: boolean } } = {}
+local rearm: { [number]: string } = {}
 local connections: { RBXScriptConnection } = {}
 
 local function serverNow(): number
@@ -218,6 +219,7 @@ function RaceService.leave(actor: Actor, reason: string?, quiet: boolean?): bool
 		return false
 	end
 	races[actor.UserId] = nil
+	rearm[actor.UserId] = race.Course.Id
 	clearBusy(actor)
 	publish(actor)
 	local why = reason or "left"
@@ -238,6 +240,7 @@ end
 local function finish(actor: Actor, race: Race, seconds: number)
 	local id = race.Course.Id
 	races[actor.UserId] = nil
+	rearm[actor.UserId] = id
 	clearBusy(actor)
 	local medal = RaceCourse.medal(seconds, race.Medals)
 	local previous = data(actor).Races[id]
@@ -343,10 +346,19 @@ end
 local function watchStarts(actor: Actor, chassis: BasePart, canStart: boolean)
 	local was = zonesIn[actor.UserId] or {}
 	local now: { [string]: boolean } = {}
+	local waiting = rearm[actor.UserId]
+	local waitingCourse = waiting and courses[waiting]
+	if waitingCourse then
+		local gap = chassis.Position - waitingCourse.ZoneFrame.Position
+		if Vector3.new(gap.X, 0, gap.Z).Magnitude >= Races.RestartClearStuds then
+			rearm[actor.UserId] = nil
+			waiting = nil
+		end
+	end
 	for id, course in courses do
 		if insideZone(course, chassis.Position) then
 			now[id] = true
-			if canStart and not was[id] and not races[actor.UserId] and flatUnit(chassis.CFrame.LookVector):Dot(course.Facing) >= Races.HeadingDot then
+			if canStart and id ~= waiting and not was[id] and not races[actor.UserId] and flatUnit(chassis.CFrame.LookVector):Dot(course.Facing) >= Races.HeadingDot then
 				RaceService.begin(actor, id)
 			end
 		end
@@ -499,6 +511,7 @@ function RaceService.start()
 	table.insert(connections, ActorService.Removing:Connect(function(actor: Actor)
 		RaceService.leave(actor, "left", true)
 		zonesIn[actor.UserId] = nil
+		rearm[actor.UserId] = nil
 	end))
 	table.insert(connections, RunService.Heartbeat:Connect(step))
 end
@@ -510,6 +523,7 @@ function RaceService.stop()
 	table.clear(connections)
 	table.clear(races)
 	table.clear(zonesIn)
+	table.clear(rearm)
 end
 
 return RaceService

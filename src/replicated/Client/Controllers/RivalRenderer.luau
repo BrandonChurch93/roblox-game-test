@@ -231,10 +231,14 @@ function RivalRenderer.playerProgress(position: Vector3, lap: number): number?
 	end
 	local line = current.Line
 	if current.Closed then
-		-- Lap 0 is a car still behind the line it starts on.
+		-- Lap 0 is a car still behind the line it starts on; a car past the last lap's finish stays on it.
 		local here = RaceCourse.project(line, position, line.Total / 2, line.Total)
 		if current.PlayerLocal - here > line.Total / 2 then
-			current.PlayerLap = math.min(current.Laps, current.PlayerLap + 1)
+			if current.PlayerLap >= current.Laps then
+				here = line.Total
+			else
+				current.PlayerLap += 1
+			end
 		elseif here - current.PlayerLocal > line.Total / 2 then
 			current.PlayerLap = math.max(0, current.PlayerLap - 1)
 		end
