@@ -438,8 +438,10 @@ return {
 		CanvasWidth = 1000,
 		-- The sky launch rail is a ride, not a road, and the spiral has no point list.
 		RoadKinds = { "street", "boulevard", "hill", "bridge", "link", "pier", "runway" },
-		-- Where a zone's name sits when its middle is taken: the Loop shares its middle with The Green.
-		ZoneLabelAt = { loop = { 0, -330 } },
+		-- Where a zone's name sits when its middle is taken: the Loop shares its middle with The Green, Skyport's chip met Cloud Garden's.
+		ZoneLabelAt = { loop = { -330, 330 }, skyport = { 1510, -900 } },
+		-- These chips hang below their point instead of standing above it.
+		ZoneLabelBelow = { skyport = true },
 		ClearWidth = 220,
 		ChipGap = 6,
 		Sea = "Sky",
@@ -461,6 +463,9 @@ return {
 		RoadTransparency = 0.2,
 		Dot = 30,
 		Glyph = 18,
+		-- Counters and taxi stands crowd Downtown, so they are drawn a size smaller.
+		SmallGlyphDot = 22,
+		SmallGlyph = 13,
 		SmallDot = 14,
 		You = 36,
 		RingStroke = 3,
@@ -471,8 +476,8 @@ return {
 			Car = { Glyph = "car", Fill = "Sky" },
 			Station = { Glyph = "bolt", Fill = "Violet" },
 			Race = { Glyph = "flag", Fill = "Sun" },
-			Service = { Glyph = "info", Fill = "Paper" },
-			Taxi = { Glyph = "taxi", Fill = "Warn" },
+			Service = { Glyph = "info", Fill = "Paper", Small = true },
+			Taxi = { Glyph = "taxi", Fill = "Warn", Small = true },
 			Habitat = { Glyph = "egg", Fill = "Teal" },
 			HabitatLocked = { Glyph = "lock", Fill = "Mist" },
 			Pin = { Glyph = "pin", Fill = "Sun" },

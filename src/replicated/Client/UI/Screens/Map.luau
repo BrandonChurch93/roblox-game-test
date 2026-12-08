@@ -37,6 +37,15 @@ local function toCanvas(x: number, z: number): Vector2
 	return Vector2.new((x - BOUNDS.MinX) * PER_STUD, (z - BOUNDS.MinZ) * PER_STUD)
 end
 
+-- Scale, not offset: an offset is a whole pixel, which drew a 90 stud ring 2 percent small.
+local function at(point: Vector2): UDim2
+	return UDim2.fromScale(point.X / WIDTH, point.Y / HEIGHT)
+end
+
+local function span(pixels: number): UDim2
+	return UDim2.fromScale(pixels / WIDTH, pixels / HEIGHT)
+end
+
 local function toWorld(point: Vector2): Vector2
 	return Vector2.new(BOUNDS.MinX + point.X / PER_STUD, BOUNDS.MinZ + point.Y / PER_STUD)
 end
@@ -77,8 +86,8 @@ local function drawLand(canvas: Frame)
 		local under = Make.fill(MAP.LandUnder, {
 			Name = entry.Id,
 			AnchorPoint = MIDDLE,
-			Position = UDim2.fromOffset(center.X, center.Y),
-			Size = UDim2.fromOffset(size.X, size.Y),
+			Position = at(center),
+			Size = UDim2.fromScale(size.X / WIDTH, size.Y / HEIGHT),
 			ZIndex = Z.Land,
 		}, canvas)
 		Make.corner(under, round)
@@ -108,8 +117,8 @@ local function drawRoads(canvas: Frame)
 			local ring = Make.frame({
 				Name = road.Id,
 				AnchorPoint = MIDDLE,
-				Position = UDim2.fromOffset(center.X, center.Y),
-				Size = UDim2.fromOffset(2 * road.Radius * PER_STUD, 2 * road.Radius * PER_STUD),
+				Position = at(center),
+				Size = span(2 * road.Radius * PER_STUD),
 			}, group)
 			Make.corner(ring, "Full")
 			Make.stroke(ring, weight, MAP.Road)
@@ -117,13 +126,13 @@ local function drawRoads(canvas: Frame)
 			for index = 1, #road.Points - 1 do
 				local a = toCanvas(road.Points[index][1], road.Points[index][2])
 				local b = toCanvas(road.Points[index + 1][1], road.Points[index + 1][2])
-				local span = b - a
+				local run = b - a
 				local piece = Make.fill(MAP.Road, {
 					Name = road.Id,
 					AnchorPoint = MIDDLE,
-					Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2),
-					Size = UDim2.fromOffset(span.Magnitude + weight, weight),
-					Rotation = math.deg(math.atan2(span.Y, span.X)),
+					Position = at((a + b) / 2),
+					Size = UDim2.fromOffset(run.Magnitude + weight, weight),
+					Rotation = math.deg(math.atan2(run.Y, run.X)),
 				}, group)
 				Make.corner(piece, "Full")
 			end
@@ -132,9 +141,9 @@ local function drawRoads(canvas: Frame)
 end
 
 local function zoneCenter(zone: any): Vector2
-	local at = MAP.ZoneLabelAt[zone.Id]
-	if at then
-		return Vector2.new(at[1], at[2])
+	local fixed = MAP.ZoneLabelAt[zone.Id]
+	if fixed then
+		return Vector2.new(fixed[1], fixed[2])
 	end
 	if zone.Rect then
 		local r = zone.Rect
@@ -151,12 +160,15 @@ end
 local function drawZones(canvas: Frame, isOpen: (string) -> boolean)
 	for _, zone in World.Zones do
 		local district = Districts.ById[zone.Id]
-		local at = zoneCenter(zone)
-		local point = toCanvas(at.X, at.Y)
+		local center = zoneCenter(zone)
+		local point = toCanvas(center.X, center.Y)
+		local below = MAP.ZoneLabelBelow[zone.Id] == true
+		local lift = (MAP.Dot / 2 + MAP.ChipGap) * (if below then 1 else -1)
+		-- A chip near a side of the map leans away from it, so it never runs off the edge.
 		local chip = Make.fill(CHIP, {
 			Name = "Zone_" .. zone.Id,
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromOffset(point.X, point.Y - MAP.Dot / 2 - MAP.ChipGap),
+			AnchorPoint = Vector2.new(math.clamp(point.X / WIDTH, 0, 1), if below then 0 else 1),
+			Position = at(point + Vector2.new(0, lift)),
 			AutomaticSize = Enum.AutomaticSize.XY,
 			BackgroundTransparency = MAP.ChipTransparency,
 			ZIndex = Z.Chips,
@@ -235,14 +247,18 @@ local function build(context: { close: () -> (), args: any })
 	local alive = true
 
 	local holder = Make.frame({ Name = "Holder", Size = UDim2.new(1, 0, 0, HEIGHT) }, panel.Body)
-	local canvas = Make.fill(MAP.Sea, {
-		Name = "Canvas",
+	local frame = Make.frame({
+		Name = "Fit",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(WIDTH, HEIGHT),
+	}, holder)
+	local canvas = Make.fill(MAP.Sea, {
+		Name = "Canvas",
+		Size = UDim2.fromOffset(WIDTH, HEIGHT),
 		BackgroundTransparency = MAP.SeaTransparency,
 		ClipsDescendants = true,
-	}, holder)
+	}, frame)
 	Make.corner(canvas, "Medium")
 	Make.stroke(canvas, "Thin", "InkSoft")
 	local fit = Make.scale(canvas)
@@ -254,6 +270,7 @@ local function build(context: { close: () -> (), args: any })
 		local room = Vector2.new(window.X - 2 * Theme.Space.XL, window.Y - Theme.Space.L - Theme.Space.XL)
 		local scale = math.min(room.X / WIDTH, room.Y / HEIGHT)
 		fit.Scale = scale
+		frame.Size = UDim2.fromOffset(WIDTH * scale, HEIGHT * scale)
 		holder.Size = UDim2.new(1, 0, 0, HEIGHT * scale)
 	end
 	table.insert(connections, panel.Body:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(resize))
@@ -308,10 +325,11 @@ local function build(context: { close: () -> (), args: any })
 			fill, glyph = KINDS.HabitatLocked.Fill, KINDS.HabitatLocked.Glyph
 		end
 		local point = toCanvas(item.At.X, item.At.Y)
-		local dot = disc(fill, glyph, MAP.Dot, MAP.Glyph, {
+		local small = KINDS[kind].Small == true
+		local dot = disc(fill, glyph, if small then MAP.SmallGlyphDot else MAP.Dot, if small then MAP.SmallGlyph else MAP.Glyph, {
 			Name = kind .. "_" .. item.Id,
-			Position = UDim2.fromOffset(point.X, point.Y),
-			ZIndex = Z.Places,
+			Position = at(point),
+			ZIndex = if small then Z.Places else Z.Places + 1,
 		}, placesLayer)
 		local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = Z.Places, Selectable = false }, dot)
 		table.insert(untips, Tooltip.attach(hit, item.Name))
@@ -333,13 +351,13 @@ local function build(context: { close: () -> (), args: any })
 		ringsLayer:ClearAllChildren()
 		marksLayer:ClearAllChildren()
 		table.clear(ringFrames)
-		local function mark(kind: string, at: Vector2?)
-			if not at then
+		local function mark(kind: string, where: Vector2?)
+			if not where then
 				return
 			end
 			local look = KINDS[kind]
-			local point = toCanvas(at.X, at.Y)
-			disc(look.Fill, look.Glyph, if look.Glyph then MAP.Dot else MAP.SmallDot, MAP.Glyph, { Name = kind, Position = UDim2.fromOffset(point.X, point.Y), ZIndex = Z.Marks }, marksLayer)
+			local point = toCanvas(where.X, where.Y)
+			disc(look.Fill, look.Glyph, if look.Glyph then MAP.Dot else MAP.SmallDot, MAP.Glyph, { Name = kind, Position = at(point), ZIndex = Z.Marks }, marksLayer)
 		end
 		mark("Home", MinimapController.home())
 		mark("Car", MinimapController.car())
@@ -353,14 +371,13 @@ local function build(context: { close: () -> (), args: any })
 		for _, id in ids do
 			local marker = MinimapController.markers()[id]
 			local point = toCanvas(marker.At.X, marker.At.Y)
-			disc(marker.Fill, marker.Glyph, MAP.Dot, MAP.Glyph, { Name = "Marker_" .. id, Position = UDim2.fromOffset(point.X, point.Y), ZIndex = Z.Marks }, marksLayer)
+			disc(marker.Fill, marker.Glyph, MAP.Dot, MAP.Glyph, { Name = "Marker_" .. id, Position = at(point), ZIndex = Z.Marks }, marksLayer)
 			if marker.RadiusStuds then
-				local size = 2 * marker.RadiusStuds * PER_STUD
 				local ring = Make.frame({
 					Name = "Ring_" .. id,
 					AnchorPoint = MIDDLE,
-					Position = UDim2.fromOffset(point.X, point.Y),
-					Size = UDim2.fromOffset(size, size),
+					Position = at(point),
+					Size = span(2 * marker.RadiusStuds * PER_STUD),
 					ZIndex = Z.Rings,
 				}, ringsLayer)
 				Make.corner(ring, "Full")
@@ -368,7 +385,9 @@ local function build(context: { close: () -> (), args: any })
 				table.insert(ringFrames, ring)
 			end
 		end
-		clear.Instance.Visible = MinimapController.pin() ~= nil
+		local pinned = MinimapController.pin() ~= nil
+		clear.Instance.Visible = pinned
+		info.Size = UDim2.new(1, if pinned then -(MAP.ClearWidth + Theme.Space.M) else 0, 1, 0)
 	end
 	drawMarks()
 	table.insert(connections, MinimapController.Changed:Connect(drawMarks) :: any)
@@ -394,8 +413,7 @@ local function build(context: { close: () -> (), args: any })
 			you.Visible = false
 			return
 		end
-		local point = toCanvas(body.Position.X, body.Position.Z)
-		you.Position = UDim2.fromOffset(point.X, point.Y)
+		you.Position = at(toCanvas(body.Position.X, body.Position.Z))
 		you.Visible = true
 		local camera = workspace.CurrentCamera
 		if camera then
