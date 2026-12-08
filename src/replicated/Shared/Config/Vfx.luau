@@ -60,6 +60,8 @@ return {
 		MaxPerTick = 8,
 		-- Neighbouring stands popped together and their tags collided ("+$15+$120", G10.9 round 1): each starts a beat after the last.
 		StaggerSeconds = 0.35,
+		-- Pulled toward the camera so the tick draws in front of the stand label it rises through; an on-top billboard does not show in captures (G10.9 round 2).
+		TowardCameraStuds = 4,
 	},
 	-- Over the dome, under a porch roof: the dome's top is 4.1 studs over the egg point and a porch roof 10.2. Inside the glass the burst read as a smudge (G6.1 effects round 2).
 	-- Every reach is kept under 4.5 studs from the burst point so nothing clips the roof.

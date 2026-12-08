@@ -728,6 +728,7 @@ function Vfx.cashTick(adornee: Instance, amount: number)
 		Adornee = adornee,
 		Size = UDim2.fromOffset(config.WidthPx * config.Scale, config.HeightPx * config.Scale),
 		StudsOffsetWorldSpace = Vector3.new(0, config.LiftStuds, 0),
+		StudsOffset = Vector3.new(0, 0, config.TowardCameraStuds),
 		AlwaysOnTop = false,
 		LightInfluence = 0,
 		MaxDistance = config.RangeStuds,

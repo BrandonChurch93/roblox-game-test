@@ -26,7 +26,7 @@ return {
 		AdminTargetMax = 1e15,
 		AdminAmountMax = 1e30,
 	},
-	Testing = { SimulatedSpawn = { 0, 10, 200 }, SimBodies = "SimBodies" },
+	Testing = { SimulatedSpawn = { 0, 10, 200 }, SimBodies = "SimBodies", SimGroundProbeStuds = 20 },
 	Credits = {
 		"Made in Roblox Studio.",
 		"Music and sound from the Roblox Creator Store.",

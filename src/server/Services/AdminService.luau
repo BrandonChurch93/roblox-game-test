@@ -118,10 +118,23 @@ local function addSimBody(actor: Types.Actor)
 		end
 	end
 	local humanoid = body:FindFirstChildWhichIsA("Humanoid")
+	local root = body:FindFirstChild("HumanoidRootPart")
+	local standHeight = (if humanoid then humanoid.HipHeight else 0) + (if root and root:IsA("BasePart") then root.Size.Y / 2 else 0)
 	if humanoid then
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
-	body:PivotTo(CFrame.new(actor:getPosition() :: Vector3))
+	local probe = RaycastParams.new()
+	probe.FilterType = Enum.RaycastFilterType.Exclude
+	probe.FilterDescendantsInstances = { folder }
+	-- The actor position is wherever a test put it; the anchored body stands its feet on the ground under it, not its root.
+	local function place(at: Vector3)
+		local depth = Game.Testing.SimGroundProbeStuds
+		local hit = workspace:Raycast(at + Vector3.new(0, depth / 2, 0), Vector3.new(0, -depth, 0), probe)
+		local y = if hit then hit.Position.Y + standHeight else at.Y
+		body:PivotTo(body:GetPivot().Rotation + Vector3.new(at.X, y, at.Z))
+	end
+	local last = actor:getPosition() :: Vector3
+	place(last)
 	body.Parent = folder
 	local follow: RBXScriptConnection
 	follow = RunService.Heartbeat:Connect(function()
@@ -130,9 +143,9 @@ local function addSimBody(actor: Types.Actor)
 			follow:Disconnect()
 			return
 		end
-		local pivot = body:GetPivot()
-		if (pivot.Position - at).Magnitude > 0.01 then
-			body:PivotTo(pivot.Rotation + at)
+		if (last - at).Magnitude > 0.01 then
+			last = at
+			place(at)
 		end
 	end)
 end

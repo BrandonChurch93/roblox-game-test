@@ -676,7 +676,7 @@ local function dropCarried(key: string)
 	end
 end
 
--- A paw disc over the carried pet, drawn on top, so a carrier stands out down the street.
+-- A paw disc over the carried pet, so a carrier stands out down the street. Not on top: an on-top billboard did not show in captures (G10.9 round 2).
 local function carrierMarker(character: Model, petStuds: number): BillboardGui?
 	local head = character:FindFirstChild("Head")
 	if not head or not head:IsA("BasePart") then
@@ -689,7 +689,7 @@ local function carrierMarker(character: Model, petStuds: number): BillboardGui?
 		Adornee = head,
 		Size = UDim2.fromOffset(look.Px, look.Px),
 		StudsOffsetWorldSpace = Vector3.new(0, lift, 0),
-		AlwaysOnTop = true,
+		AlwaysOnTop = false,
 		LightInfluence = 0,
 		MaxDistance = look.RangeStuds,
 		ResetOnSpawn = false,
