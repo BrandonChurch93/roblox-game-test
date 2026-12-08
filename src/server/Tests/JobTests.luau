@@ -256,23 +256,18 @@ return function(t: Runner.Context)
 			end
 			local job = StateService.get(actor, JOB_PATH)
 			local held = data(actor).Eggs[district.Eggs.Day]
-			t.expect({
-				Gems = data(actor).Gems - gems,
-				Rescues = data(actor).Stats.rescues,
-				Eggs = if held then held.Free else 0,
-				Retired = JobService.strays()[id :: string] == nil,
-				Strays = count,
-				Phase = job.Phase,
-				Streak = job.Streak,
-			}).deepEqual({
-				Gems = Jobs.rescue.GemReward,
-				Rescues = Jobs.rescue.FreeEggEvery,
-				Eggs = eggs + 1,
-				Retired = true,
-				Strays = Jobs.rescue.ActiveStrays,
-				Phase = "find",
-				Streak = 1,
-			})
+			local function summary(gemsWon: any, rescues: any, eggCount: any, retired: any, strayCount: any, phase: any, streak: any): string
+				return string.format("gems %s rescues %s eggs %s retired %s strays %s phase %s streak %s", tostring(gemsWon), tostring(rescues), tostring(eggCount), tostring(retired), tostring(strayCount), tostring(phase), tostring(streak))
+			end
+			t.expect(summary(
+				data(actor).Gems - gems,
+				data(actor).Stats.rescues,
+				if held then held.Free else 0,
+				JobService.strays()[id :: string] == nil,
+				count,
+				job.Phase,
+				job.Streak
+			)).equal(summary(Jobs.rescue.GemReward, Jobs.rescue.FreeEggEvery, eggs + 1, true, Jobs.rescue.ActiveStrays, "find", 1))
 			JobService.quit(actor, true)
 		end)
 	end)
