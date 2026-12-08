@@ -788,7 +788,7 @@ return {
 	-- Optional jumps off the roads (BuildFun). At is world x, z; FacingDeg is the way a car drives over it.
 	FunBuild = {
 		Tag = "FunJump",
-		SinkStuds = 0.3,
+		SinkStuds = 0.5,
 		Kinds = {
 			kicker = { WidthStuds = 12, HeightStuds = 3.5, RampStuds = 14 },
 			tabletop = { WidthStuds = 14, HeightStuds = 3, RampStuds = 12, TopStuds = 10 },
@@ -802,13 +802,13 @@ return {
 		StripeStuds = { 1, 0.2 },
 		Lane = { RunUpStuds = 60, RunOutStuds = 60, SideStuds = 2, LiftStuds = 1, HeightStuds = 6, Ignore = { "Curb", "Sidewalk", "RoadDeck" } },
 		Jumps = {
-			{ Id = "beach_kicker", Zone = "boardwalk", Kind = "kicker", Look = "wood", At = { -350, 660 }, FacingDeg = 270 },
-			{ Id = "beach_tabletop", Zone = "boardwalk", Kind = "tabletop", Look = "wood", At = { 420, 660 }, FacingDeg = 270 },
+			{ Id = "beach_kicker", Zone = "boardwalk", Kind = "kicker", Look = "wood", At = { -400, 730 }, FacingDeg = 270 },
+			{ Id = "beach_tabletop", Zone = "boardwalk", Kind = "tabletop", Look = "wood", At = { 250, 730 }, FacingDeg = 270 },
 			{ Id = "yard_gap", Zone = "harbor", Kind = "gap", Look = "steel", At = { 926, -157 }, FacingDeg = 180 },
-			{ Id = "yard_kicker", Zone = "harbor", Kind = "kicker", Look = "steel", At = { 846, 260 }, FacingDeg = 180 },
+			{ Id = "yard_kicker", Zone = "harbor", Kind = "kicker", Look = "steel", At = { 930, 287 }, FacingDeg = 90 },
 			{ Id = "shore_kicker", Zone = "harbor", Kind = "kicker", Look = "dirt", At = { 600, -550 }, FacingDeg = 90 },
-			{ Id = "lot_tabletop", Zone = "westside", Kind = "tabletop", Look = "steel", At = { -1040, -100 }, FacingDeg = 0 },
-			{ Id = "dune_gap", Zone = "boardwalk", Kind = "gap", Look = "wood", At = { -240, 660 }, FacingDeg = 270 },
+			{ Id = "lot_tabletop", Zone = "westside", Kind = "tabletop", Look = "steel", At = { -990, -108 }, FacingDeg = 90 },
+			{ Id = "dune_gap", Zone = "boardwalk", Kind = "gap", Look = "wood", At = { -200, 730 }, FacingDeg = 270 },
 		},
 	},
 	-- Start arches and checkpoint volumes of the routes in Races.Routes whose roads are built (BuildRaces).
