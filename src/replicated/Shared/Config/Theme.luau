@@ -440,10 +440,13 @@ return {
 		RoadKinds = { "street", "boulevard", "hill", "bridge", "link", "pier", "runway" },
 		-- Where a zone's name sits when its middle is taken: the Loop shares its middle with The Green, Skyport's chip met Cloud Garden's.
 		ZoneLabelAt = { loop = { -330, 330 }, skyport = { 1510, -900 } },
-		-- These chips hang below their point instead of standing above it.
+		-- These chips try below their point first instead of above it.
 		ZoneLabelBelow = { skyport = true },
 		ClearWidth = 220,
 		ChipGap = 6,
+		-- A chip whose first spot covers a dot steps outward this far per try, up to ChipTries steps, then takes the spot that covers least.
+		ChipStep = 12,
+		ChipTries = 8,
 		Sea = "Sky",
 		SeaTransparency = 0.62,
 		-- Each land shape sits on a Paper underlay, so a see-through tint reads the same over the sea.

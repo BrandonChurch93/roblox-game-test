@@ -156,23 +156,83 @@ local function chipLine(text: string, size: string, font: Theme.FontRole, color:
 	return Make.label(text, { Size = size, Font = font, Text = color, On = CHIP }, { LayoutOrder = order }, parent)
 end
 
+type Box = { Min: Vector2, Max: Vector2 }
+type Chip = { Frame: Frame, Point: Vector2, Below: boolean }
+
+local function box(center: Vector2, size: Vector2): Box
+	return { Min = center - size / 2, Max = center + size / 2 }
+end
+
+local function overlap(a: Box, b: Box): number
+	local w = math.min(a.Max.X, b.Max.X) - math.max(a.Min.X, b.Min.X)
+	local h = math.min(a.Max.Y, b.Max.Y) - math.max(a.Min.Y, b.Min.Y)
+	return if w > 0 and h > 0 then w * h else 0
+end
+
+-- Each chip takes the nearest spot around its point that covers no dot, legend or earlier chip: a fixed offset put names under the Downtown counters.
+local function placeChips(chips: { Chip }, blocked: { Box }, perUnit: number): { string }
+	local covering: { string } = {}
+	local taken = table.clone(blocked)
+	local gap = Vector2.new(MAP.ChipGap, MAP.ChipGap) * 2
+	local reach = MAP.Dot / 2 + MAP.ChipGap
+	for _, chip in chips do
+		local size = chip.Frame.AbsoluteSize / perUnit
+		local half = size / 2
+		local up, down = Vector2.new(0, -(reach + half.Y)), Vector2.new(0, reach + half.Y)
+		local right, left = Vector2.new(reach + half.X, 0), Vector2.new(-(reach + half.X), 0)
+		local sides = { up, down, right, left, up + Vector2.new(half.X, 0), up - Vector2.new(half.X, 0), down + Vector2.new(half.X, 0), down - Vector2.new(half.X, 0) }
+		if chip.Below then
+			sides[1], sides[2] = down, up
+		end
+		local best, bestCost = chip.Point + sides[1], math.huge
+		for try = 0, MAP.ChipTries do
+			for _, side in sides do
+				local spot = chip.Point + side + side.Unit * try * MAP.ChipStep
+				spot = Vector2.new(
+					math.clamp(spot.X, half.X + MAP.ChipGap, WIDTH - half.X - MAP.ChipGap),
+					math.clamp(spot.Y, half.Y + MAP.ChipGap, HEIGHT - half.Y - MAP.ChipGap)
+				)
+				local candidate = box(spot, size)
+				local cost = 0
+				for _, other in taken do
+					cost += overlap(candidate, other)
+				end
+				if cost < bestCost then
+					best, bestCost = spot, cost
+				end
+				if cost == 0 then
+					break
+				end
+			end
+			if bestCost == 0 then
+				break
+			end
+		end
+		chip.Frame.Position = at(best)
+		table.insert(taken, box(best, size + gap))
+		if bestCost > 0 then
+			table.insert(covering, chip.Frame.Name)
+		end
+	end
+	return covering
+end
+
 -- A district's chip says what it is called and, while it is shut, what opens it; a zone without a habitat shows its name only.
-local function drawZones(canvas: Frame, isOpen: (string) -> boolean)
+local function drawZones(canvas: Frame, isOpen: (string) -> boolean): { Chip }
+	local chips: { Chip } = {}
 	for _, zone in World.Zones do
 		local district = Districts.ById[zone.Id]
 		local center = zoneCenter(zone)
 		local point = toCanvas(center.X, center.Y)
-		local below = MAP.ZoneLabelBelow[zone.Id] == true
-		local lift = (MAP.Dot / 2 + MAP.ChipGap) * (if below then 1 else -1)
-		-- A chip near a side of the map leans away from it, so it never runs off the edge.
 		local chip = Make.fill(CHIP, {
 			Name = "Zone_" .. zone.Id,
-			AnchorPoint = Vector2.new(math.clamp(point.X / WIDTH, 0, 1), if below then 0 else 1),
-			Position = at(point + Vector2.new(0, lift)),
+			AnchorPoint = MIDDLE,
+			Position = at(point),
 			AutomaticSize = Enum.AutomaticSize.XY,
 			BackgroundTransparency = MAP.ChipTransparency,
 			ZIndex = Z.Chips,
 		}, canvas)
+		table.insert(chips, { Frame = chip, Point = point, Below = MAP.ZoneLabelBelow[zone.Id] == true })
 		Make.corner(chip, "Small")
 		Make.stroke(chip, "Thin", "Ink")
 		Make.padding(chip, Theme.Space.S, Theme.Space.XS)
@@ -197,17 +257,19 @@ local function drawZones(canvas: Frame, isOpen: (string) -> boolean)
 			chipLine(Copy.named(T.Recommended, { level = Copy.fillNumber(district.RecommendedSprintLevel) }), "Caption", "Body", "TextMuted", chip, 3)
 		end
 	end
+	return chips
 end
 
-local function drawLegend(canvas: Frame)
+local function drawLegend(canvas: Frame): Box
 	local cell: { number } = MAP.LegendCell
 	local columns: number = MAP.LegendColumns
 	local rows = math.ceil(#MAP.Legend / columns)
+	local size = Vector2.new(columns * cell[1] + 2 * Theme.Space.S, rows * cell[2] + 2 * Theme.Space.S)
 	local card = Make.fill(CHIP, {
 		Name = "Legend",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -Theme.Space.M),
-		Size = UDim2.fromOffset(columns * cell[1] + 2 * Theme.Space.S, rows * cell[2] + 2 * Theme.Space.S),
+		Size = UDim2.fromOffset(size.X, size.Y),
 		BackgroundTransparency = MAP.ChipTransparency,
 		ZIndex = Z.Legend,
 	}, canvas)
@@ -227,6 +289,7 @@ local function drawLegend(canvas: Frame)
 		mark.AnchorPoint = Vector2.zero
 		Make.label(T.Legend[kind], { Size = "Caption", Font = "Heading", Text = "Ink", On = CHIP }, { LayoutOrder = 2, ZIndex = Z.Legend }, item)
 	end
+	return box(Vector2.new(WIDTH / 2, HEIGHT - Theme.Space.M - size.Y / 2), size + Vector2.new(MAP.ChipGap, MAP.ChipGap) * 2)
 end
 
 local function build(context: { close: () -> (), args: any })
@@ -319,6 +382,7 @@ local function build(context: { close: () -> (), args: any })
 	end))
 
 	local placesLayer = Make.frame({ Name = "Places", Size = UDim2.fromScale(1, 1), ZIndex = Z.Places }, canvas)
+	local blocked: { Box } = {}
 	for _, item in MinimapController.places() do
 		local kind = item.Kind
 		local fill, glyph = item.Fill, item.Glyph
@@ -327,6 +391,8 @@ local function build(context: { close: () -> (), args: any })
 		end
 		local point = toCanvas(item.At.X, item.At.Y)
 		local small = KINDS[kind].Small == true
+		local width = (if small then MAP.SmallGlyphDot else MAP.Dot) + 2 * MAP.ChipGap
+		table.insert(blocked, box(point, Vector2.new(width, width)))
 		local dot = disc(fill, glyph, if small then MAP.SmallGlyphDot else MAP.Dot, if small then MAP.SmallGlyph else MAP.Glyph, {
 			Name = kind .. "_" .. item.Id,
 			Position = at(point),
@@ -342,8 +408,42 @@ local function build(context: { close: () -> (), args: any })
 			end
 		end))
 	end
-	drawZones(canvas, MinimapController.isOpen)
-	drawLegend(canvas)
+	local chips = drawZones(canvas, MinimapController.isOpen)
+	table.insert(blocked, drawLegend(canvas))
+	local laidOut = false
+	local covering: { string } = {}
+	-- A chip's size is known only once its automatic size has resolved, so the layout waits for it.
+	local function layout()
+		laidOut = false
+		local perUnit = canvas.AbsoluteSize.X / WIDTH
+		if perUnit <= 0 then
+			return
+		end
+		for _, chip in chips do
+			if chip.Frame.AbsoluteSize.X <= 0 then
+				return
+			end
+		end
+		covering = placeChips(chips, blocked, perUnit)
+		laidOut = true
+	end
+	local queued = false
+	local function queue()
+		if queued then
+			return
+		end
+		queued = true
+		task.defer(function()
+			queued = false
+			if alive then
+				layout()
+			end
+		end)
+	end
+	for _, chip in chips do
+		table.insert(connections, chip.Frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(queue))
+	end
+	queue()
 
 	local ringsLayer = Make.frame({ Name = "Rings", Size = UDim2.fromScale(1, 1), ZIndex = Z.Rings }, canvas)
 	local marksLayer = Make.frame({ Name = "Marks", Size = UDim2.fromScale(1, 1), ZIndex = Z.Marks }, canvas)
@@ -454,6 +554,8 @@ local function build(context: { close: () -> (), args: any })
 			Scale = fit.Scale,
 			Canvas = { canvas.AbsolutePosition.X, canvas.AbsolutePosition.Y, canvas.AbsoluteSize.X, canvas.AbsoluteSize.Y },
 			Info = info.Text,
+			ChipsPlaced = laidOut,
+			ChipsCovering = covering,
 		}
 	end)
 
