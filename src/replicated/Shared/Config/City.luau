@@ -1408,7 +1408,7 @@ return {
 			Beam = { LengthStuds = 110, WidthStuds = 12, StartStuds = 1.6, Segments = 10, FadeFrom = 0.45, FadeTo = 1, Color = "WindowLit" },
 			Shed = { At = { -16, 12 }, Size = { 10, 7, 9 }, Wall = "BuildingWhite", Roof = "Awning.1", RoofRiseStuds = 2.4, RoofStuds = 0.4, OverhangStuds = 0.6, Door = { 2.8, 5.4, 0.2 }, DoorColor = "SignBoard", Window = { X = 2.8, Sill = 2.6, Size = { 2.4, 2 } }, LanternStuds = 0.9 },
 			-- Boulders on the islet: the bare rock disc read as a flat pancake with a hard edge into the water (W15, Phase 7). Gaps are { bearing, half width } in degrees; 180 faces the shore.
-			Rocks = { Seed = 11, Count = 30, Ring = { 52, 63 }, Size = { 6, 13 }, Inner = 9, InnerRing = { 15, 36 }, InnerSize = { 2.5, 5.5 }, Squash = 0.55, SinkShare = 0.25, Gaps = { { 180, 28 } }, ShedKeepStuds = 2, Colors = { "Rock", "SandstoneDark", "Rock" }, Material = "Slate" },
+			Rocks = { Seed = 11, Count = 34, Ring = { 54, 64 }, Size = { 6, 14 }, Inner = 9, InnerRing = { 15, 36 }, InnerSize = { 2.5, 5.5 }, Squash = 0.6, SinkShare = 0.35, TiltDeg = 24, Gaps = { { 180, 28 } }, ShedKeepStuds = 2, Colors = { "Rock", "SandstoneDark", "Rock" }, Material = "Slate" },
 		},
 		-- Ferry Terminal: the ticket hall on the quay faces Quay Road; a gangway north of it crosses to the ferry moored along the quay. Lot x runs north, +z east over the water.
 		ferry_terminal = {

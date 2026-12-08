@@ -1697,18 +1697,20 @@ function Custom.lighthouse(lot: Lot, _helpers: Helpers)
 		if not clear(x, z, across / 2) then
 			return
 		end
+		-- Faceted and tilted, never smooth ovals: round stones on a rock read as a nest of eggs.
 		local dims = Vector3.new(across * rng:NextNumber(1, 1.5), across * rocks.Squash, across * rng:NextNumber(0.8, 1.2))
-		local rock = Kit.part({
+		local tilt = math.rad(rocks.TiltDeg)
+		Kit.part({
 			Name = "Boulder",
 			Size = dims,
-			CFrame = lot.frame * CFrame.new(x, base - dims.Y * rocks.SinkShare, z) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0),
+			CFrame = lot.frame
+				* CFrame.new(x, base - dims.Y * rocks.SinkShare, z)
+				* CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
+				* CFrame.Angles(rng:NextNumber(-tilt, tilt), 0, rng:NextNumber(-tilt, tilt)),
 			Color = lot.color(rocks.Colors[index % #rocks.Colors + 1]),
 			Material = material,
 			Parent = lot.model,
 		})
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.Sphere
-		mesh.Parent = rock
 	end
 	for index = 1, rocks.Count do
 		boulder(index, rocks.Ring, rocks.Size, rocks.Count)
