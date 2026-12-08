@@ -800,10 +800,11 @@ return {
 			dirt = { Body = "PathGravel", Material = "Ground", Stripe = "Awning.3" },
 		},
 		StripeStuds = { 1, 0.2 },
+		Lane = { RunUpStuds = 60, RunOutStuds = 60, SideStuds = 2, LiftStuds = 1, HeightStuds = 6, Ignore = { "Curb", "Sidewalk", "RoadDeck" } },
 		Jumps = {
 			{ Id = "beach_kicker", Zone = "boardwalk", Kind = "kicker", Look = "wood", At = { -350, 660 }, FacingDeg = 270 },
 			{ Id = "beach_tabletop", Zone = "boardwalk", Kind = "tabletop", Look = "wood", At = { 420, 660 }, FacingDeg = 270 },
-			{ Id = "yard_gap", Zone = "harbor", Kind = "gap", Look = "steel", At = { 854, -320 }, FacingDeg = 180 },
+			{ Id = "yard_gap", Zone = "harbor", Kind = "gap", Look = "steel", At = { 926, -157 }, FacingDeg = 180 },
 			{ Id = "yard_kicker", Zone = "harbor", Kind = "kicker", Look = "steel", At = { 846, 260 }, FacingDeg = 180 },
 			{ Id = "shore_kicker", Zone = "harbor", Kind = "kicker", Look = "dirt", At = { 600, -550 }, FacingDeg = 90 },
 			{ Id = "lot_tabletop", Zone = "westside", Kind = "tabletop", Look = "steel", At = { -1040, -100 }, FacingDeg = 0 },

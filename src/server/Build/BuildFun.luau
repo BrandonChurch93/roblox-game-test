@@ -55,6 +55,25 @@ local function blockers(frame: CFrame, size: Vector3, ignore: { Instance }): { s
 	return names
 end
 
+local function laneBlockers(lane: any, from: Vector3, travel: Vector3, length: number, width: number, ignore: { Instance }): { string }
+	local mid = from + travel * (length / 2)
+	local base = groundAt(mid.X, mid.Z, ignore) + lane.LiftStuds + lane.HeightStuds / 2
+	local at = Vector3.new(mid.X, base, mid.Z)
+	local params = OverlapParams.new()
+	local exclude = skipped()
+	for _, item in ignore do
+		table.insert(exclude, item)
+	end
+	params.ExcludeInstances = exclude
+	local names: { string } = {}
+	for _, part in workspace:GetPartBoundsInBox(CFrame.lookAt(at, at + travel), Vector3.new(width + lane.SideStuds * 2, lane.HeightStuds, length), params) do
+		if part.CanCollide and not table.find(lane.Ignore, part.Name) then
+			table.insert(names, part:GetFullName())
+		end
+	end
+	return names
+end
+
 local function jumpOf(World: any, id: string): any
 	for _, row in World.FunBuild.Jumps do
 		if row.Id == id then
@@ -134,7 +153,17 @@ local function build(m: any, kit: any, row: any): { [string]: any }
 	end
 	model.PrimaryPart = first
 	model.Parent = Kit.folder(row.Zone, "Props")
-	return { Blocked = blocked }
+	local startAlong, endAlong = math.huge, -math.huge
+	for _, piece in pieces do
+		startAlong = math.min(startAlong, piece.along - piece.length / 2)
+		endAlong = math.max(endAlong, piece.along + piece.length / 2)
+	end
+	local lane = c.Lane
+	return {
+		Blocked = blocked,
+		RunUp = laneBlockers(lane, center + travel * (startAlong - lane.RunUpStuds), travel, lane.RunUpStuds, width, { model }),
+		RunOut = laneBlockers(lane, center + travel * endAlong, travel, lane.RunOutStuds, width, { model }),
+	}
 end
 
 local function steps(ctx: Ctx): { Args }
