@@ -268,21 +268,33 @@ local function kiosk(lot: Lot, frame: CFrame, color: string, service: boolean)
 end
 
 -- Trading Plaza: paving, the fountain, four kiosks, the stage with its emblem. The middle stays open for Guardian Rampage.
+-- Joint lines over a pad: Rect (x0, z0, x1, z1) or Half (centered). Every AccentEvery'th line takes Accent, so a wide pad reads as laid paving, not one flat floor.
+local function pavingGrid(lot: Lot, grid: any)
+	local rect = grid.Rect or { -grid.Half[1], -grid.Half[2], grid.Half[1], grid.Half[2] }
+	local y0, y1 = lot.top + grid.LiftStuds[1], lot.top + grid.LiftStuds[2]
+	local function tone(index: number): string
+		return lot.color(if grid.Accent and index % grid.AccentEvery == 0 then grid.Accent else grid.Color)
+	end
+	local index = 1
+	local x = rect[1] + grid.EveryStuds
+	while x < rect[3] do
+		lot.box(x - grid.LineStuds / 2, rect[2], x + grid.LineStuds / 2, rect[4], y0, y1, { Name = "PavingLine", Color = tone(index), Decor = true, CastShadow = false })
+		x += grid.EveryStuds
+		index += 1
+	end
+	index = 1
+	local z = rect[2] + grid.EveryStuds
+	while z < rect[4] do
+		-- Cross lines sit a hair higher, so they never fight the long lines where the two meet.
+		lot.box(rect[1], z - grid.LineStuds / 2, rect[3], z + grid.LineStuds / 2, y0 + grid.StepStuds, y1 + grid.StepStuds, { Name = "PavingLine", Color = tone(index), Decor = true, CastShadow = false })
+		z += grid.EveryStuds
+		index += 1
+	end
+end
+
 function Custom.plaza(lot: Lot, helpers: Helpers)
 	local m, spec = lot.m, lot.spec
-	local grid = spec.PavingGrid
-	local hx, hz = grid.Half[1], grid.Half[2]
-	local y0, y1 = lot.top + grid.LiftStuds[1], lot.top + grid.LiftStuds[2]
-	local x = -hx + grid.EveryStuds
-	while x < hx do
-		lot.box(x - grid.LineStuds / 2, -hz, x + grid.LineStuds / 2, hz, y0, y1, { Name = "PavingLine", Color = lot.color(grid.Color), Decor = true, CastShadow = false })
-		x += grid.EveryStuds
-	end
-	local z = -hz + grid.EveryStuds
-	while z < hz do
-		lot.box(-hx, z - grid.LineStuds / 2, hx, z + grid.LineStuds / 2, y0, y1, { Name = "PavingLine", Color = lot.color(grid.Color), Decor = true, CastShadow = false })
-		z += grid.EveryStuds
-	end
+	pavingGrid(lot, spec.PavingGrid)
 	for index, row in spec.Kiosks do
 		kiosk(lot, turned(lot, row[1], row[2], row[3]), row[4], index == spec.ServiceKiosk)
 	end
@@ -444,10 +456,14 @@ function Custom.stand(lot: Lot, helpers: Helpers)
 	local sign = s.SignStuds
 	local signY = top + h + roof.ThicknessStuds + sign[2] / 2
 	local depth = m.City.Shell.Sign.DepthStuds
-	helpers.signBoard(lot, lot.at(0, signY, z0 - o + depth), sign[1], sign[2], lot.row.Name)
+	local front = helpers.signBoard(lot, lot.at(0, signY, z0 - o + depth), sign[1], sign[2], lot.row.Name)
 	local backAt = lot.at(0, signY, z1 + o - depth)
 	local back = helpers.signBoard(lot, backAt, sign[1], sign[2], lot.row.Name)
 	back.CFrame = CFrame.lookAt(backAt, backAt - lot.frame.LookVector)
+	-- Each board stands clear above the roof, so its back is seen across it: a blank back read as a missing sign (G7.4 round 3).
+	for _, board in { front, back } do
+		m.Props.signFace(m, board, Enum.NormalId.Back, lot.row.Name, m.Palette.SignText)
+	end
 
 	local bulb = lot.box(-0.5, (z0 + z1) / 2 - 0.5, 0.5, (z0 + z1) / 2 + 0.5, top + h - 1.5, top + h - 0.5, { Name = "Lamp", Transparency = 1, Decor = true, CastShadow = false })
 	local light = Instance.new("PointLight")
@@ -534,6 +550,10 @@ function Custom.promenade(lot: Lot, _helpers: Helpers)
 			m.Props.bin(m, lot.model, lot.at(x + spec.BinOffsetStuds, top, spec.BenchZ))
 		end
 		x += spec.BenchEveryStuds
+	end
+	-- One stand on a long deck read as an empty promenade (G7.4 round 3).
+	for _, row in spec.Kiosks or {} do
+		kiosk(lot, turned(lot, row[1], row[2], row[3]), row[4], false)
 	end
 	local palm = spec.Palm
 	local function kept(px: number): boolean
@@ -2150,7 +2170,20 @@ local function stall(lot: Lot, frame: CFrame, s: any, awning: string, goods: { s
 		local roofY = heightAt(front + 0.6)
 		local hookY = roofY - lamp.DropStuds
 		Kit.rod((frame * CFrame.new(0, roofY, front + 0.6)).Position, (frame * CFrame.new(0, hookY, front + 0.6)).Position, 0.1, { Name = "LampCord", Color = lot.color("MetalDark"), Decor = true, CastShadow = false, Parent = model })
-		Kit.ball((frame * CFrame.new(0, hookY - lamp.BulbStuds / 2, front + 0.6)).Position, lamp.BulbStuds, { Name = "StallLamp", Color = lot.color(lamp.Color), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = model })
+		-- A Lamp, not a sign: the night market read flat with glowing bulbs alone (G7.4 round 3); WorldFx gives the nearest real light and the rest a pool.
+		local holder = Instance.new("Model")
+		holder.Name = "StallLamp"
+		local bulb = Kit.ball((frame * CFrame.new(0, hookY - lamp.BulbStuds / 2, front + 0.6)).Position, lamp.BulbStuds, { Name = "Bulb", Color = lot.color(lamp.Color), Decor = true, CastShadow = false, Parent = holder })
+		local light = Instance.new("PointLight")
+		light.Name = "Light"
+		light.Enabled = false
+		light.Shadows = false
+		light:SetAttribute("Range", lamp.Range)
+		light:SetAttribute("Brightness", lamp.Brightness)
+		light.Parent = bulb
+		holder.PrimaryPart = bulb
+		holder:AddTag("Lamp")
+		holder.Parent = model
 	end
 	local crate, heap = s.CrateStuds, s.HeapStuds
 	local function crates(count: number, y: number, z: number)
@@ -2180,6 +2213,7 @@ function Custom.market(lot: Lot, _helpers: Helpers)
 	local spec, Kit = lot.spec, lot.m.Kit
 	local base = lot.top
 	local random = Random.new(spec.Seed)
+	pavingGrid(lot, spec.PavingGrid)
 	for _, line in spec.Lines do
 		for _, z in spec.StallZ do
 			local frame = lot.frame * CFrame.new(line.X, base, z) * CFrame.Angles(0, -math.rad(line.Deg), 0)

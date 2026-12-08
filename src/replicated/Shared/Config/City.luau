@@ -482,8 +482,8 @@ return {
 			Kind = "mesh",
 			FrontDeg = 180,
 			Pad = "Concrete",
-			-- OfficeOld_Large_02 has a blank back, and this row's back faces Shoreline Drive; the middle one stands a size taller instead.
-			Items = { { "OfficeOld_Large", -64, -20, 1 }, { "OfficeOld_Large", 0, -20, 1.1 }, { "OfficeOld_Large", 64, -20, 1 } },
+			-- White towers of three heights: OfficeOld_Large's brown brick texture broke Downtown's glass and white (G7.4 round 3), and a texture takes no tint.
+			Items = { { "OfficeSquare_01", -64, -20, 0.6 }, { "OfficeSquare_01", 0, -20, 0.78 }, { "OfficeSquare_01", 64, -20, 0.68 } },
 			Trees = { { -90, 60 }, { 90, 60 } },
 			Benches = { { -32, -76, 0 }, { 32, -76, 0 } },
 			FirePoint = { 0, 56, 90 },
@@ -642,7 +642,8 @@ return {
 			},
 			StageSign = { At = { 0, 27.5, 45.6 }, SizeStuds = { 30, 4 } },
 			-- Sits between the paving top (0.06) and the fountain ring tops (0.08 and up), so the rings cover it.
-			PavingGrid = { Half = { 89, 79 }, EveryStuds = 16, LineStuds = 0.6, LiftStuds = { 0.05, 0.07 }, Color = "Stone" },
+			-- Every third line in coral: a grey grid alone left the floor reading bare (G7.4 round 3).
+			PavingGrid = { Half = { 89, 79 }, EveryStuds = 16, LineStuds = 0.6, LiftStuds = { 0.05, 0.07 }, StepStuds = 0.005, Color = "Stone", Accent = "Awning.1", AccentEvery = 3 },
 			Extras = {
 				{ "box", { 0, 0, 0 }, { 186, 0.05, 166 }, "Stone", { Name = "Border", Shadow = false } },
 				{ "box", { 0, 0.01, 0 }, { 178, 0.05, 158 }, "Sidewalk", { Name = "Paving", Shadow = false } },
@@ -660,7 +661,10 @@ return {
 				{ "ball", { 0, 10, -8 }, 2.4, "Awning.2" },
 				{ "box", { 0, 0, 60 }, { 64, 3, 26 }, "Wood", { Name = "Stage" } },
 				{ "box", { 0, 0, 45.5 }, { 22, 1.5, 3 }, "Stone", { Name = "StageStep" } },
-				{ "box", { 0, 3, 72.4 }, { 64, 22, 1.2 }, "SignBoard", { Name = "Backdrop" } },
+				-- White with coral bands, the emblem as its logo: a navy wall read as a dead panel (G7.4 round 3).
+				{ "box", { 0, 3, 72.4 }, { 64, 22, 1.2 }, "BuildingWhite", { Name = "Backdrop" } },
+				{ "box", { 0, 3.6, 71.7 }, { 64, 1.6, 0.2 }, "Awning.1", { Name = "BackdropBand", Decor = true, Shadow = false } },
+				{ "box", { 0, 23.2, 71.7 }, { 64, 1.6, 0.2 }, "Awning.1", { Name = "BackdropBand", Decor = true, Shadow = false } },
 				{ "box", { -31.4, 3, 48 }, { 1.2, 22, 1.2 }, "MetalDark" },
 				{ "box", { 31.4, 3, 48 }, { 1.2, 22, 1.2 }, "MetalDark" },
 				{ "box", { 0, 25, 60 }, { 70, 1, 28 }, "Awning.2", { Name = "StageRoof" } },
@@ -819,6 +823,9 @@ return {
 			BenchEveryStuds = 48,
 			BenchZ = 20.6,
 			BinOffsetStuds = 5,
+			-- x, z, yaw, color: between the palms on the land half of the deck, counters to the sea, clear of every Keep range.
+			Kiosks = { { -472, -10, 180, "Awning.1" }, { -344, -10, 180, "Awning.3" }, { -216, -10, 180, "Blossom.3" }, { 360, -10, 180, "Awning.4" }, { 472, -10, 180, "Awning.2" } },
+			Kiosk = { BaseStuds = { 10, 3.6, 7 }, PostStuds = { 0.6, 8 }, RoofStuds = { 11.4, 0.6, 8.4 }, CanopyStuds = { 11.4, 0.4, 3 }, BackStuds = 0.4, Body = "BuildingWhite" },
 			Palm = { EveryStuds = 64, Z = -19, Planter = { 4.2, 1.2 }, Seed = 301 },
 			-- Lot x ranges where Scoops, the station, the pier and the Surf Shack stand: no palms there.
 			Keep = { { -110, -30 }, { 70, 130 }, { 136, 186 }, { 230, 310 } },
@@ -1862,6 +1869,8 @@ return {
 			FrontDeg = 90,
 			Pad = "Sandstone",
 			PadRect = { -85, -125, 85, 127 },
+			-- The plain sandstone pad read as an empty floor in front of the stalls (G7.4 round 3).
+			PavingGrid = { Rect = { -85, -125, 85, 127 }, EveryStuds = 12, LineStuds = 0.5, LiftStuds = { 0.01, 0.04 }, StepStuds = 0.005, Color = "SandstoneDark", Accent = "Awning.1", AccentEvery = 4 },
 			-- line x, the bearing the counters face (90: +x)
 			Lines = { { X = -48, Deg = 90 }, { X = -12, Deg = 270 }, { X = 12, Deg = 90 }, { X = 48, Deg = 270 } },
 			StallZ = { -74, -60, -46, -32, 32, 46, 60, 74 },
@@ -1884,7 +1893,7 @@ return {
 				BackCrates = 3,
 				CrateStuds = { 1.8, 0.7, 1.3 },
 				HeapStuds = { 1.6, 0.9, 1.1 },
-				Lamp = { DropStuds = 1.2, BulbStuds = 0.9, Color = "WindowLit" },
+				Lamp = { DropStuds = 1.2, BulbStuds = 0.9, Color = "WindowLit", Range = 14, Brightness = 1.4 },
 				-- Picked per stall from the seed; a tent's ridge stands PeakStuds over High.
 				Styles = { "slope", "tent", "slope", "tent" },
 				PeakStuds = 1.6,

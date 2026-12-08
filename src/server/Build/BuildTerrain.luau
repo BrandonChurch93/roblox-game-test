@@ -418,7 +418,9 @@ local function sea(m: any)
 
 	-- Terrain past the streaming radius never reaches the client, so a high camera saw the void beside the loaded island. The backdrop lies inside the solid terrain and shows only where it has not streamed in; at the water line it would hide the sandy shelves.
 	local floor = seaLevels(World) - config.DropStuds
-	fill(x0, z0, x1, z1, floor)
+	-- It runs on under the outer tiles: ending at their edge, it left a gap below the step that a steep view fell through (W33, G7.4 round 3).
+	local under = config.UnderlapStuds
+	fill(x0 - under, z0 - under, x1 + under, z1 + under, floor)
 	local lands = 0
 	for _, entry in World.Land do
 		if entry.Floating or entry.Edge == "bank" or (entry.Shape ~= "rect" and entry.Shape ~= "circle") then

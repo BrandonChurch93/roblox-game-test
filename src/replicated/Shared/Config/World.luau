@@ -74,7 +74,7 @@ return {
 		ShallowKeepWaterBelow = 0.5,
 		FillStripStuds = 512,
 	},
-	SeaPlane = { WidthStuds = 6000, TileStuds = 2000, DropStuds = 0.6, ThicknessStuds = 2, LandDropStuds = 3 },
+	SeaPlane = { WidthStuds = 6000, TileStuds = 2000, DropStuds = 0.6, ThicknessStuds = 2, LandDropStuds = 3, UnderlapStuds = 240 },
 	SeaWall = {
 		ThicknessStuds = 8,
 		InsetStuds = 2,
@@ -290,6 +290,10 @@ return {
 			AlleyLines = { Z = { -49.5, -16.5, 16.5, 49.5 }, X = { -80, 80 }, DashStuds = { 4, 3 }, WidthStuds = 0.5, Color = "Blossom.2" },
 			-- The way in faces Dock Road (west); the board carries the habitat's Name.
 			Gate = { BearingDeg = 270, RadiusStuds = 94, GapStuds = 20, Tiers = 3, Colors = { "Awning.1", "Awning.3", "Awning.4" }, BeamStuds = { 1.8, 2.4 }, Beam = "MetalDark", SignStuds = { 34, 7, 0.8 }, Board = "SignBoard", LightBarStuds = 0.5, LightBar = "Blossom.2" },
+			-- Post and rail ring round the yard, open across the gate (the stacks reach 20 degrees either side of it).
+			Fence = { RadiusStuds = 93, EveryDeg = 4, GateGapDeg = 23, HeightStuds = 4, PostStuds = 0.45, RailsStuds = { 1.6, 3.6 }, RailStuds = 0.3, Post = "MetalDark", Rail = "Blossom.2" },
+			-- Tall masts that light the yard at night, clear of the flood lamps' bearings.
+			FloodMast = { BearingsDeg = { 20, 110, 200, 340 }, RadiusStuds = 90, HeightStuds = 32, PostStuds = 1.4, FootStuds = { 3, 1.2 }, ReachStuds = 3, TiltDeg = 25, HeadStuds = { 9, 1.2, 2 }, BulbStuds = { 8, 0.5, 1.6 }, AngleDeg = 100, Range = 60, Brightness = 4 },
 			-- Containers are World.ParkProps.Container; the seed picks each one's color.
 			ContainerSeed = 91,
 			-- x, z, yaw, stack height

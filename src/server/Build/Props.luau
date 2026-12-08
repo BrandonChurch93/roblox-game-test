@@ -281,6 +281,44 @@ function Props.lantern(m: Modules, parent: Instance, base: Vector3): Model
 	return model
 end
 
+-- A tall yard mast with a bar of lamps leaning toward `toward`. Tagged Lamp: WorldFx lights the Bulb bar at night and gives its SpotLight the Range and Brightness set here.
+function Props.floodMast(m: Modules, parent: Instance, base: Vector3, toward: Vector3, spec: any): Model
+	local palette, Kit = m.Palette, m.Kit
+	local model = begin(m, "FloodMast", parent)
+	local flat = Vector3.new(toward.X - base.X, 0, toward.Z - base.Z).Unit
+	Kit.column(base, spec.FootStuds[2], spec.FootStuds[1], { Name = "Base", Color = palette.MetalDark, CastShadow = false, Parent = model })
+	local post = Kit.column(base, spec.HeightStuds, spec.PostStuds, { Name = "Post", Color = palette.MetalDark, Parent = model })
+	local headAt = base + UP * spec.HeightStuds + flat * spec.ReachStuds
+	local frame = CFrame.lookAt(headAt, headAt + flat) * CFrame.Angles(-math.rad(spec.TiltDeg), 0, 0)
+	Kit.beam(base + UP * (spec.HeightStuds - spec.HeadStuds[2] / 2), headAt, spec.PostStuds * 0.6, spec.PostStuds * 0.6, { Name = "Arm", Color = palette.MetalDark, Decor = true, CastShadow = false, Parent = model })
+	local head = spec.HeadStuds
+	Kit.part({ Name = "Head", Size = Vector3.new(head[1], head[2], head[3]), CFrame = frame, Color = palette.MetalDark, Decor = true, CastShadow = false, Parent = model })
+	local bulbSize = spec.BulbStuds
+	local bulb = Kit.part({
+		Name = "Bulb",
+		Size = Vector3.new(bulbSize[1], bulbSize[2], bulbSize[3]),
+		CFrame = frame * CFrame.new(0, -(head[2] + bulbSize[2]) / 2, 0),
+		Color = palette.LampOff,
+		Decor = true,
+		CastShadow = false,
+		Parent = model,
+	})
+	local spot = Instance.new("SpotLight")
+	spot.Name = "Light"
+	spot.Enabled = false
+	spot.Face = Enum.NormalId.Bottom
+	spot.Angle = spec.AngleDeg
+	spot.Shadows = false
+	spot:SetAttribute("Range", spec.Range)
+	spot:SetAttribute("Brightness", spec.Brightness)
+	spot:SetAttribute("Priority", true)
+	spot.Parent = bulb
+	model.PrimaryPart = post
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model:AddTag("Lamp")
+	return model
+end
+
 function Props.picnicTable(m: Modules, parent: Instance, frame: CFrame): Model
 	local c, palette, Kit = m.World.ParkProps.PicnicTable, m.Palette, m.Kit
 	local model = begin(m, "PicnicTable", parent)

@@ -975,6 +975,35 @@ local function harbor(m: any, kit: any, habitat: any, folder: Instance)
 	end
 	local barAt = signAt + UP * (sign[2] / 2 + gate.LightBarStuds / 2)
 	Kit.part({ Name = "GateLightBar", Size = Vector3.new(sign[1], gate.LightBarStuds, sign[3] * 0.6), CFrame = CFrame.lookAt(barAt, barAt + outward), Color = color(gate.LightBar), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = model })
+
+	-- A painted oval alone did not mark the yard's edge (G7.4 round 3). Rails do not collide, so the posts never wall a player out.
+	local fence = build.Fence
+	local function inGap(bearing: number): boolean
+		return math.abs((bearing - gate.BearingDeg + 180) % 360 - 180) < fence.GateGapDeg
+	end
+	for bearing = 0, 360 - fence.EveryDeg, fence.EveryDeg do
+		if inGap(bearing) then
+			continue
+		end
+		local foot = center + Kit.direction(bearing) * fence.RadiusStuds
+		Kit.column(Vector3.new(foot.X, top, foot.Z), fence.HeightStuds, fence.PostStuds, { Name = "FencePost", Color = color(fence.Post), Parent = model })
+		if not inGap(bearing + fence.EveryDeg) then
+			for _, railY in fence.RailsStuds do
+				arcBox(Kit, center, fence.RadiusStuds, bearing + fence.EveryDeg / 2, chord(fence.RadiusStuds, fence.EveryDeg), fence.RailStuds, top + railY, fence.RailStuds, {
+					Name = "FenceRail",
+					Color = color(fence.Rail),
+					Decor = true,
+					CastShadow = false,
+					Parent = model,
+				})
+			end
+		end
+	end
+	local mast = build.FloodMast
+	for _, bearing in mast.BearingsDeg do
+		local foot = center + Kit.direction(bearing) * mast.RadiusStuds
+		m.Props.floodMast(m, model, Vector3.new(foot.X, top, foot.Z), center, mast)
+	end
 	for _, row in build.Containers do
 		for tier = 0, row[4] - 1 do
 			local frame = CFrame.new(at(row[1], row[2], top + tier * c.SizeStuds[2])) * CFrame.Angles(0, -math.rad(row[3]), 0)
