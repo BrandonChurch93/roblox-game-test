@@ -260,7 +260,47 @@ local function kiosk(lot: Lot, frame: CFrame, color: string, service: boolean)
 	end
 	piece("KioskBack", { b[1], post[2] - b[2], k.BackStuds }, 0, b[2], b[3] / 2 - k.BackStuds / 2, k.Body)
 	piece("KioskRoof", k.RoofStuds, 0, post[2], 0, if k.RoofTakesColor then color else k.Body)
-	piece("KioskCanopy", k.CanopyStuds, 0, post[2] - k.CanopyStuds[2], -(k.RoofStuds[3] / 2 + k.CanopyStuds[3] / 2), color)
+	local canopyZ = -(k.RoofStuds[3] / 2 + k.CanopyStuds[3] / 2)
+	piece("KioskCanopy", k.CanopyStuds, 0, post[2] - k.CanopyStuds[2], canopyZ, color)
+	-- Plain colored slabs read as blank boxes from the deck (G7.4 round 4): stripes, goods on the counter and a lamp make a stand.
+	if k.StripeStuds then
+		local width = k.RoofStuds[1]
+		local count = math.floor(width / k.StripeStuds)
+		for index = 1, count, 2 do
+			local sx = -width / 2 + (index - 0.5) * width / count
+			piece("KioskStripe", { width / count, 0.06, k.RoofStuds[3] + 0.02 }, sx, post[2] + k.RoofStuds[2], 0, "BuildingWhite", true)
+			piece("KioskStripe", { width / count, 0.06, k.CanopyStuds[3] + 0.02 }, sx, post[2], canopyZ, "BuildingWhite", true)
+		end
+	end
+	if k.Goods then
+		local g = k.Goods
+		for index = 1, g.Count do
+			local gx = -b[1] / 2 + (index - 0.5) * b[1] / g.Count
+			Kit.ball((frame * CFrame.new(gx, b[2] + 0.3 + g.Studs / 2, -b[3] / 2 + g.Studs)).Position, g.Studs, {
+				Name = "Goods",
+				Color = lot.color(g.Colors[index % #g.Colors + 1]),
+				Decor = true,
+				CastShadow = false,
+				Parent = lot.model,
+			})
+		end
+	end
+	if k.Lamp then
+		local lamp = k.Lamp
+		local holder = Instance.new("Model")
+		holder.Name = "KioskLamp"
+		local bulb = Kit.ball((frame * CFrame.new(0, post[2] - lamp.DropStuds - lamp.BulbStuds / 2, -b[3] / 2 + lamp.BulbStuds)).Position, lamp.BulbStuds, { Name = "Bulb", Color = lot.color(lamp.Color), Decor = true, CastShadow = false, Parent = holder })
+		local light = Instance.new("PointLight")
+		light.Name = "Light"
+		light.Enabled = false
+		light.Shadows = false
+		light:SetAttribute("Range", lamp.Range)
+		light:SetAttribute("Brightness", lamp.Brightness)
+		light.Parent = bulb
+		holder.PrimaryPart = bulb
+		holder:AddTag("Lamp")
+		holder.Parent = lot.model
+	end
 	if service then
 		local size = lot.m.City.Shell.ServicePointStuds
 		servicePoint(lot, (frame * CFrame.new(0, b[2] + size / 2, -(b[3] / 2 + size / 2))).Position, frame.LookVector)
@@ -537,9 +577,17 @@ function Custom.promenade(lot: Lot, _helpers: Helpers)
 
 	local clear = spec.ClearStuds
 	local x = -hw + spec.LanternEveryStuds / 2
+	local lastLantern: number? = nil
+	-- String lights from lantern to lantern: the deck read dim and flat at night between the pools (G7.4 round 4).
+	local festoon = spec.Festoon
+	local hangY = top + m.World.ParkProps.Lantern.HeightStuds - (festoon and festoon.DropStuds or 0)
 	while x < hw do
 		if not inGap(x, clear) and not inOpening(x, clear) then
 			m.Props.lantern(m, lot.model, lot.at(x, top, spec.LanternZ))
+			if festoon and lastLantern and x - lastLantern <= spec.LanternEveryStuds then
+				m.Props.festoon(m, lot.model, lot.at(lastLantern, hangY, spec.LanternZ), lot.at(x, hangY, spec.LanternZ), festoon)
+			end
+			lastLantern = x
 		end
 		x += spec.LanternEveryStuds
 	end
@@ -1535,6 +1583,35 @@ function Custom.crane(lot: Lot, _helpers: Helpers)
 	local load = c.Load
 	lot.box(-load[1] / 2, trolley.Z - load[3] / 2, load[1] / 2, trolley.Z + load[3] / 2, spreadTop - spread[2] - load[2], spreadTop - spread[2], { Name = "Container", Color = lot.color(spec.Load) })
 
+	-- Light bars under the boom, tagged Lamp: the cranes stood dark over the quay at night (G7.4 round 4).
+	local lights = c.Lights
+	for _, lz in lights.Z do
+		local holder = Instance.new("Model")
+		holder.Name = "BoomLight"
+		local bulb = Kit.part({
+			Name = "Bulb",
+			Size = Vector3.new(boom.HalfWidth * 2, lights.BulbStuds, lights.DepthStuds),
+			CFrame = CFrame.new(lot.at(0, boomBottom - lights.BulbStuds / 2, lz)) * lot.frame.Rotation,
+			Color = lot.color("LampOff"),
+			Decor = true,
+			CastShadow = false,
+			Parent = holder,
+		})
+		local spot = Instance.new("SpotLight")
+		spot.Name = "Light"
+		spot.Enabled = false
+		spot.Face = Enum.NormalId.Bottom
+		spot.Angle = lights.AngleDeg
+		spot.Shadows = false
+		spot:SetAttribute("Range", lights.Range)
+		spot:SetAttribute("Brightness", lights.Brightness)
+		spot:SetAttribute("Priority", true)
+		spot.Parent = bulb
+		holder.PrimaryPart = bulb
+		holder:AddTag("Lamp")
+		holder.Parent = lot.model
+	end
+
 	local beacon = c.Beacon
 	for _, at in { lot.at(0, apexY + apex.Studs / 2 + beacon.Studs / 2, 0), lot.at(0, boomTop + beacon.Studs / 2, boom.ToZ) } do
 		Kit.ball(at, beacon.Studs, { Name = "Beacon", Color = lot.color(beacon.Color), Decor = true, CastShadow = false, Tag = "NeonSign", Parent = lot.model })
@@ -2265,6 +2342,12 @@ function Custom.market(lot: Lot, _helpers: Helpers)
 		lot.box(x - tower[1] / 2, gate.Z - tower[1] / 2, x + tower[1] / 2, gate.Z + tower[1] / 2, base, base + tower[2], { Name = "GateTower", Color = gateColor })
 		lot.box(x - tower[1] / 2 - 0.4, gate.Z - tower[1] / 2 - 0.4, x + tower[1] / 2 + 0.4, gate.Z + tower[1] / 2 + 0.4, base + tower[2], base + tower[2] + 1, { Name = "GateCap", Color = lot.color(gate.Cap) })
 		Kit.ball(lot.at(x, base + tower[2] + 1 + gate.FinialStuds * 0.4, gate.Z), gate.FinialStuds, { Name = "GateFinial", Color = lot.color(gate.Cap), Decor = true, Parent = lot.model })
+		-- Unlit towers read as plain boxes at night (G7.4 round 4).
+		if gate.Uplight then
+			for _, face in { -1, 1 } do
+				lot.m.Props.uplight(lot.m, lot.model, lot.at(x, base, gate.Z + face * (tower[1] / 2 + gate.Uplight.OutStuds)), gate.Uplight)
+			end
+		end
 	end
 	local beamTop = gate.BeamY + gate.BeamStuds[2]
 	lot.box(-gate.HalfStuds, gate.Z - gate.BeamStuds[1] / 2, gate.HalfStuds, gate.Z + gate.BeamStuds[1] / 2, base + gate.BeamY, base + beamTop, { Name = "GateBeam", Color = gateColor })

@@ -319,6 +319,37 @@ function Props.floodMast(m: Modules, parent: Instance, base: Vector3, toward: Ve
 	return model
 end
 
+-- A ground fixture at `at` throwing light up a face. Tagged Lamp like the masts: WorldFx lights its Bulb at night.
+function Props.uplight(m: Modules, parent: Instance, at: Vector3, spec: any): Model
+	local palette, Kit = m.Palette, m.Kit
+	local model = begin(m, "Uplight", parent)
+	local s = spec.HousingStuds
+	local housing = Kit.part({ Name = "Housing", Size = Vector3.new(s[1], s[2], s[1]), CFrame = CFrame.new(at + UP * s[2] / 2), Color = palette.MetalDark, Decor = true, CastShadow = false, Parent = model })
+	local bulb = Kit.part({
+		Name = "Bulb",
+		Size = Vector3.new(s[1] * 0.8, spec.BulbStuds, s[1] * 0.8),
+		CFrame = CFrame.new(at + UP * (s[2] + spec.BulbStuds / 2)),
+		Color = palette.LampOff,
+		Decor = true,
+		CastShadow = false,
+		Parent = model,
+	})
+	local spot = Instance.new("SpotLight")
+	spot.Name = "Light"
+	spot.Enabled = false
+	spot.Face = Enum.NormalId.Top
+	spot.Angle = spec.AngleDeg
+	spot.Shadows = false
+	spot:SetAttribute("Range", spec.Range)
+	spot:SetAttribute("Brightness", spec.Brightness)
+	spot:SetAttribute("Priority", true)
+	spot.Parent = bulb
+	model.PrimaryPart = housing
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model:AddTag("Lamp")
+	return model
+end
+
 function Props.picnicTable(m: Modules, parent: Instance, frame: CFrame): Model
 	local c, palette, Kit = m.World.ParkProps.PicnicTable, m.Palette, m.Kit
 	local model = begin(m, "PicnicTable", parent)
@@ -445,6 +476,28 @@ function Props.colorOf(palette: any, path: string): string
 	return value
 end
 
+-- A sagging wire of bulbs from a to b, lit at night with every NeonSign. spec: SagStuds, EveryStuds, BulbStuds, WireStuds, Wire, Bulbs (palette keys).
+function Props.festoon(m: Modules, parent: Instance, a: Vector3, b: Vector3, spec: any)
+	local Kit = m.Kit
+	local function hang(t: number): Vector3
+		return a:Lerp(b, t) - UP * spec.SagStuds * (1 - math.abs(2 * t - 1))
+	end
+	local wire = Kit.color(Props.colorOf(m.Palette, spec.Wire))
+	Kit.rod(hang(0), hang(0.5), spec.WireStuds, { Name = "Wire", Color = wire, Decor = true, CastShadow = false, Parent = parent })
+	Kit.rod(hang(0.5), hang(1), spec.WireStuds, { Name = "Wire", Color = wire, Decor = true, CastShadow = false, Parent = parent })
+	local count = math.floor((b - a).Magnitude / spec.EveryStuds)
+	for index = 1, count - 1 do
+		Kit.ball(hang(index / count) - UP * (spec.BulbStuds * 0.6), spec.BulbStuds, {
+			Name = "Bulb",
+			Color = Kit.color(Props.colorOf(m.Palette, spec.Bulbs[index % #spec.Bulbs + 1])),
+			Tag = "NeonSign",
+			Decor = true,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+end
+
 -- A sagging wire of triangle pennants from a to b. spec: SagStuds, EveryStuds, SizeStuds, WireStuds, Wire, Colors; color turns a palette key into a color.
 function Props.pennants(m: Modules, parent: Instance, a: Vector3, b: Vector3, spec: any, color: (string) -> any)
 	local Kit, size = m.Kit, spec.SizeStuds
@@ -475,6 +528,9 @@ end
 -- A shipping container standing on frame, long along the frame's X, its doors at +X. color is a hex value.
 function Props.container(m: Modules, parent: Instance, frame: CFrame, color: string): Model
 	local c, palette = m.World.ParkProps.Container, m.Palette
+	-- Every yard, the ship and Dock 9 pass the light awning set: under golden light it washed out to pastel (G7.4 round 4).
+	local h, s, v = m.Kit.color(color):ToHSV()
+	color = "#" .. Color3.fromHSV(h, math.min(1, s * c.Deepen.Saturation), v * c.Deepen.Value):ToHex()
 	local model = begin(m, "Container", parent)
 	local size = Vector3.new(c.SizeStuds[1], c.SizeStuds[2], c.SizeStuds[3])
 	local body = box(m, model, frame, "Body", size, CFrame.new(0, size.Y / 2, 0), { Color = color })
@@ -487,8 +543,13 @@ function Props.container(m: Modules, parent: Instance, frame: CFrame, color: str
 			box(m, model, frame, "Rib", Vector3.new(rib[1], height, rib[2]), CFrame.new(x, size.Y / 2, side * (size.Z / 2 + rib[2] / 2)), { Color = color, Decor = true, CastShadow = false })
 		end
 	end
-	for _, side in { -1, 1 } do
-		box(m, model, frame, "DoorBar", Vector3.new(bar[2], height, bar[1]), CFrame.new(size.X / 2 + bar[2] / 2, size.Y / 2, side * size.Z / 4), { Color = palette[c.DoorBar], Decor = true, CastShadow = false })
+	-- A darker door leaf pair with a seam and four locking bars: a plain end read as a blank wall at the end of an alley.
+	local door = c.Door
+	local shade = m.Kit.color(color):Lerp(m.Kit.color(palette[c.DoorBar]), door.Share)
+	box(m, model, frame, "DoorLeaf", Vector3.new(door.ProudStuds, height, size.Z - c.Frame.Studs * 2), CFrame.new(size.X / 2 + door.ProudStuds / 2, size.Y / 2, 0), { Color = shade, Decor = true, CastShadow = false })
+	box(m, model, frame, "DoorSeam", Vector3.new(door.ProudStuds * 2, height, door.SeamStuds), CFrame.new(size.X / 2 + door.ProudStuds, size.Y / 2, 0), { Color = palette[c.DoorBar], Decor = true, CastShadow = false })
+	for _, share in door.BarsAt do
+		box(m, model, frame, "DoorBar", Vector3.new(bar[2], height, bar[1]), CFrame.new(size.X / 2 + door.ProudStuds + bar[2] / 2, size.Y / 2, share * size.Z), { Color = palette[c.DoorBar], Decor = true, CastShadow = false })
 	end
 	-- A darker frame on the edges: without it a stack read as one flat block at street level.
 	local f = c.Frame.Studs

@@ -804,6 +804,16 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 		end
 	end
 
+	local lanterns = build.Lanterns
+	if lanterns then
+		for _, bearing in lanterns.BearingsDeg do
+			local spot = Kit.direction(bearing) * lanterns.RadiusStuds
+			if not inPool(spot.X, spot.Z, lanterns.PoolClearStuds) then
+				m.Props.lantern(m, model, at(spot.X, spot.Z, topAt(spot.X, spot.Z)))
+			end
+		end
+	end
+
 	local shells = build.Shells
 	local shellRandom = Random.new(shells.Seed)
 	local placed, tries = 0, 0

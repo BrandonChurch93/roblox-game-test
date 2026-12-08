@@ -45,3 +45,18 @@ W33 (top down, morning) showed a coral line along the far west sea: a gap betwee
 Fixes made for round 4 (commit 6a1b219): plaza paving joints with a coral accent every third line (`PavingGrid`), the stage back wall in white with two coral bands; three white towers in place of the brown block on apartments_c1; sign text on both faces of every stall and Scoops board; five kiosks along the promenade; a yellow fence ring round Dock 9 with a gate gap, and four flood masts with downward spot lights; market paving joints with a coral accent, warm lamps under every stall canopy (tagged Lamp, so they light at night); new shots that face each gate head on (`hb4_gate`, `ws4_gate`). Two critic reads were checked and set aside: the "cloud in the palms" is the Cloud Garden proxy on the horizon, by design; Westside's "no landmark" came from a camera that stood on the gate line.
 
 ## Round 4 (captures in `kit/captures/tmp/g7/r4/<zone>/`, golden and night)
+
+| Zone | Mine | Critic | Final |
+|---|---|---|---|
+| Downtown | 7 | 6 (day 7, night 6) | 6 |
+| Boardwalk | 7 | 6 (day 7, night 6) | 6 |
+| Harbor | 7 | 6 (day 6, night 6) | 6 |
+| Westside | 7 | 6 (day 7, night 6) | 6 |
+
+Critic findings, condensed (later phases in brackets: cars on the turntables, Phase 9; the City Hall boards; gulls, trucks moving and pedestrians, Life):
+
+- Downtown: the three towers behind the plaza are clones in dark glass (the OfficeSquare_01 texture is dark, so the round 4 "white towers" were not white); storefront glass is plain and glows paper white at night with no colored signs; the skyline from the park is thin. Three changes: varied white and glass towers with coral or teal crowns; signs, awnings and clutter on the street fronts; coral and teal neon at night.
+- Boardwalk: the kiosks are blank white boxes (the roof color fix of d18dca4 was not yet in the place); the promenade is dim at night with one pool and no string lights; the tide pools are unlit at night; near white railings glare. Three changes: kiosks with stripes, goods and a lit sign; string lights over the promenade, lanterns at the pools; warm cream rails.
+- Harbor: containers and the ship's cargo wash out to pastel under golden light; empty aprons and roadsides; cranes and ship dark at night; the alley ends on a blank container with no door detail. Three changes: trucks, bollards and pallets on the aprons; deeper container colors with darker door ends; lights on the cranes and the ship.
+- Westside: the coral paving lines read as debug guides; the night market has no warm pools on the paving; the gateway pillars are plain and unlit; the middle aisle is empty; the soccer pitch is in no capture. Three changes: warm light in the market and on the gateway, a center piece in the aisle, the pitch in a shot.
+- Three critics named the stepped rings of the lamp pools at night.

@@ -266,6 +266,8 @@ return {
 			Boulders = { Count = 22, RadiusStuds = 77, SizeStuds = { 9, 15 }, SquashShare = 0.55, Seed = 53, Colors = { "Rock", "RockWet" }, GapBearingsDeg = { 0 }, GapDeg = 14, BearingJitterDeg = 8, RadialJitterStuds = { -6, 2 }, TiltDeg = 18, SinkShare = 0.5 },
 			-- x, z, radius
 			Pools = { { -18, -22, 13 }, { 26, 12, 10 }, { -40, 34, 9 }, { 8, 46, 8 }, { 46, -36, 9 }, { -8, 16, 6 } },
+			-- Park lanterns inside the rock ring, two flanking the way in: the shelf was one blue wash at night (G7.4 round 4).
+			Lanterns = { RadiusStuds = 66, BearingsDeg = { 12, 348, 80, 150, 210, 280 }, PoolClearStuds = 3 },
 			-- Rim rocks are low, dark and squashed: tall pale round ones read as marbles round a bowl.
 			Pool = { RimStuds = 1.6, RimLiftStuds = 0.2, Rim = "RockWet", WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 16, RimRockStuds = { 1.4, 3.2 }, RimRockColors = { "Rock", "RockWet" }, Seed = 61 },
 			Anemones = { PerPool = 5, SizeStuds = { 0.7, 1.3 }, Colors = { "Blossom.1", "Awning.1", "Blossom.3", "Awning.3" } },
@@ -401,7 +403,7 @@ return {
 		Lantern = { HeightStuds = 9, PostStuds = 0.5, BaseStuds = { 1.3, 1.4 }, GlobeStuds = 1.9, CapStuds = { 1.5, 0.35 } },
 		PicnicTable = { TopStuds = { 7, 0.35, 3.2 }, TopHeightStuds = 2.6, SeatStuds = { 7, 0.3, 1.1 }, SeatHeightStuds = 1.5, SeatOffsetStuds = 2.5, LegStuds = 0.4, LegInsetStuds = 0.8 },
 		-- A shipping container: long along the frame's x, the doors at +x. Ribs on the long sides catch the light like corrugation.
-		Container = { SizeStuds = { 24, 9, 9 }, RibEveryStuds = 3, RibStuds = { 0.3, 0.2 }, RibInsetStuds = 0.6, DoorBarStuds = { 0.25, 0.2 }, DoorBar = "MetalDark", Frame = { Studs = 0.55, ProudStuds = 0.25, Toward = "MetalDark", Share = 0.4 }, Colors = { "Awning.1", "Awning.2", "Awning.3", "Awning.4", "Blossom.1" } },
+		Container = { SizeStuds = { 24, 9, 9 }, RibEveryStuds = 3, RibStuds = { 0.3, 0.2 }, RibInsetStuds = 0.6, DoorBarStuds = { 0.25, 0.2 }, DoorBar = "MetalDark", Door = { Share = 0.22, ProudStuds = 0.08, SeamStuds = 0.15, BarsAt = { -0.375, -0.125, 0.125, 0.375 } }, Deepen = { Saturation = 1.25, Value = 0.88 }, Frame = { Studs = 0.55, ProudStuds = 0.25, Toward = "MetalDark", Share = 0.4 }, Colors = { "Awning.1", "Awning.2", "Awning.3", "Awning.4", "Blossom.1" } },
 		-- A container on a road chassis, its nose at -x.
 		Trailer = { ChassisStuds = { 25, 0.6, 7 }, DeckY = 2.2, WheelStuds = { 2, 1.2 }, WheelsAtX = { 6, 9 }, LegAtX = -6, LegStuds = 0.4, Color = "MetalDark", Tyre = "SignBoard" },
 		FlowerBed = {

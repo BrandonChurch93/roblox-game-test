@@ -49,6 +49,8 @@ local CRANE = {
 	Hook = { DropStuds = 16, RopeStuds = 0.25, Spreader = { 24, 1, 9 }, Color = "Blossom.2" },
 	Load = { 24, 9, 9 },
 	Beacon = { Studs = 1.4, Color = "Awning.1" },
+	-- z under the boom: over the quay, over the quay edge, over the ship.
+	Lights = { Z = { 18, -14, -48 }, BulbStuds = 0.5, DepthStuds = 1.2, AngleDeg = 100, Range = 50, Brightness = 3 },
 }
 
 return {
@@ -482,8 +484,19 @@ return {
 			Kind = "mesh",
 			FrontDeg = 180,
 			Pad = "Concrete",
-			-- White towers of three heights: OfficeOld_Large's brown brick texture broke Downtown's glass and white (G7.4 round 3), and a texture takes no tint.
+			-- Three heights: OfficeOld_Large's brown brick texture broke Downtown's glass and white (G7.4 round 3), and a texture takes no tint.
 			Items = { { "OfficeSquare_01", -64, -20, 0.6 }, { "OfficeSquare_01", 0, -20, 0.78 }, { "OfficeSquare_01", 64, -20, 0.68 } },
+			-- OfficeSquare_01 is dark glass: white fins, floor bands and a colored crown make each one a glass and white tower of its own (G7.4 round 4).
+			Dress = {
+				FinStuds = 2.4,
+				ProudStuds = 0.6,
+				BandStuds = 1.4,
+				BandEveryStuds = 22,
+				CapStuds = 1.2,
+				Frame = "BuildingWhite",
+				-- Per item in order: crown color, crown footprint share of the tower, crown height, accent band height under the cap, mast height (0 for none).
+				Crowns = { { "Awning.1", 0.62, 9, 3, 0 }, { "Awning.2", 0.7, 6, 3, 16 }, { "Awning.1", 0.5, 13, 2.4, 0 } },
+			},
 			Trees = { { -90, 60 }, { 90, 60 } },
 			Benches = { { -32, -76, 0 }, { 32, -76, 0 } },
 			FirePoint = { 0, 56, 90 },
@@ -502,7 +515,14 @@ return {
 			Benches = { { -40, -76, 0 }, { 40, -76, 0 } },
 			FirePoint = { 0, 72, 90 },
 		},
-		skyline_a = { Kind = "mesh", FrontDeg = 180, Pad = "Concrete", Items = { { "OfficeSquare_01", 0, -4, 1.2 } }, Planters = { { -30, -70 }, { 30, -70 } } },
+		skyline_a = {
+			Kind = "mesh",
+			FrontDeg = 180,
+			Pad = "Concrete",
+			Items = { { "OfficeSquare_01", 0, -4, 1.2 } },
+			Planters = { { -30, -70 }, { 30, -70 } },
+			Dress = { FinStuds = 3, ProudStuds = 0.6, BandStuds = 1.6, BandEveryStuds = 22, CapStuds = 1.4, Frame = "BuildingWhite", Crowns = { { "Awning.2", 0.55, 14, 4, 24 } } },
+		},
 		skyline_b = { Kind = "mesh", FrontDeg = 180, Pad = "Concrete", Items = { { "OfficeRound_01", 0, -2, 0.95 } }, Planters = { { -30, -70 }, { 30, -70 } } },
 		-- The ramps climb the east face (local -x): lane A outside, lane B against the wall, a gap with columns between, landings at both ends.
 		skyline_tower = {
@@ -814,7 +834,8 @@ return {
 				PostEveryStuds = 8,
 				BarStuds = { 0.5, 0.35 },
 				HeightsStuds = { 1.7, 3.2 },
-				Color = "BuildingWhite",
+				-- Warm cream: near white rails glared in the low sun (G7.4 round 4).
+				Color = "Sandstone",
 				Openings = { -520, -400, -280, -160, -40, 200, 320, 440 },
 				OpeningStuds = 12,
 			},
@@ -825,7 +846,8 @@ return {
 			BinOffsetStuds = 5,
 			-- x, z, yaw, color: between the palms on the land half of the deck, counters to the sea, clear of every Keep range.
 			Kiosks = { { -472, -10, 180, "Awning.1" }, { -344, -10, 180, "Awning.3" }, { -216, -10, 180, "Blossom.3" }, { 360, -10, 180, "Awning.4" }, { 472, -10, 180, "Awning.2" } },
-			Kiosk = { BaseStuds = { 10, 3.6, 7 }, PostStuds = { 0.6, 8 }, RoofStuds = { 11.4, 0.6, 8.4 }, CanopyStuds = { 11.4, 0.4, 3 }, BackStuds = 0.4, Body = "BuildingWhite", RoofTakesColor = true },
+			Kiosk = { BaseStuds = { 10, 3.6, 7 }, PostStuds = { 0.6, 8 }, RoofStuds = { 11.4, 0.6, 8.4 }, CanopyStuds = { 11.4, 0.4, 3 }, BackStuds = 0.4, Body = "BuildingWhite", RoofTakesColor = true, StripeStuds = 1.6, Goods = { Count = 5, Studs = 1, Colors = { "Blossom.1", "Blossom.2", "Awning.2", "Blossom.3" } }, Lamp = { BulbStuds = 0.8, DropStuds = 0.6, Color = "WindowLit", Range = 18, Brightness = 2 } },
+			Festoon = { DropStuds = 0.8, SagStuds = 2.2, WireStuds = 0.1, BulbStuds = 0.6, EveryStuds = 2.4, Wire = "SignBoard", Bulbs = { "WindowLit", "Blossom.2", "Awning.1", "Awning.2" } },
 			Palm = { EveryStuds = 64, Z = -19, Planter = { 4.2, 1.2 }, Seed = 301 },
 			-- Lot x ranges where Scoops, the station, the pier and the Surf Shack stand: no palms there.
 			Keep = { { -110, -30 }, { 70, 130 }, { 136, 186 }, { 230, 310 } },
@@ -1553,6 +1575,9 @@ return {
 				{ -14, 420, 90, 2 },
 			},
 			Masts = { { -28, -430, 90 }, { -28, -240, 90 }, { -28, -10, 90 }, { -28, 215, 90 }, { -28, 410, 90 } },
+			-- Trailers in bays on the apron, clear of both cranes (z -140 and 120, 40 wide) and the stacks: the quay read as bare asphalt (G7.4 round 4).
+			Trailers = { { 6, -236, 90 }, { 6, -200, 90 }, { 6, 62, 90 }, { 6, 182, 90 }, { 6, 330, 90 } },
+			Bays = { LengthStuds = 28, HalfWidthStuds = 6.5, LineStuds = 0.4, Color = "LanePaint" },
 			-- The quay edge: a painted line and bollards, none along the ferry's berth.
 			Edge = { X = 31, LineStuds = 0.6, Color = "Blossom.2", BollardX = 32, BollardEveryStuds = 30, Keep = { { 270, 390 } }, Bollard = { HeightStuds = 1.8, DiameterStuds = 1.4, Color = "MetalDark" } },
 			-- A box ship berthed between the cranes, clear of both hanging loads: the quay read as empty without it.
@@ -1869,8 +1894,8 @@ return {
 			FrontDeg = 90,
 			Pad = "Sandstone",
 			PadRect = { -85, -125, 85, 127 },
-			-- The plain sandstone pad read as an empty floor in front of the stalls (G7.4 round 3).
-			PavingGrid = { Rect = { -85, -125, 85, 127 }, EveryStuds = 12, LineStuds = 0.5, LiftStuds = { 0.01, 0.04 }, StepStuds = 0.005, Color = "SandstoneDark", Accent = "Awning.1", AccentEvery = 4 },
+			-- The plain sandstone pad read as an empty floor in front of the stalls (G7.4 round 3); a coral accent read as debug guide lines (round 4).
+			PavingGrid = { Rect = { -85, -125, 85, 127 }, EveryStuds = 12, LineStuds = 0.5, LiftStuds = { 0.01, 0.04 }, StepStuds = 0.005, Color = "SandstoneDark", Accent = "PathEdge", AccentEvery = 4 },
 			-- line x, the bearing the counters face (90: +x)
 			Lines = { { X = -48, Deg = 90 }, { X = -12, Deg = 270 }, { X = 12, Deg = 90 }, { X = 48, Deg = 270 } },
 			StallZ = { -74, -60, -46, -32, 32, 46, 60, 74 },
@@ -1893,7 +1918,8 @@ return {
 				BackCrates = 3,
 				CrateStuds = { 1.8, 0.7, 1.3 },
 				HeapStuds = { 1.6, 0.9, 1.1 },
-				Lamp = { DropStuds = 1.2, BulbStuds = 0.9, Color = "WindowLit", Range = 14, Brightness = 1.4 },
+				-- At 14 and 1.4 the paving under the canopies stayed dark at night (G7.4 round 4).
+				Lamp = { DropStuds = 1.2, BulbStuds = 0.9, Color = "WindowLit", Range = 20, Brightness = 2.2 },
 				-- Picked per stall from the seed; a tent's ridge stands PeakStuds over High.
 				Styles = { "slope", "tent", "slope", "tent" },
 				PeakStuds = 1.6,
@@ -1904,7 +1930,7 @@ return {
 			Barrels = { { 78, -46 }, { 78, 46 }, { -78, -46 }, { -78, 46 } },
 			Barrel = { HeightStuds = 2.8, DiameterStuds = 2, Cluster = { { 0, 0 }, { 2.2, 0.6 }, { 0.9, 2.1 } }, Colors = { "Wood", "Awning.2", "PalmTrunk" } },
 			-- The landmark from West Avenue: towers taller than every roof in the row, the name on a lit board above the beam.
-			Gateway = { Z = -116, HalfStuds = 40, TowerStuds = { 5, 30 }, Color = "Awning.2", Cap = "Blossom.2", FinialStuds = 2.4, BeamY = 20, BeamStuds = { 2.4, 2.4 }, SignStuds = { 40, 7, 0.8 }, LightBarStuds = 0.5, LightBar = "Blossom.2" },
+			Gateway = { Z = -116, HalfStuds = 40, TowerStuds = { 5, 30 }, Color = "Awning.2", Cap = "Blossom.2", FinialStuds = 2.4, BeamY = 20, BeamStuds = { 2.4, 2.4 }, SignStuds = { 40, 7, 0.8 }, LightBarStuds = 0.5, LightBar = "Blossom.2", Uplight = { HousingStuds = { 1.4, 0.6 }, BulbStuds = 0.3, OutStuds = 1.6, AngleDeg = 50, Range = 32, Brightness = 3 } },
 			Awnings = { "Awning.1", "Awning.2", "Awning.3", "Awning.4", "Blossom.1", "Blossom.3" },
 			Goods = { "Blossom.1", "Blossom.2", "Awning.1", "Foliage.3", "Blossom.3", "Foliage.2" },
 			Seed = 77,
@@ -1920,8 +1946,16 @@ return {
 				{ -70, -82 }, { -70, -58 }, { -70, -34 }, { -70, 34 }, { -70, 58 }, { -70, 82 },
 				{ 70, -82 }, { 70, -58 }, { 70, -34 }, { 70, 34 }, { 70, 58 }, { 70, 82 },
 				{ -64, -110 }, { -80, -112 }, { 64, -110 }, { 80, -112 }, { -64, 110 }, { -80, 112 }, { 64, 110 }, { 80, 112 },
+				{ 0, -100 },
 			},
 			Extras = {
+				-- A raised bed with a tree in the run from the gateway to the first arches: the view through the gate was bare paving (G7.4 round 4).
+				{ "cyl", { 0, 0, -100 }, 2.2, 16, "SandstoneDark", { Name = "GatePlanter" } },
+				{ "cyl", { 0, 2.2, -100 }, 0.3, 14.6, "Foliage.2", { Name = "GatePlanterBed" } },
+				{ "ball", { -4.2, 2.6, -102 }, 2.4, "Blossom.1", { Name = "GateFlowers" } },
+				{ "ball", { 4, 2.6, -101 }, 2.4, "Blossom.2", { Name = "GateFlowers" } },
+				{ "ball", { 2.4, 2.6, -95.6 }, 2.4, "Blossom.3", { Name = "GateFlowers" } },
+				{ "ball", { -3, 2.6, -96.4 }, 2.4, "Awning.1", { Name = "GateFlowers" } },
 				{ "rod", { 54.5, 3.2, 0 }, { 57.5, 3.2, 0 }, 2.6, "SignBoard", { Name = "Grill" } },
 				{ "box", { 56, 4.4, 0 }, { 3, 0.2, 0.4 }, "MetalDark", { Name = "GrillHandle" } },
 				{ "rod", { 54.9, 0, -0.9 }, { 54.9, 2.4, -0.9 }, 0.25, "MetalDark", { Name = "GrillLeg" } },

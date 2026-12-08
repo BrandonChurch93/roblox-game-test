@@ -107,7 +107,8 @@ return {
 		PriorityShare = 0.5,
 		Pool = {
 			Color = "#FFB85C",
-			Rings = { { 32, 0.975 }, { 26, 0.97 }, { 20, 0.965 }, { 15, 0.96 }, { 10, 0.955 }, { 6, 0.95 } },
+			-- Nine even steps: six rings with steps up to 0.05 read as hard contour bands on the road at night (G7.4 round 4).
+			Rings = { { 34, 0.974 }, { 30, 0.974 }, { 26, 0.974 }, { 22, 0.974 }, { 18, 0.974 }, { 14.5, 0.974 }, { 11, 0.974 }, { 8, 0.974 }, { 5, 0.974 } },
 			LiftStuds = 0.06,
 			StepStuds = 0.02,
 			ThicknessStuds = 0.05,

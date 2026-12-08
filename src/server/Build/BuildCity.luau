@@ -801,6 +801,44 @@ local function nightWindows(lot: Lot, name: string, base: CFrame, scale: number)
 	end
 end
 
+-- White fins on the corners, a band every few floors and a crown in an accent color over a mesh tower's own footprint (size, at its scale).
+local function towerDress(lot: Lot, base: CFrame, size: Vector3, scale: number, dress: any, crown: { any })
+	local m = lot.m
+	local white = lot.color(dress.Frame)
+	local function piece(name: string, s: Vector3, y: number, x: number?, z: number?, color: Color3?)
+		m.Kit.part({
+			Name = name,
+			Size = s,
+			CFrame = base * CFrame.new(x or 0, y + s.Y / 2, z or 0),
+			Color = color or white,
+			Decor = true,
+			Parent = lot.model,
+		})
+	end
+	local f, proud = dress.FinStuds, dress.ProudStuds
+	local w, d, h = size.X + proud * 2, size.Z + proud * 2, size.Y
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			piece("TowerFin", Vector3.new(f, h, f), 0, sx * (w / 2 - f / 2), sz * (d / 2 - f / 2))
+		end
+	end
+	local every = dress.BandEveryStuds * scale
+	local y = every
+	while y < h - every / 2 do
+		piece("TowerBand", Vector3.new(w, dress.BandStuds, d), y - dress.BandStuds / 2)
+		y += every
+	end
+	local accent = lot.color(crown[1])
+	piece("TowerAccent", Vector3.new(w, crown[4], d), h - crown[4], 0, 0, accent)
+	piece("TowerCap", Vector3.new(w + 1, dress.CapStuds, d + 1), h)
+	local top = h + dress.CapStuds
+	piece("TowerCrown", Vector3.new(size.X * crown[2], crown[3], size.Z * crown[2]), top, 0, 0, accent)
+	piece("TowerCrownCap", Vector3.new(size.X * crown[2] + 1, dress.CapStuds, size.Z * crown[2] + 1), top + crown[3])
+	if crown[5] > 0 then
+		piece("TowerMast", Vector3.new(f / 2, crown[5], f / 2), top + crown[3] + dress.CapStuds, 0, 0, accent)
+	end
+end
+
 local function meshes(lot: Lot)
 	local m = lot.m
 	local library = game.ServerStorage:FindFirstChild("Library")
@@ -811,7 +849,7 @@ local function meshes(lot: Lot)
 			index[item.Name] = item
 		end
 	end
-	for _, entry in lot.spec.Items do
+	for order, entry in lot.spec.Items do
 		local source = index[entry[1]]
 		assert(source, `BuildCity: no library item {entry[1]}`)
 		local scale = entry[4] or 1
@@ -831,6 +869,10 @@ local function meshes(lot: Lot)
 		copy:PivotTo(base)
 		copy.Parent = lot.model
 		nightWindows(lot, entry[1], base, scale)
+		local dress = lot.spec.Dress
+		if dress then
+			towerDress(lot, base, extent * scale, scale, dress, dress.Crowns[(order - 1) % #dress.Crowns + 1])
+		end
 		local size = m.City.Mesh.DoorPointStuds
 		lot.tagPoint("DoorPoint", "DoorPoint", lot.at(entry[2], lot.top + size / 2, entry[3] - extent.Z * scale / 2 - size * 2), lot.frame.LookVector, { Zone = lot.row.Zone })
 	end
