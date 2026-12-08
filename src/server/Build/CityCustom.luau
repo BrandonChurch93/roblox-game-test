@@ -259,7 +259,7 @@ local function kiosk(lot: Lot, frame: CFrame, color: string, service: boolean)
 		end
 	end
 	piece("KioskBack", { b[1], post[2] - b[2], k.BackStuds }, 0, b[2], b[3] / 2 - k.BackStuds / 2, k.Body)
-	piece("KioskRoof", k.RoofStuds, 0, post[2], 0, k.Body)
+	piece("KioskRoof", k.RoofStuds, 0, post[2], 0, if k.RoofTakesColor then color else k.Body)
 	piece("KioskCanopy", k.CanopyStuds, 0, post[2] - k.CanopyStuds[2], -(k.RoofStuds[3] / 2 + k.CanopyStuds[3] / 2), color)
 	if service then
 		local size = lot.m.City.Shell.ServicePointStuds

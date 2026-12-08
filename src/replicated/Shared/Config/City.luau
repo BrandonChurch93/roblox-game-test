@@ -825,7 +825,7 @@ return {
 			BinOffsetStuds = 5,
 			-- x, z, yaw, color: between the palms on the land half of the deck, counters to the sea, clear of every Keep range.
 			Kiosks = { { -472, -10, 180, "Awning.1" }, { -344, -10, 180, "Awning.3" }, { -216, -10, 180, "Blossom.3" }, { 360, -10, 180, "Awning.4" }, { 472, -10, 180, "Awning.2" } },
-			Kiosk = { BaseStuds = { 10, 3.6, 7 }, PostStuds = { 0.6, 8 }, RoofStuds = { 11.4, 0.6, 8.4 }, CanopyStuds = { 11.4, 0.4, 3 }, BackStuds = 0.4, Body = "BuildingWhite" },
+			Kiosk = { BaseStuds = { 10, 3.6, 7 }, PostStuds = { 0.6, 8 }, RoofStuds = { 11.4, 0.6, 8.4 }, CanopyStuds = { 11.4, 0.4, 3 }, BackStuds = 0.4, Body = "BuildingWhite", RoofTakesColor = true },
 			Palm = { EveryStuds = 64, Z = -19, Planter = { 4.2, 1.2 }, Seed = 301 },
 			-- Lot x ranges where Scoops, the station, the pier and the Surf Shack stand: no palms there.
 			Keep = { { -110, -30 }, { 70, 130 }, { 136, 186 }, { 230, 310 } },
