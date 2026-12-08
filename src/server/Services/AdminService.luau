@@ -28,6 +28,7 @@ type Entry = { run: Command, remote: boolean }
 local TAG = "AdminService"
 local TEST_BUS_NAME = "TestBus"
 local SIMULATED_SPAWN = Vector3.new(table.unpack(Game.Testing.SimulatedSpawn))
+local SIM_BODIES = Game.Testing.SimBodies
 
 local commands: { [string]: Entry } = {}
 local testBus: BindableFunction? = nil
@@ -98,6 +99,42 @@ local function amountOf(arguments: Arguments): number
 		error("Amount must be a number at or above zero", 0)
 	end
 	return amount
+end
+
+-- A stand-in body for a simulated player, test only: the client treats it as that player's character, so the alert arrow, the carrier glow and the carried pet can be seen and captured.
+local function addSimBody(actor: Types.Actor)
+	local folder = workspace:FindFirstChild(SIM_BODIES)
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = SIM_BODIES
+		folder.Parent = workspace
+	end
+	local body = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	body.Name = tostring(actor.UserId)
+	for _, item in body:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.Anchored = item.Name == "HumanoidRootPart"
+			item.CanCollide = false
+		end
+	end
+	local humanoid = body:FindFirstChildWhichIsA("Humanoid")
+	if humanoid then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	body:PivotTo(CFrame.new(actor:getPosition() :: Vector3))
+	body.Parent = folder
+	local follow: RBXScriptConnection
+	follow = RunService.Heartbeat:Connect(function()
+		local at = actor:getPosition()
+		if not body.Parent or not at then
+			follow:Disconnect()
+			return
+		end
+		local pivot = body:GetPivot()
+		if (pivot.Position - at).Magnitude > 0.01 then
+			body:PivotTo(pivot.Rotation + at)
+		end
+	end)
 end
 
 local function registerFirstCommands()
@@ -216,6 +253,9 @@ local function registerFirstCommands()
 			error("the simulated player's data did not load", 0)
 		end
 		ZoneService.refresh(actor)
+		if arguments.Body then
+			addSimBody(actor)
+		end
 		return { UserId = actor.UserId, Name = actor.Name, Zone = ZoneService.zoneOf(actor) }
 	end)
 
@@ -223,6 +263,11 @@ local function registerFirstCommands()
 		local actor = AdminService.target(arguments, nil)
 		if not actor.Simulated then
 			error("not a simulated player", 0)
+		end
+		local folder = workspace:FindFirstChild(SIM_BODIES)
+		local body = folder and folder:FindFirstChild(tostring(actor.UserId))
+		if body then
+			body:Destroy()
 		end
 		DataService.release(actor)
 		return true

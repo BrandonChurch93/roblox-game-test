@@ -67,6 +67,11 @@ local tracker: Tracker.Tracker
 local guide: Guide.Guide
 local guideData: Guide.Data? = nil
 local holding = false
+local guideHolds: { [string]: boolean } = {}
+
+local function guideHidden(): boolean
+	return holding or next(guideHolds) ~= nil
+end
 local marker: Vector2? = nil
 local edges: Frame
 local guideEdge: EdgeMark.EdgeMark
@@ -326,7 +331,7 @@ local function refreshCarry()
 	local wasHolding = holding
 	holding = inHand > 0 and not driving
 	if holding ~= wasHolding then
-		guide:set(if holding then nil else guideData)
+		guide:set(if guideHidden() then nil else guideData)
 	end
 end
 
@@ -427,9 +432,18 @@ end
 function HudController.setGuide(data: Guide.Data?)
 	local ended = guideData ~= nil and data == nil
 	guideData = data
-	guide:set(if holding then nil else data)
+	guide:set(if guideHidden() then nil else data)
 	if ended then
 		goal:pop()
+	end
+end
+
+-- Another system speaking to the player (a snatch alarm, a pet in hand) holds the guide back, so its line never contradicts the moment.
+function HudController.holdGuide(key: string, on: boolean)
+	local was = guideHidden()
+	guideHolds[key] = if on then true else nil
+	if guideHidden() ~= was then
+		guide:set(if guideHidden() then nil else guideData)
 	end
 end
 

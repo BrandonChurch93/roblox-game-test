@@ -113,7 +113,7 @@ local function standTick(): number
 			if point and point:IsA("Attachment") and (point.WorldPosition - from).Magnitude <= config.RangeStuds then
 				local amount = Preview.income(record, reach, multiplier) * config.Seconds
 				if amount > 0 then
-					Vfx.cashTick(point, amount)
+					task.delay(shown * config.StaggerSeconds, Vfx.cashTick, point, amount)
 					shown += 1
 				end
 			end

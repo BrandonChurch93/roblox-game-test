@@ -10,6 +10,7 @@ local Net = require(Shared.Net)
 local PetLook = require(Shared.PetLook)
 local PlotFrame = require(Shared.PlotFrame)
 local Balance = require(Shared.Config.Balance) :: any
+local Game = require(Shared.Config.Game) :: any
 local PetBuild = require(Shared.Config.PetBuild) :: any
 local Pets = require(Shared.Config.Pets) :: any
 local Showcase = require(Shared.Config.Showcase) :: any
@@ -31,14 +32,16 @@ local MinimapController = require(script.Parent.MinimapController)
 local NotificationController = require(script.Parent.NotificationController)
 local StateController = require(script.Parent.StateController)
 local VehicleController = require(script.Parent.VehicleController)
+local WorldFx = require(script.Parent.WorldFx)
 
 local ShowcaseController = {}
 
 type Stand = { Plot: number, Slot: number, Model: Model, Point: Attachment, Facing: Vector3, Row: number }
-type Label = { Part: Part, Key: string, Guis: { SurfaceGui }, Stand: Stand, Lift: number }
+type Label = { Part: Part, Key: string, Guis: { SurfaceGui }, Stand: Stand, Lift: number, Light: SpotLight }
 type Fence = { Model: Model, Bars: { BasePart } }
-type Alarm = { Until: number, Slot: number, Highlight: Highlight?, Sound: Sound? }
-type Carried = { Key: string, Look: string, Model: Model?, Glow: Highlight?, Hot: boolean, Lift: number }
+type Alarm = { Until: number, Slot: number, Highlight: Highlight?, Sound: Sound?, Beam: BasePart? }
+type Arm = { Motor: Motor6D, C0: CFrame }
+type Carried = { Key: string, Look: string, Model: Model?, Glow: Highlight?, Hot: boolean, Lift: number, Marker: BillboardGui?, Arms: { Arm } }
 type Alert = { Banner: any, Arrow: Frame, Target: () -> Vector3?, Viewport: any }
 type SlotOwner = { Owner: string?, Resident: boolean, Slots: { [string]: any } }
 
@@ -73,6 +76,7 @@ local pending = false
 local standsDirty = true
 local bonking = false
 local lockShown = false
+local guideHeld = false
 
 local function serverNow(): number
 	return StateController.serverNow()
@@ -90,7 +94,12 @@ end
 local function characterOf(key: string): Model?
 	local userId = tonumber(key)
 	local player = userId and Players:GetPlayerByUserId(userId)
-	return player and player.Character
+	if player then
+		return player.Character
+	end
+	local bodies = workspace:FindFirstChild(Game.Testing.SimBodies)
+	local body = bodies and bodies:FindFirstChild(key)
+	return if body and body:IsA("Model") then body else nil
 end
 
 local function rootOf(key: string): BasePart?
@@ -347,15 +356,27 @@ local function refreshLabels(owners: { [number]: SlotOwner }, now: number)
 				part.CanTouch = false
 				part.CastShadow = false
 				local guis = { labelFace(part, Enum.NormalId.Front, pet, locked), labelFace(part, Enum.NormalId.Back, pet, locked) }
+				local light = Instance.new("SpotLight")
+				light.Face = Enum.NormalId.Bottom
+				light.Color = Theme.color(LABEL.Light.Color)
+				light.Brightness = LABEL.Light.Brightness
+				light.Range = LABEL.Light.RangeStuds
+				light.Angle = LABEL.Light.AngleDeg
+				light.Shadows = false
+				light.Enabled = WorldFx.isNight()
+				light.Parent = part
 				part.Parent = container
-				labels[key] = { Part = part, Key = look, Guis = guis, Stand = stand, Lift = lift }
+				labels[key] = { Part = part, Key = look, Guis = guis, Stand = stand, Lift = lift, Light = light }
 			end
 			keep[key] = true
 		end
 	end
-	for key in labels do
+	local night = WorldFx.isNight()
+	for key, label in labels do
 		if not keep[key] then
 			dropLabel(key)
+		elseif label.Light.Enabled ~= night then
+			label.Light.Enabled = night
 		end
 	end
 end
@@ -425,6 +446,38 @@ local function lockedPlots(owners: { [number]: SlotOwner }, now: number): { [num
 	return locked
 end
 
+-- A coral disc with a padlock in the gate opening, so the street reads "locked" and not "neon trim" (G10.9 round 1).
+local function lockPlate(at: CFrame, parent: Instance)
+	local plate = FENCE.Plate
+	local disc = Instance.new("Part")
+	disc.Name = "LockPlate"
+	disc.Shape = Enum.PartType.Cylinder
+	disc.Size = Vector3.new(FENCE.CurtainStuds * 2, plate.Studs, plate.Studs)
+	disc.CFrame = at
+	disc.Color = Theme.color(plate.Fill)
+	disc.Material = Enum.Material.SmoothPlastic
+	disc.Anchored = true
+	disc.CanCollide = false
+	disc.CanQuery = false
+	disc.CanTouch = false
+	disc.CastShadow = false
+	disc.Parent = parent
+	for _, face in { Enum.NormalId.Right, Enum.NormalId.Left } do
+		local gui = Make.new("SurfaceGui", {
+			Name = "Lock" .. face.Name,
+			Face = face,
+			SizingMode = Enum.SurfaceGuiSizingMode.FixedSize,
+			CanvasSize = Vector2.new(plate.Px, plate.Px),
+			LightInfluence = 0,
+			ResetOnSpawn = false,
+		}, disc) :: SurfaceGui
+		local glyph = Glyph.new("lock", plate.GlyphPx, Theme.text(plate.Glyph, plate.Fill))
+		glyph.AnchorPoint = Vector2.new(0.5, 0.5)
+		glyph.Position = UDim2.fromScale(0.5, 0.5)
+		glyph.Parent = gui
+	end
+end
+
 -- Laser bars across the gate and the driveway mouth: the two ways into the yard.
 local function buildFence(plot: number): Fence
 	local row = World.Plots[plot]
@@ -469,6 +522,9 @@ local function buildFence(plot: number): Fence
 		local curtain = part(Vector3.new(FENCE.CurtainStuds, curtainHeight, length), frame * CFrame.new(0, curtainHeight / 2, 0), true)
 		curtain.Name = "Curtain"
 		curtain.Transparency = FENCE.CurtainTransparency
+		if span == spans[1] then
+			lockPlate(frame * CFrame.new(0, FENCE.Plate.LiftStuds, 0), model)
+		end
 		for _, side in { -1, 1 } do
 			local post = FENCE.PostStuds
 			part(Vector3.new(post[1], post[2], post[1]), frame * CFrame.new(0, post[2] / 2, side * length / 2), false)
@@ -518,6 +574,9 @@ local function clearAlarm(plot: number)
 		if alarm.Sound then
 			alarm.Sound:Destroy()
 		end
+		if alarm.Beam then
+			alarm.Beam:Destroy()
+		end
 		alarms[plot] = nil
 	end
 end
@@ -546,6 +605,23 @@ local function refreshAlarms(now: number)
 						highlight.Adornee = stand
 						highlight.Parent = container
 						made.Highlight = highlight
+						local size = ALARM.BeamStuds
+						local base = stand:GetPivot().Position
+						local beam = Instance.new("Part")
+						beam.Name = "SnatchBeam"
+						beam.Shape = Enum.PartType.Cylinder
+						beam.Size = Vector3.new(size[2], size[1], size[1])
+						beam.CFrame = CFrame.new(base + Vector3.new(0, size[2] / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+						beam.Color = Theme.color(ALARM.Color)
+						beam.Material = Enum.Material.Neon
+						beam.Transparency = ALARM.BeamTransparency
+						beam.Anchored = true
+						beam.CanCollide = false
+						beam.CanQuery = false
+						beam.CanTouch = false
+						beam.CastShadow = false
+						beam.Parent = container
+						made.Beam = beam
 						local sound = Sfx.make(ALARM.Sound, "Effects", stand.PrimaryPart or stand:FindFirstChildWhichIsA("BasePart", true))
 						if sound then
 							sound.RollOffMaxDistance = ALARM.SoundRangeStuds
@@ -578,8 +654,57 @@ local function dropCarried(key: string)
 		if entry.Glow then
 			entry.Glow:Destroy()
 		end
+		if entry.Marker then
+			entry.Marker:Destroy()
+		end
+		for _, arm in entry.Arms do
+			if arm.Motor.Parent then
+				arm.Motor.C0 = arm.C0
+			end
+		end
 		carried[key] = nil
 	end
+end
+
+-- A paw disc over the carried pet, drawn on top, so a carrier stands out down the street.
+local function carrierMarker(character: Model, petStuds: number): BillboardGui?
+	local head = character:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") then
+		return nil
+	end
+	local look = CARRY.Marker
+	local lift = head.Size.Y / 2 + CARRY.AboveHeadStuds + petStuds + look.LiftStuds
+	local board = Make.new("BillboardGui", {
+		Name = "CarrierMarker",
+		Adornee = head,
+		Size = UDim2.fromOffset(look.Px, look.Px),
+		StudsOffsetWorldSpace = Vector3.new(0, lift, 0),
+		AlwaysOnTop = true,
+		LightInfluence = 0,
+		MaxDistance = look.RangeStuds,
+		ResetOnSpawn = false,
+	}, container) :: BillboardGui
+	local disc = Make.fill(look.Fill, { Size = UDim2.fromScale(1, 1) }, board)
+	Make.corner(disc, "Full")
+	local glyph = Glyph.new("paw", look.GlyphPx, Theme.text(look.Glyph, look.Fill))
+	glyph.AnchorPoint = Vector2.new(0.5, 0.5)
+	glyph.Position = UDim2.fromScale(0.5, 0.5)
+	glyph.Parent = disc
+	return board
+end
+
+-- Both arms up under the pet while it is carried; the joints go back when the carry ends.
+local function raiseArms(character: Model): { Arm }
+	local arms: { Arm } = {}
+	for _, path in { { "RightUpperArm", "RightShoulder" }, { "LeftUpperArm", "LeftShoulder" } } do
+		local limb = character:FindFirstChild(path[1])
+		local motor = limb and limb:FindFirstChild(path[2])
+		if motor and motor:IsA("Motor6D") then
+			table.insert(arms, { Motor = motor, C0 = motor.C0 })
+			motor.C0 = motor.C0 * CFrame.Angles(math.rad(CARRY.ArmsUpDeg), 0, 0)
+		end
+	end
+	return arms
 end
 
 local function glowFor(character: Model, role: string): Highlight
@@ -609,12 +734,13 @@ local function refreshCarried(now: number)
 				current = nil
 			end
 			if not current then
-				local made: Carried = { Key = key, Look = look, Hot = type(carrying) ~= "table", Lift = 0 }
+				local made: Carried = { Key = key, Look = look, Hot = type(carrying) ~= "table", Lift = 0, Arms = {} }
 				if type(carrying) == "table" then
 					local model = Preview.pet(carrying.Id, carrying.Finish, carrying.Size)
+					local tall = 0
 					if model then
 						model:ScaleTo(model:GetScale() * CARRY.Scale)
-						local bottom = math.huge
+						local bottom, top = math.huge, -math.huge
 						for _, item in model:GetDescendants() do
 							if item:IsA("BasePart") then
 								item.Anchored = true
@@ -623,15 +749,19 @@ local function refreshCarried(now: number)
 								item.CanTouch = false
 								if item.Transparency < 1 then
 									bottom = math.min(bottom, item.Position.Y - item.Size.Y / 2)
+									top = math.max(top, item.Position.Y + item.Size.Y / 2)
 								end
 							end
 						end
 						-- The bounding box counts hidden rig parts, so the pet rests on its visible bottom instead (p10 carrier, a seal floated a body length up).
 						made.Lift = if bottom < math.huge then model:GetPivot().Position.Y - bottom else 0
+						tall = if top > bottom then top - bottom else 0
 						model.Name = `Carried{key}`
 						model.Parent = container
 						made.Model = model
 					end
+					made.Marker = carrierMarker(character, tall)
+					made.Arms = raiseArms(character)
 				end
 				made.Glow = glowFor(character, if made.Hot then CARRY.HotGlow else CARRY.Glow)
 				carried[key] = made
@@ -901,6 +1031,11 @@ local function refresh()
 	refreshOwnerAlert()
 	refreshRevenge(now)
 	refreshMarkers(now)
+	local busy = alert ~= nil or type(StateController.getPublic(myKey(), "Carrying")) == "table"
+	if busy ~= guideHeld then
+		guideHeld = busy
+		HudController.holdGuide("showcase", busy)
+	end
 	local showLock = onOwnPlot() and not VehicleController.isDriving()
 	if showLock ~= lockShown then
 		lockShown = showLock
@@ -1181,9 +1316,10 @@ function ShowcaseController.start()
 		end
 		for _, alarm in alarms do
 			if alarm.Highlight then
-				local on = alarm.Until > server and (Motion.isReduced() or math.sin(now * TAU * ALARM.FlashHz) > 0)
-				alarm.Highlight.FillTransparency = if on then ALARM.FillTransparency else 1
-				alarm.Highlight.OutlineTransparency = if on then 0 else 1
+				local live = alarm.Until > server
+				local wave = if Motion.isReduced() then 1 else math.sin(now * TAU * ALARM.FlashHz) * 0.5 + 0.5
+				alarm.Highlight.FillTransparency = if live then ALARM.FillLow + (ALARM.FillTransparency - ALARM.FillLow) * wave else 1
+				alarm.Highlight.OutlineTransparency = if live then 0 else 1
 			end
 		end
 		followCarried(now)

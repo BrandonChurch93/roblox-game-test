@@ -1,4 +1,5 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -244,12 +245,18 @@ local function sound(plot: number, slot: number, snatcher: Actor, pet: StandPet)
 	local row = Pets.ById[pet.Id]
 	if row and Snatch.announced(row.Rarity, Rarities) then
 		local resident = ResidentService.at(plot)
-		Net.fireAll("Feed", "Showcase.Feed", {
+		local values = {
 			player = nameOf(snatcher),
 			rarity = row.Rarity,
 			pet = row.Name,
 			owner = if owner then nameOf(owner) elseif resident then resident.Name else "",
-		})
+		}
+		-- The owner already has the alarm banner; the feed line under it said the same thing a second way (G10.9 round 1).
+		for _, player in Players:GetPlayers() do
+			if not (owner and owner.Player == player) then
+				Net.fire("Feed", player, "Showcase.Feed", values)
+			end
+		end
 	end
 end
 

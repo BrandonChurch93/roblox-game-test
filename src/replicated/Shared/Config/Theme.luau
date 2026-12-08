@@ -657,15 +657,18 @@ return {
 	Showcase = {
 		Label = {
 			-- At 60 pixels a stud the name stood under a stud tall and could not be read from the street (p10_yard3_day).
-			WidthStuds = 7,
-			HeightStuds = 4.4,
+			-- The same pixel layout at four fifths the size: at seven studs wide the plaques hid the house front (G10.9 round 1).
+			WidthStuds = 5.6,
+			HeightStuds = 3.52,
 			-- A fixed lift put the label behind a showcase scaled pet (p10_gatelock_on): it now clears the pet's own height.
 			ClearStuds = 1.2,
 			RowToleranceStuds = 2,
 			RowGapStuds = 0.6,
 			-- A street camera sits below the labels, so a fixed row lift still let the back row hide behind the front (p10_resident_t9_c).
-			RiseMaxStuds = 8,
-			PixelsPerStud = 36,
+			RiseMaxStuds = 4,
+			PixelsPerStud = 45,
+			-- A Gold pet went olive at night under the street light alone (G10.9 round 1): each label lights its pet from above after dark.
+			Light = { Color = "Paper", Brightness = 1.6, RangeStuds = 11, AngleDeg = 70 },
 			MaxDistanceStuds = 80,
 			Fill = "Shade",
 			FillTransparency = 0.08,
@@ -690,15 +693,19 @@ return {
 			Transparency = 0,
 			PulseHz = 1.6,
 			PulseColor = "Paper",
-			PulseShare = 0.45,
+			-- At 0.45 the bloom washed the bars to white and the lock read as neon trim (G10.9 round 1): the pulse stays coral.
+			PulseShare = 0.15,
 			FrontStuds = 2,
 			GateModel = "Gate",
+			Plate = { Studs = 2.6, LiftStuds = 2.4, Px = 160, GlyphPx = 104, Fill = "Coral", Glyph = "Ink" },
 		},
-		Alarm = { Color = "Coral", FlashHz = 4, FillTransparency = 0.35, Sound = "alarm", SoundRangeStuds = 120, SoundSeconds = 3 },
-		Carry = { AboveHeadStuds = 0.5, BobStuds = 0.25, BobHz = 1.4, SpinDegPerSecond = 45, Scale = 0.9, Glow = "Coral", HotGlow = "Sun", GlowFill = 0.75, GlowOutline = 0.2 },
+		-- The on and off flash was dark half the time and missed in a still (G10.9 round 1): the stand pulses between two fills and a beam rises from it.
+		Alarm = { Color = "Coral", FlashHz = 2, FillTransparency = 0.25, FillLow = 0.7, BeamStuds = { 1.4, 16 }, BeamTransparency = 0.45, Sound = "alarm", SoundRangeStuds = 120, SoundSeconds = 3 },
+		-- A thin outline over a pet hovering clear of the head read as a pet floating near someone (G10.9 round 1): arms up, a stronger glow and a marker over the pet.
+		Carry = { AboveHeadStuds = 1.1, BobStuds = 0.25, BobHz = 1.4, SpinDegPerSecond = 45, Scale = 0.9, Glow = "Coral", HotGlow = "Sun", GlowFill = 0.5, GlowOutline = 0, ArmsUpDeg = 165, Marker = { Px = 44, GlyphPx = 28, LiftStuds = 1.6, Fill = "Coral", Glyph = "Ink", RangeStuds = 300 } },
 		Mallet = { HandleStuds = { 0.3, 2.4, 0.3 }, HeadStuds = { 1.5, 1, 1 }, Head = "Coral", Handle = "Sand", RestDeg = -20, SwingDeg = 95, SwingSeconds = 0.12, ReturnSeconds = 0.22 },
 		AlertSeconds = 6,
-		AlertPicturePx = 48,
+		AlertPicturePx = 36,
 		AlertArrowPx = 30,
 		RevengeFlag = { PoleStuds = { 0.35, 7 }, FlagStuds = { 3.6, 2.2, 0.2 }, LiftStuds = 12, BobStuds = 0.4, BobHz = 0.6, WaveDeg = 10, WaveHz = 1.2, Flag = "Coral", Pole = "InkSoft" },
 		MapDots = {
