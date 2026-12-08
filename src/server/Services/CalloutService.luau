@@ -118,9 +118,12 @@ local function notify(actor: Actor, key: string, values: { [string]: any }?)
 	end
 end
 
-local function feed(key: string, values: { [string]: any })
+-- The player the line is about already has the result toast; the feed line would say it twice.
+local function feed(key: string, values: { [string]: any }, except: Actor?)
 	for _, player in Players:GetPlayers() do
-		Net.fire("Feed", player, key, values)
+		if not (except and except.Player == player) then
+			Net.fire("Feed", player, key, values)
+		end
 	end
 end
 
@@ -361,9 +364,11 @@ local function publish(call: Call)
 		row.Gate = if call.Gate then vector(call.Gate) else nil
 	end
 	if call.Kind == LOST_PET_ID then
+		local hidden = call.Phase == "search"
 		row.Look = call.Look
-		row.Spot = if call.Spot then vector(call.Spot.Position) else nil
-		row.Challenge = if call.Spot then call.Spot.Challenge else nil
+		row.Anchor = if hidden and call.Circle then vector(call.Circle) else row.Anchor
+		row.Spot = if call.Spot and not hidden then vector(call.Spot.Position) else nil
+		row.Challenge = if call.Spot and not hidden then call.Spot.Challenge else nil
 		row.Circle = if call.Circle then { call.Circle.X, call.Circle.Z, LOST.SearchRadiusStuds } else nil
 		row.Carrier = call.Carrier
 		row.Gate = if call.Plot then vector(gateOf(call.Plot)) else nil
@@ -708,7 +713,7 @@ local function fireStep(call: Call, now: number, dt: number)
 			ResidentService.summon(call.Plot, "catch", Showcase.Life.CelebrateSeconds)
 		end
 		if finisher then
-			feed("Calls.Notice.FireOut", { player = nameOf(finisher), place = call.Place })
+			feed("Calls.Notice.FireOut", { player = nameOf(finisher), place = call.Place }, finisher)
 		end
 		finish(call, "done")
 		return
@@ -1069,7 +1074,7 @@ local function catchSneak(bonker: Actor)
 	StateService.increment(bonker, { "Stats", "pets_saved" }, 1)
 	RoleService.count(bonker, "pets_saved")
 	ResidentService.summon(plot, "catch", Showcase.Life.CelebrateSeconds)
-	feed("Calls.Notice.SneakCaught", { player = nameOf(bonker) })
+	feed("Calls.Notice.SneakCaught", { player = nameOf(bonker) }, bonker)
 	call.PhaseUntil = now + SNEAK.FlopSeconds
 	setPhase(call, "caught", 0)
 end
@@ -1121,9 +1126,9 @@ local function startLost(target: Target): Call?
 	local angle = random:NextNumber(0, 2 * math.pi)
 	local reach = random:NextNumber(0, LOST.SearchOffsetStuds)
 	local center = spot.Position + Vector3.new(math.cos(angle) * reach, 0, math.sin(angle) * reach)
+	-- The root joins the workspace only once the pet is found: before that its place would give the search away.
 	local root = rootPart("LostPet", spot.Position)
 	root:SetAttribute("Kind", LOST_PET_ID)
-	root.Parent = runtimeFolder()
 	local look = lostLook(plot)
 	return {
 		Kind = LOST_PET_ID,
@@ -1152,6 +1157,9 @@ local function lostStep(call: Call, now: number)
 		for _, actor in holders(LOST_PET_ID) do
 			local at = actor:getPosition()
 			if at and isFree(actor) and flat(at, spot.Position) <= LOST.RevealStuds then
+				if call.Root then
+					call.Root.Parent = runtimeFolder()
+				end
 				setPhase(call, "found")
 				break
 			end
@@ -1177,7 +1185,7 @@ local function lostStep(call: Call, now: number)
 		EconomyService.add(carrier, "Gems", LOST.GemReward, "call_" .. LOST_PET_ID, LOST_PET_ID)
 		credit(carrier, LOST_PET_ID, cash, "Calls.Result.PetHome", { pet = lostPetName(call) })
 		ResidentService.summon(call.Plot :: number, "catch", Showcase.Life.CelebrateSeconds)
-		feed("Calls.Notice.PetHome", { player = nameOf(carrier), resident = call.Resident or "", pet = lostPetName(call) })
+		feed("Calls.Notice.PetHome", { player = nameOf(carrier), resident = call.Resident or "", pet = lostPetName(call) }, carrier)
 		finish(call, "done")
 	end
 end

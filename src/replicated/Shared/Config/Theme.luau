@@ -706,6 +706,8 @@ return {
 		BeaconTransparency = 0.5,
 		-- Within this flat distance the player is at the call, and the column would only hide what it points at.
 		BeaconHideStuds = 45,
+		-- A moving figure's column starts above its head, so it marks the figure without wrapping it.
+		BeaconLiftStuds = { sneak = 7 },
 		-- Built into every Studio install, so no upload. The default sparkle texture reads as hair when tinted grey.
 		SoftTexture = "rbxasset://textures/particles/smoke_main.dds",
 		-- A flame is three nested teardrops; each layer is this share of the outer one's width and height.

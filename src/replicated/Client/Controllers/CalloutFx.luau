@@ -154,7 +154,8 @@ local function setBeacon(kind: string, at: Vector3?)
 	local near = here ~= nil and flat(here, at) <= LOOK.BeaconHideStuds
 	local column = beacon :: BasePart
 	column.Transparency = if near then 1 else LOOK.BeaconTransparency
-	column.CFrame = CFrame.new(at + Vector3.new(0, Callouts.BeaconHeightStuds / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	local lift = LOOK.BeaconLiftStuds[kind] or 0
+	column.CFrame = CFrame.new(at + Vector3.new(0, lift + Callouts.BeaconHeightStuds / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 end
 
 local function marker(kind: string, at: Vector3?, radius: number?)
