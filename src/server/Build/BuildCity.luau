@@ -674,6 +674,50 @@ local function shell(lot: Lot)
 	end
 end
 
+-- Invisible by day; HomeFx lights a share of them at night like every other LitWindow.
+local function nightWindows(lot: Lot, name: string, base: CFrame, scale: number)
+	local m = lot.m
+	local grids = m.City.Mesh.Windows[name]
+	if not grids then
+		return
+	end
+	local thick: number = m.City.Mesh.WindowStuds
+	local color = lot.color("WindowLitNeon")
+	local function panel(frame: CFrame, size: { number })
+		m.Kit.part({
+			Name = "NightWindow",
+			Size = Vector3.new(size[1] * scale, size[2] * scale, thick),
+			CFrame = frame,
+			Color = color,
+			Transparency = 1,
+			Decor = true,
+			CastShadow = false,
+			Tag = "LitWindow",
+			Parent = lot.model,
+		})
+	end
+	for _, grid in grids do
+		if grid.Round then
+			local round = grid.Round
+			for step = 0, round.Count - 1 do
+				local face = base * CFrame.Angles(0, math.rad(round.OffsetDeg + step * 360 / round.Count), 0)
+				for _, y in grid.Rows do
+					panel(face * CFrame.new(0, y * scale, -(round.RadiusStuds * scale + thick / 2)), grid.Size)
+				end
+			end
+		else
+			for _, yaw in grid.Yaws do
+				local face = base * CFrame.Angles(0, math.rad(yaw), 0)
+				for _, x in grid.Columns do
+					for _, y in grid.Rows do
+						panel(face * CFrame.new(x * scale, y * scale, -grid.Out * scale), grid.Size)
+					end
+				end
+			end
+		end
+	end
+end
+
 local function meshes(lot: Lot)
 	local m = lot.m
 	local library = game.ServerStorage:FindFirstChild("Library")
@@ -700,8 +744,10 @@ local function meshes(lot: Lot)
 				copy:ScaleTo(copy:GetScale() * scale)
 			end
 		end
-		copy:PivotTo(lot.frame * CFrame.new(entry[2], lot.top, entry[3]) * CFrame.Angles(0, -math.rad(entry[5] or 0), 0))
+		local base = lot.frame * CFrame.new(entry[2], lot.top, entry[3]) * CFrame.Angles(0, -math.rad(entry[5] or 0), 0)
+		copy:PivotTo(base)
 		copy.Parent = lot.model
+		nightWindows(lot, entry[1], base, scale)
 		local size = m.City.Mesh.DoorPointStuds
 		lot.tagPoint("DoorPoint", "DoorPoint", lot.at(entry[2], lot.top + size / 2, entry[3] - extent.Z * scale / 2 - size * 2), lot.frame.LookVector, { Zone = lot.row.Zone })
 	end

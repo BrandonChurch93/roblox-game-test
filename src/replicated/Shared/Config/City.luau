@@ -84,7 +84,43 @@ return {
 		SignPost = { SizeStuds = { 5, 2.4, 0.3 }, PostStuds = { 0.3, 3.4 } },
 		FireAnchorStuds = 1,
 	},
-	Mesh = { DoorPointStuds = 2 },
+	Mesh = {
+		DoorPointStuds = 2,
+		-- A library building's windows are painted in its texture, so they cannot light at night. Each grid lays thin LitWindow panels
+		-- over painted windows, invisible by day. Values are in the item's own studs before its scale: x across the face from the center,
+		-- y up from the base, Out from the center to the glass along the face's normal (measured from captures), Yaws the faces it covers
+		-- (0 is the item's front, its -Z). A Round grid wraps a cylinder: Count cells around from OffsetDeg.
+		WindowStuds = 0.1,
+		Windows = {
+			OfficeOld_Large = {
+				{ Yaws = { 0, 90, 180, 270 }, Out = 25.61, Size = { 4, 6.7 }, Columns = { -19.94, -14.86, -2.54, 2.54, 14.86, 19.94 }, Rows = { 26.48, 37.41, 48.43, 59.45, 70.38 } },
+				{ Yaws = { 0, 90, 180, 270 }, Out = 25.61, Size = { 3.2, 2.9 }, Columns = { -19.5, -14.7, -2.5, 2.5, 14.8, 19.3 }, Rows = { 80.3 } },
+			},
+			OfficeSquare_01 = {
+				{
+					Yaws = { 0, 90, 180, 270 },
+					Out = 26.16,
+					Size = { 6, 10.4 },
+					Columns = { -22.84, -16.31, -9.79, -3.26, 3.26, 9.79, 16.31, 22.84 },
+					Rows = { 5.5, 16.5, 27.5, 38.5, 49.5, 60.5, 71.5, 82.5, 93.5, 104.5, 115.5, 126.5 },
+				},
+			},
+			OfficeRound_01 = {
+				{ Round = { RadiusStuds = 38.41, Count = 32, OffsetDeg = 5.625 }, Size = { 6.8, 10 }, Rows = { 5.48, 16.45, 27.42, 38.39, 49.36, 60.33, 71.3, 82.27, 93.24, 104.21, 115.18, 126.15, 137.12 } },
+			},
+			CityHall_01 = {
+				{ Yaws = { 0 }, Out = 4.9, Size = { 2.8, 5 }, Columns = { -24.8, -20, 20, 24.8 }, Rows = { 14.2 } },
+				{ Yaws = { 0 }, Out = 4.9, Size = { 2.8, 4.2 }, Columns = { -24.8, -20, 20, 24.8 }, Rows = { 8.3 } },
+				{ Yaws = { 0 }, Out = 6.6, Size = { 2.8, 5 }, Columns = { -9.75, -4.94, -0.13, 4.68, 9.49 }, Rows = { 14.2 } },
+				{ Yaws = { 0 }, Out = 6.6, Size = { 2.8, 4.2 }, Columns = { -9.75, 9.49 }, Rows = { 8.3 } },
+				-- The side windows sit toward the back on both sides; a face's x runs along -Z at yaw 90 and along +Z at yaw -90.
+				{ Yaws = { -90 }, Out = 29.3, Size = { 2.8, 5 }, Columns = { 2.9, 7.9, 12.8, 17.7 }, Rows = { 14.04 } },
+				{ Yaws = { -90 }, Out = 29.3, Size = { 2.8, 4.6 }, Columns = { 2.9, 7.9, 12.8, 17.7 }, Rows = { 7.8 } },
+				{ Yaws = { 90 }, Out = 29.3, Size = { 2.8, 5 }, Columns = { -2.9, -7.9, -12.8, -17.7 }, Rows = { 14.04 } },
+				{ Yaws = { 90 }, Out = 29.3, Size = { 2.8, 4.6 }, Columns = { -2.9, -7.9, -12.8, -17.7 }, Rows = { 7.8 } },
+			},
+		},
+	},
 	-- Westside shop rows (Kind "row"): small shells side by side along the lot's front, each its own shop with its sign, glass, door, shelf and counter.
 	-- A lot's Shops rows: width, wall, trim, floors, sign; Awning = false leaves the awning off. Doors alternate sides; the counter sits on the other side.
 	Row = {
@@ -402,7 +438,8 @@ return {
 			Kind = "mesh",
 			FrontDeg = 180,
 			Pad = "Concrete",
-			Items = { { "OfficeOld_Large", -64, -20, 1 }, { "OfficeOld_Large_02", 0, -20, 1 }, { "OfficeOld_Large", 64, -20, 1 } },
+			-- OfficeOld_Large_02 has a blank back, and this row's back faces Shoreline Drive; the middle one stands a size taller instead.
+			Items = { { "OfficeOld_Large", -64, -20, 1 }, { "OfficeOld_Large", 0, -20, 1.1 }, { "OfficeOld_Large", 64, -20, 1 } },
 			Trees = { { -90, 60 }, { 90, 60 } },
 			Benches = { { -32, -76, 0 }, { 32, -76, 0 } },
 			FirePoint = { 0, 56, 90 },
