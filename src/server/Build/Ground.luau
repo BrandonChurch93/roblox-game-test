@@ -158,7 +158,7 @@ function Ground.surfaceAt(world: any, x: number, z: number): (number, string, bo
 		if given then
 			if given > height or (given == height and not land) then
 				height = given
-				material = if distance > 0 then world.Sea.BankMaterial else entry.Material
+				material = if distance > 0 then entry.BankMaterial or world.Sea.BankMaterial else entry.Material
 				if entry.CraterMaterial and given == entry.CraterY then
 					material = entry.CraterMaterial
 				end

@@ -1074,6 +1074,7 @@ return {
 			SlopeLowSide = "east",
 			Edge = "bank",
 			Material = "Grass",
+			BankMaterial = "Grass",
 		},
 		{
 			Id = "hills_plateau",

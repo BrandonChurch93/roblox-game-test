@@ -83,6 +83,18 @@ return function(t: Runner.Context)
 			t.expect(onLand).truthy()
 		end)
 
+		t.test("a bank takes its entry's bank material, or the sea's when the entry names none", function()
+			local slope = land("hills_slope")
+			local x = (slope.Rect[1] + slope.Rect[3]) / 2
+			local _, material, onLand = Ground.surfaceAt(World, x, slope.Rect[4] + 10)
+			t.expect(onLand).truthy()
+			t.expect(material).equal(slope.BankMaterial)
+			local plateau = land("hills_plateau")
+			local px = (plateau.Rect[1] + plateau.Rect[3]) / 2
+			local _, plain = Ground.surfaceAt(World, px, plateau.Rect[2] - 10)
+			t.expect(plain).equal(World.Sea.BankMaterial)
+		end)
+
 		t.test("a sea basin deepens the sea inside its rect and banks back up outside it", function()
 			for _, basin in World.SeaBasins do
 				local r = basin.Rect
