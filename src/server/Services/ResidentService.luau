@@ -93,9 +93,8 @@ local function runtimeFolder(): Instance
 	return folder :: Instance
 end
 
-local function groundAt(position: Vector3): Vector3
-	local probe = LIFE.ProbeStuds
-	local hit = workspace:Raycast(position + Vector3.new(0, probe / 2, 0), Vector3.new(0, -probe, 0), groundFilter)
+local function groundAt(position: Vector3, rise: number): Vector3
+	local hit = workspace:Raycast(position + Vector3.new(0, rise, 0), Vector3.new(0, -LIFE.ProbeStuds, 0), groundFilter)
 	if hit then
 		return Vector3.new(position.X, hit.Position.Y, position.Z)
 	end
@@ -103,7 +102,7 @@ local function groundAt(position: Vector3): Vector3
 end
 
 local function spot(plot: number, point: { number }): Vector3
-	return groundAt(PlotFrame.point(World.Plots[plot], World.GroundY, point[1], point[2]))
+	return groundAt(PlotFrame.point(World.Plots[plot], World.GroundY, point[1], point[2]), LIFE.ProbeStuds / 2)
 end
 
 -- Rolled from the district's day egg with every row above the resident cap left out, weights as the egg gives them.
@@ -192,7 +191,8 @@ local function moveToward(resident: Resident, goal: Vector3, speed: number, dt: 
 	end
 	local stepLength = math.min(distance, speed * dt)
 	local direction = offset / distance
-	resident.Position = groundAt(resident.Position + direction * stepLength)
+	-- A walk only climbs a step: probing from far above landed a resident on the entrance canopy and then the roof (p10_resident_t9_e).
+	resident.Position = groundAt(resident.Position + direction * stepLength, LIFE.StepStuds)
 	resident.Facing = math.atan2(-direction.X, -direction.Z)
 	return distance - stepLength <= LIFE.ArriveStuds
 end
