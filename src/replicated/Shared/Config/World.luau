@@ -253,19 +253,20 @@ return {
 		boardwalk = {
 			-- The spit's rock rises and falls by up to a stud, so the shelf is a slab lifted clear of it.
 			-- Grey slate on grey rock read as a stamped platform; sandstone ties the shelf to the beach (W11, Phase 7).
-			Shelf = { RadiusStuds = 80, LiftStuds = 0.9, ThicknessStuds = 3, Color = "SandstoneDark", Material = "Sandstone" },
+			Shelf = { RadiusStuds = 80, LiftStuds = 0.9, ThicknessStuds = 3, Color = "Rock", Material = "Slate" },
 			-- A ring of wedges that slopes from the shelf's lip into the rock: the bare disc edge read as a built wall (W11, Phase 7).
 			-- In rock, not sand: a sand skirt on the grey spit read as a pie crust.
 			Skirt = { ReachStuds = 8, DropStuds = 4.5, SegmentDeg = 6, Color = "Rock", Material = "Slate" },
 			Terraces = { { -34, 22, 22, 0.5 }, { 36, -26, 18, 0.4 }, { 30, 40, 14, 0.3 } },
-			TerraceColor = "Sandstone",
-			EdgeRocks = { Count = 44, RadiusStuds = 80, SizeStuds = { 3, 7 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "SandstoneDark", "Stone" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
+			-- Grey rock with sandy terraces: an all sand shelf read as a pancake on the rocks.
+			TerraceColor = "SandstoneDark",
+			EdgeRocks = { Count = 44, RadiusStuds = 80, SizeStuds = { 3, 7 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "RockWet", "Stone" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
 			-- A second, sparser ring of big stones breaks the shelf's round outline.
-			Boulders = { Count = 16, RadiusStuds = 77, SizeStuds = { 8, 13 }, SquashShare = 0.55, Seed = 53, Colors = { "Rock", "RockWet", "SandstoneDark" }, GapBearingsDeg = { 0 }, GapDeg = 14, BearingJitterDeg = 8, RadialJitterStuds = { -6, 2 }, TiltDeg = 18, SinkShare = 0.5 },
+			Boulders = { Count = 16, RadiusStuds = 77, SizeStuds = { 8, 13 }, SquashShare = 0.55, Seed = 53, Colors = { "Rock", "RockWet", "Stone" }, GapBearingsDeg = { 0 }, GapDeg = 14, BearingJitterDeg = 8, RadialJitterStuds = { -6, 2 }, TiltDeg = 18, SinkShare = 0.5 },
 			-- x, z, radius
 			Pools = { { -18, -22, 13 }, { 26, 12, 10 }, { -40, 34, 9 }, { 8, 46, 8 }, { 46, -36, 9 }, { -8, 16, 6 } },
 			-- Rim rocks are faceted blocks: round ones read as marbles round a bowl.
-			Pool = { RimStuds = 1.6, RimLiftStuds = 0.2, Rim = "RockWet", WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 9, RimRockStuds = { 1.4, 3.2 }, RimRockColors = { "Rock", "SandstoneDark", "RockWet" }, Seed = 61 },
+			Pool = { RimStuds = 1.6, RimLiftStuds = 0.2, Rim = "RockWet", WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 9, RimRockStuds = { 1.4, 3.2 }, RimRockColors = { "Rock", "Stone", "RockWet" }, Seed = 61 },
 			Shells = { Count = 44, SizeStuds = { 0.6, 1.3 }, Seed = 71, Colors = { "Blossom.3", "Blossom.4", "Sand", "Blossom.1" } },
 			-- x, z, yaw
 			Starfish = { { 18, -40, 20 }, { -46, -8, 75 }, { 34, 30, 140 }, { -12, 60, 200 }, { 56, 4, 300 } },
