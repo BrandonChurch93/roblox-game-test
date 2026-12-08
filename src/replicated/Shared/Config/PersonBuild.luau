@@ -153,7 +153,7 @@ return {
 		Walk = { StepHz = 1.7, PerSpeed = 6, LegSwingDeg = 30, ArmSwingDeg = 24, BobStuds = 0.12 },
 		Run = { StepHz = 2.8, PerSpeed = 14, LegSwingDeg = 52, ArmSwingDeg = 48, ElbowDeg = 30, BobStuds = 0.24, LeanDeg = 12 },
 		Idle = { BreatheHz = 0.3, BreatheStuds = 0.04, HeadSwayDeg = 5, HeadSwayHz = 0.15, ArmOutDeg = 4 },
-		Sit = { DropStuds = 0.05, BackStuds = 0.35, LegDeg = 88, ArmDeg = 38, RockDeg = 3, RockHz = 0.35 },
+		Sit = { DropStuds = 0.05, BackStuds = 0.35, LegDeg = 75, ArmDeg = 38, RockDeg = 3, RockHz = 0.35 },
 		Wave = { ArmUpDeg = 155, WaveDeg = 22, WaveHz = 2.2, HeadTiltDeg = 8 },
 		Water = { ArmForwardDeg = 50, PourDeg = 28, PourHz = 0.45, HeadDownDeg = 16, LeanDeg = 6 },
 		Honk = { ArmsUpDeg = 120, HopStuds = 0.45, HeadBackDeg = 14, ShakeHz = 6, ShakeDeg = 12 },

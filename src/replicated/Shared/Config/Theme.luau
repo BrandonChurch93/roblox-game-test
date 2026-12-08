@@ -656,10 +656,11 @@ return {
 	},
 	Showcase = {
 		Label = {
-			WidthStuds = 5.4,
-			HeightStuds = 1.9,
-			LiftStuds = 5.2,
-			PixelsPerStud = 60,
+			-- At 60 pixels a stud the name stood under a stud tall and could not be read from the street (p10_yard3_day).
+			WidthStuds = 7,
+			HeightStuds = 3.4,
+			LiftStuds = 5.6,
+			PixelsPerStud = 36,
 			MaxDistanceStuds = 80,
 			Fill = "Shade",
 			FillTransparency = 0.08,

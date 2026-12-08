@@ -344,6 +344,9 @@ function PetService.place(actor: Actor, uid: string, kind: SlotKind, index: numb
 	if not record then
 		return false, Net.Reason.NotFound
 	end
+	if kind ~= "interior" and kind ~= "showcase" then
+		return false, Net.Reason.NotAllowed
+	end
 	if index < 1 or index > PetService.slotCount(actor, kind) then
 		return false, Net.Reason.NotAllowed
 	end
@@ -579,8 +582,8 @@ local function registerCommands()
 			Size = arguments.Size or "Regular",
 			Auras = {},
 			Favorite = false,
-			Bonded = false,
-			Paid = "none",
+			Bonded = arguments.Bonded == true,
+			Paid = if arguments.Paid == "egg" or arguments.Paid == "luck" then arguments.Paid else "none",
 			Origin = "admin",
 			HatchedAt = ClockService.now(),
 			Slot = nil,
