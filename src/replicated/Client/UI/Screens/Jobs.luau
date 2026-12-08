@@ -93,7 +93,7 @@ local function build(context: { close: () -> (), args: any })
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		LayoutOrder = 1,
 	}, panel.Footer)
-	Make.flex(hint, Enum.UIFlexMode.Shrink)
+	Make.flex(hint)
 	local rolesButton = Button.new({
 		Text = Text.RolesScreen.Title,
 		Glyph = "people",

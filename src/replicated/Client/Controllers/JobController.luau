@@ -22,7 +22,7 @@ local ThemeConfig = require(Config.Theme) :: any
 
 local JobController = {}
 
-type StrayView = { Model: Model, Look: string, Rest: CFrame, Carrier: number?, Shown: boolean }
+type StrayView = { Model: Model, Look: string, Rest: CFrame, Carrier: number?, Shown: boolean, Drop: number }
 
 local LOOK = ThemeConfig.JobBeacon
 local T = Text.Jobs.Tracker
@@ -230,12 +230,17 @@ local function refreshStrays()
 				model.Name = id
 				model:SetAttribute("Stray", id)
 				model.Parent = folder
-				view = { Model = model, Look = row.Look, Rest = rest, Carrier = nil, Shown = true }
+				local box, size = model:GetBoundingBox()
+				view = { Model = model, Look = row.Look, Rest = rest, Carrier = nil, Shown = true, Drop = rest.Position.Y - (box.Position.Y - size.Y / 2) }
 				strays[id] = view
 			end
 		end
 		if view then
 			view.Carrier = row.Carrier
+			local scale = if row.Carrier then LOOK.CarryScale else 1
+			if view.Model:GetScale() ~= scale then
+				view.Model:ScaleTo(scale)
+			end
 			local shown = not row.Away
 			if shown ~= view.Shown then
 				view.Shown = shown
@@ -261,7 +266,8 @@ local function follow()
 		if carrier and view.Shown then
 			local head = characterHead(carrier)
 			if head then
-				view.Model:PivotTo(head.CFrame * CFrame.new(0, head.Size.Y / 2 + LOOK.CarryLiftStuds, 0))
+				local lift = head.Size.Y / 2 + LOOK.CarryLiftStuds + view.Drop * LOOK.CarryScale
+				view.Model:PivotTo(head.CFrame * CFrame.new(0, lift, 0))
 			end
 		end
 	end

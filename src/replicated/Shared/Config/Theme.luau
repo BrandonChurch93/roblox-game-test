@@ -697,8 +697,8 @@ return {
 		StrayMapFill = "Mint",
 		StrayGlyph = "paw",
 		-- A carried stray rides this high over the carrier's head.
-		CarryLiftStuds = 1.6,
-		CarryScale = 0.8,
+		CarryLiftStuds = 0.2,
+		CarryScale = 0.55,
 	},
 	RoleTag = {
 		Px = 64,

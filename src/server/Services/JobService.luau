@@ -131,22 +131,27 @@ end
 local function patrolLoop(actor: Actor): { Point }
 	local count: number = Jobs.patrol.Checkpoints
 	local center = Vector3.new(JobRules.PatrolCenter[1], 0, JobRules.PatrolCenter[2])
-	local slices: { { Point } } = {}
+	local ring: { { Point: Point, Angle: number } } = {}
 	for _, point in tagged(TAGS.Door) do
 		local offset = point.Position - center
 		if open(actor, point) and Vector2.new(offset.X, offset.Z).Magnitude >= JobRules.PatrolMinRadiusStuds then
-			local angle = math.atan2(offset.Z, offset.X) % (2 * math.pi)
-			local slice = math.floor(angle / (2 * math.pi) * count) + 1
-			slices[slice] = slices[slice] or {}
-			table.insert(slices[slice], point)
+			table.insert(ring, { Point = point, Angle = math.atan2(offset.Z, offset.X) % (2 * math.pi) })
 		end
 	end
+	table.sort(ring, function(a, b)
+		return a.Angle < b.Angle
+	end)
+	-- Doors bunch by district, so even angle slices can come up empty; even steps along the sorted ring always fill the loop.
 	local loop: { Point } = {}
-	for slice = 1, count do
-		local pool = slices[slice]
-		if pool and #pool > 0 then
-			table.insert(loop, pool[random:NextInteger(1, #pool)])
-		end
+	local total = #ring
+	local shown = math.min(count, total)
+	if shown == 0 then
+		return loop
+	end
+	local step = total / shown
+	local start = random:NextNumber(0, step)
+	for index = 0, shown - 1 do
+		table.insert(loop, ring[math.floor(start + index * step) % total + 1].Point)
 	end
 	return loop
 end
@@ -233,7 +238,7 @@ end
 local function finishTask(actor: Actor, job: Job)
 	local seconds = ClockService.now() - job.StartedAt
 	local cash = pay(actor, job, JobService.taskPay(actor, job.Id, job.Par, seconds, job.Streak))
-	notify(actor, "Jobs.Paid", { job = Jobs[job.Id].Name, price = cash })
+	notify(actor, "Jobs.Paid", { job = Jobs[job.Id].Name, price = cash, id = job.Id })
 	job.Streak += 1
 	local stat = STAT_OF[job.Id]
 	if stat then
@@ -307,7 +312,7 @@ function JobService.begin(actor: Actor, jobId: string): (boolean, string)
 	jobs[actor.UserId] = job
 	firstTarget(actor, job, at)
 	publish(actor)
-	notify(actor, "Jobs.Started", { job = Jobs[jobId].Name })
+	notify(actor, "Jobs.Started", { job = Jobs[jobId].Name, id = jobId })
 	return true, Net.Reason.Ok
 end
 
@@ -336,7 +341,7 @@ function JobService.quit(actor: Actor, quiet: boolean?): boolean
 	jobs[actor.UserId] = nil
 	publish(actor)
 	if not quiet then
-		notify(actor, "Jobs.Quit", { job = Jobs[job.Id].Name })
+		notify(actor, "Jobs.Quit", { job = Jobs[job.Id].Name, id = job.Id })
 	end
 	return true
 end
@@ -499,7 +504,7 @@ local function step(actor: Actor, job: Job, at: Vector3, speed: number)
 			job.Loop = patrolLoop(actor)
 			job.Index = 1
 		else
-			notify(actor, "Jobs.Paid", { job = Jobs[job.Id].Name, price = cash })
+			notify(actor, "Jobs.Paid", { job = Jobs[job.Id].Name, price = cash, id = job.Id })
 			job.Index += 1
 		end
 		setTarget(job, "patrol", (job.Loop :: { Point })[job.Index], nil)

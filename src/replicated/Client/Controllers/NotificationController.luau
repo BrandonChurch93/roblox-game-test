@@ -11,6 +11,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Source"):WaitF
 local Copy = require(Shared.Copy)
 local Format = require(Shared.Format)
 local Net = require(Shared.Net)
+local JobRules = require(Shared.Config.JobRules) :: any
 local Text = require(Shared.Config.Text) :: any
 
 local NotificationController = {}
@@ -94,9 +95,17 @@ local NOTICE_GLYPHS: { [string]: string } = {
 	["Jobs.Paid"] = "coin",
 	["Jobs.Loop"] = "badge",
 	["Jobs.FreeEgg"] = "egg",
-	["Jobs.Started"] = "parcel",
 	["Jobs.Ran"] = "paw",
 }
+-- These notices name one job; they wear that job's glyph.
+local JOB_GLYPH_NOTICES: { [string]: boolean } = { ["Jobs.Started"] = true, ["Jobs.Quit"] = true }
+
+local function glyphOf(key: string, values: { [string]: any }?): string?
+	if JOB_GLYPH_NOTICES[key] and values and type(values.id) == "string" then
+		return JobRules.Glyphs[values.id]
+	end
+	return NOTICE_GLYPHS[key]
+end
 
 local function toneOf(key: string): Toast.Tone
 	local tone = NOTICE_TONES[key]
@@ -249,7 +258,7 @@ function NotificationController.start()
 	Net.listen("Notice", function(key: string, values: { [string]: any }?)
 		local text = NotificationController.text(key, values)
 		if text then
-			NotificationController.toast(text, toneOf(key), NOTICE_GLYPHS[key])
+			NotificationController.toast(text, toneOf(key), glyphOf(key, values))
 		end
 	end)
 end

@@ -69,6 +69,18 @@ local function flat(a: Vector3, b: Vector3): number
 	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
 end
 
+-- Auto-incubate moves a new egg straight into a free incubator, so an egg counts in either place.
+local function eggsHeld(actor: Types.Actor, eggId: string): number
+	local held = data(actor).Eggs[eggId]
+	local count = if held then held.Free + held.Paid else 0
+	for _, entry in data(actor).Incubators do
+		if type(entry) == "table" and entry.EggId == eggId then
+			count += 1
+		end
+	end
+	return count
+end
+
 local function unlockAll(actor: Types.Actor)
 	for _, part in CollectionService:GetTagged(JobRules.Tags.Door) do
 		local zone = part:GetAttribute("Zone")
@@ -115,10 +127,11 @@ return function(t: Runner.Context)
 			t.expect(ok).equal(false)
 			t.expect(reason).equal(Net.Reason.NotAllowed)
 			RoleService.switch(actor, PATROL, true)
+			unlockAll(actor)
 			t.expect((JobService.begin(actor, PATROL))).equal(true)
 			local job = StateService.get(actor, JOB_PATH)
 			t.expect(job.Index).equal(1)
-			t.expect(job.Count > 0 and job.Count <= Jobs.patrol.Checkpoints).truthy()
+			t.expect(job.Count).equal(Jobs.patrol.Checkpoints)
 			JobService.quit(actor, true)
 
 			local small: string? = nil
@@ -246,7 +259,7 @@ return function(t: Runner.Context)
 			local cash, gems = data(actor).Cash, data(actor).Gems
 			local expected = Formulas.jobPay("rescue", data(actor).Reach, 0, 0, 0, EconomyService.multiplier(actor))
 			local district = Formulas.districtByOrder(data(actor).Reach)
-			local eggs = (data(actor).Eggs[district.Eggs.Day] or { Free = 0 }).Free
+			local eggs = eggsHeld(actor, district.Eggs.Day)
 			actor.moveTo(shelter :: Vector3)
 			JobService.check(actor, shelter :: Vector3)
 			t.expect(math.abs(data(actor).Cash - cash - expected) <= 1).truthy()
@@ -255,14 +268,13 @@ return function(t: Runner.Context)
 				count += 1
 			end
 			local job = StateService.get(actor, JOB_PATH)
-			local held = data(actor).Eggs[district.Eggs.Day]
 			local function summary(gemsWon: any, rescues: any, eggCount: any, retired: any, strayCount: any, phase: any, streak: any): string
 				return string.format("gems %s rescues %s eggs %s retired %s strays %s phase %s streak %s", tostring(gemsWon), tostring(rescues), tostring(eggCount), tostring(retired), tostring(strayCount), tostring(phase), tostring(streak))
 			end
 			t.expect(summary(
 				data(actor).Gems - gems,
 				data(actor).Stats.rescues,
-				if held then held.Free else 0,
+				eggsHeld(actor, district.Eggs.Day),
 				JobService.strays()[id :: string] == nil,
 				count,
 				job.Phase,
