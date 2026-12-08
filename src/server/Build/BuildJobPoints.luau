@@ -244,7 +244,7 @@ local function taxi(m: any, kit: any): { [string]: any }
 		local post = Kit.column(Vector3.new(postBase.X, groundY, postBase.Z), c.Post.HeightStuds, c.Post.DiameterStuds, { Name = "TaxiPost", Color = m.Palette[c.Post.Color], Parent = model })
 		model.PrimaryPart = post
 		local s = c.Sign.Studs
-		local signCenter = Vector3.new(postBase.X, groundY + c.Post.HeightStuds - s[2] / 2, postBase.Z) - out * (s[1] / 2 - 0.4)
+		local signCenter = Vector3.new(postBase.X, groundY + c.Post.HeightStuds - s[2] / 2, postBase.Z) - out * (s[1] / 2 - 0.4) - travel * ((s[3] + c.Post.DiameterStuds) / 2)
 		local sign = Kit.part({
 			Name = "TaxiSign",
 			Size = Vector3.new(s[1], s[2], s[3]),
