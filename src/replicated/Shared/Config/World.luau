@@ -785,6 +785,31 @@ return {
 			{ Id = "stray_fence_depot", Zone = "harbor", Challenge = "fence", Near = { 990, -345 } },
 		},
 	},
+	-- Optional jumps off the roads (BuildFun). At is world x, z; FacingDeg is the way a car drives over it.
+	FunBuild = {
+		Tag = "FunJump",
+		SinkStuds = 0.3,
+		Kinds = {
+			kicker = { WidthStuds = 12, HeightStuds = 3.5, RampStuds = 14 },
+			tabletop = { WidthStuds = 14, HeightStuds = 3, RampStuds = 12, TopStuds = 10 },
+			gap = { WidthStuds = 14, HeightStuds = 4.5, RampStuds = 18, DeckStuds = 6, GapStuds = 14 },
+		},
+		Looks = {
+			wood = { Body = "Wood", Material = "WoodPlanks", Stripe = "Awning.1" },
+			steel = { Body = "MetalDark", Material = "DiamondPlate", Stripe = "Awning.3" },
+			dirt = { Body = "PathGravel", Material = "Ground", Stripe = "Awning.3" },
+		},
+		StripeStuds = { 1, 0.2 },
+		Jumps = {
+			{ Id = "beach_kicker", Zone = "boardwalk", Kind = "kicker", Look = "wood", At = { -350, 660 }, FacingDeg = 90 },
+			{ Id = "beach_tabletop", Zone = "boardwalk", Kind = "tabletop", Look = "wood", At = { 380, 650 }, FacingDeg = 270 },
+			{ Id = "yard_gap", Zone = "harbor", Kind = "gap", Look = "steel", At = { 846, -380 }, FacingDeg = 180 },
+			{ Id = "yard_kicker", Zone = "harbor", Kind = "kicker", Look = "steel", At = { 846, 110 }, FacingDeg = 0 },
+			{ Id = "shore_kicker", Zone = "harbor", Kind = "kicker", Look = "dirt", At = { 600, -550 }, FacingDeg = 90 },
+			{ Id = "lot_tabletop", Zone = "westside", Kind = "tabletop", Look = "steel", At = { -1040, -100 }, FacingDeg = 0 },
+			{ Id = "woods_hump", Zone = "downtown", Kind = "tabletop", Look = "dirt", At = { -670, -870 }, FacingDeg = 90 },
+		},
+	},
 	-- Start arches and checkpoint volumes of the routes in Races.Routes whose roads are built (BuildRaces).
 	RaceBuild = {
 		Routes = {
