@@ -24,6 +24,7 @@ Theme.Shadow = Config.Shadow :: { [string]: number }
 Theme.Component = Config.Component :: { [string]: any }
 Theme.Hud = Config.Hud :: { [string]: any }
 Theme.Map = Config.Map :: { [string]: any }
+Theme.Showcase = Config.Showcase :: { [string]: any }
 Theme.ScrimTransparency = Config.ScrimTransparency :: number
 Theme.TextStripTransparency = Config.TextStripTransparency :: number
 Theme.ToastSeconds = Config.ToastSeconds :: number

@@ -81,6 +81,7 @@ local TAU = 2 * math.pi
 local HOMES_FOLDER = "Homes"
 local SLOT_MODELS = { Pad = "interior", Stand = "showcase" }
 local SLOT_KINDS = { interior = true, showcase = true }
+local RESIDENTS_PATH = "Residents"
 
 local rigs: { [string]: Rig } = {}
 local connections: { any } = {}
@@ -339,7 +340,20 @@ local function resync()
 	lastResync = os.clock()
 	local from = cameraPosition()
 	local wants: { Want } = {}
+	local sources: { [string]: { Plot: any, Slots: any } } = {}
 	for owner, entry in StateController.allPublic() do
+		sources[owner] = { Plot = entry.Plot, Slots = entry.Slots }
+	end
+	local residents = StateController.getWorld(RESIDENTS_PATH)
+	if type(residents) == "table" then
+		for plotKey, resident in residents do
+			local plot = tonumber(plotKey)
+			if plot and type(resident) == "table" then
+				sources[`r{plot}`] = { Plot = plot, Slots = resident.Slots }
+			end
+		end
+	end
+	for owner, entry in sources do
 		local plot = entry.Plot
 		local slots = entry.Slots
 		local home = type(plot) == "number" and homeOf(plot)
@@ -804,6 +818,8 @@ function PetRenderer.start()
 			dirty = true
 		end
 	end))
+	local unobserve = StateController.observeWorld(RESIDENTS_PATH, markDirty)
+	table.insert(connections, { Disconnect = unobserve })
 	table.insert(connections, RunService.RenderStepped:Connect(render))
 end
 

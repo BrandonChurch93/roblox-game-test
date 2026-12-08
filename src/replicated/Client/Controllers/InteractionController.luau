@@ -18,6 +18,7 @@ local ClientTestBus = require(script.Parent.ClientTestBus)
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
 local NotificationController = require(script.Parent.NotificationController)
+local ShowcaseController = require(script.Parent.ShowcaseController)
 local ShowroomController = require(script.Parent.ShowroomController)
 local StateController = require(script.Parent.StateController)
 local UIController = require(script.Parent.UIController)
@@ -34,6 +35,7 @@ type Target =
 	| { Kind: "rider" }
 	| { Kind: "service", Service: string }
 	| { Kind: "turntable", Car: string }
+	| { Kind: "stand", Plot: number, Slot: number }
 
 local SCAN_SECONDS: number = Theme.Hud.PromptScanSeconds
 local GRAB_RANGE: number = Balance.NestGrabRangeStuds
@@ -55,6 +57,8 @@ local target: Target? = nil
 local shownKey: string? = nil
 local holding: { Key: string, StartedAt: number }? = nil
 local holdConnection: RBXScriptConnection? = nil
+local snatch: { Held: boolean, Started: boolean, Seen: boolean, LocalStart: number, Seconds: number }? = nil
+local snatchConnection: RBXScriptConnection? = nil
 local busy = false
 local running = false
 local outline: Highlight? = nil
@@ -165,6 +169,12 @@ local function choose(): Target?
 	if key then
 		return { Kind = "nest", Key = key }
 	end
+	if not ShowcaseController.isCarrying() then
+		local stand = ShowcaseController.nearestStand(position)
+		if stand then
+			return { Kind = "stand", Plot = stand.Plot, Slot = stand.Slot }
+		end
+	end
 	if VehicleController.nearCar(position) then
 		return { Kind = "car" }
 	end
@@ -200,6 +210,8 @@ local function targetKey(value: Target?): string?
 		return "service:" .. (value :: any).Service
 	elseif value.Kind == "turntable" then
 		return "turntable:" .. (value :: any).Car
+	elseif value.Kind == "stand" then
+		return `stand:{(value :: any).Plot}:{(value :: any).Slot}`
 	end
 	return value.Kind
 end
@@ -211,6 +223,21 @@ local function stopHold(showEmpty: boolean)
 		holdConnection = nil
 	end
 	if showEmpty then
+		HudController.setHold(0)
+	end
+end
+
+local function stopSnatch(cancel: boolean)
+	local current = snatch
+	snatch = nil
+	if snatchConnection then
+		snatchConnection:Disconnect()
+		snatchConnection = nil
+	end
+	if current then
+		if cancel and current.Started then
+			Net.send("SnatchCancel")
+		end
 		HudController.setHold(0)
 	end
 end
@@ -254,6 +281,9 @@ local function refresh(force: boolean?)
 	if holding then
 		stopHold(true)
 	end
+	if snatch then
+		stopSnatch(true)
+	end
 	target = wanted
 	shownKey = key
 	markNest(if wanted and wanted.Kind == "nest" then wanted.Key else nil)
@@ -274,6 +304,8 @@ local function refresh(force: boolean?)
 	elseif wanted.Kind == "turntable" then
 		local row = Vehicles.ById[(wanted :: any).Car]
 		HudController.setPrompt({ Text = Copy.named(Text.Prompt.Turntable, { car = row.Name }), Action = "Interact" })
+	elseif wanted.Kind == "stand" then
+		HudController.setPrompt({ Text = Text.Prompt.Snatch, Action = "Interact", Hold = true })
 	else
 		HudController.setPrompt({ Text = Text.Prompt.Eggs, Action = "Interact" })
 	end
@@ -315,6 +347,50 @@ local function beginHold(key: string)
 	end)
 end
 
+-- The server runs the channel; the ring follows its clock once the state arrives and the local one until then.
+local function beginSnatch(plot: number, slot: number)
+	if snatch or busy then
+		return
+	end
+	local current = { Held = true, Started = false, Seen = false, LocalStart = os.clock(), Seconds = 0 }
+	snatch = current
+	busy = true
+	local ok, seconds = Net.request("SnatchStart", plot, slot)
+	busy = false
+	if snatch ~= current then
+		if ok then
+			Net.send("SnatchCancel")
+		end
+		return
+	end
+	if not ok or type(seconds) ~= "number" then
+		stopSnatch(false)
+		return
+	end
+	current.Started = true
+	current.Seconds = seconds
+	current.LocalStart = os.clock()
+	if not current.Held then
+		stopSnatch(true)
+		return
+	end
+	snatchConnection = RunService.RenderStepped:Connect(function()
+		local channel = StateController.get({ "Session", "Snatch" })
+		local share: number
+		if type(channel) == "table" then
+			current.Seen = true
+			share = (StateController.serverNow() - channel.StartedAt) / channel.Seconds
+		elseif current.Seen or StateController.get({ "Session", "Carrying" }) ~= nil then
+			stopSnatch(false)
+			refresh(true)
+			return
+		else
+			share = (os.clock() - current.LocalStart) / current.Seconds
+		end
+		HudController.setHold(math.clamp(share, 0, 1))
+	end)
+end
+
 local function hatch(index: number)
 	if busy then
 		return
@@ -335,6 +411,8 @@ local function pressed()
 	end
 	if current.Kind == "nest" then
 		beginHold((current :: any).Key)
+	elseif current.Kind == "stand" then
+		task.spawn(beginSnatch, (current :: any).Plot, (current :: any).Slot)
 	elseif current.Kind == "hatch" then
 		task.spawn(hatch, (current :: any).Index)
 	elseif current.Kind == "car" or current.Kind == "ride" or current.Kind == "rider" then
@@ -349,14 +427,24 @@ local function pressed()
 end
 
 local function released(name: string)
-	if name == "Interact" and holding then
+	if name ~= "Interact" then
+		return
+	end
+	if holding then
 		stopHold(true)
+	end
+	local current = snatch
+	if current then
+		current.Held = false
+		if current.Started then
+			stopSnatch(true)
+		end
 	end
 end
 
 function InteractionController.init()
 	ClientTestBus.register("interaction", function()
-		return { Target = targetKey(target), Holding = holding ~= nil, Busy = busy }
+		return { Target = targetKey(target), Holding = holding ~= nil, Busy = busy, Snatching = snatch ~= nil }
 	end)
 end
 
@@ -378,6 +466,7 @@ end
 function InteractionController.stop()
 	running = false
 	stopHold(false)
+	stopSnatch(true)
 	markNest(nil)
 	for _, connection in connections do
 		if type(connection) == "function" then

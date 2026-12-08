@@ -71,6 +71,8 @@ local marker: Vector2? = nil
 local edges: Frame
 local guideEdge: EdgeMark.EdgeMark
 local dangerEdge: EdgeMark.EdgeMark
+local snatchEdge: EdgeMark.EdgeMark
+local snatchTarget: Vector3? = nil
 local guideTarget: Vector3? = nil
 local quick: QuickButtons.QuickButtons
 local drive: DriveHud.DriveHud
@@ -167,9 +169,12 @@ local function refreshEdges()
 	for _, holder in quick:shown() do
 		table.insert(avoid, holder)
 	end
-	dangerEdge:point(if chaser then chaser.Position + lift else nil, edges, avoid)
+	-- Someone carrying your pet outranks every other mark: it is the one thing you can still undo.
+	local snatched = if driving then nil else snatchTarget
+	snatchEdge:point(if snatched then snatched + Vector3.new(0, HUD.EdgeMark.Snatch.LiftStuds, 0) else nil, edges, avoid)
+	dangerEdge:point(if chaser and not snatched then chaser.Position + lift else nil, edges, avoid)
 	-- A chase off screen owns the edge (two discs on one side read as one alarm); while she is in view the run home keeps its mark (G6.1 five minutes round 4).
-	guideEdge:point(if driving or dangerEdge.Instance.Visible then nil else guideTarget, edges, avoid)
+	guideEdge:point(if driving or dangerEdge.Instance.Visible or snatchEdge.Instance.Visible then nil else guideTarget, edges, avoid)
 end
 
 local function refreshMap()
@@ -433,6 +438,11 @@ function HudController.setGuideTarget(point: Vector3?)
 	guideTarget = point
 end
 
+-- Where the player carrying your pet is now; the edge mark points there while they are off screen.
+function HudController.setSnatchTarget(point: Vector3?)
+	snatchTarget = point
+end
+
 -- The spot the guide or the Next goal chip points to, as world X and Z.
 function HudController.setMarker(point: Vector2?)
 	marker = point
@@ -647,6 +657,7 @@ function HudController.init()
 	edges = Make.frame({ Name = "Edges", Size = UDim2.fromScale(1, 1) }, root)
 	guideEdge = EdgeMark.new({ Parent = edges, Name = "GuideEdge", Fill = HUD.EdgeMark.Guide.Fill, Glyph = HUD.EdgeMark.Guide.Glyph })
 	dangerEdge = EdgeMark.new({ Parent = edges, Name = "DangerEdge", Fill = HUD.EdgeMark.Danger.Fill, Glyph = HUD.EdgeMark.Danger.Glyph })
+	snatchEdge = EdgeMark.new({ Parent = edges, Name = "SnatchEdge", Fill = HUD.EdgeMark.Snatch.Fill, Glyph = HUD.EdgeMark.Snatch.Glyph })
 	quick = QuickButtons.new({ Parent = root, OnActivated = InputController.trigger, Now = now })
 	drive = DriveHud.new({
 		Parent = root,

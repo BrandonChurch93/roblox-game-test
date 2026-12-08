@@ -18,6 +18,7 @@ local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
 local ClockService = require(script.Parent.ClockService)
 local EconomyService = require(script.Parent.EconomyService)
+local PolicyFlags = require(script.Parent.PolicyFlags)
 local StateService = require(script.Parent.StateService)
 
 local PetService = {}
@@ -207,6 +208,16 @@ local function publishFollowers(actor: Actor)
 	StateService.setPublic(actor, FOLLOWERS_PUBLIC, shown)
 end
 
+-- What a visitor's stand label shows: "bonded" is never snatchable; "luck" is, when the visitor may trade paid items too.
+local function noSnatch(actor: Actor, record: PetRecord): string?
+	if record.Bonded or record.Paid == "egg" then
+		return "bonded"
+	elseif record.Paid == "luck" then
+		return if PolicyFlags.canTrade(actor) then "luck" else "bonded"
+	end
+	return nil
+end
+
 local function publish(actor: Actor)
 	publishFollowers(actor)
 	local slots: { [string]: any } = {}
@@ -219,6 +230,8 @@ local function publish(actor: Actor)
 				Finish = record.Finish,
 				Size = record.Size,
 				Auras = table.clone(record.Auras),
+				Income = PetService.income(actor, record) * EconomyService.multiplier(actor),
+				NoSnatch = noSnatch(actor, record),
 			}
 		end
 	end
@@ -606,6 +619,11 @@ function PetService.start()
 	end))
 	table.insert(connections, ActorService.Removing:Connect(function(actor: Actor)
 		away[actor.UserId] = nil
+	end))
+	table.insert(connections, PolicyFlags.Changed:Connect(function(actor: Actor)
+		if actor.Data and ActorService.isActive(actor) then
+			publish(actor)
+		end
 	end))
 	for _, actor in ActorService.all() do
 		if actor.Data then

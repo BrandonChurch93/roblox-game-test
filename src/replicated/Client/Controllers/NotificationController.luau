@@ -28,12 +28,68 @@ local NOTICE_TONES: { [string]: Toast.Tone } = {
 	["Gate.TurnedBackRank"] = "bad",
 	["Sprint.LevelUp"] = "good",
 	["WelcomeBack.Claimed"] = "cash",
+	["Eggs.GoldenNest"] = "good",
+	["Eggs.GoldenSoon"] = "info",
+	["Eggs.DropLocked"] = "bad",
+	["Showcase.Scored"] = "good",
+	["Showcase.Saved"] = "good",
+	["Showcase.Bounty"] = "cash",
+	["Showcase.Returned"] = "good",
+	["Showcase.LockOn"] = "good",
+	["Showcase.Carrying"] = "info",
+	["Showcase.LockRecharge"] = "info",
+	["Showcase.OwnerLeft"] = "info",
+	["Showcase.Lost"] = "bad",
+	["Showcase.BonkedCarrier"] = "bad",
+	["Showcase.ResidentCaught"] = "bad",
+	["Showcase.EggKnocked"] = "bad",
+	["Showcase.LeftLoop"] = "bad",
+	["Showcase.StorageFullHome"] = "bad",
+	["Showcase.OnFoot"] = "bad",
+	["Showcase.HandsFull"] = "bad",
+	["Showcase.Cooldown"] = "bad",
+	["Showcase.Revisit"] = "bad",
+	["Showcase.TooFar"] = "bad",
+	["Showcase.MovedAway"] = "bad",
+	["Showcase.LockedOut"] = "bad",
+	["Showcase.LockOffPlot"] = "bad",
+	["Showcase.CarrierOnFoot"] = "bad",
+	["Showcase.GoHomeEggs"] = "bad",
+	["Showcase.GoHomeBusy"] = "bad",
+}
+local NOTICE_PREFIX_TONES: { [string]: Toast.Tone } = {
+	["Showcase.Refused."] = "bad",
 }
 -- A bonk is a comic beat, not an error: it wears the pop's star, not the warning triangle (G6.1 grab round 7).
 local NOTICE_GLYPHS: { [string]: string } = {
 	["Guardian.Bonked"] = "star",
 	["Guardian.BonkedOne"] = "star",
+	["Showcase.BonkedCarrier"] = "star",
+	["Showcase.ResidentCaught"] = "star",
+	["Showcase.EggKnocked"] = "star",
+	["Showcase.Saved"] = "mallet",
+	["Showcase.Scored"] = "paw",
+	["Showcase.Carrying"] = "paw",
+	["Showcase.Lost"] = "paw",
+	["Showcase.Returned"] = "paw",
+	["Showcase.LockOn"] = "lock",
+	["Showcase.LockRecharge"] = "lock",
+	["Eggs.GoldenNest"] = "egg",
+	["Eggs.GoldenSoon"] = "egg",
 }
+
+local function toneOf(key: string): Toast.Tone
+	local tone = NOTICE_TONES[key]
+	if tone then
+		return tone
+	end
+	for prefix, prefixTone in NOTICE_PREFIX_TONES do
+		if string.sub(key, 1, #prefix) == prefix then
+			return prefixTone
+		end
+	end
+	return "info"
+end
 
 local stack: Frame? = nil
 local bannerHolder: Frame? = nil
@@ -62,11 +118,12 @@ function NotificationController.toast(text: string, tone: Toast.Tone?, glyph: st
 	task.delay(Theme.ToastSeconds, drop, toast)
 end
 
-function NotificationController.banner(text: string, tone: Banner.Tone?, seconds: number?, glyph: string?)
+function NotificationController.banner(text: string, tone: Banner.Tone?, seconds: number?, glyph: string?): Banner.Banner
 	NotificationController.clearBanner()
 	bannerToken += 1
 	local mine = bannerToken
-	banner = Banner.new({ Text = text, Tone = tone, Glyph = glyph, Parent = bannerHolder })
+	local made = Banner.new({ Text = text, Tone = tone, Glyph = glyph, Parent = bannerHolder })
+	banner = made
 	local life = seconds or COMPONENT.BannerSeconds
 	if life > 0 then
 		task.delay(life, function()
@@ -75,6 +132,11 @@ function NotificationController.banner(text: string, tone: Banner.Tone?, seconds
 			end
 		end)
 	end
+	return made
+end
+
+function NotificationController.current(): Banner.Banner?
+	return banner
 end
 
 function NotificationController.clearBanner()
@@ -136,7 +198,7 @@ function NotificationController.init()
 	end)
 end
 
-local function noticeText(key: string, values: { [string]: any }?): string?
+function NotificationController.text(key: string, values: { [string]: any }?): string?
 	local node: any = Text
 	for _, part in string.split(key, ".") do
 		if type(node) ~= "table" then
@@ -162,9 +224,9 @@ end
 
 function NotificationController.start()
 	Net.listen("Notice", function(key: string, values: { [string]: any }?)
-		local text = noticeText(key, values)
+		local text = NotificationController.text(key, values)
 		if text then
-			NotificationController.toast(text, NOTICE_TONES[key] or "info", NOTICE_GLYPHS[key])
+			NotificationController.toast(text, toneOf(key), NOTICE_GLYPHS[key])
 		end
 	end)
 end

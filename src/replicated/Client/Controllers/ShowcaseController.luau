@@ -1,0 +1,1068 @@
+--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Copy = require(Shared.Copy)
+local Format = require(Shared.Format)
+local Net = require(Shared.Net)
+local PlotFrame = require(Shared.PlotFrame)
+local Balance = require(Shared.Config.Balance) :: any
+local Pets = require(Shared.Config.Pets) :: any
+local Showcase = require(Shared.Config.Showcase) :: any
+local Text = require(Shared.Config.Text) :: any
+local World = require(Shared.Config.World) :: any
+local UI = script.Parent.Parent:WaitForChild("UI")
+local Glyph = require(UI.Glyph)
+local Make = require(UI.Make)
+local Motion = require(UI.Motion)
+local Preview = require(UI.Preview)
+local Sfx = require(UI.Sfx)
+local Theme = require(UI.Theme)
+local Vfx = require(UI.Vfx)
+local Viewport3D = require(UI.Components.Viewport3D)
+local ClientTestBus = require(script.Parent.ClientTestBus)
+local HudController = require(script.Parent.HudController)
+local InputController = require(script.Parent.InputController)
+local MinimapController = require(script.Parent.MinimapController)
+local NotificationController = require(script.Parent.NotificationController)
+local StateController = require(script.Parent.StateController)
+local VehicleController = require(script.Parent.VehicleController)
+
+local ShowcaseController = {}
+
+type Stand = { Plot: number, Slot: number, Model: Model, Point: Attachment, Facing: Vector3 }
+type Label = { Part: Part, Key: string, Guis: { SurfaceGui }, Stand: Stand }
+type Fence = { Model: Model, Bars: { BasePart } }
+type Alarm = { Until: number, Slot: number, Highlight: Highlight?, Sound: Sound? }
+type Carried = { Key: string, Look: string, Model: Model?, Glow: Highlight?, Hot: boolean }
+type Alert = { Banner: any, Arrow: Frame, Target: () -> Vector3?, Viewport: any }
+type SlotOwner = { Owner: string?, Resident: boolean, Slots: { [string]: any } }
+
+local LOOK = Theme.Showcase
+local LABEL = LOOK.Label
+local FENCE = LOOK.Fence
+local ALARM = LOOK.Alarm
+local CARRY = LOOK.Carry
+local MALLET = LOOK.Mallet
+local FLAG = LOOK.RevengeFlag
+local DOTS = LOOK.MapDots
+local RULES = Showcase.Rules
+local PLAY = Showcase.Play
+local TAU = 2 * math.pi
+local SHOWCASE_PREFIX = "showcase_"
+local MARKER_PREFIX = "showcase:"
+local HOME_FOLDER = "Homes"
+
+local container: Folder? = nil
+local stands: { [string]: Stand } = {}
+local labels: { [string]: Label } = {}
+local fences: { [number]: Fence } = {}
+local alarms: { [number]: Alarm } = {}
+local carried: { [string]: Carried } = {}
+local markers: { [string]: string } = {}
+local alert: Alert? = nil
+local alertCarrier: string? = nil
+local flag: { Model: Model, Parts: { BasePart }, Offsets: { CFrame }, Plot: number }? = nil
+local connections: { any } = {}
+local running = false
+local pending = false
+local standsDirty = true
+local bonking = false
+local lockShown = false
+
+local function serverNow(): number
+	return StateController.serverNow()
+end
+
+local function myKey(): string
+	return StateController.localKey()
+end
+
+local function homesFolder(): Instance?
+	local runtime = workspace:FindFirstChild("Runtime")
+	return runtime and runtime:FindFirstChild(HOME_FOLDER)
+end
+
+local function characterOf(key: string): Model?
+	local userId = tonumber(key)
+	local player = userId and Players:GetPlayerByUserId(userId)
+	return player and player.Character
+end
+
+local function rootOf(key: string): BasePart?
+	local character = characterOf(key)
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function ownPlot(): number?
+	local plot = StateController.getPublic(myKey(), "Plot")
+	return if type(plot) == "number" then plot else nil
+end
+
+local function flat(vector: Vector3): Vector3
+	return Vector3.new(vector.X, 0, vector.Z)
+end
+
+local function groundAt(x: number, z: number): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = {}
+	if container then
+		table.insert(ignore, container)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	params.FilterDescendantsInstances = ignore
+	local probe = Showcase.Life.ProbeStuds
+	local hit = workspace:Raycast(Vector3.new(x, World.GroundY + probe, z), Vector3.new(0, -2 * probe, 0), params)
+	return if hit then hit.Position.Y else World.GroundY
+end
+
+-- Who holds each plot's stands: players from public state, residents from the world.
+local function slotOwners(): { [number]: SlotOwner }
+	local owners: { [number]: SlotOwner } = {}
+	for key, entry in StateController.allPublic() do
+		if type(entry.Plot) == "number" then
+			owners[entry.Plot] = { Owner = key, Resident = false, Slots = if type(entry.Slots) == "table" then entry.Slots else {} }
+		end
+	end
+	local residents = StateController.getWorld("Residents")
+	if type(residents) == "table" then
+		for plotKey, resident in residents do
+			local plot = tonumber(plotKey)
+			if plot and type(resident) == "table" and not owners[plot] then
+				owners[plot] = { Owner = nil, Resident = true, Slots = if type(resident.Slots) == "table" then resident.Slots else {} }
+			end
+		end
+	end
+	return owners
+end
+
+local function scanStands()
+	standsDirty = false
+	table.clear(stands)
+	local folder = homesFolder()
+	if not folder then
+		return
+	end
+	for _, home in folder:GetChildren() do
+		local plot = tonumber(string.match(home.Name, "^Plot(%d+)$") or "")
+		if plot and home:IsA("Model") then
+			local look = -home:GetPivot().LookVector
+			local facing = flat(look)
+			facing = if facing.Magnitude > 1e-3 then facing.Unit else Vector3.zAxis
+			for _, item in home:GetDescendants() do
+				local slot = item:GetAttribute("Slot")
+				if item.Name == "Stand" and item:IsA("Model") and type(slot) == "number" then
+					local point = item:FindFirstChild("PetPoint", true)
+					if point and point:IsA("Attachment") then
+						stands[`{plot}_{slot}`] = { Plot = plot, Slot = slot, Model = item, Point = point, Facing = facing }
+					end
+				end
+			end
+		end
+	end
+end
+
+local function safeUntil(plot: number, slot: number): number
+	local value = StateController.getWorld({ "Showcase", tostring(plot), "Safe", tostring(slot) })
+	return if type(value) == "number" then value else 0
+end
+
+-- One face of a stand label: name and lock on top, the rarity bar, its name and the income under it.
+local function labelFace(part: Part, face: Enum.NormalId, pet: any, locked: boolean): SurfaceGui
+	local row = Pets.ById[pet.Id]
+	local gui = Make.new("SurfaceGui", {
+		Name = "Label" .. face.Name,
+		Face = face,
+		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = LABEL.PixelsPerStud,
+		LightInfluence = 0,
+		MaxDistance = LABEL.MaxDistanceStuds,
+		ResetOnSpawn = false,
+	}, part) :: SurfaceGui
+	local panel = Make.fill(LABEL.Fill, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundTransparency = LABEL.FillTransparency,
+	}, gui)
+	Make.corner(panel, LABEL.Corner)
+	Make.padding(panel, LABEL.PadPx)
+	Make.list(panel, "V", LABEL.GapPx, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+	Make.new("UISizeConstraint", { MaxSize = Vector2.new(LABEL.WidthStuds * LABEL.PixelsPerStud, LABEL.HeightStuds * LABEL.PixelsPerStud) }, panel)
+	local top = Make.frame({ AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 1 }, panel)
+	Make.list(top, "H", LABEL.GapPx, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+	Make.label(row.Name, { Font = "Heading", Text = "TextOnDark", On = LABEL.Fill }, { TextSize = LABEL.NamePx, LayoutOrder = 1, TextTruncate = Enum.TextTruncate.AtEnd }, top)
+	if locked then
+		local lock = Glyph.new("lock", LABEL.LockPx, Theme.text(LABEL.Lock, LABEL.Fill))
+		lock.Name = "Lock"
+		lock.LayoutOrder = 2
+		lock.Parent = top
+	end
+	local line = Make.frame({ AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, panel)
+	Make.list(line, "H", LABEL.GapPx, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+	local bar = Make.new("Frame", {
+		Name = "RarityBar",
+		BackgroundColor3 = Theme.rarityFill(row.Rarity),
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(LABEL.BarPx[1], LABEL.BarPx[2]),
+		LayoutOrder = 1,
+	}, line)
+	Make.corner(bar, "Full")
+	Make.label(row.Rarity, { Font = "Heading", Color = Theme.rarityNameOnDark(row.Rarity, LABEL.Fill) }, { TextSize = LABEL.LinePx, LayoutOrder = 2 }, line)
+	if type(pet.Income) == "number" then
+		Make.label(Format.cashRate(pet.Income), { Font = "Numbers", Text = LABEL.Income, On = LABEL.Fill }, { TextSize = LABEL.LinePx, LayoutOrder = 3 }, line)
+	end
+	return gui
+end
+
+local function dropLabel(key: string)
+	local label = labels[key]
+	if label then
+		label.Part:Destroy()
+		labels[key] = nil
+	end
+end
+
+local function refreshLabels(owners: { [number]: SlotOwner }, now: number)
+	local keep: { [string]: boolean } = {}
+	for key, stand in stands do
+		local owner = owners[stand.Plot]
+		local pet = owner and owner.Slots[SHOWCASE_PREFIX .. stand.Slot]
+		if pet and type(pet) == "table" and Pets.ById[pet.Id] and stand.Point.Parent then
+			local locked = pet.NoSnatch ~= nil or safeUntil(stand.Plot, stand.Slot) > now
+			local look = `{pet.Uid}|{pet.Id}|{pet.Income}|{locked}`
+			local label = labels[key]
+			if label and (label.Key ~= look or label.Stand ~= stand) then
+				dropLabel(key)
+				label = nil
+			end
+			if not label then
+				local at = stand.Point.WorldPosition + Vector3.new(0, LABEL.LiftStuds, 0)
+				local part = Instance.new("Part")
+				part.Name = `StandLabel{key}`
+				part.Size = Vector3.new(LABEL.WidthStuds, LABEL.HeightStuds, 0.05)
+				part.CFrame = CFrame.lookAt(at, at + stand.Facing)
+				part.Transparency = 1
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+				part.CastShadow = false
+				local guis = { labelFace(part, Enum.NormalId.Front, pet, locked), labelFace(part, Enum.NormalId.Back, pet, locked) }
+				part.Parent = container
+				labels[key] = { Part = part, Key = look, Guis = guis, Stand = stand }
+			end
+			keep[key] = true
+		end
+	end
+	for key in labels do
+		if not keep[key] then
+			dropLabel(key)
+		end
+	end
+end
+
+local function lockedPlots(owners: { [number]: SlotOwner }, now: number): { [number]: boolean }
+	local locked: { [number]: boolean } = {}
+	for plot, owner in owners do
+		if owner.Resident then
+			local gate = StateController.getWorld({ "Residents", tostring(plot), "Gate" })
+			locked[plot] = type(gate) == "table" and gate.Open == false
+		else
+			local lock = StateController.getWorld({ "Showcase", tostring(plot), "Lock" })
+			locked[plot] = type(lock) == "table" and type(lock.Until) == "number" and lock.Until > now
+		end
+	end
+	return locked
+end
+
+-- Laser bars across the gate and the driveway mouth: the two ways into the yard.
+local function buildFence(plot: number): Fence
+	local row = World.Plots[plot]
+	local layout = World.PlotLayout
+	local gate = layout.FrontGate
+	local half = World.PlotBuild.GateOpeningStuds / 2
+	local drive = layout.Driveway
+	local spans = { { gate[1] - half, gate[1] + half }, { drive[1], drive[3] } }
+	local model = Instance.new("Model")
+	model.Name = `GateLock{plot}`
+	local bars: { BasePart } = {}
+	local color = Theme.color(FENCE.Color)
+	local z = FENCE.FrontStuds
+	local function part(size: Vector3, cframe: CFrame, neon: boolean): Part
+		local made = Instance.new("Part")
+		made.Size = size
+		made.CFrame = cframe
+		made.Color = if neon then color else Theme.color("InkSoft")
+		made.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		made.Transparency = if neon then FENCE.Transparency else 0
+		made.Anchored = true
+		made.CanCollide = false
+		made.CanQuery = false
+		made.CanTouch = false
+		made.CastShadow = false
+		made.Parent = model
+		return made
+	end
+	for _, span in spans do
+		local a = PlotFrame.point(row, 0, span[1], z)
+		local b = PlotFrame.point(row, 0, span[2], z)
+		local ground = groundAt((a.X + b.X) / 2, (a.Z + b.Z) / 2)
+		local along = flat(b - a)
+		local length = along.Magnitude
+		local direction = along.Unit
+		local middle = Vector3.new((a.X + b.X) / 2, ground, (a.Z + b.Z) / 2)
+		local frame = CFrame.lookAt(middle, middle + direction)
+		for _, height in FENCE.HeightsStuds do
+			table.insert(bars, part(Vector3.new(FENCE.BarStuds, FENCE.BarStuds, length), frame * CFrame.new(0, height, 0), true))
+		end
+		for _, side in { -1, 1 } do
+			local post = FENCE.PostStuds
+			part(Vector3.new(post[1], post[2], post[1]), frame * CFrame.new(0, post[2] / 2, side * length / 2), false)
+			table.insert(bars, part(Vector3.new(post[1] * 1.1, FENCE.BarStuds * 2, post[1] * 1.1), frame * CFrame.new(0, post[2], side * length / 2), true))
+		end
+	end
+	model.Parent = container
+	return { Model = model, Bars = bars }
+end
+
+local function refreshFences(locked: { [number]: boolean })
+	for plot, on in locked do
+		if on and not fences[plot] then
+			fences[plot] = buildFence(plot)
+			local bar = fences[plot].Bars[1]
+			if bar then
+				Sfx.play("gate_lock_on", bar)
+			end
+		elseif not on and fences[plot] then
+			local bar = fences[plot].Bars[1]
+			if bar then
+				Sfx.play("gate_lock_off", bar)
+			end
+			fences[plot].Model:Destroy()
+			fences[plot] = nil
+		end
+	end
+	for plot, fence in fences do
+		if locked[plot] == nil then
+			fence.Model:Destroy()
+			fences[plot] = nil
+		end
+	end
+end
+
+local function standModel(plot: number, slot: number): Model?
+	local stand = stands[`{plot}_{slot}`]
+	return if stand and stand.Model.Parent then stand.Model else nil
+end
+
+local function clearAlarm(plot: number)
+	local alarm = alarms[plot]
+	if alarm then
+		if alarm.Highlight then
+			alarm.Highlight:Destroy()
+		end
+		if alarm.Sound then
+			alarm.Sound:Destroy()
+		end
+		alarms[plot] = nil
+	end
+end
+
+local function refreshAlarms(now: number)
+	local world = StateController.getWorld("Showcase")
+	local seen: { [number]: boolean } = {}
+	if type(world) == "table" then
+		for plotKey, entry in world do
+			local plot = tonumber(plotKey)
+			local alarm = type(entry) == "table" and entry.Alarm
+			if plot and type(alarm) == "table" and type(alarm.Until) == "number" and alarm.Until > now then
+				seen[plot] = true
+				local current = alarms[plot]
+				if not current or current.Until ~= alarm.Until or current.Slot ~= alarm.Slot then
+					clearAlarm(plot)
+					local stand = standModel(plot, alarm.Slot)
+					local made: Alarm = { Until = alarm.Until, Slot = alarm.Slot }
+					if stand then
+						local highlight = Instance.new("Highlight")
+						highlight.Name = "SnatchAlarm"
+						highlight.FillColor = Theme.color(ALARM.Color)
+						highlight.OutlineColor = Theme.color(ALARM.Color)
+						highlight.FillTransparency = ALARM.FillTransparency
+						highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+						highlight.Adornee = stand
+						highlight.Parent = container
+						made.Highlight = highlight
+						local sound = Sfx.make(ALARM.Sound, "Effects", stand.PrimaryPart or stand:FindFirstChildWhichIsA("BasePart", true))
+						if sound then
+							sound.RollOffMaxDistance = ALARM.SoundRangeStuds
+							sound.Looped = true
+							sound:Play()
+							task.delay(ALARM.SoundSeconds, function()
+								sound:Destroy()
+							end)
+							made.Sound = sound
+						end
+					end
+					alarms[plot] = made
+				end
+			end
+		end
+	end
+	for plot in alarms do
+		if not seen[plot] then
+			clearAlarm(plot)
+		end
+	end
+end
+
+local function dropCarried(key: string)
+	local entry = carried[key]
+	if entry then
+		if entry.Model then
+			entry.Model:Destroy()
+		end
+		if entry.Glow then
+			entry.Glow:Destroy()
+		end
+		carried[key] = nil
+	end
+end
+
+local function glowFor(character: Model, role: string): Highlight
+	local glow = Instance.new("Highlight")
+	glow.Name = "CarrierGlow"
+	glow.FillColor = Theme.color(role)
+	glow.OutlineColor = Theme.color(role)
+	glow.FillTransparency = CARRY.GlowFill
+	glow.OutlineTransparency = CARRY.GlowOutline
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Adornee = character
+	glow.Parent = container
+	return glow
+end
+
+local function refreshCarried(now: number)
+	local keep: { [string]: boolean } = {}
+	for key, entry in StateController.allPublic() do
+		local carrying = entry.Carrying
+		local hot = type(entry.HotUntil) == "number" and entry.HotUntil > now
+		local character = characterOf(key)
+		if character and (type(carrying) == "table" or hot) then
+			local look = if type(carrying) == "table" then `{carrying.Id}|{carrying.Finish}|{carrying.Size}` else "hot"
+			local current = carried[key]
+			if current and (current.Look ~= look or (current.Glow and current.Glow.Adornee ~= character)) then
+				dropCarried(key)
+				current = nil
+			end
+			if not current then
+				local made: Carried = { Key = key, Look = look, Hot = type(carrying) ~= "table" }
+				if type(carrying) == "table" then
+					local model = Preview.pet(carrying.Id, carrying.Finish, carrying.Size)
+					if model then
+						model:ScaleTo(model:GetScale() * CARRY.Scale)
+						for _, item in model:GetDescendants() do
+							if item:IsA("BasePart") then
+								item.Anchored = true
+								item.CanCollide = false
+								item.CanQuery = false
+								item.CanTouch = false
+							end
+						end
+						model.Name = `Carried{key}`
+						model.Parent = container
+						made.Model = model
+					end
+				end
+				made.Glow = glowFor(character, if made.Hot then CARRY.HotGlow else CARRY.Glow)
+				carried[key] = made
+			end
+			keep[key] = true
+		end
+	end
+	for key in carried do
+		if not keep[key] then
+			dropCarried(key)
+		end
+	end
+end
+
+local function followCarried(now: number)
+	local reduced = Motion.isReduced()
+	for key, entry in carried do
+		local model = entry.Model
+		local character = characterOf(key)
+		local head = character and character:FindFirstChild("Head")
+		if model and head and head:IsA("BasePart") then
+			local bob = if reduced then 0 else math.sin(now * TAU * CARRY.BobHz) * CARRY.BobStuds
+			local spin = if reduced then 0 else math.rad(now * CARRY.SpinDegPerSecond)
+			local _, size = model:GetBoundingBox()
+			local at = head.Position + Vector3.new(0, head.Size.Y / 2 + CARRY.AboveHeadStuds + size.Y / 2 + bob, 0)
+			model:PivotTo(CFrame.new(at) * CFrame.Angles(0, spin, 0))
+		end
+	end
+end
+
+local function clearAlert()
+	local current = alert
+	if current then
+		alert = nil
+		alertCarrier = nil
+		if current.Viewport then
+			current.Viewport:Destroy()
+		end
+		if NotificationController.current() == current.Banner then
+			NotificationController.clearBanner()
+		end
+	end
+	HudController.setSnatchTarget(nil)
+end
+
+local function showAlert(text: string, petId: string, finish: string?, size: string?, seconds: number, target: () -> Vector3?)
+	clearAlert()
+	local banner = NotificationController.banner(text, "alert", seconds, "paw")
+	local root = banner.Instance
+	local picture = LOOK.AlertPicturePx
+	local viewport = Viewport3D.new({ Model = Preview.pet(petId, finish, size), Size = UDim2.fromOffset(picture, picture), Turning = false, Parent = root })
+	viewport.Instance.LayoutOrder = 0
+	local arrow = Glyph.new("arrow_up", LOOK.AlertArrowPx, Theme.textOn(ALARM.Color))
+	arrow.Name = "Arrow"
+	arrow.LayoutOrder = 3
+	arrow.Parent = root
+	alert = { Banner = banner, Arrow = arrow, Target = target, Viewport = viewport }
+end
+
+local function alertsOn(): boolean
+	return StateController.get({ "Settings", "SnatchAlerts" }) ~= false
+end
+
+local function pointAlert()
+	local current = alert
+	if not current then
+		return
+	end
+	if not current.Banner.Instance.Parent then
+		alert = nil
+		HudController.setSnatchTarget(nil)
+		return
+	end
+	local target = current.Target()
+	local camera = workspace.CurrentCamera
+	if not target or not camera then
+		current.Arrow.Visible = false
+		return
+	end
+	current.Arrow.Visible = true
+	local offset = flat(target - camera.CFrame.Position)
+	local forward = flat(camera.CFrame.LookVector)
+	local right = flat(camera.CFrame.RightVector)
+	if offset.Magnitude > 1e-3 and forward.Magnitude > 1e-3 then
+		current.Arrow.Rotation = math.deg(math.atan2(offset:Dot(right.Unit), offset:Dot(forward.Unit)))
+	end
+	HudController.setSnatchTarget(target)
+end
+
+local function refreshOwnerAlert()
+	local mine = tonumber(myKey())
+	local carrier: string? = nil
+	local carrying: any = nil
+	for key, entry in StateController.allPublic() do
+		if type(entry.Carrying) == "table" and entry.Carrying.Owner == mine and key ~= myKey() then
+			carrier, carrying = key, entry.Carrying
+			break
+		end
+	end
+	if carrier and carrier ~= alertCarrier and alertsOn() then
+		local row = Pets.ById[carrying.Id]
+		local text = Copy.named(Text.Showcase.Alert, { pet = if row then row.Name else carrying.Id })
+		local key = carrier :: string
+		showAlert(text, carrying.Id, carrying.Finish, carrying.Size, 0, function()
+			local root = rootOf(key)
+			return if root then root.Position else nil
+		end)
+		alertCarrier = carrier
+	elseif not carrier and alertCarrier then
+		clearAlert()
+	end
+end
+
+local function onSnatchAlarm(plot: number, slot: number, _snatcherId: number, petId: string)
+	if not alertsOn() or alertCarrier then
+		return
+	end
+	local row = Pets.ById[petId]
+	local text = Copy.named(Text.Showcase.Snatching, { pet = if row then row.Name else petId })
+	showAlert(text, petId, nil, nil, LOOK.AlertSeconds, function()
+		local stand = stands[`{plot}_{slot}`]
+		return if stand and stand.Point.Parent then stand.Point.WorldPosition else nil
+	end)
+end
+
+local function buildFlag(plot: number)
+	local row = World.Plots[plot]
+	local gate = World.PlotLayout.FrontGate
+	local base = PlotFrame.point(row, 0, gate[1], gate[2])
+	local ground = groundAt(base.X, base.Z)
+	local model = Instance.new("Model")
+	model.Name = "RevengeFlag"
+	local parts: { BasePart } = {}
+	local offsets: { CFrame } = {}
+	local function add(size: Vector3, offset: CFrame, role: string, neon: boolean)
+		local part = Instance.new("Part")
+		part.Size = size
+		part.Color = Theme.color(role)
+		part.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Parent = model
+		table.insert(parts, part)
+		table.insert(offsets, offset)
+	end
+	local pole, cloth = FLAG.PoleStuds, FLAG.FlagStuds
+	add(Vector3.new(pole[1], pole[2], pole[1]), CFrame.new(0, pole[2] / 2, 0), FLAG.Pole, false)
+	add(Vector3.new(cloth[1], cloth[2], cloth[3]), CFrame.new(cloth[1] / 2 + pole[1] / 2, pole[2] - cloth[2] / 2, 0), FLAG.Flag, true)
+	model.Parent = container
+	local facing = PlotFrame.cframe(row, 0).LookVector
+	local origin = CFrame.lookAt(Vector3.new(base.X, ground + FLAG.LiftStuds, base.Z), Vector3.new(base.X, ground + FLAG.LiftStuds, base.Z) - facing)
+	flag = { Model = model, Parts = parts, Offsets = { origin * offsets[1], origin * offsets[2] }, Plot = plot }
+end
+
+local function refreshRevenge(now: number)
+	local mark = StateController.get({ "Session", "Revenge" })
+	local plot = type(mark) == "table" and type(mark.Until) == "number" and mark.Until > now and mark.Plot or nil
+	if flag and flag.Plot ~= plot then
+		flag.Model:Destroy()
+		flag = nil
+	end
+	if type(plot) == "number" and not flag then
+		buildFlag(plot)
+	end
+end
+
+local function waveFlag(now: number)
+	local current = flag
+	if not current then
+		return
+	end
+	local reduced = Motion.isReduced()
+	local bob = if reduced then 0 else math.sin(now * TAU * FLAG.BobHz) * FLAG.BobStuds
+	local wave = if reduced then 0 else math.sin(now * TAU * FLAG.WaveHz) * FLAG.WaveDeg
+	local pole = current.Offsets[1]
+	local cloth = current.Offsets[2]
+	local lift = CFrame.new(0, bob, 0)
+	local hinge = pole * CFrame.new(FLAG.PoleStuds[1] / 2, 0, 0)
+	local swung = hinge * CFrame.Angles(0, math.rad(wave), 0) * hinge:Inverse() * cloth
+	workspace:BulkMoveTo(current.Parts, { lift * pole, lift * swung }, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+local function setMarker(id: string, look: any?, x: number?, z: number?)
+	local full = MARKER_PREFIX .. id
+	if not look or not x or not z then
+		if markers[full] then
+			markers[full] = nil
+			MinimapController.setMarker(full, nil)
+		end
+		return
+	end
+	local key = `{look.Glyph}|{math.floor(x / 4)}|{math.floor(z / 4)}`
+	if markers[full] ~= key then
+		markers[full] = key
+		MinimapController.setMarker(full, { Glyph = look.Glyph, Fill = look.Fill, At = Vector2.new(x, z) })
+	end
+end
+
+local function refreshMarkers(now: number)
+	local wanted: { [string]: boolean } = {}
+	local mine = tonumber(myKey())
+	for key, entry in StateController.allPublic() do
+		local carrying = entry.Carrying
+		local hot = type(entry.HotUntil) == "number" and entry.HotUntil > now
+		local look = nil
+		if type(carrying) == "table" and (carrying.Owner == mine or carrying.Shown) and key ~= myKey() then
+			look = DOTS.Carrier
+		elseif hot and key ~= myKey() then
+			look = DOTS.HotEgg
+		end
+		local root = look and rootOf(key)
+		if look and root then
+			wanted["carrier" .. key] = true
+			setMarker("carrier" .. key, look, root.Position.X, root.Position.Z)
+		end
+	end
+	local golden = StateController.getWorld("GoldenNests")
+	local unlocked = StateController.get("UnlockedDistricts") or {}
+	if type(golden) == "table" then
+		for nestKey, nest in golden do
+			if type(nest) == "table" and (nest.District == nil or unlocked[nest.District] == true) then
+				wanted["golden" .. nestKey] = true
+				setMarker("golden" .. nestKey, DOTS.Golden, nest.X, nest.Z)
+			end
+		end
+	end
+	local mark = StateController.get({ "Session", "Revenge" })
+	if type(mark) == "table" and type(mark.Plot) == "number" and type(mark.Until) == "number" and mark.Until > now then
+		local row = World.Plots[mark.Plot]
+		if row then
+			wanted.revenge = true
+			setMarker("revenge", DOTS.Revenge, row.Center[1], row.Center[2])
+		end
+	end
+	for full in markers do
+		local id = string.sub(full, #MARKER_PREFIX + 1)
+		if not wanted[id] then
+			setMarker(id, nil)
+		end
+	end
+end
+
+local function onOwnPlot(): boolean
+	local plot = ownPlot()
+	local row = plot and World.Plots[plot]
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not row or not root or not root:IsA("BasePart") then
+		return false
+	end
+	local x, z = PlotFrame.toLocal(row, root.Position.X, root.Position.Z)
+	return math.abs(x) <= row.Width / 2 and z >= 0 and z <= row.Depth
+end
+
+local function refresh()
+	local now = serverNow()
+	if standsDirty then
+		scanStands()
+	end
+	local owners = slotOwners()
+	refreshLabels(owners, now)
+	refreshFences(lockedPlots(owners, now))
+	refreshAlarms(now)
+	refreshCarried(now)
+	refreshOwnerAlert()
+	refreshRevenge(now)
+	refreshMarkers(now)
+	local showLock = onOwnPlot() and not VehicleController.isDriving()
+	if showLock ~= lockShown then
+		lockShown = showLock
+		HudController.setQuickShown("GateLock", showLock)
+	end
+end
+
+local function mallet(character: Model): (Model?, Weld?)
+	local hand = character:FindFirstChild("RightHand")
+	if not hand or not hand:IsA("BasePart") then
+		return nil
+	end
+	local model = Instance.new("Model")
+	model.Name = "Bonker"
+	local handleSize = Vector3.new(MALLET.HandleStuds[1], MALLET.HandleStuds[2], MALLET.HandleStuds[3])
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = handleSize
+	handle.Color = Theme.color(MALLET.Handle)
+	handle.Material = Enum.Material.SmoothPlastic
+	handle.Massless = true
+	handle.CanCollide = false
+	handle.CanQuery = false
+	handle.CanTouch = false
+	handle.Parent = model
+	local head = Instance.new("Part")
+	head.Name = "Head"
+	head.Shape = Enum.PartType.Cylinder
+	head.Size = Vector3.new(MALLET.HeadStuds[1], MALLET.HeadStuds[2], MALLET.HeadStuds[3])
+	head.Color = Theme.color(MALLET.Head)
+	head.Material = Enum.Material.SmoothPlastic
+	head.Massless = true
+	head.CanCollide = false
+	head.CanQuery = false
+	head.CanTouch = false
+	head.CFrame = handle.CFrame * CFrame.new(0, handleSize.Y / 2, 0)
+	head.Parent = model
+	local joint = Instance.new("WeldConstraint")
+	joint.Part0 = handle
+	joint.Part1 = head
+	joint.Parent = handle
+	local grip = Instance.new("Weld")
+	grip.Part0 = hand
+	grip.Part1 = handle
+	grip.C1 = CFrame.new(0, -handleSize.Y / 2, 0)
+	grip.Parent = handle
+	model.Parent = character
+	return model, grip
+end
+
+local function swing(userId: number)
+	local player = Players:GetPlayerByUserId(userId)
+	local character = player and player.Character
+	if not character then
+		return
+	end
+	local old = character:FindFirstChild("Bonker")
+	if old then
+		old:Destroy()
+	end
+	local model, grip = mallet(character)
+	if not model or not grip then
+		return
+	end
+	local started = os.clock()
+	local total = MALLET.SwingSeconds + MALLET.ReturnSeconds
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - started
+		local angle: number
+		if t < MALLET.SwingSeconds then
+			local share = t / MALLET.SwingSeconds
+			angle = MALLET.RestDeg + (MALLET.SwingDeg - MALLET.RestDeg) * share * share
+		else
+			local share = math.min((t - MALLET.SwingSeconds) / MALLET.ReturnSeconds, 1)
+			angle = MALLET.SwingDeg + (MALLET.RestDeg - MALLET.SwingDeg) * share
+		end
+		grip.C0 = CFrame.Angles(math.rad(-angle), 0, 0)
+		if t >= total then
+			connection:Disconnect()
+			model:Destroy()
+		end
+	end)
+end
+
+local function hitAt(userId: number, target: Vector3?)
+	if not target then
+		return
+	end
+	local player = Players:GetPlayerByUserId(userId)
+	local character = player and player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local from = if root and root:IsA("BasePart") then root.Position else target
+	task.delay(MALLET.SwingSeconds, function()
+		Vfx.bonkHit(target, from)
+		local anchor = Instance.new("Attachment")
+		anchor.WorldPosition = target
+		anchor.Parent = workspace.Terrain
+		Sfx.play("bonk", anchor)
+		task.delay(ALARM.SoundSeconds, function()
+			anchor:Destroy()
+		end)
+	end)
+end
+
+local function bonk()
+	if bonking or VehicleController.isDriving() then
+		return
+	end
+	bonking = true
+	swing(Players.LocalPlayer.UserId)
+	task.spawn(function()
+		local _, info = Net.request("Bonk")
+		bonking = false
+		if type(info) == "table" and type(info.ReadyAt) == "number" then
+			HudController.setCooldown("Bonk", info.ReadyAt, RULES.BonkCooldownSeconds)
+		end
+	end)
+end
+
+local function goHome()
+	task.spawn(function()
+		Net.request("GoHome")
+	end)
+end
+
+local function gateLock()
+	task.spawn(function()
+		Net.request("GateLock")
+	end)
+end
+
+-- The nearest stand of someone else's home that holds a pet, inside the snatch reach.
+function ShowcaseController.nearestStand(position: Vector3): { Plot: number, Slot: number, Id: string }?
+	local mine = ownPlot()
+	local owners = slotOwners()
+	local best: { Plot: number, Slot: number, Id: string }? = nil
+	local bestDistance = PLAY.StandRangeStuds
+	for _, stand in stands do
+		local owner = owners[stand.Plot]
+		local pet = owner and owner.Slots[SHOWCASE_PREFIX .. stand.Slot]
+		if stand.Plot ~= mine and type(pet) == "table" and stand.Model.Parent then
+			local distance = flat(stand.Model:GetPivot().Position - position).Magnitude
+			if distance <= bestDistance then
+				best, bestDistance = { Plot = stand.Plot, Slot = stand.Slot, Id = pet.Id }, distance
+			end
+		end
+	end
+	return best
+end
+
+function ShowcaseController.isCarrying(): boolean
+	return StateController.get({ "Session", "Carrying" }) ~= nil
+end
+
+function ShowcaseController.init()
+	ClientTestBus.register("showcase", function()
+		local list = {}
+		for key in labels do
+			table.insert(list, key)
+		end
+		table.sort(list)
+		local fenced = {}
+		for plot in fences do
+			table.insert(fenced, plot)
+		end
+		table.sort(fenced)
+		local carriedKeys = {}
+		for key, entry in carried do
+			table.insert(carriedKeys, { Key = key, Hot = entry.Hot, Model = entry.Model ~= nil })
+		end
+		local alarmed = {}
+		for plot in alarms do
+			table.insert(alarmed, plot)
+		end
+		local count = 0
+		for _ in stands do
+			count += 1
+		end
+		return {
+			Stands = count,
+			Labels = list,
+			Fences = fenced,
+			Alarms = alarmed,
+			Carried = carriedKeys,
+			Alert = alert ~= nil,
+			AlertCarrier = alertCarrier,
+			Flag = if flag then flag.Plot else nil,
+			Markers = markers,
+		}
+	end)
+	ClientTestBus.register("showcaseAlert", function(arguments: ClientTestBus.Arguments)
+		if arguments.Clear then
+			clearAlert()
+			return false
+		end
+		onSnatchAlarm(arguments.Plot, arguments.Slot, 0, arguments.Pet)
+		return alert ~= nil
+	end)
+	ClientTestBus.register("bonkSwing", function()
+		swing(Players.LocalPlayer.UserId)
+		return true
+	end)
+end
+
+function ShowcaseController.start()
+	local folder = Instance.new("Folder")
+	folder.Name = "Showcase"
+	folder.Parent = workspace
+	container = folder
+	-- Changes come in bursts (a snatch writes several paths at once): one refresh on the next frame covers them all.
+	local function markDirty()
+		if not pending then
+			pending = true
+			task.defer(function()
+				pending = false
+				if running then
+					refresh()
+				end
+			end)
+		end
+	end
+	local function markStands()
+		standsDirty = true
+		markDirty()
+	end
+	local runtime = workspace:WaitForChild("Runtime")
+	local homes = runtime:WaitForChild(HOME_FOLDER)
+	table.insert(connections, homes.ChildAdded:Connect(markStands))
+	table.insert(connections, homes.ChildRemoved:Connect(markStands))
+	table.insert(connections, homes.DescendantAdded:Connect(function(item: Instance)
+		if item.Name == "Stand" then
+			markStands()
+		end
+	end))
+	table.insert(connections, StateController.PublicChanged:Connect(markDirty))
+	for _, path in { "Showcase", "Residents", "GoldenNests" } do
+		table.insert(connections, StateController.observeWorld(path, markDirty))
+	end
+	for _, path in { { "Session", "Revenge" }, { "Session", "Carrying" }, { "UnlockedDistricts" } } do
+		table.insert(connections, StateController.observe(path, markDirty))
+	end
+	table.insert(connections, StateController.observe({ "Session", "GoHomeAt" }, function(at: any)
+		if type(at) == "number" then
+			HudController.setCooldown("GoHome", at, Balance.GoHomeCooldownSeconds)
+		end
+	end))
+	table.insert(connections, StateController.observe({ "Session", "GateLockReady" }, function(at: any)
+		if type(at) == "number" and at > serverNow() then
+			HudController.setCooldown("GateLock", at, at - serverNow())
+		end
+	end))
+	table.insert(connections, InputController.on("Bonk", bonk))
+	table.insert(connections, InputController.on("GoHome", goHome))
+	table.insert(connections, InputController.on("GateLock", gateLock))
+	table.insert(connections, Net.listen("SnatchAlarm", onSnatchAlarm))
+	table.insert(connections, Net.listen("BonkSwing", function(userId: number, target: Vector3?)
+		if userId ~= Players.LocalPlayer.UserId then
+			swing(userId)
+		end
+		hitAt(userId, target)
+	end))
+	table.insert(connections, Net.listen("Feed", function(key: string, values: { [string]: any }?)
+		local text = NotificationController.text(key, values)
+		if text then
+			HudController.strip():pushNotice(text)
+		end
+	end))
+	table.insert(connections, RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		local server = serverNow()
+		for _, fence in fences do
+			local beat = if Motion.isReduced() then 0 else math.sin(now * TAU * FENCE.PulseHz) * 0.5 + 0.5
+			for _, bar in fence.Bars do
+				bar.Transparency = FENCE.Transparency + FENCE.PulseShare * beat
+			end
+		end
+		for _, alarm in alarms do
+			if alarm.Highlight then
+				local on = alarm.Until > server and (Motion.isReduced() or math.sin(now * TAU * ALARM.FlashHz) > 0)
+				alarm.Highlight.FillTransparency = if on then ALARM.FillTransparency else 1
+				alarm.Highlight.OutlineTransparency = if on then 0 else 1
+			end
+		end
+		followCarried(now)
+		waveFlag(now)
+		pointAlert()
+	end))
+	running = true
+	task.spawn(function()
+		while running do
+			refresh()
+			task.wait(LOOK.MapRefreshSeconds)
+		end
+	end)
+end
+
+function ShowcaseController.stop()
+	running = false
+	for _, connection in connections do
+		if type(connection) == "function" then
+			connection()
+		else
+			connection:Disconnect()
+		end
+	end
+	table.clear(connections)
+	clearAlert()
+	if container then
+		container:Destroy()
+		container = nil
+	end
+end
+
+return ShowcaseController

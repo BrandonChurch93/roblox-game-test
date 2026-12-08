@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Formulas = require(Shared.Formulas)
 local LockCycle = require(Shared.LockCycle)
 local Log = require(Shared.Log)
 local Net = require(Shared.Net)
@@ -145,7 +146,14 @@ local function publish(resident: Resident)
 	for index = 1, resident.Stands do
 		local pet = resident.Pets[index]
 		if pet and not resident.Away[index] then
-			slots[`showcase_{index}`] = { Uid = pet.Uid, Id = pet.Id, Finish = pet.Finish, Size = pet.Size, Auras = table.clone(pet.Auras) }
+			slots[`showcase_{index}`] = {
+				Uid = pet.Uid,
+				Id = pet.Id,
+				Finish = pet.Finish,
+				Size = pet.Size,
+				Auras = table.clone(pet.Auras),
+				Income = Formulas.petIncome(pet.Id, resident.Order, pet.Finish, pet.Size, pet.Auras, true),
+			}
 		end
 	end
 	StateService.setWorld({ WORLD_PATH, tostring(resident.Plot) }, {

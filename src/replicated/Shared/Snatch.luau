@@ -63,7 +63,7 @@ end
 
 function Snatch.channelSeconds(role: string?, revenge: boolean): number
 	local base = if revenge then RULES.RevengeChannelSeconds else RULES.SnatchChannelSeconds
-	return base * (1 - (perks(role).SnatchSpeedBonus or 0))
+	return base / (1 + (perks(role).SnatchSpeedBonus or 0))
 end
 
 function Snatch.shownOnMap(role: string?): boolean

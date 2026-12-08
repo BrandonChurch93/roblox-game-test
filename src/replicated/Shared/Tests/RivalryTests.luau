@@ -143,7 +143,7 @@ return function(t: Runner.Context)
 			t.expect(plain).near(RULES.SnatchChannelSeconds)
 			t.expect(Snatch.channelSeconds(Roles.Order[1], true)).near(RULES.RevengeChannelSeconds)
 			local bonus = Roles.ById.rascal.Perks.SnatchSpeedBonus
-			t.expect(Snatch.channelSeconds("rascal", false)).near(RULES.SnatchChannelSeconds * (1 - bonus))
+			t.expect(Snatch.channelSeconds("rascal", false)).near(RULES.SnatchChannelSeconds / (1 + bonus))
 		end)
 
 		t.test("the feed names snatches from the announce rarity up", function()

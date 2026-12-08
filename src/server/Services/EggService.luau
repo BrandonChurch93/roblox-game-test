@@ -47,6 +47,8 @@ export type Result = { Delivered: number, Sold: number, Cash: number }
 local TAG = "EggService"
 local NEST_TAG = "Nest"
 local WORLD_NESTS = "Nests"
+local WORLD_GOLDEN = "GoldenNests"
+local GOLDEN_KIND = "golden"
 local CARRY_PATH = { "Session", "Carry" }
 local HOT_PATH = { "Session", "HotUntil" }
 local STUN_PATH = { "Session", "StunnedUntil" }
@@ -131,6 +133,8 @@ local function schedule(nest: Nest)
 end
 
 local function setEgg(nest: Nest, eggId: string?)
+	local golden = eggId ~= nil and kindOf(eggId) == GOLDEN_KIND
+	StateService.setWorld({ WORLD_GOLDEN, nest.Key }, if golden then { X = nest.Point.X, Z = nest.Point.Z, District = nest.District } else nil)
 	if nest.Model then
 		nest.Model:Destroy()
 		nest.Model = nil
