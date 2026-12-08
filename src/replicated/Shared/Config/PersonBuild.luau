@@ -184,6 +184,8 @@ return {
 		Chase = { ReachDeg = 70 },
 		Sneak = {
 			FollowSharpness = 12,
+			-- The server's root rides on the path's waypoints, which float a little over the ground; the feet are put on the ground found under it.
+			GroundProbeStuds = 4,
 			Tiptoe = { StepHz = 1.4, LegLiftDeg = 38, LeanDeg = 16, ArmsForwardDeg = 62, ArmsInDeg = 22, BobStuds = 0.4, HeadLookDeg = 26, HeadLookHz = 0.45 },
 			Peek = { LeanDeg = 26, HeadTurnDeg = 34, HeadTiltDeg = 10, Hz = 0.3, PostArmDeg = 70, PostArmForwardDeg = 40, BackLegDeg = 14 },
 			Grab = { ReachDeg = 86, LeanDeg = 22, TugDeg = 12, TugHz = 3.5 },

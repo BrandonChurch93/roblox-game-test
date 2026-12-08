@@ -563,6 +563,30 @@ local function buildSneak(key: number): SneakView
 	return { Key = key, Model = model, Rig = rig, Pet = nil, PetId = nil, Phase = nil, PhaseSince = os.clock(), Base = nil, Step = 0 }
 end
 
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+groundParams.RespectCanCollide = true
+
+local function onGround(at: CFrame): CFrame
+	local skip: { Instance } = {}
+	local roots = runtimeCalls()
+	if folder then
+		table.insert(skip, folder)
+	end
+	if roots then
+		table.insert(skip, roots)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(skip, player.Character)
+		end
+	end
+	groundParams.FilterDescendantsInstances = skip
+	local probe = SNEAK_MOTION.GroundProbeStuds
+	local hit = workspace:Raycast(at.Position + Vector3.new(0, probe, 0), Vector3.new(0, -2 * probe, 0), groundParams)
+	return if hit then at + Vector3.new(0, hit.Position.Y - at.Position.Y, 0) else at
+end
+
 local function stride(view: { Step: number }, dt: number, hz: number): number
 	view.Step = (view.Step + dt * TAU * hz) % TAU
 	return math.sin(view.Step)
@@ -655,7 +679,8 @@ local function renderSneak(row: any, dt: number, now: number)
 		view.Phase = phase
 		view.PhaseSince = now
 	end
-	local base = if view.Base then view.Base:Lerp(at, 1 - math.exp(-dt * SNEAK_MOTION.FollowSharpness)) else at
+	local grounded = onGround(at)
+	local base = if view.Base then view.Base:Lerp(grounded, 1 - math.exp(-dt * SNEAK_MOTION.FollowSharpness)) else grounded
 	view.Base = base
 	local since = now - view.PhaseSince
 	local body = base
