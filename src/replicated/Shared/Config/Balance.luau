@@ -74,6 +74,8 @@ return {
 	IncomeTickSeconds = 1,
 	AutosaveSeconds = 120,
 	LeaderboardRefreshSeconds = 300,
+	LeaderboardTopCount = 50,
+	LeaderboardStorePrefix = "Board_v1_",
 	TutorialExtraEggs = 3,
 	CarryCapacityBase = 1,
 	LuckyHatcherLuckBonus = 0.25,

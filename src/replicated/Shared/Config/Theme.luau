@@ -703,6 +703,21 @@ return {
 		CarryLiftStuds = 0.2,
 		CarryScale = 0.55,
 	},
+	-- The next checkpoint is an arch of glowing segments over the road from curb to curb, the finish in green.
+	Race = {
+		Glyph = "flag",
+		MedalGlyph = "trophy",
+		MapFill = "Sun",
+		MedalFill = { Bronze = "Warn", Silver = "Mist", Gold = "Sun" },
+		Arch = { Segments = 20, ThickStuds = 1.4, DepthStuds = 1.4, Color = "Sun", FinishColor = "Mint", Transparency = 0.2, MarginStuds = 2, RiseShare = 0.55 },
+		-- The start arch's lights: each lit in turn through the countdown, all green at the go.
+		Lights = { Count = "Coral", Go = "Mint", OffTransparency = 0 },
+		Countdown = { Px = 150, Fill = "Paper", GoFill = "Mint", PopScale = 1.25, GoHoldSeconds = 0.9 },
+		Result = { Width = 440, Seconds = 9, MedalPx = 64, GlyphShare = 0.6, GemMark = "Violet", CashMark = "SunDeep" },
+		Rival = { TagPx = { 110, 30 }, TagLiftStuds = 3, TagMaxDistanceStuds = 220 },
+		-- How long the rivals wait for the result after the race ends: without one the player left, and they go.
+		ResultGraceSeconds = 0.5,
+	},
 	CallFx = {
 		MapFill = { sneak = "Sky", fire = "Warn", lost_pet = "Mint" },
 		BeaconWidthStuds = 2,

@@ -59,6 +59,7 @@ return {
 		["Vehicle.CosmeticBought"] = "sparkle",
 		["WelcomeBack.Claimed"] = "coin",
 	},
+	Race = { Tick = "ui_click", Go = "sparkle", Checkpoint = "ui_click", Medal = "stinger_levelup", Missed = "error_soft" },
 	Ui = {
 		click = "ui_click",
 		open = "menu_open",

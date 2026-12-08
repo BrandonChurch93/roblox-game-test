@@ -43,6 +43,8 @@ export type Job = {
 }
 
 local JOB_PATH = { "Session", "Job" }
+local BUSY_PATH = { "Session", "Busy" }
+local BUSY_MARK = "job"
 local STRAYS_WORLD = { "Strays" }
 local SERVICE_TAG = "ServicePoint"
 local TAGS = JobRules.Tags
@@ -58,6 +60,7 @@ local connections: { RBXScriptConnection } = {}
 local random = Random.new(JobRules.Seeds.Stray)
 local accumulated = 0
 local callPickup: ((actor: Actor, id: string) -> (boolean?, string?))? = nil
+local blockers: { (actor: Actor) -> boolean } = {}
 
 local function data(actor: Actor): Types.PlayerData
 	return actor.Data :: Types.PlayerData
@@ -255,9 +258,19 @@ local function seats(actor: Actor): number
 	return if row then row.Seats else 0
 end
 
+-- Another service that keeps a player from starting a job (a race) says so here.
+function JobService.addBlocker(blocked: (actor: Actor) -> boolean)
+	table.insert(blockers, blocked)
+end
+
 local function refusal(actor: Actor, jobId: string): (string?, string?, { [string]: any }?)
 	if ShowcaseService.isCarrier(actor) or EggService.isHotCarrier(actor) then
 		return Net.Reason.Busy, "Roles.Busy", nil
+	end
+	for _, blocked in blockers do
+		if blocked(actor) then
+			return Net.Reason.Busy, "Roles.Busy", nil
+		end
 	end
 	if jobId == "patrol" and RoleService.get(actor) ~= PATROL_ROLE then
 		return Net.Reason.NotAllowed, "Jobs.PatrolOnly", nil
@@ -311,6 +324,7 @@ function JobService.begin(actor: Actor, jobId: string): (boolean, string)
 	local at = positionOf(actor) or Vector3.zero
 	local job: Job = { Id = jobId, Phase = "", StartedAt = ClockService.now(), Par = 0, Streak = 0, Index = 0 }
 	jobs[actor.UserId] = job
+	StateService.set(actor, BUSY_PATH, BUSY_MARK)
 	firstTarget(actor, job, at)
 	publish(actor)
 	notify(actor, "Jobs.Started", { job = Jobs[jobId].Name, id = jobId })
@@ -340,6 +354,9 @@ function JobService.quit(actor: Actor, quiet: boolean?): boolean
 	end
 	dropStray(job, false)
 	jobs[actor.UserId] = nil
+	if StateService.get(actor, BUSY_PATH) == BUSY_MARK then
+		StateService.set(actor, BUSY_PATH, nil)
+	end
 	publish(actor)
 	if not quiet then
 		notify(actor, "Jobs.Quit", { job = Jobs[job.Id].Name, id = job.Id })
@@ -653,6 +670,7 @@ function JobService.stop()
 	table.clear(connections)
 	table.clear(jobs)
 	table.clear(strays)
+	table.clear(blockers)
 	callPickup = nil
 end
 

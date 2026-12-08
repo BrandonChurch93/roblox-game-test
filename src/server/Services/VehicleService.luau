@@ -469,23 +469,35 @@ function VehicleService.spawnHome(actor: Actor): Car?
 end
 
 -- Moves a car while it may be driven: the server holds it for a moment so the driver's client cannot undo the move.
-local function place(car: Car, frame: CFrame)
+local function place(car: Car, frame: CFrame, holdSeconds: number?)
 	local chassis = car.Chassis
+	local hold = holdSeconds or SERVER.ReturnHoldSeconds
 	setOwner(chassis, nil)
 	chassis.AssemblyLinearVelocity = Vector3.zero
 	chassis.AssemblyAngularVelocity = Vector3.zero
 	car.Model:PivotTo(frame)
 	VehicleSim.release(car.Sim)
 	car.Sim.UpsideFor = 0
-	car.HeldUntil = ClockService.now() + SERVER.ReturnHoldSeconds
+	local heldUntil = ClockService.now() + hold
+	car.HeldUntil = heldUntil
 	car.History = { frame }
 	resetCheck(car)
-	task.delay(SERVER.ReturnHoldSeconds, function()
-		if cars[car.Actor.UserId] == car and car.Driver then
+	task.delay(hold, function()
+		if cars[car.Actor.UserId] == car and car.Driver and car.HeldUntil == heldUntil then
 			setOwner(chassis, car.Driver)
 			resetCheck(car)
 		end
 	end)
+end
+
+-- Puts the driven car on the ground at a spot and keeps it there: the race countdown.
+function VehicleService.holdAt(actor: Actor, ground: Vector3, facing: Vector3, seconds: number): boolean
+	local car = cars[actor.UserId]
+	if not car then
+		return false
+	end
+	place(car, frameOn(ground, facing, car.Chassis), seconds)
+	return true
 end
 
 local function recover(car: Car, near: Vector3): boolean

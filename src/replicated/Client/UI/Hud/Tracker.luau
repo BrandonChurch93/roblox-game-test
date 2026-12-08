@@ -1,4 +1,8 @@
 --!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Format = require(ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared"):WaitForChild("Format"))
 local UI = script.Parent.Parent
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
@@ -16,8 +20,14 @@ export type Data = {
 	Detail: string?,
 	Progress: number?,
 	EndsAt: number?,
+	-- A clock that counts up from this server time, to the hundredth: the race timer.
+	Since: number?,
 	Write: ((clock: string) -> string)?,
 }
+
+local function serverNow(): number
+	return workspace:GetServerTimeNow()
+end
 
 type Look = { Width: number, Glyph: number, PadX: number, PadY: number, Gap: number, Detail: boolean }
 
@@ -97,6 +107,7 @@ function Tracker.new(props: Props)
 		_bar = bar,
 		_data = nil :: Data?,
 		_countdown = nil :: Countdown.Countdown?,
+		_ticker = nil :: RBXScriptConnection?,
 	}, Tracker)
 	root.Parent = props.Parent
 	return self
@@ -129,6 +140,10 @@ function Tracker.set(self: Tracker, data: Data?)
 		self._countdown:Destroy()
 		self._countdown = nil
 	end
+	if self._ticker then
+		self._ticker:Disconnect()
+		self._ticker = nil
+	end
 	self._data = data
 	if not data then
 		self.Instance.Visible = false
@@ -147,9 +162,18 @@ function Tracker.set(self: Tracker, data: Data?)
 	self._title.Text = data.Title
 	self._detail.Visible = look.Detail and data.Detail ~= nil
 	self._detail.Text = data.Detail or ""
-	self._clock.Visible = data.EndsAt ~= nil
+	self._clock.Visible = data.EndsAt ~= nil or data.Since ~= nil
 	if data.EndsAt then
 		self._countdown = Countdown.new({ Label = self._clock, EndsAt = data.EndsAt, Now = self._now, Write = data.Write })
+	elseif data.Since then
+		local since = data.Since
+		local now = self._now or serverNow
+		local clock = self._clock
+		local function tick()
+			clock.Text = Format.raceTime(now() - since)
+		end
+		tick()
+		self._ticker = RunService.Heartbeat:Connect(tick)
 	end
 	self._bar.Instance.Visible = data.Progress ~= nil
 	if data.Progress then
@@ -165,6 +189,9 @@ end
 function Tracker.Destroy(self: Tracker)
 	if self._countdown then
 		self._countdown:Destroy()
+	end
+	if self._ticker then
+		self._ticker:Disconnect()
 	end
 	self.Instance:Destroy()
 end

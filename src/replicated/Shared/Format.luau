@@ -92,4 +92,12 @@ function Format.clock(seconds: number): string
 	return string.format("%d:%02d", minutes, rest)
 end
 
+-- A race time to the hundredth, cut down rather than rounded so a shown time is never better than the real one.
+function Format.raceTime(seconds: number): string
+	local hundredths = math.floor(math.max(0, seconds) * 100 + 1e-6)
+	local minutes = hundredths // 6000
+	local rest = hundredths % 6000
+	return string.format("%d:%02d.%02d", minutes, rest // 100, rest % 100)
+end
+
 return Format

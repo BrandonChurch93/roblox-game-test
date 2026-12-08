@@ -40,6 +40,8 @@ local ORDER = {
 	"ShowcaseController",
 	"JobController",
 	"CalloutFx",
+	"RivalRenderer",
+	"RaceController",
 	"InteractionController",
 	"GymController",
 	"RevealController",
