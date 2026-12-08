@@ -122,3 +122,36 @@ Critics' changes, in short:
 - Gate Lock: the slats read as dull red-brown wood at night with a decal; make the barrier glow; a popup behind the name board is cut; no mailbox in frame.
 - Residents: plates still meet labels (Dev, Sol); signs cut by posts and hedge; bare lawns; residents small in the doorway.
 - Carrier: the pet sits low against the head; scale it up and outline it; nothing reads from far away.
+
+## Round 5 · 2026-12-08, commit 12fcca5 (the last round)
+
+Fixes from round 4:
+
+- Alarm and snatch alert: while your own stand is alarmed or your pet is carried, the idle rings of your other stands fade (`Alarm.RingHush` 0.8); the carrier's marker reads "Your {pet}" to the owner (`Text.Showcase.CarriedYours`); the Bonk halo as before.
+- Gate Lock: the bars and sheet are `CoralDeep` Neon (they read coral under bloom) with a Coral curtain, posts and heights from `Showcase.Fence`; the lock disc carries a Paper ring (inset, so the stroke is not clipped) and a PointLight.
+- Carrier: the carried pet at `Carry.Scale` 1.25 with an outline (`Highlight` CarriedOutline) and `OnHandsStuds` 0.6.
+- Residents: plates ride at `LiftStuds` 4.5.
+
+Staging: as round 4; residents walk, so their shots bind a follow camera on the figure's facing (`BindToRenderStep`, Scriptable camera).
+
+Shots: r5_gatelock, r5_alarm, r5_snatch_alert, r5_carrier, r5_resident_t2, r5_resident_t4, r5_resident_t5.
+
+My notes: alarm 7 (one red, rings hushed, thief beside the stand; weak: a "+$30" tick lands on the Corgi, the drake's ring still reads); Gate Lock 7 (glowing coral bars, ringed disc, 3:57; weak: the goal card covers "Glass" on the sign, a tag behind the gate plate); residents 6 (Sol clean; Dev's plate cut by his porch roof at the new lift, Pilar's plate reads beside her head from a three quarter view); snatch alert 7 (named pet, halo, outline); carrier 7 (Your Corgi pill, outline, halo; weak: plain avatar, dark legs on the road).
+
+| Surface | Shots | Mine | Critic | Final |
+|---|---|---|---|---|
+| Alarm | r5_alarm | 7 | 6 | 6 |
+| Gate Lock on | r5_gatelock | 7 | 6 | 6 |
+| Resident homes, three tiers | r5_resident_t2, t4, t5 | 6 | 6 | 6 |
+| Snatch alert | r5_snatch_alert | 7 | 6 | 6 |
+| Carrier | r5_carrier | 7 | 6 | 6 |
+
+Critics' changes, in short:
+
+- Alarm: hide income ticks on an alarmed stand and light the pet at risk from the front; show the channel's progress and mark the thief (outline, tether); fade the other stands' accents further and keep yard labels from overlapping (Lotus Drake over Penguin).
+- Gate Lock: keep the goal card off the house sign and hide tags whose pet is behind the gate plate; tie the lock into the world (lamps tinted, the time left on the gate from data); a night grade pass (cooler grass and path, amber lamp pools, fewer competing accents).
+- Residents: plates anchored over the head and never under an eave (lower under a roof); each resident a clear spot with a home specific action and a visible prop; more identity (hair or hat, two color clothes) and cooler shade on porches.
+- Snatch alert: make the thief the hero (thicker pulsing outline, mark the empty stand, dim other labels and sparkles); fix label collisions (Glow Jelly's body over its rate line); a Bonk range state and a corgi that reads as a corgi.
+- Carrier: the corgi's colors and silhouette, carried across the arms; the carrier lit and outlined against the road with a ground ring; warm lamp pools on the asphalt and calmer accents nearby.
+
+All five surfaces end at 6 after 5 rounds and are carried to the quality loop (PROGRESS "Carried to the quality loop"). The yard passed at 7 in round 3.
