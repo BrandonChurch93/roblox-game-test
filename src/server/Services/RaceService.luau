@@ -426,7 +426,8 @@ local function step()
 				end
 			end
 		elseif driving then
-			watchStarts(actor, (car :: any).Chassis, true)
+			-- The first step in the seat only notes the zones: getting into a car parked in a start zone is not driving into it.
+			watchStarts(actor, (car :: any).Chassis, zonesIn[actor.UserId] ~= nil)
 		else
 			zonesIn[actor.UserId] = nil
 		end
