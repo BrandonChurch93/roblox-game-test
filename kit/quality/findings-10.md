@@ -73,3 +73,21 @@ Staging this round: the tutorial set done (tutorial Step 1 Done true; Skip only 
 Shots: r3_yard_day, r3_yard_night, r3_alarm, r3_gatelock, r3_resident_t2, r3_resident_t4, r3_resident_t5, r3_snatch_alert, r3_carrier.
 
 My notes: yard 7 (clean of tutorial clutter, labels over their pets, night lit; weak: the Koi hovers 3 studs over its stand by design, PetBuild Motion HoverLiftStuds, and several ticks fire at once); alarm 7 (beam, coral stand, banner with the pet's picture and an arrow; weak: the staged rival stands inside the pedestal, no time left cue); Gate Lock 7 (coral bars and lock disc, HUD countdown; weak: a tick cut by a post); residents 7 (Pilar on the porch, Dev in his chair, Sol; weak: a gate ball clips a label at tier 4, three Pigeons at tier 5); snatch alert 7 (copy says who, what and what to do, arrow and picture; weak: the beam stays on after the channel); carrier 7 (arms up, pet overhead, paw marker; weak: the pet faces away from a chaser behind).
+
+| Surface | Shots | Mine | Critic | Final |
+|---|---|---|---|---|
+| Showcase yard, day and night | r3_yard_day, r3_yard_night | 7 | 7 | 7 (passes) |
+| Alarm | r3_alarm | 7 | 6 | 6 |
+| Gate Lock on | r3_gatelock | 7 | 6 | 6 |
+| Resident homes, three tiers | r3_resident_t2, t4, t5 | 7 | 6 | 6 |
+| Snatch alert | r3_snatch_alert | 7 | 6 | 6 |
+| Carrier | r3_carrier | 7 | 6 | 6 |
+
+Critics' changes, in short:
+
+- Yard (7): labels larger than the pets in frame; Gold goes olive at night; the Mythic ring is a flat neon hoop; the hedge is one slab; the HUD covers sign and gate at this framing.
+- Alarm: the idle Mythic ring is louder than the alarm; banner coral, beam salmon and ring red are three reds; no time left; the staged thief stands inside the pedestal.
+- Gate Lock: the disc is the only cue and does not glow; the timer reads 227 with no unit; the bars look easy to step over; no mailbox in frame.
+- Residents: the resident plate overlaps a pet label (t2); Dev and Sol have no plate in view and are small; a gate finial cuts a label (t4); the Sardine hovers beside its stand; flat hedges, bare lawns.
+- Snatch alert: the goal card stays lit during the alert; no bonk cue on the thief or the button; the banner picture is small.
+- Carrier: the carried pet faces away and nothing names it; the outline is thin from far away; the paw marker sits on a yard label.

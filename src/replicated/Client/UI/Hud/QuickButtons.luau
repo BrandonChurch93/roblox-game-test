@@ -1,5 +1,6 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Text = require(Shared.Config.Text) :: any
@@ -7,6 +8,7 @@ local UI = script.Parent.Parent
 local Make = require(UI.Make)
 local Theme = require(UI.Theme)
 local Glyph = require(UI.Glyph)
+local Motion = require(UI.Motion)
 local Countdown = require(UI.Components.Countdown)
 local IconButton = require(UI.Components.IconButton)
 local Ring = require(UI.Components.Ring)
@@ -31,6 +33,8 @@ type Entry = {
 	Countdown: Countdown.Countdown?,
 	Detach: () -> (),
 	Shown: boolean,
+	Halo: Frame,
+	HaloTween: Tween?,
 }
 
 local HUD = Theme.Hud
@@ -63,6 +67,16 @@ function QuickButtons.new(props: Props)
 			Size = UDim2.fromOffset(size, size),
 			Visible = item.Name ~= "GateLock",
 		}, root)
+		local halo = Make.fill(HUD.AlertHalo.Fill, {
+			Name = "Halo",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(size + 2 * HUD.AlertHalo.Px, size + 2 * HUD.AlertHalo.Px),
+			BackgroundTransparency = HUD.AlertHalo.High,
+			Visible = false,
+			ZIndex = 0,
+		}, holder)
+		Make.corner(halo, "Full")
 		local button = IconButton.new({
 			Glyph = item.Glyph,
 			Fill = item.Fill,
@@ -132,6 +146,8 @@ function QuickButtons.new(props: Props)
 			Countdown = nil,
 			Detach = detach,
 			Shown = item.Name ~= "GateLock",
+			Halo = halo,
+			HaloTween = nil,
 		}
 	end
 	local self = setmetatable({ Instance = root, _entries = entries, _now = props.Now }, QuickButtons)
@@ -201,14 +217,31 @@ function QuickButtons.setCooldown(self: QuickButtons, name: string, endsAt: numb
 		Label = entry.Seconds,
 		EndsAt = endsAt,
 		Now = self._now,
-		Write = function(_clock: string, left: number): string
-			return tostring(left)
+		Write = function(clock: string, left: number): string
+			return if left >= HUD.CooldownClockFromSeconds then clock else tostring(left)
 		end,
 		OnTick = function(left: number)
 			entry.Ring:set(left / seconds)
 		end,
 		OnDone = clear,
 	})
+end
+
+-- A coral halo that breathes around a button the moment calls for (Bonk while your pet is carried off).
+function QuickButtons.setAlert(self: QuickButtons, name: string, on: boolean)
+	local entry = self:_entry(name)
+	if entry.HaloTween then
+		entry.HaloTween:Cancel()
+		entry.HaloTween = nil
+	end
+	local halo = HUD.AlertHalo
+	entry.Halo.Visible = on
+	entry.Halo.BackgroundTransparency = if Motion.isReduced() then halo.Low else halo.High
+	if on and not Motion.isReduced() then
+		local tween = TweenService:Create(entry.Halo, TweenInfo.new(halo.Seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = halo.Low })
+		tween:Play()
+		entry.HaloTween = tween
+	end
 end
 
 function QuickButtons.hits(self: QuickButtons): { GuiButton }
@@ -223,6 +256,9 @@ function QuickButtons.Destroy(self: QuickButtons)
 	for _, entry in self._entries do
 		if entry.Countdown then
 			entry.Countdown:Destroy()
+		end
+		if entry.HaloTween then
+			entry.HaloTween:Cancel()
 		end
 		entry.Detach()
 		entry.Ring:Destroy()

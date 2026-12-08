@@ -308,7 +308,7 @@ local function layout()
 	-- On a phone the pads, dial and wallet took over a third of the screen while driving: gems and the goal wait until the car stops.
 	local compact = driving and sheet
 	wallet:setCompact(compact)
-	goal:set(if compact then nil else goalData)
+	goal:set(if compact or next(guideHolds) ~= nil then nil else goalData)
 	drive:layout(touch, root.AbsoluteSize / Layers.scale() - Vector2.new(2, 2) * Theme.Layout.HudMargin, sheet)
 	drive:setExitHint(InputController.hint("ExitCar"))
 	layoutQuick()
@@ -360,7 +360,7 @@ end
 
 function HudController.setGoal(data: NextGoal.Goal?)
 	goalData = data
-	goal:set(if driving and Layers.isSheet() then nil else data)
+	goal:set(if (driving and Layers.isSheet()) or next(guideHolds) ~= nil then nil else data)
 end
 
 function HudController.setBadge(name: string, count: number?, dot: boolean?)
@@ -439,12 +439,16 @@ function HudController.setGuide(data: Guide.Data?)
 	end
 end
 
--- Another system speaking to the player (a snatch alarm, a pet in hand) holds the guide back, so its line never contradicts the moment.
+-- Another system speaking to the player (a snatch alarm, a pet in hand) holds the guide and the goal card back, so neither competes with the moment.
 function HudController.holdGuide(key: string, on: boolean)
 	local was = guideHidden()
+	local held = next(guideHolds) ~= nil
 	guideHolds[key] = if on then true else nil
 	if guideHidden() ~= was then
 		guide:set(if guideHidden() then nil else guideData)
+	end
+	if (next(guideHolds) ~= nil) ~= held then
+		goal:set(if next(guideHolds) ~= nil or (driving and Layers.isSheet()) then nil else goalData)
 	end
 end
 
@@ -470,6 +474,10 @@ end
 
 function HudController.setCooldown(name: string, endsAt: number?, seconds: number?)
 	quick:setCooldown(name, endsAt, seconds)
+end
+
+function HudController.setQuickAlert(name: string, on: boolean)
+	quick:setAlert(name, on)
 end
 
 function HudController.setQuickShown(name: string, shown: boolean)

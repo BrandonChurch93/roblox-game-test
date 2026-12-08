@@ -163,7 +163,8 @@ return {
 	InterpSeconds = 0.15,
 	PoseSharpness = 12,
 	SpeedSharpness = 8,
-	Nameplate = { LiftStuds = 1.1, NamePx = 26, TagPx = 18, PadPx = 10, GapPx = 2, WidthPx = 170, Fill = "Shade", FillTransparency = 0.15, Name = "TextOnDark", Tag = "Sun", Glyph = "home", GlyphPx = 16, MaxDistanceStuds = 70 },
+	-- At 70 the plate was gone when seen from the street across a tier 4 or 5 yard (G10.9 round 3).
+	Nameplate = { LiftStuds = 1.1, NamePx = 26, TagPx = 18, PadPx = 10, GapPx = 2, WidthPx = 170, Fill = "Shade", FillTransparency = 0.15, Name = "TextOnDark", Tag = "Sun", Glyph = "home", GlyphPx = 16, MaxDistanceStuds = 130 },
 	Van = {
 		Body = { Size = { 7, 6.5, 11 }, Color = "#F3E7D3" },
 		Cab = { Size = { 7, 4.6, 4 }, Color = "#1FB5AC" },

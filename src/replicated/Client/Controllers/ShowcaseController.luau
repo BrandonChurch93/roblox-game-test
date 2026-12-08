@@ -39,7 +39,7 @@ local ShowcaseController = {}
 type Stand = { Plot: number, Slot: number, Model: Model, Point: Attachment, Facing: Vector3, Row: number }
 type Label = { Part: Part, Key: string, Guis: { SurfaceGui }, Stand: Stand, Lift: number, Light: SpotLight }
 type Fence = { Model: Model, Bars: { BasePart } }
-type Alarm = { Until: number, Slot: number, Highlight: Highlight?, Sound: Sound?, Beam: BasePart? }
+type Alarm = { Until: number, Slot: number, From: number, Base: Vector3?, Highlight: Highlight?, Sound: Sound?, Beam: BasePart? }
 type Arm = Motor6D | AnimationConstraint
 type Carried = { Key: string, Look: string, Model: Model?, Glow: Highlight?, Hot: boolean, Lift: number, Tall: number, Marker: BillboardGui?, Arms: { Arm } }
 type Alert = { Banner: any, Arrow: Frame, Target: () -> Vector3?, Viewport: any }
@@ -78,6 +78,7 @@ local standsDirty = true
 local bonking = false
 local lockShown = false
 local guideHeld = false
+local bonkCalled = false
 
 local function serverNow(): number
 	return StateController.serverNow()
@@ -473,6 +474,7 @@ local function lockPlate(at: CFrame, parent: Instance)
 	disc.CanTouch = false
 	disc.CastShadow = false
 	disc.Parent = parent
+	Make.new("PointLight", { Color = Theme.color(plate.Fill), Brightness = plate.Light.Brightness, Range = plate.Light.RangeStuds, Shadows = false }, disc)
 	for _, face in { Enum.NormalId.Right, Enum.NormalId.Left } do
 		local gui = Make.new("SurfaceGui", {
 			Name = "Lock" .. face.Name,
@@ -611,7 +613,7 @@ local function refreshAlarms(now: number)
 				if not current or current.Until ~= alarm.Until or current.Slot ~= alarm.Slot then
 					clearAlarm(plot)
 					local stand = standModel(plot, alarm.Slot)
-					local made: Alarm = { Until = alarm.Until, Slot = alarm.Slot }
+					local made: Alarm = { Until = alarm.Until, Slot = alarm.Slot, From = now }
 					if stand then
 						local highlight = Instance.new("Highlight")
 						highlight.Name = "SnatchAlarm"
@@ -629,7 +631,8 @@ local function refreshAlarms(now: number)
 						beam.Shape = Enum.PartType.Cylinder
 						beam.Size = Vector3.new(size[2], size[1], size[1])
 						beam.CFrame = CFrame.new(base + Vector3.new(0, size[2] / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-						beam.Color = Theme.color(ALARM.Color)
+						-- Neon under bloom lifts a color about one step, so the deeper coral lands on the banner's coral.
+						beam.Color = Theme.color(ALARM.BeamColor)
 						beam.Material = Enum.Material.Neon
 						beam.Transparency = ALARM.BeamTransparency
 						beam.Anchored = true
@@ -639,6 +642,7 @@ local function refreshAlarms(now: number)
 						beam.CastShadow = false
 						beam.Parent = container
 						made.Beam = beam
+						made.Base = base
 						local sound = Sfx.make(ALARM.Sound, "Effects", stand.PrimaryPart or stand:FindFirstChildWhichIsA("BasePart", true))
 						if sound then
 							sound.RollOffMaxDistance = ALARM.SoundRangeStuds
@@ -682,24 +686,47 @@ local function dropCarried(key: string)
 end
 
 -- A paw disc over the carried pet, so a carrier stands out down the street. Not on top: an on-top billboard did not show in captures (G10.9 round 2).
-local function carrierMarker(character: Model, petStuds: number): BillboardGui?
+local function carrierMarker(character: Model, petStuds: number, petName: string?): BillboardGui?
 	local head = character:FindFirstChild("Head")
 	if not head or not head:IsA("BasePart") then
 		return nil
 	end
 	local look = CARRY.Marker
 	local lift = head.Size.Y / 2 + CARRY.AboveHeadStuds + petStuds + look.LiftStuds
+	local nameTall = if petName then look.NamePx + look.GapPx else 0
 	local board = Make.new("BillboardGui", {
 		Name = "CarrierMarker",
 		Adornee = head,
-		Size = UDim2.fromOffset(look.Px, look.Px),
+		Size = UDim2.fromOffset(if petName then look.NameWidthPx else look.Px, look.Px + nameTall),
+		-- The disc sits on the pet; the name hangs above it so it never covers the pet.
+		SizeOffset = Vector2.new(0, (nameTall / 2) / (look.Px + nameTall)),
 		StudsOffsetWorldSpace = Vector3.new(0, lift, 0),
 		AlwaysOnTop = false,
 		LightInfluence = 0,
 		MaxDistance = look.RangeStuds,
 		ResetOnSpawn = false,
 	}, container) :: BillboardGui
-	local disc = Make.fill(look.Fill, { Size = UDim2.fromScale(1, 1) }, board)
+	if petName then
+		local pill = Make.fill(look.NameFill, {
+			Name = "Name",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0),
+			Size = UDim2.fromOffset(0, look.NamePx),
+			AutomaticSize = Enum.AutomaticSize.X,
+		}, board)
+		Make.corner(pill, "Full")
+		Make.padding(pill, Theme.Space.M, 0)
+		Make.label(petName, { Size = "Body", Font = "Display", Text = Theme.textOnRole(look.NameFill), On = look.NameFill }, {
+			Size = UDim2.fromScale(0, 1),
+			AutomaticSize = Enum.AutomaticSize.X,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}, pill)
+	end
+	local disc = Make.fill(look.Fill, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.fromOffset(look.Px, look.Px),
+	}, board)
 	Make.corner(disc, "Full")
 	local glyph = Glyph.new("paw", look.GlyphPx, Theme.text(look.Glyph, look.Fill))
 	glyph.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -785,7 +812,8 @@ local function refreshCarried(now: number)
 						made.Model = model
 					end
 					made.Tall = tall
-					made.Marker = carrierMarker(character, tall)
+					local row = Pets.ById[carrying.Id]
+					made.Marker = carrierMarker(character, tall, if row then row.Name else nil)
 					made.Arms = carryArms(character)
 				end
 				made.Glow = glowFor(character, if made.Hot then CARRY.HotGlow else CARRY.Glow)
@@ -882,7 +910,9 @@ local function pointAlert()
 		current.Arrow.Visible = false
 		return
 	end
-	current.Arrow.Visible = true
+	-- In view, the stand's beam or the thief's glow already shows where; an arrow pointing "up" at it read as nonsense.
+	local _, onScreen = camera:WorldToViewportPoint(target)
+	current.Arrow.Visible = not onScreen
 	local offset = flat(target - camera.CFrame.Position)
 	local forward = flat(camera.CFrame.LookVector)
 	local right = flat(camera.CFrame.RightVector)
@@ -1077,6 +1107,11 @@ local function refresh()
 	if busy ~= guideHeld then
 		guideHeld = busy
 		HudController.holdGuide("showcase", busy)
+	end
+	local chase = alertCarrier ~= nil
+	if chase ~= bonkCalled then
+		bonkCalled = chase
+		HudController.setQuickAlert("Bonk", chase)
 	end
 	local showLock = onOwnPlot() and not VehicleController.isDriving()
 	if showLock ~= lockShown then
@@ -1362,6 +1397,15 @@ function ShowcaseController.start()
 				local wave = if Motion.isReduced() then 1 else math.sin(now * TAU * ALARM.FlashHz) * 0.5 + 0.5
 				alarm.Highlight.FillTransparency = if live then ALARM.FillLow + (ALARM.FillTransparency - ALARM.FillLow) * wave else 1
 				alarm.Highlight.OutlineTransparency = if live then 0 else 1
+			end
+			local beam, base = alarm.Beam, alarm.Base
+			if beam and base then
+				local span = alarm.Until - alarm.From
+				local left = if span > 0 then math.clamp((alarm.Until - server) / span, 0, 1) else 1
+				local size = ALARM.BeamStuds
+				local tall = math.max(size[2] * left, ALARM.BeamMinStuds)
+				beam.Size = Vector3.new(tall, size[1], size[1])
+				beam.CFrame = CFrame.new(base + Vector3.new(0, tall / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 			end
 		end
 		followCarried(now)
