@@ -497,8 +497,9 @@ function Props.grill(m: Modules, parent: Instance, frame: CFrame): Model
 	end
 	local radius = c.BowlStuds[1] / 2
 	local open = math.rad(c.LidOpenDeg)
-	local hinge = frame * CFrame.new(0, top, radius)
-	local lid = box(m, model, hinge, "Lid", Vector3.new(c.LidStuds[1], c.LidStuds[2], c.LidStuds[1]), CFrame.new(0, radius * math.sin(open), -radius * math.cos(open)) * CFrame.Angles(open, 0, 0), { Color = color, Decor = true })
+	-- Hinged at the side: tipped back, the lid showed the street a full disc and read as a ball on the grill.
+	local hinge = frame * CFrame.new(radius, top, 0)
+	local lid = box(m, model, hinge, "Lid", Vector3.new(c.LidStuds[1], c.LidStuds[2], c.LidStuds[1]), CFrame.new(-radius * math.cos(open), radius * math.sin(open), 0) * CFrame.Angles(0, 0, -open), { Color = color, Decor = true })
 	ellipsoid(lid)
 	local h = c.HandleStuds
 	box(m, model, frame, "Handle", Vector3.new(h[1], h[2], h[3]), CFrame.new(0, top - c.BowlStuds[2] / 2, -radius - h[3] / 2), { Color = metal, Decor = true, CastShadow = false })

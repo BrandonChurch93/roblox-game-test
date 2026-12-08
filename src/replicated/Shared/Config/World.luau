@@ -430,7 +430,7 @@ return {
 			LegStuds = 0.18,
 			LegFootRadius = 1.1,
 			LegTopRadius = 0.6,
-			LidStuds = { 2.4, 1.1 },
+			LidStuds = { 2.4, 0.9 },
 			LidOpenDeg = 100,
 			HandleStuds = { 0.8, 0.16, 0.24 },
 			Seat = { 0, 2.6, 0 },
