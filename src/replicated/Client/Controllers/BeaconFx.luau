@@ -20,20 +20,31 @@ local connections: { RBXScriptConnection } = {}
 local nightConnection: Signal.Connection? = nil
 local spin: RBXScriptConnection? = nil
 
-local function beams(model: Model): { BasePart }
+local function beams(model: Model): { Instance }
 	local list = {}
 	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") and item.Name == BEAM then
+		if item.Name == BEAM and (item:IsA("BasePart") or item:IsA("Beam")) then
 			table.insert(list, item)
 		end
 	end
 	return list
 end
 
+local function isShown(item: Instance): boolean
+	if item:IsA("Beam") then
+		return item.Enabled
+	end
+	return (item :: BasePart).Transparency < 1
+end
+
 local function show(model: Model, on: boolean, instant: boolean)
-	for _, part in beams(model) do
-		local own = part:GetAttribute("NightTransparency")
-		local goal = if not on then 1 elseif type(own) == "number" then own else Config.Beacon.NightTransparency
+	for _, item in beams(model) do
+		if item:IsA("Beam") then
+			item.Enabled = on
+			continue
+		end
+		local part = item :: BasePart
+		local goal = if on then Config.Beacon.NightTransparency else 1
 		if instant then
 			part.Transparency = goal
 		else
@@ -89,8 +100,8 @@ function BeaconFx.stats(): { [string]: number }
 	local count, shown = 0, 0
 	for model in rest do
 		count += 1
-		for _, part in beams(model) do
-			if part.Transparency < 1 then
+		for _, item in beams(model) do
+			if isShown(item) then
 				shown += 1
 				break
 			end

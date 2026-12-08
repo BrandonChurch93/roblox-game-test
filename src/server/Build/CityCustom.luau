@@ -1607,29 +1607,33 @@ function Custom.lighthouse(lot: Lot, _helpers: Helpers)
 	local beacon = Kit.group("Beacon", lot.model)
 	beacon.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local hub = Kit.part({ Name = "Hub", Size = Vector3.new(0.4, 0.4, 0.4), CFrame = lot.frame.Rotation + lampAt, Transparency = 1, Decor = true, CastShadow = false, Parent = beacon })
-	local count = beamSpec.Segments
-	local piece = beamSpec.LengthStuds / count
 	local nearClear = m.Lighting.Beacon.NightTransparency
+	local beamColor = lot.color(beamSpec.Color)
 	for _, side in { -1, 1 } do
-		for index = 1, count do
-			local share = (index - 0.5) / count
-			local part = Kit.part({
-				Name = "Beam",
-				Size = Vector3.new(
-					piece,
-					beamSpec.StartStuds[2] + (beamSpec.HeightStuds - beamSpec.StartStuds[2]) * share,
-					beamSpec.StartStuds[1] + (beamSpec.WidthStuds - beamSpec.StartStuds[1]) * share
-				),
-				CFrame = lot.frame.Rotation + lampAt + lot.frame.RightVector * (side * (lampSpec.DiameterStuds / 2 + piece * (index - 0.5))),
-				Color = lot.color(beamSpec.Color),
-				Material = Enum.Material.Neon,
-				Transparency = 1,
-				Decor = true,
-				CastShadow = false,
-				Parent = beacon,
-			})
-			part:SetAttribute("NightTransparency", nearClear + (beamSpec.FadeTo - nearClear) * (index - 1) / math.max(count - 1, 1))
-		end
+		local from = Instance.new("Attachment")
+		from.Position = Vector3.xAxis * (side * lampSpec.DiameterStuds / 2)
+		from.Parent = hub
+		local to = Instance.new("Attachment")
+		to.Position = Vector3.xAxis * (side * (lampSpec.DiameterStuds / 2 + beamSpec.LengthStuds))
+		to.Parent = hub
+		local ray = Instance.new("Beam")
+		ray.Name = "Beam"
+		ray.Attachment0 = from
+		ray.Attachment1 = to
+		ray.Width0 = beamSpec.StartStuds
+		ray.Width1 = beamSpec.WidthStuds
+		ray.FaceCamera = true
+		ray.Segments = beamSpec.Segments
+		ray.LightEmission = 1
+		ray.LightInfluence = 0
+		ray.Color = ColorSequence.new(beamColor)
+		ray.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, nearClear),
+			NumberSequenceKeypoint.new(beamSpec.FadeFrom, nearClear + (beamSpec.FadeTo - nearClear) / 2),
+			NumberSequenceKeypoint.new(1, beamSpec.FadeTo),
+		})
+		ray.Enabled = false
+		ray.Parent = hub
 	end
 	beacon.PrimaryPart = hub
 	beacon:AddTag("Beacon")

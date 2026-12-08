@@ -1404,8 +1404,8 @@ return {
 			Cap = { DiameterStuds = 11, RimStuds = 0.6, HeightStuds = 4.5, Color = "Awning.1", FinialStuds = 1.4 },
 			Lamp = { DiameterStuds = 3, Range = 48, Brightness = 2.4 },
 			-- Two beams from the lamp, opposite each other; BeaconFx shows and turns them at night.
-			-- In segments that widen and fade outward: one even slab read as a plank at night (W15, Phase 7).
-			Beam = { LengthStuds = 110, WidthStuds = 9, HeightStuds = 4, StartStuds = { 1.6, 1.2 }, Segments = 5, FadeTo = 0.93, Color = "WindowLit" },
+			-- A Beam object that widens and fades outward: part slabs, even in steps, read as a plank at night (W15, Phase 7).
+			Beam = { LengthStuds = 110, WidthStuds = 12, StartStuds = 1.6, Segments = 10, FadeFrom = 0.45, FadeTo = 1, Color = "WindowLit" },
 			Shed = { At = { -16, 12 }, Size = { 10, 7, 9 }, Wall = "BuildingWhite", Roof = "Awning.1", RoofRiseStuds = 2.4, RoofStuds = 0.4, OverhangStuds = 0.6, Door = { 2.8, 5.4, 0.2 }, DoorColor = "SignBoard" },
 		},
 		-- Ferry Terminal: the ticket hall on the quay faces Quay Road; a gangway north of it crosses to the ferry moored along the quay. Lot x runs north, +z east over the water.
