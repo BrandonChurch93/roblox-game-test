@@ -111,8 +111,8 @@ return {
 			CityHall_01 = {
 				{ Yaws = { 0 }, Out = 4.05, Size = { 3.1, 5 }, Columns = { -25.73, -20.88, 20.88, 25.73 }, Rows = { 14.2 } },
 				{ Yaws = { 0 }, Out = 4.05, Size = { 3.1, 4.2 }, Columns = { -25.73, -20.88, 20.88, 25.73 }, Rows = { 8.3 } },
-				{ Yaws = { 0 }, Out = 5.5, Size = { 2.8, 5 }, Columns = { -9.75, -4.94, -0.13, 4.68, 9.49 }, Rows = { 14.2 } },
-				{ Yaws = { 0 }, Out = 5.5, Size = { 2.8, 4.2 }, Columns = { -9.75, 9.49 }, Rows = { 8.3 } },
+				{ Yaws = { 0 }, Out = 5.5, Size = { 2.8, 5 }, Columns = { -9.75, -4.94, -0.13, 4.68, 9.89 }, Rows = { 14.2 } },
+				{ Yaws = { 0 }, Out = 5.5, Size = { 2.8, 4.2 }, Columns = { -9.75, 9.89 }, Rows = { 8.3 } },
 				-- The side windows sit toward the back on both sides; a face's x runs along -Z at yaw 90 and along +Z at yaw -90.
 				{ Yaws = { -90 }, Out = 31.05, Size = { 2.8, 5 }, Columns = { 2.9, 7.9, 12.8, 17.7 }, Rows = { 14.04 } },
 				{ Yaws = { -90 }, Out = 31.05, Size = { 2.8, 4.6 }, Columns = { 2.9, 7.9, 12.8, 17.7 }, Rows = { 7.8 } },
