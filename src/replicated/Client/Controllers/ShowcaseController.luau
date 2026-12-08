@@ -481,10 +481,13 @@ local function lockPlate(at: CFrame, parent: Instance)
 			LightInfluence = 0,
 			ResetOnSpawn = false,
 		}, disc) :: SurfaceGui
+		-- The face is painted unlit too: the lit part went dark red at night and the lock glyph sank into it (G10.9 round 2).
+		local face = Make.fill(plate.Fill, { Size = UDim2.fromScale(1, 1) }, gui)
+		Make.corner(face, "Full")
 		local glyph = Glyph.new("lock", plate.GlyphPx, Theme.text(plate.Glyph, plate.Fill))
 		glyph.AnchorPoint = Vector2.new(0.5, 0.5)
 		glyph.Position = UDim2.fromScale(0.5, 0.5)
-		glyph.Parent = gui
+		glyph.Parent = face
 	end
 end
 
