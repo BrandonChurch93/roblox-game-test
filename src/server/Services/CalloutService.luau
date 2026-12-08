@@ -920,6 +920,14 @@ local function walk(call: Call, dt: number): boolean
 	return path[index + 1] == nil
 end
 
+local function face(call: Call, at: Vector3)
+	local root = call.Root :: BasePart
+	local position = root.Position
+	if Vector3.new(at.X - position.X, 0, at.Z - position.Z).Magnitude > 1e-3 then
+		root.CFrame = CFrame.lookAt(position, Vector3.new(at.X, position.Y, at.Z))
+	end
+end
+
 local function startSneak(target: Target): Call?
 	local plot, slot = target.Plot, target.Slot
 	if not plot or not slot or not residentPlot(plot) then
@@ -1004,6 +1012,7 @@ local function sneakStep(call: Call, now: number, dt: number)
 				setPhase(call, "grab")
 			else
 				call.PhaseUntil = now + SNEAK.WaitMaxSeconds
+				face(call, gateOf(plot))
 				setPhase(call, "wait")
 			end
 		end
@@ -1022,9 +1031,8 @@ local function sneakStep(call: Call, now: number, dt: number)
 		if call.PhaseUntil == nil then
 			if walk(call, dt) then
 				local stand = ShowcaseService.standPosition(plot, slot)
-				local root = call.Root :: BasePart
 				if stand then
-					root.CFrame = CFrame.lookAt(root.Position, Vector3.new(stand.X, root.Position.Y, stand.Z))
+					face(call, stand)
 				end
 				call.PhaseUntil = now + SNEAK.ChannelSeconds
 				ShowcaseService.raiseAlarm(plot, slot)

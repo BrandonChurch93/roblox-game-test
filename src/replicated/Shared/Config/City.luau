@@ -87,7 +87,8 @@ return {
 		RoofUnits = { { -14, 14, 8, 5, 3 }, { 16, 30, 6, 4, 2.5 } },
 		Treadmill = { DeckStuds = { 3.4, 0.8, 7 }, PostStuds = { 0.3, 4 }, ConsoleStuds = { 3, 1.4, 0.6 } },
 		Turntable = { DiameterStuds = 26, HeightStuds = 0.6, RimStuds = 1, TurnDegreesPerSecond = 9, ShowStuds = 360 },
-		Bench = { Seats = 3, SeatEveryStuds = 2 },
+		-- A slumped Sneak is 3.4 studs across at the hands, so the seats sit that far apart on a bench long enough for all of them.
+		Bench = { Seats = 3, SeatEveryStuds = 3.4, LengthStuds = 10.8 },
 		SignPost = { SizeStuds = { 5, 2.4, 0.3 }, PostStuds = { 0.3, 3.4 } },
 		FireAnchorStuds = 1,
 	},

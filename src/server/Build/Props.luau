@@ -230,18 +230,19 @@ local function begin(m: Modules, name: string, parent: Instance): Model
 	return m.Kit.group(name, parent)
 end
 
-function Props.bench(m: Modules, parent: Instance, frame: CFrame): Model
+function Props.bench(m: Modules, parent: Instance, frame: CFrame, lengthStuds: number?): Model
 	local c, palette = m.World.ParkProps.Bench, m.Palette
+	local length = lengthStuds or c.LengthStuds
 	local model = begin(m, "Bench", parent)
 	local seatY = c.SeatHeightStuds - c.SeatStuds / 2
-	local seat = box(m, model, frame, "Seat", Vector3.new(c.LengthStuds, c.SeatStuds, c.DepthStuds), CFrame.new(0, seatY, 0), { Color = palette.Wood })
+	local seat = box(m, model, frame, "Seat", Vector3.new(length, c.SeatStuds, c.DepthStuds), CFrame.new(0, seatY, 0), { Color = palette.Wood })
 	local tilt = math.rad(c.BackTiltDeg)
-	box(m, model, frame, "Back", Vector3.new(c.LengthStuds, c.BackHeightStuds, c.BackStuds),
+	box(m, model, frame, "Back", Vector3.new(length, c.BackHeightStuds, c.BackStuds),
 		CFrame.new(0, c.SeatHeightStuds + c.BackHeightStuds / 2 * math.cos(tilt), c.DepthStuds / 2 - c.BackStuds / 2 + c.BackHeightStuds / 2 * math.sin(tilt)) * CFrame.Angles(tilt, 0, 0),
 		{ Color = palette.Wood, Decor = true })
 	for _, side in { -1, 1 } do
 		box(m, model, frame, "Leg", Vector3.new(c.LegStuds, c.SeatHeightStuds - c.SeatStuds, c.DepthStuds * 0.85),
-			CFrame.new(side * (c.LengthStuds / 2 - c.LegStuds * 1.5), (c.SeatHeightStuds - c.SeatStuds) / 2, 0),
+			CFrame.new(side * (length / 2 - c.LegStuds * 1.5), (c.SeatHeightStuds - c.SeatStuds) / 2, 0),
 			{ Color = palette.MetalDark, Decor = true, CastShadow = false })
 	end
 	model.PrimaryPart = seat

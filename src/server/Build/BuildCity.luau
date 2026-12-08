@@ -728,7 +728,7 @@ local function shell(lot: Lot)
 	if spec.TimeOutBench then
 		local b = spec.TimeOutBench
 		local frame = lot.frame * CFrame.new(b[1], top, b[2]) * CFrame.Angles(0, -math.rad(b[3]), 0)
-		local bench = m.Props.bench(m, lot.model, frame)
+		local bench = m.Props.bench(m, lot.model, frame, defaults.Bench.LengthStuds)
 		bench.Name = "TimeOutBench"
 		bench:AddTag("TimeOutBench")
 		local seats = m.Callouts.Kinds.sneak.BenchSeats
@@ -742,7 +742,7 @@ local function shell(lot: Lot)
 			attachment.WorldCFrame = frame * CFrame.new((index - (seats + 1) / 2) * each, seatY, 0)
 		end
 		local post = defaults.SignPost
-		local signAt = frame * CFrame.new(m.World.ParkProps.Bench.LengthStuds / 2 + post.SizeStuds[1] / 2 + 1, 0, 0)
+		local signAt = frame * CFrame.new(defaults.Bench.LengthStuds / 2 + post.SizeStuds[1] / 2 + 1, 0, 0)
 		Kit.part({
 			Name = "TimeOutPost",
 			Size = Vector3.new(post.PostStuds[1], post.PostStuds[2], post.PostStuds[1]),
