@@ -648,6 +648,9 @@ return {
 		SmallDot = 14,
 		You = 36,
 		RingStroke = 3,
+		-- At this map's scale a lost pet's search circle came out 34 px, under its own 30 px dot; a ring never draws smaller, and its soft fill shows the area.
+		RingMinPx = 64,
+		RingFillTransparency = 0.8,
 		ChipTransparency = 0.08,
 		Kinds = {
 			You = { Fill = "Sky" },

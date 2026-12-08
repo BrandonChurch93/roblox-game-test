@@ -492,7 +492,9 @@ local function build(context: { close: () -> (), args: any })
 					Name = "Ring_" .. id,
 					AnchorPoint = MIDDLE,
 					Position = at(point),
-					Size = span(2 * marker.RadiusStuds * PER_STUD),
+					Size = span(math.max(2 * marker.RadiusStuds * PER_STUD, MAP.RingMinPx)),
+					BackgroundColor3 = Theme.color(marker.Fill),
+					BackgroundTransparency = MAP.RingFillTransparency,
 					ZIndex = Z.Rings,
 				}, ringsLayer)
 				Make.corner(ring, "Full")

@@ -222,7 +222,7 @@ return function(t: Runner.Context)
 				if target and target.Spot then
 					local spot = target.Spot :: any
 					t.expect((CalloutService.startCall("lost_pet", target))).equal(true)
-					local row = CalloutService.calls().lost_pet
+					local row = CalloutService.calls().Calls.lost_pet
 					t.expect(row).truthy()
 					local circle = row.Circle
 					local offset = Vector2.new(spot.Position.X - circle[1], spot.Position.Z - circle[2]).Magnitude
