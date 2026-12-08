@@ -1,5 +1,4 @@
 --!strict
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,7 +30,8 @@ local PER_STUD = WIDTH / SPAN.X
 local MIDDLE = Vector2.new(0.5, 0.5)
 local CHIP = "Paper"
 
-local Z = { Land = 1, Roads = 2, Tap = 3, Rings = 4, Places = 5, Marks = 6, Chips = 7, You = 8, Legend = 9 }
+-- Chips sit under the dots: a pin dropped beside a district's name hid under its chip.
+local Z = { Land = 1, Roads = 2, Tap = 3, Rings = 4, Chips = 5, Places = 6, Marks = 8, You = 9, Legend = 10 }
 
 local function toCanvas(x: number, z: number): Vector2
 	return Vector2.new((x - BOUNDS.MinX) * PER_STUD, (z - BOUNDS.MinZ) * PER_STUD)
@@ -271,7 +271,8 @@ local function build(context: { close: () -> (), args: any })
 		local scale = math.min(room.X / WIDTH, room.Y / HEIGHT)
 		fit.Scale = scale
 		frame.Size = UDim2.fromOffset(WIDTH * scale, HEIGHT * scale)
-		holder.Size = UDim2.new(1, 0, 0, HEIGHT * scale)
+		-- A scrolling frame sizes its children by its window, padding included, so a full width holder ran past the right edge.
+		holder.Size = UDim2.fromOffset(room.X, HEIGHT * scale)
 	end
 	table.insert(connections, panel.Body:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(resize))
 	task.defer(resize)
@@ -307,8 +308,8 @@ local function build(context: { close: () -> (), args: any })
 
 	local tap = Make.hit({ Name = "Tap", Size = UDim2.fromScale(1, 1), ZIndex = Z.Tap, Selectable = false }, canvas)
 	table.insert(connections, tap.Activated:Connect(function(input: InputObject)
-		local screen = Vector2.new(input.Position.X, input.Position.Y) + GuiService:GetGuiInset()
-		local share = (screen - canvas.AbsolutePosition) / canvas.AbsoluteSize
+		-- An input's position and AbsolutePosition are both measured below the top bar (measured): no inset to add.
+		local share = (Vector2.new(input.Position.X, input.Position.Y) - canvas.AbsolutePosition) / canvas.AbsoluteSize
 		if share.X < 0 or share.X > 1 or share.Y < 0 or share.Y > 1 then
 			return
 		end
