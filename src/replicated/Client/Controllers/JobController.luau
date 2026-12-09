@@ -143,13 +143,15 @@ local function refreshJob()
 	end
 	local glyphName: string = JobRules.Glyphs[current.Id]
 	local par: number = current.Par or 0
-	local line = detail(current)
+	local objective = detail(current)
+	local line: string = Jobs[current.Id].Name
 	if (current.Streak or 0) > 0 then
 		line ..= " · " .. Copy.named(T.Streak, { count = Copy.fillNumber(current.Streak) })
 	end
+	-- The objective leads, as a call's phase line does: a phone shows only the first line.
 	HudController.setTrackerFor("job", {
 		Glyph = glyphName,
-		Title = Jobs[current.Id].Name,
+		Title = if objective ~= "" then objective else Jobs[current.Id].Name,
 		Detail = line,
 		Progress = if current.Phase == "patrol" and current.Count then (current.Index - 1) / current.Count else nil,
 		EndsAt = if par > 0 then current.StartedAt + par else nil,

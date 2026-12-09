@@ -46,8 +46,8 @@ end
 export type EdgeMark = typeof(EdgeMark.new({ Fill = "Sun", Glyph = "pin" }))
 
 -- Slides along its own edge past every shown item, to the nearer side that stays on screen: pinned on them, the mark covered the guide card (G6.1 five minutes round 5), pushed left past it, the home button (grab round 8), and on a side edge it sat on the wallet (Phase 7 night pass).
-local function clear(at: Vector2, origin: Vector2, bounds: Vector2, inset: number, avoid: { GuiObject }): Vector2
-	local reach = LOOK.SizePx / 2 + LOOK.PointerPx + LOOK.MarginPx
+local function clear(at: Vector2, origin: Vector2, bounds: Vector2, inset: number, avoid: { GuiObject }, scale: number): Vector2
+	local reach = (LOOK.SizePx / 2 + LOOK.PointerPx + LOOK.MarginPx) * scale
 	local alongY = at.X <= inset + 0.5 or at.X >= bounds.X - inset - 0.5
 	local best: Vector2? = nil
 	for _, way in { -1, 1 } do
@@ -91,7 +91,9 @@ function EdgeMark.point(self: EdgeMark, world: Vector3?, area: GuiObject, avoid:
 	local screen, onScreen = camera:WorldToScreenPoint(world)
 	local origin = area.AbsolutePosition
 	local bounds = area.AbsoluteSize
-	local inset = LOOK.MarginPx + LOOK.SizePx / 2 + LOOK.PointerPx
+	-- Everything here is in screen pixels; the HUD's UIScale (0.62 on a phone) applies to the offset written back, so it is divided out.
+	local scale = if self.Instance.AbsoluteSize.X > 0 then self.Instance.AbsoluteSize.X / LOOK.SizePx else 1
+	local inset = (LOOK.MarginPx + LOOK.SizePx / 2 + LOOK.PointerPx) * scale
 	local spot = Vector2.new(screen.X, screen.Y) - origin
 	if onScreen and screen.Z > 0 and spot.X > inset and spot.Y > inset and spot.X < bounds.X - inset and spot.Y < bounds.Y - inset then
 		self.Instance.Visible = false
@@ -108,9 +110,9 @@ function EdgeMark.point(self: EdgeMark, world: Vector3?, area: GuiObject, avoid:
 	local stretch = math.min(half.X / math.max(math.abs(way.X), 1e-3), half.Y / math.max(math.abs(way.Y), 1e-3))
 	local at = center + way * stretch
 	if avoid then
-		at = clear(at, origin, bounds, inset, avoid)
+		at = clear(at, origin, bounds, inset, avoid, scale)
 	end
-	self.Instance.Position = UDim2.fromOffset(at.X, at.Y)
+	self.Instance.Position = UDim2.fromOffset(at.X / scale, at.Y / scale)
 	self._orbit.Rotation = math.deg(math.atan2(way.X, -way.Y))
 	self.Instance.Visible = true
 end
