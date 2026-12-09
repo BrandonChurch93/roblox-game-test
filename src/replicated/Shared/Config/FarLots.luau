@@ -10,6 +10,25 @@ return {
 	Bulbs = { EveryStuds = 2.2, BulbStuds = 0.9 },
 	-- An arcade cabinet in its own frame (screen toward -z): body, screen, marquee top, a control deck.
 	Cabinet = { BodyStuds = { 3.2, 6.2, 3 }, Body = "Neon.Cabinet", ScreenStuds = { 2.4, 2, 0.3 }, ScreenY = 3.6, Screens = { "Neon.Accent", "Neon.Lime", "Neon.Pink" }, TopStuds = { 3.4, 0.9, 3.2 }, Tops = { "Neon.Pink", "Neon.Yellow", "Neon.Accent", "Neon.Primary" }, DeckStuds = { 3.2, 0.5, 1.4 }, DeckY = 3 },
+	-- A hangar in its lot frame (open front toward -z): walls, a barrel roof across the width, door leaves pushed to the sides, a catwalk, lamps.
+	Hangar = {
+		BodyStuds = { 80, 92 },
+		WallStuds = 22,
+		ThicknessStuds = 1,
+		Roof = { RiseStuds = 16, Pieces = 12, ThicknessStuds = 1, Color = "Sky.Orange", Rib = "BuildingWhite", RibEvery = 3 },
+		Wall = "BuildingWhite",
+		Base = "Sky.SteelDark",
+		BaseStuds = 2.4,
+		Leaves = { WidthStuds = 12, ThicknessStuds = 1.2, Color = "Sky.Steel" },
+		Header = { Size = { 30, 5, 0.8 } },
+		Floor = { Color = "Sky.Apron", Line = "Sky.Line", LineStuds = 0.6 },
+		Catwalk = { Y = 13, DepthStuds = 4, RailStuds = 3, Color = "Sky.SteelDark" },
+		Clerestory = { Y = 15, HeightStuds = 4, EveryStuds = 10, WidthStuds = 6 },
+		Lamps = { { -20, -10 }, { 20, -10 }, { 0, 20 } },
+		Lamp = { DropStuds = 4, BulbStuds = 1.6, Color = "WindowLit", Range = 40, Brightness = 2 },
+	},
+	-- A wind sock: pole, ring and four striped tapering pieces blowing along the sock's facing.
+	WindSock = { PoleStuds = { 0.5, 14 }, Pole = "Sky.SteelDark", Pieces = 4, LengthStuds = 2.4, StartStuds = 2.4, EndStuds = 1, DroopDeg = 8, Colors = { "Sky.Orange", "BuildingWhite" } },
 	-- A coin telescope on a post: the head tilts up toward the view.
 	Viewer ={ FootStuds = { 2.4, 0.5 }, PostStuds = { 0.6, 3.4 }, HeadStuds = { 1.6, 1.5, 2.8 }, EyeStuds = { 0.7, 1.4 }, TiltDeg = 14, Color = "Hills.Primary", Post = "MetalDark", Eye = "Gold" },
 	Lots = {
@@ -249,6 +268,61 @@ return {
 			Windows = { FirstStuds = 16, EveryY = 10, EveryX = 8, Size = { 4, 5.4 }, TopMarginStuds = 6, SideMarginStuds = 5, ProudStuds = 0.2 },
 			Blade = { WidthStuds = 2.2, ProudStuds = 3, BottomStuds = 16, Share = 0.55, InsetStuds = 4 },
 			Roof = { EdgeStuds = 0.8, Unit = { 10, 4, 8 } },
+		},
+		-- The terminal: a two floor glass hall (a shell) under a barrel vault, a drop off canopy, the name on the vault's front, the departures board behind the glass.
+		terminal = {
+			Kind = "terminal",
+			FrontDeg = 0,
+			Pad = "Sky.Apron",
+			Body = { -120, -30, 120, 36 },
+			Floors = 2,
+			GroundStoryStuds = 16,
+			GlassTopStuds = 13,
+			Wall = "BuildingWhite",
+			Trim = "Sky.Orange",
+			Glass = { -114, 114 },
+			Door = { -30, 12 },
+			NoParapet = true,
+			RoofUnits = {},
+			UpperWindow = { Ribbon = true, WidthStuds = 6, EveryStuds = 10, SillStuds = 2, HeadStuds = 10, ProudStuds = 0.2, MarginStuds = 4 },
+			Lamps = { { -80, 0 }, { -30, 0 }, { 20, 0 }, { 70, 0 } },
+			Vault = { RiseStuds = 10, OverhangStuds = 4, Pieces = 10, ThicknessStuds = 1, Color = "BuildingWhite", Edge = "Sky.Orange", EdgeStuds = 1.2 },
+			NameBoard = { Size = { 64, 6, 1 }, LiftStuds = 0.6 },
+			Canopy = { X = { -70, 10 }, Z = { -43, -30 }, HeightStuds = 12, ThicknessStuds = 0.8, PostStuds = 0.8, PostEveryStuds = 20, Color = "BuildingWhite", Edge = "Sky.Orange" },
+			-- One line per gated district, its name from World.Zones, a status light beside it.
+			Departures = { X = 50, Z = -27, BottomStuds = 3.6, Size = { 34, 8.4, 0.6 }, LineStuds = 1.3, Color = "Sky.Board", Light = "Neon.Lime", HangStuds = 0.15 },
+			Benches = { { -100, -38, 0 }, { 60, -38, 0 }, { 90, -38, 0 } },
+			Planters = { { -84, -38 }, { 30, -38 }, { 110, -38 } },
+			Lanterns = { { -110, -42 }, { 0, -42 }, { 110, -42 } },
+			WindSocks = { { 130, -36, 70 } },
+		},
+		control_tower = {
+			Kind = "controlTower",
+			FrontDeg = 0,
+			Pad = "Sky.Apron",
+			Base = { Size = { 24, 10, 24 }, Color = "BuildingWhite", Trim = "Sky.Orange", Door = { 6, 8 } },
+			Shaft = { HeightStuds = 88, DiameterStuds = 14, Color = "BuildingWhite", Stripe = "Sky.Orange", StripeEveryStuds = 22, StripeStuds = 2.4, Slit = { EveryStuds = 11, Size = { 1.6, 5 } } },
+			-- From the shaft's top: flare, deck, glass, roof, cap (diameter, height, color).
+			Cab = { { 20, 3, "BuildingWhite" }, { 27, 0.8, "Sky.SteelDark" }, { 22, 9, "Sky.CabGlass" }, { 27, 1.6, "Sky.Orange" }, { 12, 3, "BuildingWhite" } },
+			Mullions = 10,
+			Rail = { RadiusStuds = 13, HeightStuds = 3, Segments = 20, Studs = 0.3, Color = "Sky.SteelDark" },
+			Antenna = { HeightStuds = 12, Studs = 0.5, Beacon = 1.6, BeaconColor = "Sky.Orange" },
+		},
+		hangar_a = { Kind = "hangar", FrontDeg = 90, Pad = "Sky.Apron" },
+		hangar_b = { Kind = "hangar", FrontDeg = 270, Pad = "Sky.Apron" },
+		-- The cradle faces the rail (east). The cloud gate stands at its back edge (z 32); the fence runs from the gate's posts round the cradle.
+		sky_launch = {
+			Kind = "skyLaunch",
+			FrontDeg = 90,
+			Deck = { X = 15, FromZ = 32, ToZ = -44, LiftStuds = 0.2, Color = "Sky.SteelDark", Chevron = "Sky.Chevron", ChevronEvery = 8, ChevronStuds = { 1.2, 7 } },
+			Guides = { X = 12, HeightStuds = 1.2, WidthStuds = 1, Color = "Sky.Orange" },
+			Sled = { Size = { 9, 0.5, 14 }, Z = 4, Color = "Sky.Orange", Stripe = "Sky.Chevron" },
+			-- The low fence a player sees, and the tall collider over it that nobody jumps.
+			Fence = { X = 16, EndZ = -48, PostEveryStuds = 6, PostStuds = 0.5, HeightStuds = 4, Bars = 2, BarStuds = 0.3, Color = "Sky.SteelDark", Cap = "Sky.Orange", WallStuds = 48, WallThickStuds = 2 },
+			-- The launch zone over the deck (x half width, z from, z to, height).
+			Trigger = { 13, 28, -40, 14 },
+			Sign = { At = { 0, -46 }, Size = { 20, 3.6, 0.6 }, PostStuds = { 0.5, 5.4 } },
+			WindSocks = { { -24, 10, 90 }, { 24, -30, 90 } },
 		},
 		-- The cinema's front: a marquee canopy with the name board and chase bulbs, poster frames either side, a blade sign of letters.
 		bay_cinema = {

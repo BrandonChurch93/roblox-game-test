@@ -87,4 +87,16 @@ return {
 		Violet = "#9B6BFF",
 		Tile = { "#7A3CFF", "#00E5FF", "#FF4FB8", "#FFE15A", "#7CFF6B" },
 	},
+	Sky = {
+		Orange = "#FF7A2F",
+		OrangeDark = "#D9591A",
+		Steel = "#A4ADB8",
+		SteelDark = "#5E6773",
+		CabGlass = "#5FC79A",
+		Glass = "#8CCFE0",
+		Board = "#23283A",
+		Apron = "#C9C4B8",
+		Line = "#FFD23F",
+		Chevron = "#F4F1E8",
+	},
 }
