@@ -326,7 +326,7 @@ local function openPieces(World: any, a: Vector3, b: Vector3, length: number): {
 			local qx, qz = px - a.X, pz - a.Z
 			local t = (qx * rz - qz * rx) / denom
 			local u = (qx * wz - qz * wx) / denom
-			if t < 0 or t > 1 or u < 0 or u > 1 then
+			if u < 0 or u > 1 then
 				continue
 			end
 			local fromY, toY = points[index][3] or 0, points[index + 1][3] or 0
@@ -335,7 +335,10 @@ local function openPieces(World: any, a: Vector3, b: Vector3, length: number): {
 			end
 			local sine = math.abs(denom) / (length * math.sqrt(rx * rx + rz * rz))
 			local half = (road.Width / 2 + gap) / math.max(sine, 0.2)
-			table.insert(cuts, { t * length - half, t * length + half })
+			-- A crossing just past this run's end still opens the part of the run inside the road's width.
+			if t * length + half > 0 and t * length - half < length then
+				table.insert(cuts, { t * length - half, t * length + half })
+			end
 		end
 	end
 	table.sort(cuts, function(x, y)
