@@ -240,9 +240,11 @@ function CodeAuditRun.run(ctx: Ctx): any
 	if http ~= false then
 		table.insert(findings, { Audit = "Security", Where = "HttpService.HttpEnabled", What = tostring(http) })
 	end
-	local starter = game:GetService("StarterPlayer") :: any
-	local avatar = starter.GameSettingsAvatar
-	if avatar ~= Enum.GameAvatarType.R15 then
+	-- Game Settings' avatar type cannot be read by a script either; R15 is proven in Play by the character's RigType.
+	local avatarOk, avatar = pcall(function()
+		return (game:GetService("StarterPlayer") :: any).GameSettingsAvatar
+	end)
+	if avatarOk and avatar ~= Enum.GameAvatarType.R15 then
 		table.insert(findings, { Audit = "R15", Where = "StarterPlayer.GameSettingsAvatar", What = tostring(avatar) })
 	end
 
@@ -257,7 +259,7 @@ function CodeAuditRun.run(ctx: Ctx): any
 		Scripts = #list,
 		ColorInstances = colorChecked,
 		ConfigColors = hexChecked,
-		Avatar = tostring(avatar),
+		Avatar = if avatarOk then tostring(avatar) else "not readable",
 		LoadStringReadable = readOk,
 		Counts = byAudit,
 		Findings = findings,
