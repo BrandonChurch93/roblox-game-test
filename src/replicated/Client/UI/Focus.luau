@@ -12,11 +12,12 @@ local RING_ROLE = "Sky"
 -- what is drawn, so the ring takes the drawn share of it on each axis.
 function Focus.attach(hit: GuiButton, radius: string | number | UDim, xShare: number?, yShare: number?): Frame
 	local reach = GAP + WEIGHT
+	local xs, ys = xShare or 1, yShare or 1
+	-- A selection image ignores AnchorPoint: an anchored center put the ring's corner on the button's center.
 	local ring = Make.frame({
 		Name = "FocusRing",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(xShare or 1, 2 * reach, yShare or 1, 2 * reach),
+		Position = UDim2.new((1 - xs) / 2, -reach, (1 - ys) / 2, -reach),
+		Size = UDim2.new(xs, 2 * reach, ys, 2 * reach),
 	})
 	local corner = Make.radius(radius)
 	Make.corner(ring, if corner.Scale > 0 then corner else UDim.new(0, corner.Offset + reach))

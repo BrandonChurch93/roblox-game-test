@@ -324,8 +324,8 @@ return {
 		LabEmptyHeight = 260,
 		LabEmptyWell = 96,
 		HallPanelWidth = 760,
-		-- At 440 and 132 the second offer was cut off and the Chances button clipped under the wrapped From line.
-		HallPanelHeight = 580,
+		-- At 440 and 132 the second offer was cut off and the Chances button clipped under the wrapped From line; at 580 the second card still scrolled.
+		HallPanelHeight = 630,
 		HallRowHeight = 156,
 		HomePanelWidth = 900,
 		HomePanelHeight = 720,
