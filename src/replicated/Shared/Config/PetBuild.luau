@@ -241,6 +241,7 @@ return {
 		Strap = "#6B4A33",
 		Phones = "#34405C",
 		Visor = "#3DF2FF",
+		Storm = "#5B6478",
 	},
 	GlassTransparency = 0.2,
 	Eyes = {
@@ -445,6 +446,11 @@ return {
 		tufted = {
 			{ Shape = "ell", At = { 0, 0.12, 0 }, Size = { 0.32, 0.62, 0.26 }, Role = "Body", Turn = { 0, 0, 22 } },
 			{ Shape = "ell", At = { -0.12, 0.46, 0 }, Size = { 0.16, 0.36, 0.16 }, Role = "Accent", Turn = { 0, 0, 30 } },
+		},
+		-- A deer's ears stand out sideways and wide: upright pointed ears read as a cat or a fox.
+		wide = {
+			{ Shape = "ell", At = { -0.22, 0.02, 0.05 }, Size = { 0.78, 0.36, 0.2 }, Role = "Body", Turn = { 0, 0, -20 } },
+			{ Shape = "ell", At = { -0.24, 0.03, -0.02 }, Size = { 0.52, 0.2, 0.1 }, Role = "Belly", Turn = { 0, 0, -20 } },
 		},
 	},
 	-- Tails sit at the rig's Tail anchor; +z points away behind the pet.
@@ -724,13 +730,14 @@ return {
 		Epic = { Rings = 1, Bar = 1.4, Sparkles = true },
 		Legendary = { Rings = 1, Bar = 1.8, Sparkles = true, Light = true, Pillar = true },
 		Mythic = { Rings = 2, Bar = 1.8, Sparkles = true, Light = true, Pulse = true, Motes = true, Aura = true, Pillar = true },
-		Secret = { Rings = 2, Bar = 2, Sparkles = true, Light = true, Pulse = true, Rainbow = true, Aura = true, Pillar = true, FillTransparency = 0.6 },
+		Secret = { Rings = 2, Bar = 3, Sparkles = true, Light = true, Pulse = true, Rainbow = true, Aura = true, Pillar = true, FillTransparency = 0.6 },
 	},
 	-- Neon shifts violet toward pink and pure gold toward lemon, so these tiers use tones that stay apart once lit; the rest use the rarity color.
 	RingColors = { Rare = "#2E9BE8", Epic = "#5B5BFF", Legendary = "#C0680C", Mythic = "#E8506A" },
 	-- A soft column of light rising from the ring, from Legendary up.
 	-- At 2.6 wide its foot showed as a colored square inside the ring.
-	Pillar = { HeightStuds = 7, Width = { 1.6, 0.5 }, Transparency = { 0.6, 1 } },
+	-- At 0.6 at its foot the column vanished against a pale wall and Legendary read as Rare (G12.5).
+	Pillar = { HeightStuds = 7, Width = { 1.6, 0.5 }, Transparency = { 0.35, 1 } },
 	-- At 24 segments the ring read faceted up close.
 	Ring = { DiameterShare = 1.05, Segments = 40, OverlapShare = 1.05, BarStuds = 0.14, BandGapStuds = 0.32, LiftStuds = 0.05, FillStuds = 0.04, FillTransparency = 0.68 },
 	RainbowSaturation = 0.75,
@@ -740,7 +747,156 @@ return {
 	Aura = { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 6, Lifetime = { 1.4, 2 }, Speed = { 0.3, 0.6 }, Size = { 1, 2.2 }, Spread = 180, Transparency = 0.55 },
 	Light = { Range = 9, Brightness = 1.2 },
 	SecretRimRole = "Paper",
-	-- Per pet: Pieces replaces fields of a rig piece by Name (Remove = true drops it), Add adds pieces (with an Anchor, on an Eye, or as a patch), Eyes replaces eye fields
+	-- Body plans shared by several pets, written for one rig. A pet lists them in Kits; its own fields then apply on top.
+	-- On one rig head and muzzle every quad read as a teddy bear and every bird as a duck (G12.5 critics).
+	Kits = {
+		-- quad: a long tapered muzzle and pale cheek ruffs.
+		canine = {
+			Pieces = {
+				Head = { Size = { 1.6, 1.5, 1.45 } },
+				Muzzle = { At = { 0, 1.76, -1.25 }, Size = { 0.6, 0.5, 0.9 } },
+				Nose = { At = { 0, 1.9, -1.66 }, Size = { 0.24 } },
+			},
+			Add = {
+				{ Name = "Ruff", Shape = "ell", At = { -0.6, 1.68, -0.62 }, Size = { 0.45, 0.6, 0.5 }, Turn = { 0, 0, 40 }, Role = "Belly", Mirror = true },
+			},
+			Anchors = { Snout = { 0, 1.78, -1.68 } },
+		},
+		-- quad: a wide head, a small flat muzzle, a pink nose and whiskers.
+		feline = {
+			Extras = { "whiskers" },
+			Pieces = {
+				Head = { Size = { 1.9, 1.6, 1.5 } },
+				Muzzle = { At = { 0, 1.74, -1.12 }, Size = { 0.7, 0.42, 0.36 } },
+				Nose = { At = { 0, 1.9, -1.27 }, Size = { 0.17 }, Color = "Pink" },
+			},
+		},
+		-- quad: long thin legs, a neck, a small head held high and a long muzzle.
+		deer = {
+			Ears = "wide",
+			Pieces = {
+				Body = { At = { 0, 1.45, 0.2 }, Size = { 1.3, 1.05, 1.75 } },
+				Belly = { At = { 0, 1.32, -0.42 }, Size = { 0.82, 0.72, 0.55 } },
+				Head = { At = { 0, 2.6, -0.62 }, Size = { 1.4, 1.35, 1.3 } },
+				Muzzle = { At = { 0, 2.3, -1.25 }, Size = { 0.6, 0.52, 0.8 } },
+				Nose = { At = { 0, 2.42, -1.62 }, Size = { 0.2 } },
+				FrontFoot = { At = { -0.36, 0.62, -0.42 }, Size = { 0.3, 1.25, 0.32 } },
+				BackFoot = { At = { -0.38, 0.62, 0.72 }, Size = { 0.32, 1.25, 0.34 } },
+			},
+			Add = {
+				{ Name = "Neck", Shape = "ell", At = { 0, 2.0, -0.42 }, Size = { 0.6, 1.0, 0.6 }, Turn = { -22, 0, 0 }, Role = "Body" },
+			},
+			Anchors = {
+				Ear = { -0.5, 2.95, -0.55 },
+				Top = { 0, 3.25, -0.62 },
+				Tail = { 0, 1.6, 1.02 },
+				Back = { 0, 1.95, 0.25 },
+				Neck = { 0, 1.95, -0.5 },
+				Snout = { 0, 2.3, -1.62 },
+				Core = { 0, 1.45, 0.2 },
+			},
+		},
+		-- quad: a long low body on splayed feet, a wide flat head with the eyes on top and a wide mouth.
+		lizard = {
+			Ears = "none",
+			Pieces = {
+				Body = { At = { 0, 0.6, 0.35 }, Size = { 1.35, 0.85, 2.3 } },
+				Belly = { At = { 0, 0.45, 0 }, Size = { 1.0, 0.4, 1.6 } },
+				Head = { At = { 0, 0.95, -1.05 }, Size = { 1.65, 1.05, 1.35 } },
+				Muzzle = { Remove = true },
+				Nose = { Remove = true },
+				FrontFoot = { At = { -0.82, 0.14, -0.55 }, Size = { 0.6, 0.24, 0.45 } },
+				BackFoot = { At = { -0.82, 0.14, 0.95 }, Size = { 0.62, 0.24, 0.5 } },
+			},
+			Add = {
+				{ Name = "Leg", Shape = "ell", At = { -0.62, 0.3, -0.5 }, Size = { 0.32, 0.42, 0.32 }, Turn = { 0, 0, -35 }, Role = "Body", Mirror = true },
+				{ Name = "Leg", Shape = "ell", At = { -0.62, 0.3, 0.9 }, Size = { 0.34, 0.42, 0.34 }, Turn = { 0, 0, -35 }, Role = "Body", Mirror = true },
+				{ Name = "Smile", Shape = "ell", At = { 0, 0.78, -1.66 }, Size = { 0.75, 0.07, 0.1 }, Role = "Eye" },
+			},
+			Eyes = { Spread = 0.42, Lift = 0.45 },
+			Anchors = {
+				Ear = { -0.5, 1.35, -1.0 },
+				Tail = { 0, 0.55, 1.4 },
+				Top = { 0, 1.47, -1.05 },
+				Back = { 0, 1.02, 0.35 },
+				Neck = { 0, 0.85, -0.7 },
+				Snout = { 0, 0.85, -1.72 },
+				Core = { 0, 0.6, 0.35 },
+			},
+		},
+		-- bird: an upright body, folded long wings and a short hooked beak with a dark tip.
+		raptor = {
+			Pieces = {
+				Body = { At = { 0, 1.0, 0.2 }, Size = { 1.4, 1.7, 1.55 }, Turn = { -12, 0, 0 } },
+				Belly = { At = { 0, 1.0, -0.42 }, Size = { 1.0, 1.3, 0.7 } },
+				Head = { At = { 0, 2.2, -0.25 }, Size = { 1.4, 1.35, 1.35 } },
+				Beak = { At = { 0, 2.0, -0.95 }, Size = { 0.42, 0.42, 0.5 }, Turn = { 32, 0, 0 }, Color = "Bill" },
+				Wing = { At = { -0.72, 1.2, 0.6 }, Size = { 0.24, 1.0, 1.95 }, Turn = { 30, 0, -4 } },
+			},
+			Add = {
+				{ Name = "Hook", Shape = "ell", At = { 0, 1.78, -1.1 }, Size = { 0.2, 0.3, 0.22 }, Turn = { 20, 0, 0 }, Color = "#3B3F4A" },
+			},
+			Anchors = { Top = { 0, 2.88, -0.25 }, Snout = { 0, 2.0, -1.12 }, Neck = { 0, 1.6, -0.35 } },
+		},
+		-- hover: broad wings held open to the front, the lower pair ending in long streamers; the glowing tail lump read as a bee.
+		moth = {
+			RemoveExtras = { "wings" },
+			Pieces = {
+				Glowtail = { Remove = true },
+				Body = { At = { 0, 1.45, 0.35 }, Size = { 0.8, 0.95, 1.15 } },
+				Belly = { At = { 0, 1.35, 0.15 }, Size = { 0.62, 0.7, 0.8 } },
+			},
+			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -0.95, 2.15, 0.55 }, Size = { 1.55, 1.15, 0.1 }, Turn = { 0, -20, -28 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -0.7, 1.35, 0.6 }, Size = { 0.75, 1.2, 0.1 }, Turn = { 0, -20, 28 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -0.9, 0.65, 0.7 }, Size = { 0.26, 0.95, 0.08 }, Turn = { 0, -20, 18 }, Role = "Accent", Mirror = true },
+			},
+		},
+		-- fish: a long heavy body, a wide mouth line, no back fin, flat flukes and a spout over the head.
+		whale = {
+			Tail = "fluke",
+			Pieces = {
+				Body = { At = { 0, 1.5, 0.15 }, Size = { 1.6, 1.5, 2.5 } },
+				Taper = { At = { 0, 1.55, 1.2 }, Size = { 1.0, 0.95, 1.6 }, Turn = { -8, 0, 0 } },
+				Face = { At = { 0, 1.5, -0.8 }, Size = { 1.55, 1.4, 1.4 } },
+				Belly = { At = { 0, 1.15, -0.45 }, Size = { 1.2, 0.7, 1.8 } },
+				Lip = { At = { 0, 1.3, -1.47 }, Size = { 0.95, 0.08, 0.12 }, Role = "Eye" },
+				Dorsal = { Remove = true },
+				Fin = { At = { -0.75, 1.15, -0.2 }, Size = { 0.12, 0.4, 0.85 }, Turn = { 0, -10, -55 } },
+			},
+			Add = {
+				{ Name = "Spout", Shape = "ball", At = { 0, 2.55, -0.55 }, Size = { 0.3 }, Color = "#BFF3FF", Neon = true },
+				{ Name = "Spout", Shape = "ball", At = { -0.22, 2.85, -0.5 }, Size = { 0.32 }, Color = "#BFF3FF", Neon = true, Mirror = true },
+			},
+			Anchors = { Tail = { 0, 1.65, 1.95 }, Top = { 0, 2.2, -0.8 }, Snout = { 0, 1.4, -1.5 } },
+		},
+		-- hover: a bell over hanging glowing strands; arms splayed on the ground read as an octopus.
+		-- Pale thin strands vanished on a light floor and the bell read as a slime: a taller bell, a scalloped rim and longer strands in the body color.
+		jelly = {
+			RemoveExtras = { "tentacles" },
+			Pieces = {
+				Head = { At = { 0, 2.15, 0 }, Size = { 2.0, 1.9, 2.0 } },
+				Body = { At = { 0, 1.42, 0 }, Size = { 2.05, 0.4, 2.05 }, Role = "Accent", Glow = true },
+				Belly = { Remove = true },
+				Glowtail = { Remove = true },
+			},
+			Add = {
+				{ Name = "Scallop", Shape = "ring", At = { 0, 1.3, 0 }, Radius = 0.95, Count = 8, Size = { 0.5, 0.3, 0.32 }, Role = "Body" },
+				{ Name = "Strand", Shape = "ring", At = { 0, 0.62, 0 }, Radius = 0.55, Count = 5, Size = { 0.2, 1.5, 0.2 }, Role = "Body", Glow = true },
+				{ Name = "Strand", Shape = "ring", At = { 0, 0.8, 0 }, Radius = 0.18, Count = 2, Size = { 0.24, 1.1, 0.24 }, Role = "Accent", Glow = true },
+			},
+			Eyes = { Spread = 0.3, Lift = -0.05 },
+		},
+		-- drake: bat wings of a dark frame round a glowing membrane, raised from the back.
+		membrane_wings = {
+			RemoveExtras = { "wings" },
+			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -1.15, 2.15, 0.55 }, Size = { 1.9, 1.35, 0.1 }, Turn = { 0, -25, -30 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.125, 2.1, 0.495 }, Size = { 1.45, 0.9, 0.08 }, Turn = { 0, -25, -30 }, Role = "Accent", Neon = true, Mirror = true },
+			},
+		},
+	},
+	-- Per pet: Kits names body plans from Kits to start from. Pieces replaces fields of a rig piece by Name (Remove = true drops it), Add adds pieces (with an Anchor, on an Eye, or as a patch), Eyes replaces eye fields
 	-- (Color and Neon too), Roles maps Wing, Extras adds extra kinds to the ones in Config/Pets and RemoveExtras drops some, Ears and Tail replace those kinds, TailRole colors the tail,
 	-- EarScale sizes the ears, Hover and Swim replace the rig's, Material and Reflectance go on every body colored part, Scale sizes the whole pet.
 	Pets = {
@@ -758,44 +914,217 @@ return {
 			},
 			Eyes = { Spread = 0.3, Lift = 0.12, Size = { 0.42, 0.5, 0.16 }, Color = "#FF8A2A", Neon = true },
 		},
-		hills_red_fox = { Tail = "brush" },
-		hills_grey_wolf = { Tail = "brush" },
-		neon_glitch_fox = { Tail = "brush" },
-		ember_obsidian_wolf = { Tail = "brush" },
-		cloud_wind_fox = { Tail = "brush" },
-		-- The gold spike ring read as a bear in a collar: a dark spiny coat over the back and head.
-		hills_hedgehog = {
-			RemoveExtras = { "spikes" },
-			Pieces = {
-				Head = { Color = "#E8CFA8" },
-				Muzzle = { At = { 0, 1.82, -1.18 }, Size = { 0.62, 0.5, 0.62 } },
-			},
+		hills_red_fox = { Kits = { "canine" }, Tail = "brush" },
+		hills_grey_wolf = {
+			Kits = { "canine" },
+			Tail = "brush",
+			-- A darker saddle over the back says wolf, not a grey cat.
 			Add = {
-				{ Name = "Coat", Shape = "ell", At = { 0, 1.55, 0.25 }, Size = { 1.9, 1.8, 2.1 }, Color = "#5E4330" },
-				{ Name = "Spine", Shape = "ring", At = { 0, 1.5, 0.35 }, Radius = 0.9, Count = 6, Turn = { 0, 30, 0 }, Tilt = -40, Size = { 0.32, 0.32, 0.95 }, Color = "#5E4330" },
-				{ Name = "Spine", Shape = "ring", At = { 0, 2.15, 0.3 }, Radius = 0.5, Count = 4, Tilt = -65, Size = { 0.3, 0.3, 0.85 }, Color = "#5E4330" },
+				{ Name = "Saddle", Shape = "patch", Yaw = 0, Pitch = 55, Size = { 1.0, 1.2, 0.3 }, Role = "Accent" },
 			},
 		},
+		neon_glitch_fox = { Kits = { "canine" }, Tail = "brush" },
+		-- Near black on a dark row the wolf merged with its neighbours: violet cracks glow through the coat.
+		ember_obsidian_wolf = {
+			Kits = { "canine" },
+			Tail = "brush",
+			Add = {
+				{ Name = "Crack", Shape = "patch", Yaw = 0, Pitch = 60, Size = { 0.14, 0.9, 0.3 }, Role = "Accent", Neon = true },
+				{ Name = "Crack", Shape = "patch", Yaw = 70, Pitch = 20, Size = { 0.12, 0.7, 0.3 }, Turn = { 0, 0, 25 }, Role = "Accent", Neon = true, Mirror = true },
+			},
+		},
+		cloud_wind_fox = { Kits = { "canine" }, Tail = "brush" },
+		-- The gold spike ring read as a bear in a collar, and spine rings round the coat read as a bumpy back: spines stand out from the back and crown only.
+		hills_hedgehog = {
+			RemoveExtras = { "spikes" },
+			Ears = "none",
+			Pieces = {
+				Head = { Color = "#E8CFA8" },
+				Muzzle = { At = { 0, 1.74, -1.28 }, Size = { 0.5, 0.45, 0.78 } },
+				Nose = { At = { 0, 1.82, -1.68 } },
+				-- The coat hides the back feet.
+				BackFoot = { Remove = true },
+			},
+			Add = {
+				{ Name = "Ear", Shape = "ball", At = { -0.55, 2.55, -0.62 }, Size = { 0.32 }, Color = "#E8CFA8", Mirror = true },
+				{ Name = "Coat", Shape = "ell", At = { 0, 1.55, 0.25 }, Size = { 1.9, 1.8, 2.1 }, Color = "#5E4330" },
+				{ Name = "Spine", Shape = "ell", At = { -0.35, 2.3, 0.0 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -55, -15, 0 }, Color = "#4A3424", Mirror = true },
+				{ Name = "Spine", Shape = "ell", At = { -0.62, 1.98, 0.45 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -35, -30, 0 }, Color = "#4A3424", Mirror = true },
+				{ Name = "Spine", Shape = "ell", At = { -0.82, 1.5, 0.62 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -15, -45, 0 }, Color = "#4A3424", Mirror = true },
+				{ Name = "Spine", Shape = "ell", At = { -0.32, 1.92, 0.88 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -25, -15, 0 }, Color = "#4A3424", Mirror = true },
+				{ Name = "Spine", Shape = "ell", At = { -0.78, 1.12, 0.4 }, Size = { 0.22, 0.22, 0.9 }, Turn = { 0, -60, 0 }, Color = "#4A3424", Mirror = true },
+				{ Name = "Spine", Shape = "ell", At = { 0, 2.42, 0.32 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -50, 0, 0 }, Color = "#4A3424" },
+				{ Name = "Spine", Shape = "ell", At = { 0, 2.05, 0.98 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -25, 0, 0 }, Color = "#4A3424" },
+				{ Name = "Spine", Shape = "ell", At = { 0, 1.4, 1.28 }, Size = { 0.22, 0.22, 0.9 }, Turn = { -5, 0, 0 }, Color = "#4A3424" },
+			},
+		},
+		-- One cream ball on a quad read as a squirrel or a teddy: dark and pale stripes down the back, cheek pouches and a small muzzle.
+		hills_chipmunk = {
+			RemoveExtras = { "stripes" },
+			EarScale = 0.8,
+			Pieces = {
+				Muzzle = { At = { 0, 1.74, -1.15 }, Size = { 0.62, 0.42, 0.4 } },
+			},
+			Add = {
+				{ Name = "Pouch", Shape = "ball", At = { -0.45, 1.7, -0.95 }, Size = { 0.55 }, Role = "Belly", Mirror = true },
+				{ Name = "Stripe", Shape = "patch", Yaw = 0, Pitch = 62, Size = { 0.16, 1.2, 0.3 }, Role = "Accent" },
+				{ Name = "Stripe", Shape = "patch", Yaw = 42, Pitch = 45, Size = { 0.14, 1.1, 0.3 }, Role = "Accent", Mirror = true },
+				{ Name = "Stripe", Shape = "patch", Yaw = 24, Pitch = 54, Size = { 0.12, 1.05, 0.32 }, Role = "Belly", Mirror = true },
+			},
+		},
+		-- Brown spots on brown were lost and short legs read as a cat: long legs, wide ears and white spots.
+		hills_fawn = {
+			Kits = { "deer" },
+			RemoveExtras = { "spots" },
+			TailRole = "Belly",
+			Add = {
+				{ Name = "Spot", Shape = "patch", Yaw = 70, Pitch = 35, Size = { 0.22, 0.22, 0.1 }, Role = "Paper", Mirror = true },
+				{ Name = "Spot", Shape = "patch", Yaw = 125, Pitch = 22, Size = { 0.18, 0.18, 0.1 }, Role = "Paper", Mirror = true },
+			},
+		},
+		hills_stag = { Kits = { "deer" } },
+		hills_spirit_stag = { Kits = { "deer" } },
+		-- A grey quad with white stripes all round read as a bear: a low wide body, a black head with a white blaze down the face and white cheeks.
+		hills_badger = {
+			RemoveExtras = { "stripes" },
+			EarScale = 0.7,
+			Pieces = {
+				Body = { At = { 0, 0.8, 0.2 }, Size = { 1.85, 1.1, 2.0 } },
+				Belly = { At = { 0, 0.7, -0.55 }, Size = { 1.2, 0.8, 0.6 } },
+				Head = { At = { 0, 1.85, -0.6 }, Size = { 1.65, 1.45, 1.5 } },
+				Muzzle = { At = { 0, 1.68, -1.28 }, Size = { 0.6, 0.45, 0.7 }, Role = "Accent" },
+				Nose = { At = { 0, 1.82, -1.62 } },
+			},
+			Add = {
+				{ Name = "Blaze", Shape = "patch", On = "Head", Yaw = 180, Pitch = 30, Size = { 0.34, 1.25, 0.3 }, Role = "Accent" },
+				{ Name = "Cheek", Shape = "patch", On = "Head", Yaw = 128, Pitch = -12, Size = { 0.5, 0.72, 0.3 }, Role = "Accent", Mirror = true },
+			},
+			Anchors = { Ear = { -0.52, 2.42, -0.5 }, Top = { 0, 2.58, -0.6 }, Neck = { 0, 1.25, -0.6 }, Snout = { 0, 1.7, -1.62 } },
+		},
+		-- Glowing green spots on a green quad read as a caterpillar: a cat's face, long dark ear tufts, wide cheek ruffs, dark spots and a gem on the collar.
+		hills_emerald_lynx = {
+			Kits = { "feline" },
+			RemoveExtras = { "spots" },
+			Add = {
+				{ Name = "Ruff", Shape = "ell", At = { -0.72, 1.62, -0.6 }, Size = { 0.5, 0.75, 0.5 }, Turn = { 0, 0, 30 }, Role = "Belly", Mirror = true },
+				{ Name = "Spot", Shape = "patch", Yaw = 60, Pitch = 35, Size = { 0.24, 0.24, 0.1 }, Role = "Accent", Mirror = true },
+				{ Name = "Spot", Shape = "patch", Yaw = 110, Pitch = 15, Size = { 0.2, 0.2, 0.1 }, Role = "Accent", Mirror = true },
+				{ Name = "Gem", Shape = "ball", Anchor = "Neck", At = { 0, -0.12, -0.6 }, Size = { 0.36 }, Color = "#3DF2A0", Neon = true },
+			},
+			EarScale = 1.25,
+		},
+		-- Long and low on its side it read as an otter: a cub sitting up, holding a honey pot.
+		hills_grizzly_cub = {
+			Scale = 1.2,
+			Pieces = {
+				Body = { At = { 0, 1.05, 0.2 }, Size = { 1.75, 1.75, 1.55 } },
+				Belly = { At = { 0, 0.95, -0.4 }, Size = { 1.3, 1.35, 0.8 } },
+				Head = { At = { 0, 2.4, -0.25 }, Size = { 1.85, 1.7, 1.6 } },
+				Muzzle = { At = { 0, 2.1, -0.98 }, Size = { 0.82, 0.58, 0.5 } },
+				Nose = { At = { 0, 2.28, -1.22 } },
+				FrontFoot = { At = { -0.55, 1.35, -0.72 }, Size = { 0.45, 0.62, 0.45 } },
+				BackFoot = { At = { -0.62, 0.3, -0.5 }, Size = { 0.62, 0.45, 0.78 }, Role = "Belly" },
+			},
+			Add = {
+				{ Name = "Pot", Shape = "ell", At = { 0, 1.15, -0.95 }, Size = { 0.8, 0.75, 0.72 }, Color = "#C98A3A" },
+				{ Name = "Honey", Shape = "disc", At = { 0, 1.5, -0.95 }, Size = { 0.6, 0.14 }, Role = "Gold" },
+			},
+			Anchors = { Ear = { -0.55, 3.05, -0.2 }, Top = { 0, 3.25, -0.25 }, Neck = { 0, 1.72, -0.3 }, Snout = { 0, 2.12, -1.22 } },
+		},
+		-- A glowing ball under small wings read as a firefly: broad pale wings with long tails, held open.
+		hills_luna_moth = { Kits = { "moth" } },
 		-- A white heart of two lobes over the face, an eye on each: the mask extra read as a duckling.
+		-- Lying long on the bird rig in one cream it read as a seal: an upright golden body, so the white heart face stands out.
 		hills_barn_owl = {
 			RemoveExtras = { "mask" },
 			-- A small pale hooked beak: the rig's wide bill read as a duck.
 			Pieces = {
-				Beak = { At = { 0, 1.92, -1.02 }, Size = { 0.3, 0.42, 0.3 }, Color = "#E8C89A" },
+				Body = { At = { 0, 1.05, 0.1 }, Size = { 1.6, 1.9, 1.45 }, Color = "#D9A866" },
+				Belly = { At = { 0, 0.95, -0.45 }, Size = { 1.15, 1.4, 0.7 } },
+				Head = { At = { 0, 2.35, -0.15 }, Size = { 1.75, 1.5, 1.5 }, Color = "#D9A866" },
+				Beak = { At = { 0, 2.18, -0.98 }, Size = { 0.3, 0.42, 0.3 }, Color = "#E8C89A" },
+				Wing = { At = { -0.82, 1.15, 0.2 }, Size = { 0.26, 1.3, 1.1 }, Turn = { 0, 0, -6 }, Color = "#C9944F" },
 			},
 			Add = {
-				{ Name = "Face", Shape = "ell", At = { -0.3, 2.18, -0.88 }, Size = { 0.72, 0.95, 0.32 }, Turn = { 0, -18, 10 }, Role = "Belly", Mirror = true },
+				{ Name = "Face", Shape = "ell", At = { -0.32, 2.38, -0.78 }, Size = { 0.78, 1.05, 0.3 }, Turn = { 0, -18, 10 }, Role = "Belly", Mirror = true },
 			},
 			Eyes = { Each = "Face", Spread = 0.05, Lift = 0.12 },
+			Anchors = { Ear = { -0.45, 2.95, -0.15 }, Top = { 0, 3.1, -0.15 }, Neck = { 0, 1.75, -0.4 }, Snout = { 0, 2.2, -0.95 }, Back = { 0, 1.75, 0.35 } },
 		},
-		-- Dark birds with a white belly on the bird rig read as penguins: long swept blade wings, a small belly and a forked tail.
+		-- Dark birds with a white belly on the bird rig read as penguins, and blades along the body were lost from the front:
+		-- a swift never lands, so it hovers on long wings spread wide in a crescent, with a pale throat and a forked tail.
 		skyport_swift = {
+			Hover = true,
 			Pieces = {
-				Belly = { Size = { 0.8, 0.7, 0.5 } },
-				Wing = { At = { -0.78, 1.35, 0.55 }, Size = { 0.18, 0.42, 2.1 }, Turn = { -8, 22, -25 } },
+				Body = { At = { 0, 1.3, 0.2 }, Size = { 1.2, 1.1, 1.9 } },
+				Belly = { At = { 0, 1.5, -0.72 }, Size = { 0.62, 0.5, 0.3 } },
+				Head = { At = { 0, 1.85, -0.55 }, Size = { 1.3, 1.2, 1.25 } },
+				Beak = { At = { 0, 1.75, -1.2 }, Size = { 0.3, 0.18, 0.3 } },
+				Wing = { At = { -1.6, 1.6, 0.75 }, Size = { 1.7, 0.2, 0.45 }, Turn = { 0, 40, -12 } },
+				Foot = { At = { -0.3, 0.78, -0.1 }, Size = { 0.3, 0.12, 0.35 } },
+			},
+			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -0.8, 1.48, 0.28 }, Size = { 0.95, 0.2, 0.6 }, Turn = { 0, 12, -12 }, Role = "Body", Mirror = true },
 			},
 			Tail = "fin",
 			TailRole = "Body",
+			Anchors = { Tail = { 0, 1.35, 1.1 }, Top = { 0, 2.45, -0.55 } },
+		},
+		-- The rig's round bill and fan read as a duckling: a raptor's hooked beak, the red kite's pale head and forked tail.
+		skyport_kite_hawk = {
+			Kits = { "raptor" },
+			Pieces = { Head = { Color = "#D9D6CF" } },
+			Tail = "fin",
+			TailRole = "Body",
+		},
+		-- A duck in goggles: a raptor with a dark cap and tear stripes, red racing bands on the wings.
+		skyport_jet_falcon = {
+			Kits = { "raptor" },
+			Tail = "stub",
+			TailRole = "Body",
+			Add = {
+				{ Name = "Cap", Shape = "ell", At = { 0, 2.55, -0.2 }, Size = { 1.3, 0.75, 1.25 }, Color = "#3E4654" },
+				{ Name = "Tear", Shape = "ell", Anchor = "Eye", At = { 0, -0.38, 0.02 }, Size = { 0.15, 0.42, 0.1 }, Color = "#3E4654" },
+				{ Name = "Band", Shape = "ell", At = { -0.8, 1.35, 0.55 }, Size = { 0.2, 0.22, 1.6 }, Turn = { 30, 0, -4 }, Role = "Accent", Mirror = true },
+			},
+		},
+		-- The same bear and bushy tail as the chipmunk: a gliding membrane spread between the legs, a flat tail, big night eyes and goggles.
+		skyport_flying_squirrel = {
+			RemoveExtras = { "wings" },
+			Extras = { "goggles" },
+			Tail = "brush",
+			Pieces = {
+				Body = { At = { 0, 0.9, 0.2 }, Size = { 1.6, 1.05, 1.85 } },
+			},
+			Add = {
+				{ Name = "Glide", Shape = "ell", At = { -0.88, 0.9, 0.2 }, Size = { 0.82, 0.1, 1.78 }, Turn = { 0, 0, 12 }, Role = "Belly", Mirror = true },
+				{ Name = "Glide", Shape = "ell", At = { -0.85, 0.95, 0.2 }, Size = { 0.75, 0.12, 1.65 }, Turn = { 0, 0, 12 }, Role = "Body", Mirror = true },
+			},
+			Eyes = { Size = { 0.44, 0.54, 0.18 } },
+		},
+		-- A drake with a dog's snout read as a goat: an eagle's white head and hooked gold beak on the lion body, feathered wings raised and a tufted tail.
+		skyport_night_griffin = {
+			RemoveExtras = { "wings" },
+			Pieces = {
+				Head = { Role = "Belly" },
+				Snout = { Remove = true },
+				Nostril = { Remove = true },
+			},
+			Add = {
+				{ Name = "Beak", Shape = "ell", At = { 0, 2.2, -1.35 }, Size = { 0.5, 0.45, 0.6 }, Turn = { 30, 0, 0 }, Role = "Accent" },
+				{ Name = "Hook", Shape = "ell", At = { 0, 1.95, -1.55 }, Size = { 0.25, 0.35, 0.25 }, Turn = { 20, 0, 0 }, Role = "Accent" },
+				{ Name = "Wing", Shape = "ell", At = { -1.18, 1.86, 0.41 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -15 }, Role = "Accent", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.03, 2.16, 0.36 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -40 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -0.77, 2.38, 0.27 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -65 }, Role = "Body", Mirror = true },
+				{ Name = "Tuft", Shape = "ball", Anchor = "Tail", At = { 0, 0.4, 1.75 }, Size = { 0.5 }, Role = "Accent" },
+			},
+			Anchors = { Snout = { 0, 2.2, -1.6 } },
+		},
+		skyport_comet_moth = {
+			Kits = { "moth" },
+			Add = {
+				{ Name = "Trail", Shape = "ell", At = { 0, 1.4, 1.4 }, Size = { 0.3, 0.3, 1.6 }, Turn = { -15, 0, 0 }, Role = "Accent", Neon = true },
+			},
 		},
 		-- Raised wings with glowing yellow tips and a blue belly: with the small wings it read as a penguin.
 		skyport_thunderbird = {
@@ -808,10 +1137,26 @@ return {
 				{ Name = "Bolt", Shape = "ell", At = { -1.72, 2.55, 0.4 }, Size = { 0.16, 0.7, 0.5 }, Turn = { -12, 0, 42 }, Role = "Accent", Neon = true, Mirror = true },
 			},
 		},
+		-- A long dark bird read as a seal: a round fluffy chick, larger than the rest, under its own storm cloud with a bolt.
 		skyport_stormchick = {
+			Scale = 1.2,
 			Pieces = {
-				Belly = { Color = "#A9B8EC" },
+				Body = { At = { 0, 1.2, 0.1 }, Size = { 2.0, 1.95, 1.85 } },
+				Belly = { At = { 0, 1.05, -0.55 }, Size = { 1.4, 1.35, 0.8 }, Color = "#A9B8EC" },
+				Head = { At = { 0, 2.3, -0.25 }, Size = { 1.6, 1.45, 1.45 } },
+				Beak = { At = { 0, 2.12, -1.0 }, Size = { 0.38, 0.26, 0.38 }, Color = "Bill" },
+				Wing = { At = { -1.0, 1.3, 0.1 }, Size = { 0.28, 0.75, 0.95 }, Turn = { 0, 0, -20 } },
+				Foot = { Color = "Bill" },
 			},
+			Add = {
+				{ Name = "Cloud", Shape = "ball", At = { 0.35, 4.05, -0.1 }, Size = { 0.95 }, Color = "Storm" },
+				{ Name = "Cloud", Shape = "ball", At = { -0.2, 3.95, -0.05 }, Size = { 0.75 }, Color = "Storm" },
+				{ Name = "Cloud", Shape = "ball", At = { 0.9, 3.92, -0.05 }, Size = { 0.7 }, Color = "Storm" },
+				{ Name = "Cloud", Shape = "ball", At = { 0.4, 3.9, 0.35 }, Size = { 0.72 }, Color = "Storm" },
+				{ Name = "Bolt", Shape = "box", At = { 0.62, 3.5, -0.25 }, Size = { 0.14, 0.45, 0.1 }, Turn = { 0, 0, 20 }, Color = "#FFE45C", Neon = true },
+				{ Name = "Bolt", Shape = "box", At = { 0.55, 3.15, -0.25 }, Size = { 0.13, 0.4, 0.1 }, Turn = { 0, 0, -25 }, Color = "#FFE45C", Neon = true },
+			},
+			Anchors = { Top = { 0, 3.02, -0.25 }, Neck = { 0, 2.02, -0.35 }, Snout = { 0, 2.12, -1.15 }, Back = { 0, 2.1, 0.4 }, Ear = { -0.45, 2.85, -0.25 } },
 		},
 		skyport_aurora_owl = {
 			Pieces = {
@@ -823,11 +1168,197 @@ return {
 			Eyes = { Each = "Face", Spread = 0.05, Lift = 0.12 },
 		},
 		-- A small hooked gold beak: the rig's wide bill read as a duck.
+		-- With folded wings and a short tail it read as a cardinal: raised wings of flame feathers, long glowing tail plumes and a flame crest.
 		ember_phoenix = {
+			RemoveExtras = { "wings", "tuft" },
+			Tail = "none",
 			Pieces = {
 				Beak = { At = { 0, 1.95, -1.0 }, Size = { 0.36, 0.4, 0.4 }, Color = "#FFC23D" },
+				Wing = { Remove = true },
+			},
+			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -1.43, 1.71, 0.56 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -15 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.28, 2.01, 0.51 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -40 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.02, 2.23, 0.42 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -65 }, Color = "Flame", Neon = true, Mirror = true },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, 0.2, 0.9 }, Size = { 0.3, 0.25, 1.9 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { -0.3, 0.0, 0.8 }, Size = { 0.26, 0.22, 1.6 }, Turn = { -15, -18, 0 }, Color = "Flame", Neon = true, Mirror = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.25, 0.1 }, Size = { 0.18, 0.7, 0.35 }, Turn = { -20, 0, 0 }, Color = "Flame", Neon = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { -0.18, 0.15, 0.15 }, Size = { 0.16, 0.55, 0.3 }, Turn = { -20, 0, 15 }, Color = "Flame", Neon = true, Mirror = true },
 			},
 		},
+		-- Upright on the quad it read as an orange bear or a hamster.
+		ember_newt = { Kits = { "lizard" } },
+		-- Grey on a dark row merged with its neighbours: a warm belly and an ember tail.
+		ember_ash_rabbit = { TailRole = "Accent" },
+		neon_glow_gecko = { Kits = { "lizard" } },
+		-- On the blob rig it read as a pufferfish: a lizard's body with three glowing gill fronds each side.
+		neon_arcade_axolotl = {
+			Kits = { "lizard" },
+			RemoveExtras = { "frills" },
+			Tail = "long",
+			Add = {
+				{ Name = "Gill", Shape = "ell", At = { -0.85, 1.25, -0.85 }, Size = { 0.16, 0.7, 0.16 }, Turn = { 0, 0, 40 }, Role = "Accent", Glow = true, Mirror = true },
+				{ Name = "Gill", Shape = "ell", At = { -0.98, 1.0, -0.85 }, Size = { 0.16, 0.7, 0.16 }, Turn = { 0, 0, 70 }, Role = "Accent", Glow = true, Mirror = true },
+				{ Name = "Gill", Shape = "ell", At = { -0.92, 0.72, -0.85 }, Size = { 0.16, 0.62, 0.16 }, Turn = { 0, 0, 105 }, Role = "Accent", Glow = true, Mirror = true },
+			},
+		},
+		-- A bear with a crown: a lizard king with a glowing crest down the back.
+		ember_salamander_king = {
+			Kits = { "lizard" },
+			RemoveExtras = { "frills" },
+			Add = {
+				{ Name = "Crest", Shape = "ell", Anchor = "Back", At = { 0, 0.15, -0.35 }, Size = { 0.12, 0.62, 0.55 }, Turn = { -15, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Back", At = { 0, 0.12, 0.15 }, Size = { 0.12, 0.55, 0.5 }, Turn = { -20, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Back", At = { 0, 0.02, 0.6 }, Size = { 0.12, 0.48, 0.45 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
+			},
+		},
+		-- A single glowing lump for a tail read as a red cat: a fox's muzzle and brush with a flame at the tip.
+		ember_cinder_fox = {
+			Kits = { "canine" },
+			Tail = "brush",
+			Add = {
+				{ Name = "Flame", Shape = "ell", Anchor = "Tail", At = { 0, 0.62, 1.55 }, Size = { 0.55, 0.6, 0.75 }, Turn = { -30, 0, 0 }, Role = "Accent", Neon = true },
+			},
+		},
+		-- Thin stick legs and low claws read as a spider: thick legs, eyes up on stalks and big pincers raised.
+		ember_lava_crab = {
+			RemoveExtras = { "spikes" },
+			Pieces = {
+				Leg = { Size = { 0.24 } },
+				LegMid = { Size = { 0.24 } },
+				LegBack = { Size = { 0.24 } },
+				Claw = { At = { -1.4, 1.5, -0.9 }, Size = { 0.8, 0.72, 0.9 } },
+			},
+			Add = {
+				{ Name = "Stalk", Shape = "rod", From = { -0.3, 1.5, -0.55 }, To = { -0.38, 2.05, -0.6 }, Size = { 0.12 }, Role = "Accent", Mirror = true },
+				{ Name = "EyeBump", Shape = "ball", At = { -0.38, 2.15, -0.62 }, Size = { 0.55 }, Role = "Body", Mirror = true },
+				{ Name = "Pincer", Shape = "ell", At = { -1.45, 1.98, -1.18 }, Size = { 0.4, 0.3, 0.62 }, Turn = { -30, 0, 0 }, Role = "Accent", Mirror = true },
+				{ Name = "Arm", Shape = "rod", From = { -0.95, 1.05, -0.45 }, To = { -1.3, 1.4, -0.85 }, Size = { 0.26 }, Role = "Accent", Mirror = true },
+				{ Name = "Crack", Shape = "patch", Yaw = 0, Pitch = 70, Size = { 0.5, 0.12, 0.1 }, Role = "Accent", Neon = true },
+				{ Name = "Crack", Shape = "patch", Yaw = 45, Pitch = 50, Size = { 0.4, 0.1, 0.1 }, Turn = { 0, 0, 30 }, Role = "Accent", Neon = true, Mirror = true },
+			},
+			Eyes = { Each = "EyeBump", Spread = 0.05, Lift = 0.1 },
+		},
+		-- A gold collar on a dark shell merged into the dark row: lava glows through cracks in the shell.
+		ember_magma_turtle = {
+			RemoveExtras = { "spikes" },
+			Add = {
+				{ Name = "Lava", Shape = "patch", Yaw = 0, Pitch = 80, Size = { 0.55, 0.55, 0.1 }, Role = "Accent", Neon = true },
+				{ Name = "Lava", Shape = "patch", Yaw = 50, Pitch = 45, Size = { 0.42, 0.42, 0.1 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Lava", Shape = "patch", Yaw = 130, Pitch = 40, Size = { 0.38, 0.38, 0.1 }, Role = "Accent", Neon = true, Mirror = true },
+			},
+		},
+		-- Tusks hanging down read as a walrus: a flat pig's snout, tusks curving up and a glowing bristle ridge.
+		ember_scorch_boar = {
+			RemoveExtras = { "tusks" },
+			Pieces = {
+				Body = { At = { 0, 1.05, 0.2 }, Size = { 1.75, 1.5, 2.1 } },
+				Head = { At = { 0, 1.85, -0.6 }, Size = { 1.6, 1.45, 1.55 } },
+				Muzzle = { At = { 0, 1.6, -1.3 }, Size = { 0.9, 0.72, 0.7 }, Role = "Body" },
+				Nose = { Remove = true },
+			},
+			Add = {
+				{ Name = "Snout", Shape = "disc", At = { 0, 1.62, -1.66 }, Size = { 0.62, 0.12 }, Turn = { 90, 0, 0 }, Role = "Belly" },
+				{ Name = "Nostril", Shape = "ball", At = { -0.12, 1.62, -1.73 }, Size = { 0.11 }, Role = "Eye", Mirror = true },
+				{ Name = "Tusk", Shape = "ell", At = { -0.42, 1.6, -1.45 }, Size = { 0.13, 0.5, 0.13 }, Turn = { -15, 0, 20 }, Role = "Paper", Mirror = true },
+				{ Name = "Bristle", Shape = "ell", At = { 0, 2.0, 0.0 }, Size = { 0.18, 0.55, 0.4 }, Turn = { -20, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Bristle", Shape = "ell", At = { 0, 1.9, 0.45 }, Size = { 0.16, 0.5, 0.38 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Bristle", Shape = "ell", At = { 0, 1.72, 0.85 }, Size = { 0.14, 0.42, 0.34 }, Turn = { -30, 0, 0 }, Role = "Accent", Neon = true },
+			},
+			Anchors = { Ear = { -0.5, 2.48, -0.5 }, Top = { 0, 2.6, -0.6 }, Snout = { 0, 1.62, -1.66 }, Neck = { 0, 1.3, -0.6 } },
+		},
+		-- Tiny wings read as a dark dog: bat wings with a glowing lava membrane.
+		ember_volcano_drake = { Kits = { "membrane_wings" } },
+		-- A drake lying flat read as a seal: an upright little tyrant with a big toothy head, tiny arms, thick legs and a heavy tail.
+		ember_rexling = {
+			Scale = 1.2,
+			RemoveExtras = { "spikes" },
+			Tail = "none",
+			Pieces = {
+				Body = { At = { 0, 1.35, 0.35 }, Size = { 1.6, 1.8, 1.8 }, Turn = { -20, 0, 0 } },
+				Belly = { At = { 0, 1.25, -0.3 }, Size = { 1.1, 1.35, 0.7 }, Turn = { -20, 0, 0 } },
+				Neck = { At = { 0, 2.25, -0.2 }, Size = { 0.95, 0.9, 0.95 }, Turn = { 0, 0, 0 } },
+				Head = { At = { 0, 2.85, -0.55 }, Size = { 1.55, 1.3, 1.75 } },
+				Snout = { At = { 0, 2.55, -1.3 }, Size = { 1.25, 0.65, 1.0 } },
+				Nostril = { At = { -0.2, 2.8, -1.75 } },
+				FrontFoot = { At = { -0.68, 1.7, -0.55 }, Size = { 0.24, 0.5, 0.24 }, Turn = { 50, 0, 0 } },
+				BackFoot = { At = { -0.58, 0.5, 0.35 }, Size = { 0.7, 0.95, 0.9 } },
+			},
+			Add = {
+				{ Name = "Foot", Shape = "ell", At = { -0.58, 0.12, 0.05 }, Size = { 0.6, 0.24, 0.75 }, Role = "Body", Mirror = true },
+				{ Name = "Tooth", Shape = "ell", At = { -0.32, 2.25, -1.62 }, Size = { 0.1, 0.2, 0.1 }, Turn = { 0, 0, 180 }, Role = "Paper", Mirror = true },
+				{ Name = "Tooth", Shape = "ell", At = { 0, 2.24, -1.78 }, Size = { 0.1, 0.2, 0.1 }, Turn = { 0, 0, 180 }, Role = "Paper" },
+				{ Name = "Plate", Shape = "ell", At = { 0, 2.35, 0.25 }, Size = { 0.12, 0.45, 0.42 }, Turn = { -20, 0, 0 }, Role = "Accent" },
+				{ Name = "Plate", Shape = "ell", At = { 0, 2.1, 0.75 }, Size = { 0.12, 0.42, 0.4 }, Turn = { -30, 0, 0 }, Role = "Accent" },
+				{ Name = "Plate", Shape = "ell", At = { 0, 1.65, 1.2 }, Size = { 0.12, 0.38, 0.36 }, Turn = { -40, 0, 0 }, Role = "Accent" },
+				{ Name = "Plate", Shape = "ell", At = { 0, 1.15, 1.75 }, Size = { 0.1, 0.32, 0.3 }, Turn = { -50, 0, 0 }, Role = "Accent" },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, -0.05, 0.45 }, Size = { 0.9, 0.8, 1.3 }, Turn = { 20, 0, 0 }, Role = "Body" },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, -0.35, 1.25 }, Size = { 0.6, 0.55, 1.1 }, Turn = { 15, 0, 0 }, Role = "Body" },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, -0.55, 1.9 }, Size = { 0.35, 0.35, 0.8 }, Turn = { 10, 0, 0 }, Role = "Accent" },
+			},
+			Eyes = { Spread = 0.4, Lift = 0.25 },
+			Anchors = { Top = { 0, 3.5, -0.55 }, Neck = { 0, 2.05, -0.4 }, Snout = { 0, 2.6, -1.8 }, Back = { 0, 2.3, 0.4 }, Core = { 0, 1.35, 0.35 }, Tail = { 0, 1.0, 1.3 }, Ear = { -0.45, 3.35, -0.5 } },
+		},
+		-- Giant lens eyes and no body broke the shared style: a shark's snout and grin, gill slits, a tall fin and neon fins.
+		neon_vapor_shark = {
+			RemoveExtras = { "glasses" },
+			Pieces = {
+				Face = { At = { 0, 1.58, -0.75 }, Size = { 1.1, 1.05, 1.45 } },
+				Lip = { At = { 0, 1.27, -1.28 }, Size = { 0.7, 0.12, 0.2 }, Color = "Paper" },
+				Dorsal = { At = { 0, 2.4, 0.2 }, Size = { 0.14, 1.15, 0.95 }, Turn = { -32, 0, 0 }, Glow = true },
+				Fin = { Remove = true },
+			},
+			Add = {
+				{ Name = "Snout", Shape = "ell", At = { 0, 1.72, -1.35 }, Size = { 0.72, 0.6, 0.85 }, Role = "Body" },
+				{ Name = "Gill", Shape = "patch", On = "Body", Yaw = -120, Pitch = 8, Size = { 0.08, 0.5, 0.1 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Gill", Shape = "patch", On = "Body", Yaw = -108, Pitch = 8, Size = { 0.08, 0.5, 0.1 }, Role = "Accent", Neon = true, Mirror = true },
+			},
+		},
+		-- Cyan blobs on an orange bear did not say tiger: a cat's face, bold stripes on the flanks and back, and the forehead marks.
+		neon_holo_tiger = {
+			RemoveExtras = { "stripes" },
+			Pieces = {
+				Head = { Size = { 1.9, 1.6, 1.5 } },
+				Muzzle = { At = { 0, 1.74, -1.12 }, Size = { 0.7, 0.42, 0.36 } },
+				Nose = { At = { 0, 1.9, -1.27 }, Size = { 0.17 }, Color = "Pink" },
+			},
+			Add = {
+				{ Name = "Stripe", Shape = "patch", Yaw = 60, Pitch = 20, Size = { 0.16, 0.8, 0.3 }, Role = "Accent", Mirror = true },
+				{ Name = "Stripe", Shape = "patch", Yaw = 95, Pitch = 18, Size = { 0.16, 0.85, 0.3 }, Role = "Accent", Mirror = true },
+				{ Name = "Stripe", Shape = "patch", Yaw = 130, Pitch = 15, Size = { 0.15, 0.7, 0.3 }, Role = "Accent", Mirror = true },
+				{ Name = "Stripe", Shape = "patch", On = "Head", Yaw = 168, Pitch = 50, Size = { 0.1, 0.42, 0.3 }, Role = "Accent", Mirror = true },
+			},
+		},
+		-- A yellow cat in a collar read as a dog: a beckoning cat with one paw raised, a red collar with a gold bell and a gold coin held to the chest.
+		neon_lucky_kitten = {
+			Kits = { "feline" },
+			Scale = 1.2,
+			RemoveExtras = { "collar", "bowtie" },
+			Pieces = {
+				FrontFoot = { Remove = true },
+			},
+			Add = {
+				{ Name = "Paw", Shape = "ell", At = { 0.45, 0.2, -0.42 }, Size = { 0.45, 0.42, 0.5 }, Role = "Body" },
+				{ Name = "Arm", Shape = "ell", At = { -0.8, 1.95, -0.62 }, Size = { 0.42, 0.85, 0.45 }, Turn = { 0, 0, -20 }, Role = "Body" },
+				{ Name = "Paw", Shape = "ball", At = { -0.92, 2.45, -0.64 }, Size = { 0.5 }, Role = "Belly" },
+				{ Name = "Collar", Shape = "disc", Anchor = "Neck", At = { 0, 0.05, 0 }, Size = { 1.12, 0.2 }, Color = "Bow" },
+				{ Name = "Bell", Shape = "ball", Anchor = "Neck", At = { 0, -0.12, -0.58 }, Size = { 0.32 }, Role = "Gold" },
+				{ Name = "Coin", Shape = "disc", At = { 0.32, 1.2, -0.92 }, Size = { 0.7, 0.1 }, Turn = { 90, 0, 0 }, Role = "Gold" },
+			},
+		},
+		-- A dark winged dog behind a visor: bat wings with a glowing membrane, a neon spine ridge and a spade at the tail.
+		neon_cyber_dragon = {
+			Kits = { "membrane_wings" },
+			RemoveExtras = { "visor" },
+			Add = {
+				{ Name = "Spine", Shape = "ell", At = { 0, 1.78, 0.0 }, Size = { 0.1, 0.4, 0.35 }, Turn = { -20, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Spine", Shape = "ell", At = { 0, 1.75, 0.45 }, Size = { 0.1, 0.38, 0.34 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Spine", Shape = "ell", At = { 0, 1.6, 0.9 }, Size = { 0.1, 0.34, 0.3 }, Turn = { -30, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Spine", Shape = "ell", At = { 0, 1.35, 1.3 }, Size = { 0.1, 0.3, 0.26 }, Turn = { -40, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Spade", Shape = "box", Anchor = "Tail", At = { 0, 0.38, 1.8 }, Size = { 0.08, 0.42, 0.42 }, Turn = { 45, 0, 0 }, Role = "Accent", Neon = true },
+			},
+		},
+		neon_jelly = { Kits = { "jelly" } },
 		-- The hover rig's tail lump read as a bee's or an ant's body: bats drop it and spread wide membrane wings, with two fangs.
 		skyport_radar_bat = {
 			RemoveExtras = { "wings" },
@@ -864,7 +1395,81 @@ return {
 				BackFoot = { Color = "#7A665A" },
 			},
 		},
-		cloud_comet_whale = { RemoveExtras = { "star" }, Extras = { "starlets" }, Tail = "fluke" },
+		-- Small and dark it read as a fish or a bird: a large whale with a spout and a glowing comet tail behind.
+		cloud_comet_whale = {
+			Kits = { "whale" },
+			Scale = 1.25,
+			RemoveExtras = { "star", "fins" },
+			Extras = { "starlets" },
+			Add = {
+				{ Name = "Comet", Shape = "ell", At = { 0, 1.8, 3.0 }, Size = { 0.55, 0.55, 1.6 }, Turn = { -10, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Comet", Shape = "ell", At = { 0, 1.98, 4.1 }, Size = { 0.3, 0.3, 1.0 }, Turn = { -12, 0, 0 }, Role = "Accent", Neon = true },
+			},
+		},
+		-- A whale's calf: the whale's body, larger than the commons, under its cloud and crown worn forward of the spout.
+		cloud_whalelet = {
+			Kits = { "whale" },
+			Scale = 1.3,
+			RemoveExtras = { "fins" },
+			Anchors = { Top = { 0, 2.12, -1.1 } },
+		},
+		-- Nothing said fish: a long koi body, a veil tail and bands of the rainbow down each side.
+		cloud_rainbow_koi = {
+			Tail = "veil",
+			Pieces = {
+				Body = { At = { 0, 1.52, 0.2 }, Size = { 1.3, 1.4, 2.4 } },
+				Taper = { At = { 0, 1.48, 1.2 }, Size = { 0.75, 0.9, 1.5 } },
+				Face = { At = { 0, 1.55, -0.72 }, Size = { 1.35, 1.35, 1.3 } },
+				Belly = { At = { 0, 1.2, -0.1 }, Size = { 0.95, 0.7, 1.9 } },
+			},
+			Add = {
+				{ Name = "Band", Shape = "patch", On = "Body", Yaw = -120, Pitch = 5, Size = { 0.38, 1.1, 0.3 }, Color = "#FFB347", Mirror = true },
+				{ Name = "Band", Shape = "patch", On = "Body", Yaw = -90, Pitch = 5, Size = { 0.38, 1.15, 0.3 }, Color = "#FFE066", Mirror = true },
+				{ Name = "Band", Shape = "patch", On = "Body", Yaw = -60, Pitch = 5, Size = { 0.36, 1.05, 0.3 }, Color = "#7CC8FF", Mirror = true },
+			},
+			Anchors = { Tail = { 0, 1.42, 1.95 } },
+		},
+		-- Nubs of wings on a cat body read as a goat: a horse on long legs with two great feathered wings raised.
+		cloud_pegasus = {
+			Kits = { "deer" },
+			RemoveExtras = { "wings" },
+			Ears = "pointy",
+			Tail = "brush",
+			TailRole = "Accent",
+			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -1.25, 2.26, 0.48 }, Size = { 1.8, 0.5, 0.1 }, Turn = { 0, 20, -20 }, Role = "Accent", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -0.98, 2.62, 0.38 }, Size = { 1.8, 0.5, 0.1 }, Turn = { 0, 20, -50 }, Role = "Body", Mirror = true },
+			},
+		},
+		-- The horn rode the muzzle and pointed ahead like a lance: a horse with the horn on the brow, rising.
+		cloud_starlight_unicorn = {
+			Kits = { "deer" },
+			RemoveExtras = { "star", "horn" },
+			Extras = { "starlets" },
+			Ears = "pointy",
+			Add = {
+				{ Name = "Horn", Shape = "rod", From = { 0, 2.95, -0.95 }, To = { 0, 3.75, -1.35 }, Size = { 0.2 }, Role = "Accent", Glow = true },
+				{ Name = "Horn", Shape = "rod", From = { 0, 3.75, -1.35 }, To = { 0, 4.2, -1.55 }, Size = { 0.1 }, Role = "Accent", Glow = true },
+			},
+		},
+		-- With no wings or a halo it read as an angel dog: a long sky dragon with gold whiskers, a mane, gold fins down the back and a glowing pearl.
+		cloud_celestial_dragon = {
+			RemoveExtras = { "wings", "halo" },
+			Ears = "none",
+			Extras = { "mane" },
+			Pieces = {
+				Body = { At = { 0, 1.0, 0.5 }, Size = { 1.4, 1.15, 2.5 } },
+			},
+			Add = {
+				{ Name = "Pearl", Shape = "ball", At = { 0, 0.55, -1.05 }, Size = { 0.6 }, Color = "Pearl", Neon = true },
+				{ Name = "Whisker", Shape = "rod", Anchor = "Snout", From = { -0.25, -0.05, 0.05 }, To = { -0.85, -0.3, 0.25 }, Size = { 0.07 }, Role = "Accent", Mirror = true },
+				{ Name = "Whisker", Shape = "rod", Anchor = "Snout", From = { -0.85, -0.3, 0.25 }, To = { -1.1, -0.75, 0.55 }, Size = { 0.07 }, Role = "Accent", Mirror = true },
+				{ Name = "Fin", Shape = "ell", At = { 0, 1.62, 0.2 }, Size = { 0.1, 0.45, 0.4 }, Turn = { -20, 0, 0 }, Role = "Accent" },
+				{ Name = "Fin", Shape = "ell", At = { 0, 1.6, 0.75 }, Size = { 0.1, 0.4, 0.38 }, Turn = { -25, 0, 0 }, Role = "Accent" },
+				{ Name = "Fin", Shape = "ell", At = { 0, 1.45, 1.25 }, Size = { 0.1, 0.34, 0.32 }, Turn = { -35, 0, 0 }, Role = "Accent" },
+				{ Name = "Tuft", Shape = "ball", Anchor = "Tail", At = { 0, 0.35, 1.75 }, Size = { 0.45 }, Role = "Accent" },
+			},
+		},
 		-- A peacock's train as a fan of glowing eyes behind the body; the crown read as a king penguin.
 		neon_prism_peacock = {
 			RemoveExtras = { "crown" },
@@ -909,8 +1514,7 @@ return {
 			},
 		},
 		-- The star extra is a starfish's five arms: on these it read as a body, so they carry star marks instead.
-		cloud_starlight_unicorn = { RemoveExtras = { "star" }, Extras = { "starlets" } },
-		cloud_nebula_cat = { RemoveExtras = { "star" }, Extras = { "starlets" } },
+		cloud_nebula_cat = { Kits = { "feline" }, RemoveExtras = { "star" }, Extras = { "starlets" } },
 		green_duckling = {
 			Pieces = {
 				Head = { Size = { 1.65, 1.55, 1.5 } },
@@ -1164,23 +1768,7 @@ return {
 				{ Name = "Paw", Shape = "ball", Anchor = "Neck", At = { -0.46, -0.3, -0.55 }, Size = { 0.4 }, Role = "Accent", Mirror = true },
 			},
 		},
-		-- A bell over hanging glowing strands: arms splayed on the ground read as an octopus.
-		boardwalk_glow_jelly = {
-			RemoveExtras = { "tentacles" },
-			-- Pale thin strands vanished on a light floor and the bell read as a slime: a taller bell, a scalloped rim and longer strands in the body color.
-			Pieces = {
-				Head = { At = { 0, 2.15, 0 }, Size = { 2.0, 1.9, 2.0 } },
-				Body = { At = { 0, 1.42, 0 }, Size = { 2.05, 0.4, 2.05 }, Role = "Accent", Glow = true },
-				Belly = { Remove = true },
-				Glowtail = { Remove = true },
-			},
-			Add = {
-				{ Name = "Scallop", Shape = "ring", At = { 0, 1.3, 0 }, Radius = 0.95, Count = 8, Size = { 0.5, 0.3, 0.32 }, Role = "Body" },
-				{ Name = "Strand", Shape = "ring", At = { 0, 0.62, 0 }, Radius = 0.55, Count = 5, Size = { 0.2, 1.5, 0.2 }, Role = "Body", Glow = true },
-				{ Name = "Strand", Shape = "ring", At = { 0, 0.8, 0 }, Radius = 0.18, Count = 2, Size = { 0.24, 1.1, 0.24 }, Role = "Accent", Glow = true },
-			},
-			Eyes = { Spread = 0.3, Lift = -0.05 },
-		},
+		boardwalk_glow_jelly = { Kits = { "jelly" } },
 		-- A yellow forked tail behind a dark ball read as bee wings: the tail and fins take the body color.
 		boardwalk_angler = {
 			TailRole = "Body",

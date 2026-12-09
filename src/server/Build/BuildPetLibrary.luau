@@ -62,6 +62,43 @@ local function merged(base: { [string]: any }?, over: { [string]: any }?): { [st
 	return result
 end
 
+local LISTS = { Add = true, Extras = true, RemoveExtras = true }
+local MAPS = { Anchors = true, Eyes = true, Roles = true }
+
+-- Pieces merge by name, lists append and maps merge, so a pet changes what its kits set without restating them.
+local function combine(base: { [string]: any }, over: { [string]: any }): { [string]: any }
+	local result = table.clone(base)
+	for key, value in over do
+		if key == "Pieces" then
+			local pieces = table.clone(result.Pieces or {})
+			for name, change in value do
+				pieces[name] = merged(pieces[name], change)
+			end
+			result.Pieces = pieces
+		elseif LISTS[key] then
+			local list = table.clone(result[key] or {})
+			table.move(value, 1, #value, #list + 1, list)
+			result[key] = list
+		elseif MAPS[key] then
+			result[key] = merged(result[key], value)
+		else
+			result[key] = value
+		end
+	end
+	return result
+end
+
+local function overOf(m: any, id: string): { [string]: any }
+	local own = m.Build.Pets[id] or {}
+	local result = {}
+	for _, name in own.Kits or {} do
+		local kit = m.Build.Kits[name]
+		assert(kit, `BuildPetLibrary: unknown kit {name} on {id}`)
+		result = combine(result, kit)
+	end
+	return combine(result, own)
+end
+
 local function colorOf(p: Pet, role: string): (string, string?)
 	local resolved = if role == "Wing" then p.Roles.Wing or "Body" else role
 	if TONES[resolved] then
@@ -446,7 +483,7 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 	assert(row, `BuildPetLibrary: no pet {id}`)
 	local rig = m.Build.Rigs[row.Rig]
 	assert(rig, `BuildPetLibrary: no rig {row.Rig}`)
-	local over = m.Build.Pets[id] or {}
+	local over = overOf(m, id)
 	local model: Model = kit:model(id, nil)
 	local p: Pet = {
 		m = m,
