@@ -821,6 +821,12 @@ One line each: the decision, why, the date. Include every fallback taken and eve
   (10) Skyport: `Runway.LightEveryStuds` 24 and `LightStuds` {1.4, 0.7}; `CenterLight` {2, 0.16}; rail `LightStuds` 2.2. Runway is 119 parts, runway_link 30, rail 431.
   (11) Hills: `Redwood.Uplight` Range 60, Brightness 4. The grove `Sign` board is {28, 4.8, 0.6} on posts {1.6, 12.5}. The fill KeepOff circle radius is 116 (was 128). Hills habitat is 930 parts; hills dress is 2018 (70 pockets).
   (12) Traffic cars are single MeshParts on the shared atlas (checked again in Play: `Car_Medium_01` and `Car_Van_01` both TextureID 6404145093, Color a3a2a5). Car color stays a known limit; see round 4 (12).
+- G12.5 decisions, 2026-12-09 (pets: commits 2dae7c1 to 0265993; guardians: 4903acd to 6e4b5a3; rounds in `kit/quality/findings-12.md`):
+  (1) Body plans shared by several pets are `PetBuild.Kits` (canine, feline, deer, horse, lizard, raptor, moth, whale, jelly, membrane_wings), merged by `BuildPetLibrary.combine` under each pet's own override in `Kits` order: Pieces by name, Add, Extras and RemoveExtras appended, Anchors, Eyes and Roles merged. On one rig per body type every quad read as a teddy bear and every bird as a duck. `horse` sits on `deer` (pegasus, unicorn).
+  (2) Rarity effects: `Pillar.BaseFadeShare` 0.2 (the full strength foot read as a glass box) and `RainbowSegments` 12 (Mythic and Secret pillars were the same pink); `Ring.ReachSkips` leaves wings, tails, spades, spines, tufts, comets, coils and bands out of the ring's reach (a glider's span drew a huge ring); `Motes` 5 of 0.38 at `HeightShare` 1.1 and `RadiusShare` 0.9 (at head height they read as pink cheeks), on Legendary too (it read as having no effect); `Sparkles` rate 8, size 0.45.
+  (3) Resemblance changes to keep every pet and guardian original: the lucky kitten cream calico (yellow with red ear tips read as a famous electric mouse); the rexling obsidian with lava plates (red with a pale belly read as a famous fire lizard); the volcano drake basalt; the mach cheetah golden tan (yellow with pink cheeks); the phoenix crimson with long red plumes (a red chick with a yellow tuft); the raptor kit's brows thin and level (a famous slingshot bird); the honey bear amber with honey on its head and the grizzly cub cocoa with a green scarf (a famous storybook bear); the soot sprite a coal spirit with glowing cracks, renamed Coal Sprite (the id `ember_soot_sprite` stays; "soot sprite" and a dark fuzz ball are a famous film's); the Lucky Cat Mech's collar steel, its bell a cyan lamp, its face a dark visor (a famous robot cat and its sister); Old Grizzly's campaign hat a knit beanie (a famous fire safety bear).
+  (4) `GuardianSpecs` variants: `RaiseStuds` lifts a scaled variant (the half size calf sank toward the grass); `JointScales` grows a joint's pieces and its child joints around its pivot (the calf's head 1.32, fins 0.7: a straight half size copy read as a small adult); a variant's `Colors` replace the base's colors by name only (the calf's paler coat).
+  (5) Staging for the critics: `shared.PetSheet(district, half)` and `shared.GuardRow(kinds, z)` on the stage at (0, 1500, 3015), as in findings-12.
 
 
 ## Kit conflicts found
@@ -1855,6 +1861,31 @@ Where to start in the loop: the empty foregrounds and land edges (Skyport, Ember
 - Final scores by round (mine, critic, final): 1: 7, 5, 5. 2: 7, 6, 6. 3: 7, 6, 6. 4: 7, 6, 6. 5: 7, 6, 6.
 - What the rounds tried: arms up by `Transform`; the pet on the hands, then scaled 1.25 with an outline; a paw marker with the pet's name over it.
 - The round 5 critic's changes, the loop's start: (1) the Corgi's colors and silhouette, carried across the arms; (2) the carrier lit and outlined against the road, a ground ring under them; (3) warm lamp pools on the asphalt and calmer accents near the street.
+
+### Pet sheets, Hills · gate G12.5 (Phase 12) · score 6 after round 5 · carried 2026-12-09
+
+- Final scores by round (critic; mine was never lower): 1: 6. 2: 7. 3: 6. 4: 6. 5: 6. Rounds in `kit/quality/findings-12.md`, captures `kit/captures/tmp/g12/g125/r5/hills_1.jpg`, `hills_2.jpg`.
+- The round 5 critic's changes, the loop's start: (1) chipmunk: three dark and cream stripes down the back and an eye stripe, one bushy upright tail; (2) luna moth: lifted so the hindwing tails clear the floor, pale mint wings with eye spots, no floor glow on an Uncommon; (3) effects: small rising sparkles kept inside the ring in place of the drifting dots, a Mythic aura of its own above Legendary, the rainbow ring flat. Also: lynx bigger tufts, a bobtail and cheek ruffs; grey wolf's head apart from the fox's.
+
+### Pet sheets, Neon · gate G12.5 (Phase 12) · score 6 after round 5 · carried 2026-12-09
+
+- Final scores by round: 1: 5. 2: 6. 3: 6. 4: 6. 5: 6. Captures `r5/neon_1.jpg`, `neon_2.jpg`.
+- The round 5 critic's changes: (1) holo tiger: three or four bold violet stripes wrapping the sides and head, a striped tail, a thin cyan line inside each; (2) cyber dragon violet magenta with a short round snout, nostrils and back spikes, prism peacock electric blue with a fan 1.5 times bigger, upright, with cyan, magenta and yellow eye spots; a Mythic effect of its own; (3) vapor shark: a tall swept triangle fin, a pointed snout, gill slits. Also: the robo panda's visor hides the shared eyes; the laser llama plain cream.
+
+### Pet sheets, Skyport · gate G12.5 (Phase 12) · score 6 after round 5 · carried 2026-12-09
+
+- Final scores by round: 1: 6. 2: 6. 3: 6. 4: 6. 5: 6. Captures `r5/skyport_1.jpg`, `skyport_2.jpg`.
+- The round 5 critic's changes: (1) jet falcon: body tilted forward, two swept V wings, a cream belly, dark mustache tear marks, no red belly slit or single long wing; (2) kite hawk brown with a cream belly and a kite tail ribbon (the raptor brows were thinned after round 5 for the slingshot bird resemblance); (3) night griffin: navy with star dots, an eagle head and a tufted lion tail. Also: radar bat reads as a bug (antennae), albatross as a seagull.
+
+### Pet sheets, Ember · gate G12.5 (Phase 12) · score 6 after round 5 · carried 2026-12-09
+
+- Final scores by round: 1: 7. 2: 6. 3: 6. 4: 6. 5: 6. Captures `r5/ember_1.jpg`, `ember_2.jpg`, after the resemblance fixes `r5/ember_2_ipfix.jpg`.
+- The round 5 critic's changes: (1) inferno bat: wide scalloped maroon wings with a three finger edge, raised in a V, pointed ears; (2) salamander king 1.4 times the newt, deep red with a yellow belly stripe and back frills; (3) obsidian wolf a longer pointed snout, taller ears, a bushy tail; solar lion's mane a darker orange ring. Also: the crab's stick legs, the rexling's floating arm balls, the rainbow ring's steps.
+
+### Pet sheets, Cloud · gate G12.5 (Phase 12) · score 6 after round 5 · carried 2026-12-09
+
+- Final scores by round: 1: 6. 2: 5. 3: 6. 4: 6. 5: 6. Captures `r5/cloud_1.jpg`, `cloud_2.jpg`.
+- The round 5 critic's changes: (1) comet whale: one teardrop body tapering to a two lobed fluke, a pale belly, the spout on the head, lifted 1.5 studs; (2) celestial dragon: a hovering S curve of four or five tapering segments with a pink and gold ridge, the antlers kept; (3) rainbow koi upright, floating a stud, two thin barbels; halo kitten on the feline face with bigger triangle ears. Also: pegasus legs too long for the set, sky bunny and moon rabbit near twins.
 
 ## Capture verdicts
 
