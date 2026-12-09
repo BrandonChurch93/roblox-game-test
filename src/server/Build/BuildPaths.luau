@@ -530,13 +530,7 @@ local function notch(m: any)
 	local across = Vector3.new(math.cos(b), 0, math.sin(b))
 	local center = Vector3.new(cx, 0, cz)
 
-	local last = path.Samples[#path.Samples]
-	Kit.disc(last.X, last.Z, build.Notch.RadiusStuds, top, World.RoadBuild.DeckThicknessStuds, {
-		Name = "Pad",
-		Color = Palette.Asphalt,
-		Tag = World.RoadBuild.DeckTag,
-		Parent = model,
-	})
+	-- No pad here: a disc at the road's end hung out over the slope beyond it. The channel paves the turn into the rim.
 	local inner = center + out * found.From
 	local outer = center + out * found.To
 	Kit.beam(inner + Vector3.yAxis * (top - World.RoadBuild.DeckThicknessStuds / 2), outer + Vector3.yAxis * (top - World.RoadBuild.DeckThicknessStuds / 2), found.Half * 2, World.RoadBuild.DeckThicknessStuds, {

@@ -191,7 +191,8 @@ return {
 	PathBuild = {
 		SampleStuds = 2,
 		-- A deck box ends where the heading has turned, the grade changed or the bank changed this much, so its seams stay under DeckSeamMaxStuds.
-		BoxTurnDeg = 3,
+		-- At 3 the spiral was a tiling of short boxes whose seams read as lines across the deck.
+		BoxTurnDeg = 6,
 		BoxGradeStep = 0.004,
 		BoxBankStepDeg = 0.3,
 		BoxMaxStuds = 120,
@@ -236,7 +237,7 @@ return {
 		-- The notch is paved from the road's end to the crater's edge; its pad stops short of the edge so it never overhangs the drop.
 		Notch = { RadiusStuds = 20, WidthStuds = 30, Land = "ember_cone" },
 		-- The stair runs clockwise down the crater wall from a landing across the notch's mouth.
-		Stair = { WidthStuds = 6, RiseStuds = 1, TreadStuds = 2, SinkStuds = 1, Color = "Rock", RailInsetStuds = 0.4, RailHeightStuds = 3, RailPostStuds = 0.4, RailBarStuds = 0.3, RailStepDeg = 4 },
+		Stair = { WidthStuds = 6, RiseStuds = 1, TreadStuds = 2, SinkStuds = 1, Color = "RockWet", RailInsetStuds = 0.4, RailHeightStuds = 3, RailPostStuds = 0.4, RailBarStuds = 0.3, RailStepDeg = 4 },
 		-- Pads sit just above the markings of the road they cover.
 		PadLiftStuds = 0.12,
 	},
