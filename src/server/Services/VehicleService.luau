@@ -1338,6 +1338,13 @@ local function registerCommands()
 		Balance.RideFriendsOnly = arguments.On ~= false
 		return Balance.RideFriendsOnly
 	end)
+	-- Rank comes with Phase 13; until then the gate tests set it here, and a Rank up opens gates through checkGates as this does.
+	AdminService.register("setRank", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		assert(type(arguments.Rank) == "number" and arguments.Rank >= 0, "Rank must be a number from 0")
+		StateService.set(actor, { "Rank" }, math.floor(arguments.Rank))
+		return VehicleService.checkGates(actor)
+	end)
 	local Telemetry = require(script.Parent.Parent.Tests.VehicleTelemetry)
 	local results: { any } = {}
 	local running = false
