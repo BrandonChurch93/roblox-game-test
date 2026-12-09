@@ -1,5 +1,5 @@
 --!strict
--- What each screen has waiting to be claimed, for the Menu tiles and the HUD badges.
+-- What each screen has waiting for the player, for the Menu tiles and the HUD badges.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
@@ -27,7 +27,16 @@ Waiting.Paths = {
 	{ "Session", "PlaySeconds" },
 	{ "Session", "Passes" },
 	{ "Purchases", "GiftedPasses" },
+	{ "Session", "TradeAsks" },
 }
+
+function Waiting.trade(StateController: any): number
+	local count = 0
+	for _ in StateController.get({ "Session", "TradeAsks" }) or {} do
+		count += 1
+	end
+	return count
+end
 
 function Waiting.index(StateController: any): number
 	return #IndexBook.claimable(StateController.get("Index") or {}, StateController.get("IndexClaimed") or {})
@@ -89,6 +98,7 @@ Waiting.ByScreen = {
 	Quests = Waiting.quests,
 	BayPass = Waiting.pass,
 	Rewards = Waiting.rewards,
+	Trade = Waiting.trade,
 }
 
 function Waiting.total(StateController: any): number

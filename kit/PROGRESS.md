@@ -148,6 +148,9 @@ Screens, 2026-12-09 (f3cf971, 9ac6f5f, 18589a4, e84cd78; each pulled by full sha
     - `Settings1` and `Settings2`: the snatch hint ran past the edge, and the two control columns ran together. Both fixed.
     - `Settings4`: "Gas and brake" was cut short, and Credits was squeezed under the Admin button. Both fixed.
     - `Settings3` and `Settings6`: 8.
+- Mailbox and left handed on the iPhone 14 simulator (be6ab48, pulled by full sha, `cksum` equal):
+  - At the player's own mailbox the prompt read "Rewards", and tapping it opened Rewards (`PhoneMailbox`).
+  - The first mirrored layout put the rail at x 14.9 inside the engine's top bar buttons (`TopbarInset` starts at 164). A mirrored rail now starts after `TopbarInset.Min.X`: measured at x 168.6. The quick buttons arc around the stick (`PhoneLeft2`). Off again, the layout is unchanged (`PhoneRight`).
 - Rewards now uses `CodeEntry` and fits its measured content (04b01ab). `Rewards6`: no band of empty panel. `Rewards9`: after VIP and the daily claim, the panel grew for the VIP row. Both 8.
 
 Phase: 13 (Sky and events), started 2026-12-09. Phase 12 closed 2026-12-09: G12.1 to G12.7 and GA12.1 pass (Gate evidence, Phase 12). Addendum 01's Phase 13 lines are under Gate evidence, Phase 13.

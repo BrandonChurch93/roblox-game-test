@@ -201,6 +201,12 @@ function NotificationController.setBottomOffset(offset: number)
 	end
 end
 
+-- A card that sits under the banner and moves with it, such as a trade ask.
+function NotificationController.attachTop(instance: GuiObject, order: number)
+	instance.LayoutOrder = order
+	instance.Parent = bannerHolder
+end
+
 function NotificationController.setTopOffset(offset: number)
 	if bannerHolder then
 		bannerHolder.Position = UDim2.new(0.5, 0, 0, offset)
