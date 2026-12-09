@@ -9,8 +9,10 @@ local Fuse = require(Shared.Fuse)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
+local WeatherRules = require(Shared.WeatherRules)
 local Balance = require(Shared.Config.Balance) :: any
 local Districts = require(Shared.Config.Districts) :: any
+local Finishes = require(Shared.Config.Finishes) :: any
 local Homes = require(Shared.Config.Homes) :: any
 local Monetization = require(Shared.Config.Monetization) :: any
 local Pets = require(Shared.Config.Pets) :: any
@@ -203,7 +205,7 @@ local function publishFollowers(actor: Actor)
 	local shown = {}
 	for _, uid in list do
 		local record = data(actor).Pets[uid]
-		table.insert(shown, { Uid = uid, Id = record.Id, Finish = record.Finish, Size = record.Size })
+		table.insert(shown, { Uid = uid, Id = record.Id, Finish = record.Finish, Size = record.Size, Auras = table.clone(record.Auras) })
 	end
 	StateService.setPublic(actor, FOLLOWERS_PUBLIC, shown)
 end
@@ -256,6 +258,23 @@ local function withSlot(record: PetRecord, slot: Types.PetSlot?): PetRecord
 	copy.Auras = table.clone(record.Auras)
 	copy.Slot = if slot then { Kind = slot.Kind, Index = slot.Index } else nil
 	return copy
+end
+
+-- Returns whether the pet gained it, and the aura it replaced when it already held the most.
+function PetService.addAura(actor: Actor, uid: string, auraId: string): (boolean, string?)
+	local record = PetService.get(actor, uid)
+	if not record then
+		return false, nil
+	end
+	local list, replaced = WeatherRules.addAura(record.Auras, auraId, Finishes.Auras, Finishes.MaxAurasPerPet)
+	if not list then
+		return false, nil
+	end
+	local copy = withSlot(record, record.Slot)
+	copy.Auras = list
+	write(actor, uid, copy)
+	publish(actor)
+	return true, replaced
 end
 
 function PetService.addToIndex(actor: Actor, petId: string): boolean

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Copy = require(Shared.Copy)
 local Districts = require(Shared.Config.Districts) :: any
+local Events = require(Shared.Config.Events) :: any
 local Races = require(Shared.Config.Races) :: any
 local Signal = require(Shared.Signal)
 local Text = require(Shared.Config.Text) :: any
@@ -18,8 +19,8 @@ local VehicleController = require(script.Parent.VehicleController)
 
 local MinimapController = {}
 
--- At is a world point (X, Z). A marker with RadiusStuds also draws a ring of that radius around At.
-export type Marker = { Glyph: string, Fill: string, At: Vector2, RadiusStuds: number?, Name: string? }
+-- At is a world point (X, Z). A marker with RadiusStuds also draws a ring of that radius around At. A Nest marker hides in fog.
+export type Marker = { Glyph: string, Fill: string, At: Vector2, RadiusStuds: number?, Name: string?, Nest: boolean? }
 export type Place = { Kind: string, Id: string, Name: string, Glyph: string, Fill: string, At: Vector2, District: string? }
 
 MinimapController.Changed = Signal.new() :: Signal.Signal<()>
@@ -32,6 +33,9 @@ local HUD = Theme.Hud
 local markers: { [string]: Marker } = {}
 local pin: Vector2? = nil
 local placeList: { Place }? = nil
+local WEATHER_PATH = { "Weather" }
+local FOG = "fog"
+
 local running = false
 local dotsKey = ""
 local screenProbe: (() -> { [string]: any })? = nil
@@ -175,7 +179,8 @@ local function refreshDots()
 	local function round(point: Vector2?): string
 		return if point then `{math.floor(point.X / 10)},{math.floor(point.Y / 10)}` else "-"
 	end
-	local key = `{reached}/{round(home)}/{round(car)}/{round(goal)}/{round(pin)}`
+	local foggy = Events.FogHidesNestMarkers and StateController.getWorld(WEATHER_PATH) == FOG
+	local key = `{reached}/{round(home)}/{round(car)}/{round(goal)}/{round(pin)}/{foggy}`
 	if key == dotsKey then
 		return
 	end
@@ -184,7 +189,7 @@ local function refreshDots()
 	local rings: { Minimap.Ring } = {}
 	-- Only reached habitats: muted dots for locked ones looked alike and crowded the rim once the roads filled the map.
 	for index, habitat in World.Habitats do
-		if index <= reached then
+		if index <= reached and not foggy then
 			local point = HudController.mapPoint(habitat.Center[1], habitat.Center[2])
 			table.insert(dots, { Fill = KINDS.Habitat.Fill, X = point.X, Y = point.Y })
 		end
@@ -208,6 +213,9 @@ local function refreshDots()
 	end
 	for _, entry in sortedMarkers() do
 		local marker = entry.Marker
+		if foggy and marker.Nest then
+			continue
+		end
 		local point = HudController.mapPoint(marker.At.X, marker.At.Y)
 		table.insert(dots, { Fill = marker.Fill, Glyph = marker.Glyph, X = point.X, Y = point.Y })
 		if marker.RadiusStuds then
@@ -250,8 +258,16 @@ local function registerCommands()
 			end
 			table.insert(list, { Id = entry.Id, Glyph = marker.Glyph, At = { marker.At.X, marker.At.Y }, RadiusStuds = marker.RadiusStuds, RingPixels = drawn })
 		end
+		local habitatDots = 0
+		for _, shown in HudController.mapDots() do
+			if shown.Fill == KINDS.Habitat.Fill then
+				habitatDots += 1
+			end
+		end
 		return {
 			Markers = list,
+			HabitatDots = habitatDots,
+			Weather = StateController.getWorld(WEATHER_PATH),
 			Pin = if pin then { pin.X, pin.Y } else nil,
 			Places = #MinimapController.places(),
 			Minimap = if minimap then { UnitPixels = minimap:unitPixels(), MapRange = HudController.mapRange() } else nil,
@@ -269,6 +285,9 @@ function MinimapController.start()
 	HudController.MarkerChanged:Connect(refreshDots)
 	MinimapController.Changed:Connect(refreshDots)
 	StateController.observe("Reach", function()
+		refreshDots()
+	end)
+	StateController.observeWorld(WEATHER_PATH, function()
 		refreshDots()
 	end)
 	running = true

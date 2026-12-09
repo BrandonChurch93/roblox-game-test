@@ -8,6 +8,7 @@ local PetLook = require(Shared.PetLook)
 local Budgets = require(Shared.Config.Budgets) :: any
 local PetBuild = require(Shared.Config.PetBuild) :: any
 local Pets = require(Shared.Config.Pets) :: any
+local AuraFx = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("AuraFx"))
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local StateController = require(script.Parent.StateController)
 local WorldFx = require(script.Parent.WorldFx)
@@ -233,6 +234,7 @@ local function build(want: Want): Rig?
 	if want.Scale ~= 1 then
 		model:ScaleTo(model:GetScale() * want.Scale)
 	end
+	AuraFx.attach(model, entry.Auras)
 	local home = want.Point:FindFirstAncestorWhichIsA("Model")
 	while home and home.Parent ~= homesFolder do
 		home = home:FindFirstAncestorWhichIsA("Model")
@@ -283,7 +285,7 @@ local function build(want: Want): Rig?
 		Key = want.Key,
 		Uid = entry.Uid,
 		Owner = want.Owner,
-		Look = `{entry.Uid}|{entry.Id}|{entry.Finish}|{entry.Size}`,
+		Look = `{entry.Uid}|{entry.Id}|{entry.Finish}|{entry.Size}|{AuraFx.key(entry.Auras)}`,
 		Model = model,
 		Parts = parts,
 		Offsets = offsets,
@@ -382,7 +384,7 @@ local function resync()
 	for index = 1, math.min(#wants, Budgets.PetsRenderedMax) do
 		local want = wants[index]
 		local entry = want.Entry
-		local look = `{entry.Uid}|{entry.Id}|{entry.Finish}|{entry.Size}`
+		local look = `{entry.Uid}|{entry.Id}|{entry.Finish}|{entry.Size}|{AuraFx.key(entry.Auras)}`
 		local rig = rigs[want.Key]
 		if rig and (rig.Look ~= look or rig.Point ~= want.Point or not rig.Point.Parent) then
 			destroy(want.Key)

@@ -28,6 +28,7 @@ local ORDER = {
 	"GuardianService",
 	"PetService",
 	"IncubatorService",
+	"WeatherService",
 	"HomeService",
 	"RewardService",
 	"VehicleService",

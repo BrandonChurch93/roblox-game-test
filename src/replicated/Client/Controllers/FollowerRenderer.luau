@@ -8,6 +8,7 @@ local PetLook = require(Shared.PetLook)
 local Budgets = require(Shared.Config.Budgets) :: any
 local PetBuild = require(Shared.Config.PetBuild) :: any
 local Pets = require(Shared.Config.Pets) :: any
+local AuraFx = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("AuraFx"))
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local StateController = require(script.Parent.StateController)
 
@@ -108,6 +109,7 @@ local function build(want: Want, at: Vector3): Follower?
 	local floats = model:GetAttribute("Hover") == true
 		or swim == true
 		or (swim == nil and MOTION.Swim.Rigs[model:GetAttribute("Rig") :: string] == true)
+	AuraFx.attach(model, entry.Auras)
 	model.Name = want.Key
 	model:SetAttribute("Owner", want.Owner)
 	model:SetAttribute("Uid", entry.Uid)
@@ -116,7 +118,7 @@ local function build(want: Want, at: Vector3): Follower?
 	return {
 		Key = want.Key,
 		Owner = want.Owner,
-		Look = `{entry.Uid}|{entry.Id}|{entry.Finish}|{entry.Size}`,
+		Look = `{entry.Uid}|{entry.Id}|{entry.Finish}|{entry.Size}|{AuraFx.key(entry.Auras)}`,
 		Model = model,
 		Slot = want.Slot,
 		Position = at,
@@ -180,7 +182,7 @@ local function resync()
 	for index = 1, math.min(#wants, Budgets.FollowersRenderedMax) do
 		local want = wants[index]
 		local entry = want.Entry
-		local look = `{entry.Uid}|{entry.Id}|{entry.Finish}|{entry.Size}`
+		local look = `{entry.Uid}|{entry.Id}|{entry.Finish}|{entry.Size}|{AuraFx.key(entry.Auras)}`
 		local follower = followers[want.Key]
 		if follower and follower.Look ~= look then
 			destroy(want.Key)

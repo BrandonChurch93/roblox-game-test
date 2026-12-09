@@ -12,6 +12,7 @@ local Spring = require(Shared.Spring)
 local VehicleSim = require(Shared.VehicleSim)
 local Audio = require(Shared.Config.Audio) :: any
 local Balance = require(Shared.Config.Balance) :: any
+local Events = require(Shared.Config.Events) :: any
 local Looks = require(Shared.Config.VehicleLooks) :: any
 local Physics = require(Shared.Config.VehiclePhysics) :: any
 local Vehicles = require(Shared.Config.Vehicles) :: any
@@ -76,6 +77,8 @@ local SOUND = Physics.Sound
 local STEER = Physics.Steer
 local SUSPENSION = Physics.Suspension
 local RENDER_STEP = "HatchBayCar"
+local WEATHER_PATH = { "Weather" }
+local RAIN = "rain"
 local DRIVER_SEAT: string = Looks.Parts.DriverSeat
 local TINY = 1e-3
 local CORNERS = {
@@ -730,6 +733,7 @@ local function step(dt: number)
 	if drive and drive.Chassis.Parent then
 		drive.Sim.SpeedFactor = speedFactor
 		drive.Sim.RechargeSeconds = Formulas.nitroRechargeSeconds(StateController.get("Role"))
+		drive.Sim.GripFactor = if StateController.getWorld(WEATHER_PATH) == RAIN then Events.RainGripFactor else 1
 		VehicleSim.step(drive.Sim, readInput(), dt)
 	end
 end
@@ -988,6 +992,7 @@ local function describe(): { [string]: any }?
 		Position = { position.X, position.Y, position.Z },
 		Owner = chassis.ReceiveAge == 0,
 		Shown = drive.Shown,
+		GripFactor = drive.Sim.GripFactor,
 	}
 end
 

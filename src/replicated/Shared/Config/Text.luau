@@ -788,4 +788,10 @@ return {
 		Wear = "Wear",
 		SavedHint = "Save what you wear now and put it on again any time.",
 	},
+	Weather = {
+		Coming = "{name} rolls in. {effect}",
+		Clears = "The sky clears.",
+		AuraGained = "{pet} on your stand turned {aura}.",
+		AuraReplaced = "{pet} on your stand turned {aura} and lost {lost}.",
+	},
 }

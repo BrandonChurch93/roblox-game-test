@@ -106,17 +106,17 @@ end
 
 function DayCycle.apply(values: Values, targets: Targets)
 	local lighting = targets.Lighting
-	lighting.Brightness = values.Brightness
+	lighting.Brightness = math.max(0, values.Brightness)
 	lighting.OutdoorAmbient = values.OutdoorAmbient
 	lighting.ColorShift_Top = values.ColorShiftTop
 	local atmosphere = targets.Atmosphere
 	atmosphere.Color = values.AtmosphereColor
 	atmosphere.Decay = values.AtmosphereDecay
-	atmosphere.Density = values.Density
-	atmosphere.Haze = values.Haze
-	atmosphere.Glare = values.Glare
+	atmosphere.Density = math.clamp(values.Density, 0, 1)
+	atmosphere.Haze = math.max(0, values.Haze)
+	atmosphere.Glare = math.max(0, values.Glare)
 	local bloom = targets.Bloom
-	bloom.Intensity = values.BloomIntensity
+	bloom.Intensity = math.max(0, values.BloomIntensity)
 	bloom.Size = values.BloomSize
 	bloom.Threshold = values.BloomThreshold
 	local correction = targets.ColorCorrection

@@ -22,6 +22,8 @@ type Look = { Material: Enum.Material, Color: Color3 }
 local STEP_SECONDS: number = 1 / Config.UpdateHz
 local ZONE_PATH = { "Session", "Zone" }
 local CLOCK_PATH = { "Clock" }
+local WEATHER_PATH = { "WeatherInfo" }
+local MIN_SPAN = 1e-3
 local LAMP_TAG = "Lamp"
 local SIGN_TAG = "NeonSign"
 local LAMP_COLOR = Color3.fromHex(Config.Lamp.Color)
@@ -33,14 +35,20 @@ local prepared = DayCycle.prepare(Config)
 local targets: DayCycle.Targets? = nil
 local connection: RBXScriptConnection? = nil
 local stopZone: (() -> ())? = nil
+local stopWeather: (() -> ())? = nil
 local tagConnections: { RBXScriptConnection } = {}
-local nightConnection: Signal.Connection? = nil
 local elapsed = 0
 local lampElapsed = 0
 local switchedAt = 0
 local forcedClock: number? = nil
 local night: boolean? = nil
+local lampsOn: boolean? = nil
 local zone: string? = nil
+local weatherNow: any = nil
+local weatherGone: string? = nil
+local weatherGoneShare = 0
+local weatherGoneAt = 0
+local cloudBase = { Cover = Config.Clouds.Cover, Density = Config.Clouds.Density, Color = Color3.fromHex(Config.Clouds.Color) }
 local gradeFrom: any = nil
 local gradeTo: any = nil
 local gradeStart = 0
@@ -76,6 +84,41 @@ end
 
 function WorldFx.isNight(): boolean
 	return night == true
+end
+
+function WorldFx.lampsOn(): boolean
+	return lampsOn == true
+end
+
+-- How far in each weather look is, 0 to 1: the running one ramps in over its lead in, the one that just ended fades out.
+function WorldFx.weatherShares(): { [string]: number }
+	local shares: { [string]: number } = {}
+	local gone = weatherGone
+	if gone then
+		local share = weatherGoneShare * (1 - math.clamp((os.clock() - weatherGoneAt) / Config.WeatherFadeSeconds, 0, 1))
+		if share > 0 then
+			shares[gone] = share
+		else
+			weatherGone = nil
+		end
+	end
+	local info = weatherNow
+	if info then
+		local span = math.max(info.LeadInUntil - info.StartedAt, MIN_SPAN)
+		local share = math.clamp((StateController.serverNow() - info.StartedAt) / span, 0, 1)
+		shares[info.Id] = math.max(shares[info.Id] or 0, share)
+	end
+	return shares
+end
+
+local function setWeather(info: any)
+	local was = weatherNow
+	if was and (not info or info.Id ~= was.Id or info.StartedAt ~= was.StartedAt) then
+		weatherGoneShare = WorldFx.weatherShares()[was.Id] or 0
+		weatherGone = was.Id
+		weatherGoneAt = os.clock()
+	end
+	weatherNow = info
 end
 
 function WorldFx.nightNumber(): number
@@ -234,12 +277,12 @@ local function switchAll()
 	switchedAt = os.clock()
 	for _, lamp in CollectionService:GetTagged(LAMP_TAG) do
 		task.delay(WorldFx.stagger(), function()
-			setLamp(lamp, night == true)
+			setLamp(lamp, lampsOn == true)
 		end)
 	end
 	for _, sign in CollectionService:GetTagged(SIGN_TAG) do
 		task.delay(WorldFx.stagger(), function()
-			setSign(sign, night == true)
+			setSign(sign, lampsOn == true)
 		end)
 	end
 end
@@ -260,14 +303,14 @@ end
 -- Real lights only on the lamps nearest the camera, inside the light budget. Every other bulb glows as Neon alone.
 local function refreshLights()
 	local camera = workspace.CurrentCamera
-	if not camera or (not night and next(lit) == nil) then
+	if not camera or (not lampsOn and next(lit) == nil) then
 		return
 	end
 	local eye = camera.CFrame.Position
 	local ranked: { { light: Light, distance: number, lamp: Instance, bulb: BasePart } } = {}
 	local settled = os.clock() - switchedAt >= Config.NightSwitchStaggerSeconds
 	for _, lamp in CollectionService:GetTagged(LAMP_TAG) do
-		if night and settled and lampState[lamp] ~= true then
+		if lampsOn and settled and lampState[lamp] ~= true then
 			setLamp(lamp, true)
 		end
 		if lampState[lamp] then
@@ -345,8 +388,34 @@ local function refresh()
 	values = DayCycle.grade(values, gradeTo, share)
 	values = DayCycle.grade(values, gradeFrom and gradeFrom.Day, (1 - share) * day)
 	values = DayCycle.grade(values, gradeTo and gradeTo.Day, share * day)
+	local cover, density, cloudColor = cloudBase.Cover, cloudBase.Density, cloudBase.Color
+	local weatherLamps = false
+	for id, weatherShare in WorldFx.weatherShares() do
+		local grade = Config.WeatherGrades[id]
+		if not grade then
+			continue
+		end
+		values = DayCycle.grade(values, grade, weatherShare)
+		values = DayCycle.grade(values, grade.Day, weatherShare * day)
+		values = DayCycle.grade(values, grade.Night, weatherShare * (1 - day))
+		local sky = grade.Clouds
+		if sky then
+			cover += (sky.Cover - cover) * weatherShare
+			density += (sky.Density - density) * weatherShare
+			cloudColor = cloudColor:Lerp(Color3.fromHex(sky.Color), weatherShare)
+		end
+		if grade.Lamps and weatherShare >= Config.WeatherLampShare then
+			weatherLamps = true
+		end
+	end
 	Lighting.ClockTime = clock
 	DayCycle.apply(values, found)
+	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if clouds then
+		clouds.Cover = cover
+		clouds.Density = density
+		clouds.Color = cloudColor
+	end
 
 	local nowNight = DayCycle.isNight(clock, Events.DayStartClock, Events.NightStartClock)
 	if nowNight ~= night then
@@ -356,6 +425,11 @@ local function refresh()
 			sky.StarCount = if nowNight then Config.Sky.StarCount else Config.Sky.DayStarCount
 		end
 		WorldFx.NightChanged:Fire(nowNight)
+	end
+	local nowLamps = nowNight or weatherLamps
+	if nowLamps ~= lampsOn then
+		lampsOn = nowLamps
+		switchAll()
 	end
 end
 
@@ -373,7 +447,7 @@ function WorldFx.init()
 	ClientTestBus.register("worldClock", function(arguments: ClientTestBus.Arguments)
 		forcedClock = arguments.Clock
 		refresh()
-		return { Clock = WorldFx.clockTime(), Night = WorldFx.isNight(), Zone = zone }
+		return { Clock = WorldFx.clockTime(), Night = WorldFx.isNight(), Lamps = WorldFx.lampsOn(), Zone = zone, Weather = WorldFx.weatherShares() }
 	end)
 	ClientTestBus.register("lights", function()
 		refreshLights()
@@ -390,15 +464,16 @@ function WorldFx.start()
 	}
 	setZone(StateController.get(ZONE_PATH))
 	stopZone = StateController.observe(ZONE_PATH, setZone)
-	nightConnection = WorldFx.NightChanged:Connect(switchAll)
+	setWeather(StateController.getWorld(WEATHER_PATH))
+	stopWeather = StateController.observeWorld(WEATHER_PATH, setWeather)
 	table.insert(tagConnections, CollectionService:GetInstanceAddedSignal(LAMP_TAG):Connect(function(lamp: Instance)
-		if night then
+		if lampsOn then
 			setLamp(lamp, true)
 		end
 	end))
 	table.insert(tagConnections, CollectionService:GetInstanceRemovedSignal(LAMP_TAG):Connect(forget))
 	table.insert(tagConnections, CollectionService:GetInstanceAddedSignal(SIGN_TAG):Connect(function(sign: Instance)
-		if night then
+		if lampsOn then
 			setSign(sign, true)
 		end
 	end))
@@ -426,9 +501,9 @@ function WorldFx.stop()
 		connection:Disconnect()
 		connection = nil
 	end
-	if nightConnection then
-		nightConnection:Disconnect()
-		nightConnection = nil
+	if stopWeather then
+		stopWeather()
+		stopWeather = nil
 	end
 	for _, tagConnection in tagConnections do
 		tagConnection:Disconnect()

@@ -59,6 +59,13 @@ return {
 		["Vehicle.CosmeticBought"] = "sparkle",
 		["WelcomeBack.Claimed"] = "coin",
 	},
+	-- Weather beds fade with the weather's look; a call plays now and then while its weather runs, thunder after each flash.
+	Weather = {
+		Beds = { heatwave = "cicadas_loop", rain = "rain", thunderstorm = "rain", aurora = "aurora_chimes_loop" },
+		Calls = { fog = { Track = "foghorn", MinSeconds = 28, MaxSeconds = 50 } },
+		Thunder = "thunder",
+		IndoorShare = 0.35,
+	},
 	Race = { Tick = "ui_click", Go = "sparkle", Checkpoint = "ui_click", Medal = "stinger_levelup", Missed = "error_soft" },
 	Ui = {
 		click = "ui_click",
@@ -112,6 +119,10 @@ return {
 		ambient_birds = { AssetId = 9117064941, Title = "Neighborhood Quiet Suburbs Happy Birds 1", Source = "ProSoundEffects", Volume = 2.1, Loop = { 0.5, 115.2 } },
 		rain = { AssetId = 9112852836, Title = "Rain Continuous Drizzle 2", Source = "ProSoundEffects" },
 		thunder = { AssetId = 9120016037, Title = "Thunder Cracks Big Rumbling Blasts Booming 1", Source = "ProSoundEffects" },
+		-- Phase 13 weather beds and calls: no licensed foghorn exists in the store; a ferry horn twice over the water reads as the harbor calling through fog.
+		cicadas_loop = { AssetId = 9112757161, Title = "Cicadas Constant 1", Source = "ProSoundEffects", Volume = 0.6, Loop = { 0.5, 55.5 } },
+		foghorn = { AssetId = 9114406660, Title = "Ferry Boat Horn Medium Cu Clean Twice 1", Source = "ProSoundEffects", Volume = 0.6, Region = { 0, 7 } },
+		aurora_chimes_loop = { AssetId = 9120750072, Title = "Wind Chimes 2", Source = "ProSoundEffects", Volume = 0.5, Loop = { 0.25, 30.8 } },
 		alarm = { AssetId = 9113085764, Title = "Alarm Buzzer 5", Source = "ProSoundEffects" },
 		siren = { AssetId = 9117810961, Title = "Police Siren Slow Vehicle Away 2", Source = "ProSoundEffects" },
 		egg_crack = { AssetId = 9113959343, Title = "Crack Egg Crunchy 11", Source = "ProSoundEffects", Volume = 1.4 },

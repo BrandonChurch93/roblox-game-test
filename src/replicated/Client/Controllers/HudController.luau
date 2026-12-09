@@ -433,6 +433,10 @@ function HudController.setMapDots(dots: { Minimap.Dot }?)
 	end
 end
 
+function HudController.mapDots(): { Minimap.Dot }
+	return mapDots or {}
+end
+
 function HudController.setMapRings(rings: { Minimap.Ring }?)
 	mapRings = rings
 	if minimap then
