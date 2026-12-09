@@ -286,9 +286,10 @@ local function build(context: { close: () -> (), args: any })
 		return if Layers.isSheet() then COMPONENT.HomeSheet.Swatch else COMPONENT.HomeSwatchSize
 	end
 
-	local function swatch(parent: Instance, order: number, name: string, colors: { string }, chosen: boolean, onPick: () -> (), locked: boolean?)
+	local function swatch(parent: Instance, order: number, name: string, colors: { string }, chosen: boolean, onPick: () -> (), locked: boolean?, twoLines: boolean?)
 		local size = swatchSize()
-		local holder = Make.frame({ Name = name, Size = UDim2.fromOffset(size, size + Theme.Size.Caption + Theme.Space.XS), LayoutOrder = order }, parent)
+		local lines = if twoLines then 2 else 1
+		local holder = Make.frame({ Name = name, Size = UDim2.fromOffset(size, size + Theme.Size.Caption * lines + Theme.Space.XS), LayoutOrder = order }, parent)
 		local face = Make.frame({ Name = "Face", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 0, BackgroundColor3 = Color3.fromHex(colors[1]) }, holder)
 		Make.corner(face, "Medium")
 		Make.stroke(face, if chosen then "Heavy" else "Thin", LINE)
@@ -319,8 +320,11 @@ local function build(context: { close: () -> (), args: any })
 			Position = UDim2.fromScale(0.5, 1),
 			AutomaticSize = Enum.AutomaticSize.None,
 			-- The name may run past its swatch into the gap: on a phone the chosen bold "Driftwood" was cut short (G8.3 Home round 2).
-			Size = UDim2.new(1, Theme.Space.XL, 0, Theme.Size.Caption),
+			Size = UDim2.new(1, Theme.Space.XL, 0, Theme.Size.Caption * lines),
 			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			-- Style names are two words ("Midnight Timber"): they take a second line instead of an ellipsis on a phone.
+			TextWrapped = twoLines == true,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		}, holder)
 		local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 4 }, holder)
@@ -335,13 +339,13 @@ local function build(context: { close: () -> (), args: any })
 		firstFocus = firstFocus or hit
 	end
 
-	local function section(order: number, name: string, title: string, count: number): Frame
+	local function section(order: number, name: string, title: string, count: number, twoLines: boolean?): Frame
 		instanceOwned(Make.label(title, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, { LayoutOrder = order }, body))
 		local size = swatchSize()
 		local columns: number = COMPONENT.HomeSwatchColumns
 		local gapX = math.floor((panel:contentWidth() - columns * size) / (columns - 1))
 		local rows = math.ceil(count / columns)
-		local cellHeight = size + Theme.Size.Caption + Theme.Space.XS
+		local cellHeight = size + Theme.Size.Caption * (if twoLines then 2 else 1) + Theme.Space.XS
 		local grid = instanceOwned(Make.frame({ Name = name, Size = UDim2.new(1, 0, 0, rows * cellHeight + (rows - 1) * Theme.Space.M), LayoutOrder = order + 1 }, body))
 		Make.new("UIGridLayout", {
 			CellSize = UDim2.fromOffset(size, cellHeight),
@@ -367,10 +371,10 @@ local function build(context: { close: () -> (), args: any })
 		end
 		local wall, trim = currentPaint()
 		local mine = HomePaint.colors(HomePalette, wall, trim) or { Wall = "", Trim = "", Roof = "" }
-		local grid = section(order, "Styles", T.Style, #Homes.PremiumStyles + 1)
+		local grid = section(order, "Styles", T.Style, #Homes.PremiumStyles + 1, true)
 		swatch(grid, 0, T.Classic, { mine.Wall, mine.Trim }, active == nil, function()
 			request("SetHomeStyle", CLASSIC)
-		end)
+		end, false, true)
 		for index, row in Homes.PremiumStyles do
 			local look = HomePalette.Styles[row.Id]
 			swatch(grid, index, row.Name, { look.Wall.Hex, look.Trim.Hex }, active == row, function()
@@ -379,7 +383,7 @@ local function build(context: { close: () -> (), args: any })
 				else
 					ShopView.open(DESIGNER_PASS)
 				end
-			end, not designer)
+			end, not designer, true)
 		end
 		if active then
 			instanceOwned(Make.label(Copy.named(T.StyleOn, { style = active.Name }), { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
