@@ -22,6 +22,7 @@ local Theme = require(Shared.Config.Theme) :: any
 local WorldPalette = require(Shared.Config.WorldPalette) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
+local AntiExploit = require(script.Parent.AntiExploit)
 local ClockService = require(script.Parent.ClockService)
 local StateService = require(script.Parent.StateService)
 
@@ -236,7 +237,7 @@ local function sendHome(actor: Actor, index: number)
 	end
 	local root = character:WaitForChild("HumanoidRootPart", World.Runtime.CharacterWaitSeconds)
 	if root and character.Parent and plotOfUser[actor.UserId] == index then
-		character:PivotTo(frame)
+		AntiExploit.pivot(character, frame)
 		character:SetAttribute(World.Runtime.ArrivedAttribute, workspace:GetServerTimeNow())
 	end
 end

@@ -12,6 +12,7 @@ local Districts = require(Shared.Config.Districts) :: any
 local World = require(Shared.Config.World) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
+local AntiExploit = require(script.Parent.AntiExploit)
 local EconomyService = require(script.Parent.EconomyService)
 local StateService = require(script.Parent.StateService)
 local VehicleService = require(script.Parent.VehicleService)
@@ -101,7 +102,7 @@ function TravelService.travel(actor: Actor, zone: string): (boolean, string)
 		return false, Net.Reason.NotReady
 	end
 	local look = pad.CFrame.LookVector * Vector3.new(1, 0, 1)
-	character:PivotTo(CFrame.lookAt(top, top + (if look.Magnitude > 1e-3 then look.Unit else Vector3.xAxis)))
+	AntiExploit.pivot(character, CFrame.lookAt(top, top + (if look.Magnitude > 1e-3 then look.Unit else Vector3.xAxis)))
 	character:SetAttribute(World.Runtime.ArrivedAttribute, workspace:GetServerTimeNow())
 	Net.fire("Notice", player, "Travel.Arrived", { station = row.Name })
 	return true, Net.Reason.Ok

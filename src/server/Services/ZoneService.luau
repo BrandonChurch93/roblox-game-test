@@ -13,6 +13,7 @@ local Districts = require(Shared.Config.Districts) :: any
 local Physics = require(Shared.Config.VehiclePhysics) :: any
 local World = require(Shared.Config.World) :: any
 local ActorService = require(script.Parent.ActorService)
+local AntiExploit = require(script.Parent.AntiExploit)
 local StateService = require(script.Parent.StateService)
 
 local ZoneService = {}
@@ -102,7 +103,7 @@ function ZoneService.turnBack(actor: Actor, district: string): boolean
 			return false
 		end
 		local at = spot + Vector3.yAxis * GATES.ReturnLiftStuds
-		character:PivotTo(CFrame.lookAt(at, at + facing))
+		AntiExploit.pivot(character, CFrame.lookAt(at, at + facing))
 	end
 	local row = Districts.ById[district]
 	if row.MinRank > 0 then

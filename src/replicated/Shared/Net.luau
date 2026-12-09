@@ -339,6 +339,7 @@ Net.Remotes = {
 local instances: { [string]: Instance } = {}
 local limiter: { [Player]: { [string]: { times: { number }, index: number } } } = {}
 local counters: { [Player]: Counters } = {}
+local leaveHandlers: { (Player) -> () } = {}
 
 local function spec(name: string, to: string): RemoteSpec
 	local found = Net.Remotes[name]
@@ -406,6 +407,16 @@ local function validate(remote: RemoteSpec, packed: { [number]: any, n: number }
 	return true, clean, #schema
 end
 
+-- What the server's handler would receive for these arguments, by the same check it runs: for tests and audits.
+function Net.accepts(name: string, ...: any): (boolean, { any })
+	local remote = Net.Remotes[name]
+	if not remote or remote.To ~= "Server" then
+		return false, {}
+	end
+	local ok, clean = validate(remote, table.pack(...))
+	return ok, clean
+end
+
 function Net.serverInit()
 	assert(RunService:IsServer(), "Net.serverInit runs on the server")
 	local folder = Instance.new("Folder")
@@ -429,9 +440,17 @@ function Net.serverInit()
 	end
 	folder.Parent = ReplicatedStorage
 	Players.PlayerRemoving:Connect(function(player)
+		for _, handler in leaveHandlers do
+			handler(player)
+		end
 		limiter[player] = nil
 		counters[player] = nil
 	end)
+end
+
+-- Runs before a leaving player's counters are cleared, so their totals can still be read.
+function Net.beforeLeave(handler: (Player) -> ())
+	table.insert(leaveHandlers, handler)
 end
 
 function Net.on(name: string, handler: (player: Player, ...any) -> ...any)

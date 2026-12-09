@@ -15,6 +15,7 @@ local Physics = require(Shared.Config.VehiclePhysics) :: any
 local World = require(Shared.Config.World) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
+local AntiExploit = require(script.Parent.AntiExploit)
 local VehicleService = require(script.Parent.VehicleService)
 local ZoneService = require(script.Parent.ZoneService)
 
@@ -148,7 +149,7 @@ end
 
 local function setDownOnFoot(character: Model, ground: Vector3, facing: Vector3)
 	local at = ground + Vector3.yAxis * (footLift(character) + RIDE.SetDownLiftStuds)
-	character:PivotTo(CFrame.lookAt(at, at + facing))
+	AntiExploit.pivot(character, CFrame.lookAt(at, at + facing))
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
 		root.AssemblyLinearVelocity = Vector3.zero
@@ -280,7 +281,7 @@ local function step()
 				rides[ride.Actor.UserId] = nil
 				continue
 			end
-			ride.Character:PivotTo(SkyRail.frame(World, ride.Rail, elapsed, SECONDS, ride.Lift, true))
+			AntiExploit.pivot(ride.Character, SkyRail.frame(World, ride.Rail, elapsed, SECONDS, ride.Lift, true))
 		end
 		if elapsed >= SECONDS then
 			finish(ride)

@@ -21,6 +21,7 @@ local ORDER = {
 	"EconomyService",
 	"SettingsService",
 	"AdminService",
+	"AntiExploit",
 	"StatsService",
 	"DataService",
 	"PlotService",

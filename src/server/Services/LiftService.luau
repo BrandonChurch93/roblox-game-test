@@ -8,6 +8,7 @@ local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local World = require(Shared.Config.World) :: any
 local ActorService = require(script.Parent.ActorService)
+local AntiExploit = require(script.Parent.AntiExploit)
 local EconomyService = require(script.Parent.EconomyService)
 local EggService = require(script.Parent.EggService)
 local ShowcaseService = require(script.Parent.ShowcaseService)
@@ -59,7 +60,7 @@ function LiftService.carry(player: Player, id: string): boolean
 		return false
 	end
 	lastLift[player] = now
-	character:PivotTo(target.CFrame + Vector3.yAxis * World.Lifts.LiftStuds)
+	AntiExploit.pivot(character, target.CFrame + Vector3.yAxis * World.Lifts.LiftStuds)
 	return true
 end
 

@@ -24,6 +24,7 @@ local Vehicles = require(Shared.Config.Vehicles) :: any
 local World = require(Shared.Config.World) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
+local AntiExploit = require(script.Parent.AntiExploit)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local ClockService = require(script.Parent.ClockService)
 local DataService = require(script.Parent.DataService)
@@ -266,7 +267,7 @@ local function stepOut(car: Car, character: Model)
 			break
 		end
 	end
-	character:PivotTo(CFrame.lookAt(chosen, chosen + (if ahead.Magnitude > TINY then ahead.Unit else -Vector3.zAxis)))
+	AntiExploit.pivot(character, CFrame.lookAt(chosen, chosen + (if ahead.Magnitude > TINY then ahead.Unit else -Vector3.zAxis)))
 end
 
 -- Pulled from the seat in the same step it was taken, the humanoid kept its SeatPart for good on server and client.
@@ -1305,7 +1306,7 @@ local function registerCommands()
 			local side = car.Chassis.CFrame * CFrame.new(-((car.Chassis:GetAttribute("Width") :: number) / 2 + SERVER.ExitSideStuds), SERVER.ExitLiftStuds, 0)
 			local character = actor.Player and actor.Player.Character
 			if character then
-				character:PivotTo(CFrame.new(side.Position))
+				AntiExploit.pivot(character, CFrame.new(side.Position))
 			end
 		end
 		local ok, reason = VehicleService.enter(actor)

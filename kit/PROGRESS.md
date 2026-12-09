@@ -80,6 +80,12 @@ State is `todo`, `doing` or `done`.
 
 ## Current step
 
+Phase: 16 (Hardening), started 2026-12-09 13:10 MST. Phase 15 closed 2026-12-09 (e574456). Read first done from disk: `11-ARCHITECTURE.md` sections 6, 11, 12, 15; `10-LIVE-OPS.md` sections 5, 8, 9; `08-UI-UX.md` sections 9 to 11; `CLAUDE.md`; `kit/addenda/01-solo-calls.md` sections 16, 18, 19. Addendum lines A16.1 and GA16.1 to GA16.3 are under Gate evidence, Phase 16.
+Survey, 2026-12-09:
+- Exists: Net rate limits with drop and reject counters (`netCounters`); `AnalyticsHub` (economy, onboarding, funnel, custom, error counts); the shop funnel; custom events quest, season XP, event joined, trade done, rank up, call started, and two in VehicleService; `CopyAudit` and its runner (G15.7).
+- Missing: `AntiExploit` (speed over two seconds, teleports past 80 studs the server did not cause); `LiveConfig` and `Game.LiveKeys` reads; the restart banner and save on a scheduled restart; the custom events egg grabbed, hatch, guardian bonk, snatch started and scored, bonk saved, job done, race medal, district reached, session length bucket; the funnels first car, first district, first Rank; the color audit, the deprecated call audit, the `while true do` list, the contrast script; the migration test.
+- Order: step 1 security table and AntiExploit, step 6 (analytics, LiveConfig, restart), step 7 (migration, autosave), step 5 (contrast script and text color lookups), step 8 (audits), step 2 (profiling), step 3 (streaming moves), step 4 (device matrix), step 9 (the soak with A16.1's call holders), then the gate.
+
 Phase: 15 (Monetization), started 2026-12-09. Phase 14 closed 2026-12-09 (06f0b54). Read first done from disk: `09-MONETIZATION.md`, `research/B-monetization-policy.md`, `Config/Monetization`, `08-UI-UX.md` sections 6 and 7. Carried lines are under Gate evidence, Phase 15.
 Step 1 done 2026-12-09: the live docs are logged under "Verified at build time" (Monetization APIs).
 Plan for steps 2 to 7, from what exists now (mapped 2026-12-09):

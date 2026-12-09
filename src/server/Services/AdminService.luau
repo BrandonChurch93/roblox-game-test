@@ -12,6 +12,7 @@ local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game) :: any
 local Theme = require(Shared.Config.Theme) :: any
 local ActorService = require(script.Parent.ActorService)
+local AntiExploit = require(script.Parent.AntiExploit)
 local ClockService = require(script.Parent.ClockService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -257,10 +258,21 @@ local function registerFirstCommands()
 			if not character then
 				error("the player has no character", 0)
 			end
-			character:PivotTo(CFrame.new(position))
+			AntiExploit.pivot(character, CFrame.new(position))
 		end
 		ZoneService.refresh(actor)
 		return { Zone = ZoneService.zoneOf(actor) }
+	end)
+
+	AdminService.register("antiExploit", function(arguments: Arguments, caller: Actor?)
+		local actor = AdminService.target(arguments, caller)
+		if not actor.Player then
+			return { Speed = 0, Teleport = 0 }
+		end
+		if arguments.Reset then
+			AntiExploit.reset(actor.Player)
+		end
+		return AntiExploit.counts(actor.Player)
 	end)
 
 	AdminService.register("dataRoundTrip", function(arguments: Arguments, caller: Actor?)
