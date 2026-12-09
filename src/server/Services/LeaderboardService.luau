@@ -34,6 +34,8 @@ local boards: { [string]: Board } = {}
 local stores: { [string]: Store } = {}
 local cache: { [string]: { Row } } = {}
 local written: { [number]: { [string]: number } } = {}
+local lastWrite: { [number]: number } = {}
+local writeCounts: { [number]: number } = {}
 local names: { [number]: string } = {}
 local connections: { RBXScriptConnection } = {}
 local refreshing = false
@@ -45,6 +47,9 @@ local function memoryStore(): Store
 	local store = {}
 	function store.set(_self: Store, key: string, value: number)
 		values[key] = value
+	end
+	function store.remove(_self: Store, key: string)
+		values[key] = nil
 	end
 	function store.top(_self: Store, ascending: boolean, count: number): { { key: string, value: number } }
 		local list: { { key: string, value: number } } = {}
@@ -183,24 +188,84 @@ local function learnNames(ids: { number })
 	end
 end
 
--- Writes only the values that changed since this server last wrote them: most boards change rarely.
+local function encodedValues(data: Types.PlayerData): { [string]: number }
+	local values: { [string]: number } = {}
+	for key, board in boards do
+		local value = LeaderboardService.valueOf(data, board)
+		if value then
+			values[key] = LeaderboardService.encode(board, value)
+		end
+	end
+	return values
+end
+
+-- Writes only the values that changed since this server last wrote them, and never twice in one refresh interval.
+local function writeValues(userId: number, values: { [string]: number }): boolean
+	local now = os.clock()
+	local last = lastWrite[userId]
+	if last and now - last < Balance.LeaderboardRefreshSeconds then
+		return false
+	end
+	local mine = written[userId] or {}
+	written[userId] = mine
+	local any = false
+	for key, stored in values do
+		if mine[key] ~= stored then
+			mine[key] = stored
+			stores[key]:set(tostring(userId), stored)
+			any = true
+		end
+	end
+	if any then
+		lastWrite[userId] = now
+		writeCounts[userId] = (writeCounts[userId] or 0) + 1
+	end
+	return any
+end
+
 local function writePlayer(actor: Actor)
+	local data = actor.Data :: Types.PlayerData?
+	if data and not actor.Simulated then
+		writeValues(actor.UserId, encodedValues(data))
+	end
+end
+
+-- On leaving, the last values wait out the interval if a write was just made, so the cap holds.
+local function writeOnLeave(actor: Actor)
 	local data = actor.Data :: Types.PlayerData?
 	if not data or actor.Simulated then
 		return
 	end
-	local mine = written[actor.UserId] or {}
-	written[actor.UserId] = mine
-	for key, board in boards do
-		local value = LeaderboardService.valueOf(data, board)
-		if value then
-			local stored = LeaderboardService.encode(board, value)
-			if mine[key] ~= stored then
-				mine[key] = stored
-				stores[key]:set(tostring(actor.UserId), stored)
-			end
-		end
+	local userId = actor.UserId
+	local values = encodedValues(data)
+	local last = lastWrite[userId]
+	local wait = if last then Balance.LeaderboardRefreshSeconds - (os.clock() - last) else 0
+	task.delay(math.max(0, wait), function()
+		writeValues(userId, values)
+		written[userId] = nil
+	end)
+end
+
+-- Test hook for G14.7: the stored writes made for one player, and a way to write as the refresh does.
+function LeaderboardService.writeCount(userId: number): number
+	return writeCounts[userId] or 0
+end
+
+function LeaderboardService.writeNow(userId: number, data: Types.PlayerData): boolean
+	return writeValues(userId, encodedValues(data))
+end
+
+-- Only the in-memory boards of a Studio test can forget a row.
+function LeaderboardService.forgetForTest(userId: number)
+	if not useMemory() then
+		return
 	end
+	for _, store in stores do
+		(store :: any):remove(tostring(userId))
+	end
+	written[userId] = nil
+	lastWrite[userId] = nil
+	writeCounts[userId] = nil
 end
 
 function LeaderboardService.refresh()
@@ -312,10 +377,7 @@ function LeaderboardService.start()
 		end
 		return true, result
 	end)
-	table.insert(connections, ActorService.Removing:Connect(function(actor: Actor)
-		task.spawn(writePlayer, actor)
-		written[actor.UserId] = nil
-	end))
+	table.insert(connections, ActorService.Removing:Connect(writeOnLeave))
 	task.spawn(LeaderboardService.refresh)
 	table.insert(connections, RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt

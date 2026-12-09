@@ -19,6 +19,7 @@ local World = require(Shared.Config.World) :: any
 local CalloutService = require(Services.CalloutService)
 local DataService = require(Services.DataService)
 local RoleService = require(Services.RoleService)
+local ShowcaseService = require(Services.ShowcaseService)
 
 local FAKE_USER_ID = -930000
 local nextFake = FAKE_USER_ID
@@ -256,6 +257,40 @@ return function(t: Runner.Context)
 			-- The template's own root is dropped on the client and the server's root takes its place.
 			t.expect(parts <= Budgets.Calls.SneakPartsMax).truthy()
 			t.expect((model :: Model):GetAttribute("Parts")).equal(parts - 1)
+		end)
+
+		t.test("a caught Sneak counts sneaks_caught and pets_saved once; calls_done only for its role", function()
+			local function sneakTarget(): any
+				for _, target in ShowcaseService.bonkTargets(fakeActor(), Vector3.zero, math.huge) do
+					if target.Kind == "sneak" then
+						return target
+					end
+				end
+				return nil
+			end
+			local function stats(actor: Types.Actor): { number }
+				local counts = (actor.Data :: any).Stats
+				return { counts.sneaks_caught or 0, counts.pets_saved or 0, counts.calls_done or 0 }
+			end
+			for _, role in { "citizen", KINDS.sneak.Role } do
+				CalloutService.endAll()
+				local started, why = CalloutService.startCall("sneak")
+				if not started then
+					error("no Sneak call: " .. tostring(why), 0)
+				end
+				local target = sneakTarget()
+				t.expect(target ~= nil).truthy()
+				local bonker = fakeActor(target.Position)
+				;(bonker.Data :: any).Role = role
+				t.expect(stats(bonker)).deepEqual({ 0, 0, 0 })
+				local swung, result = ShowcaseService.bonk(bonker)
+				t.expect({ swung, result.Hit }).deepEqual({ true, "sneak" })
+				local holder = role == KINDS.sneak.Role
+				t.expect(stats(bonker)).deepEqual({ 1, 1, if holder then 1 else 0 })
+				t.expect(sneakTarget()).equal(nil)
+				t.expect(stats(bonker)).deepEqual({ 1, 1, if holder then 1 else 0 })
+			end
+			CalloutService.endAll()
 		end)
 
 		t.test("the Time Out bench has a seat point for every bench seat", function()

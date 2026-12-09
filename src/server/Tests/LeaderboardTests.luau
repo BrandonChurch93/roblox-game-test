@@ -4,7 +4,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Services = script.Parent.Parent:WaitForChild("Services")
 local Runner = require(Shared.Tests.Runner)
+local Balance = require(Shared.Config.Balance) :: any
 local Races = require(Shared.Config.Races) :: any
+local DataService = require(Services.DataService)
 local Stats = require(Shared.Config.Stats) :: any
 local World = require(Shared.Config.World) :: any
 local LeaderboardService = require(Services.LeaderboardService)
@@ -47,6 +49,19 @@ return function(t: Runner.Context)
 			local cash = { Key = "c", Source = "LifetimeCash", Kind = "cash", Ascending = false }
 			t.expect(LeaderboardService.encode(cash, 1001) > LeaderboardService.encode(cash, 1000)).equal(true)
 			t.expect(LeaderboardService.encode(cash, 0)).equal(0)
+		end)
+		t.test("a player's board values are written at most once per refresh interval", function()
+			local userId = -997001
+			local data = DataService.template() :: any
+			data.LifetimeCash = 500
+			t.expect(LeaderboardService.writeNow(userId, data)).equal(true)
+			data.LifetimeCash = 900
+			data.Stats.pets_saved = 3
+			t.expect(LeaderboardService.writeNow(userId, data)).equal(false)
+			t.expect(LeaderboardService.writeNow(userId, data)).equal(false)
+			t.expect(LeaderboardService.writeCount(userId)).equal(1)
+			t.expect(Balance.LeaderboardRefreshSeconds > 0).truthy()
+			LeaderboardService.forgetForTest(userId)
 		end)
 	end)
 
