@@ -1337,6 +1337,7 @@ return {
 			},
 		},
 		-- A yellow cat in a collar read as a dog: a beckoning cat with one paw raised, a red collar with a gold bell and a gold coin held to the chest.
+		-- A yellow body with red ear tips read as a famous electric mouse: the kitten is a cream calico beckoning cat.
 		neon_lucky_kitten = {
 			Kits = { "feline" },
 			Scale = 1.2,
@@ -1351,6 +1352,9 @@ return {
 				{ Name = "Collar", Shape = "disc", Anchor = "Neck", At = { 0, 0.05, 0 }, Size = { 1.12, 0.2 }, Color = "Bow" },
 				{ Name = "Bell", Shape = "ball", Anchor = "Neck", At = { 0, -0.12, -0.58 }, Size = { 0.32 }, Role = "Gold" },
 				{ Name = "Coin", Shape = "disc", At = { -0.1, 0.92, -0.95 }, Size = { 0.7, 0.1 }, Turn = { 90, 0, 0 }, Role = "Gold" },
+				{ Name = "Calico", Shape = "patch", On = "Head", Yaw = 145, Pitch = 50, Size = { 0.62, 0.62, 0.3 }, Color = "Flame" },
+				{ Name = "Calico", Shape = "patch", On = "Head", Yaw = -120, Pitch = 40, Size = { 0.45, 0.45, 0.3 }, Color = "Strap" },
+				{ Name = "Calico", Shape = "patch", On = "Body", Yaw = 30, Pitch = 55, Size = { 0.8, 0.9, 0.3 }, Color = "Flame" },
 			},
 		},
 		-- A dark winged dog behind a visor: bat wings with a glowing membrane, a neon spine ridge and a spade at the tail.
