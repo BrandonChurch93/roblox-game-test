@@ -502,10 +502,13 @@ return function(t: Runner.Context)
 			end
 		end)
 
-		t.test("one bounce from a pool's middle lands past its rim", function()
+		t.test("one hop's push from a pool's middle carries the player clear of its glow", function()
 			local air = 2 * World.Lava.UpSpeed / workspace.Gravity
-			for _, row in caldera.Pools do
-				t.expect(World.Lava.OutSpeed * air > row[3] + caldera.Pool.RimStuds).truthy()
+			for _, part in CollectionService:GetTagged(World.Lava.Tag) do
+				if part:IsA("BasePart") and part:IsDescendantOf(workspace) then
+					local radius = math.max(part.Size.Y, part.Size.Z) / 2
+					t.expect(World.Lava.OutSpeed * air >= radius + World.Lava.ClearStuds).truthy()
+				end
 			end
 		end)
 	end)

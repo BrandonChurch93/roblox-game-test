@@ -89,6 +89,8 @@ return {
 		UpSpeed = 55,
 		OutSpeed = 38,
 		CenterStuds = 1,
+		-- The sideways push lasts until the player is this far past the glow's edge, at most one hop's air time.
+		ClearStuds = 3,
 		CooldownSeconds = 0.4,
 		PuffAmount = 14,
 		Sound = "steam_hiss",

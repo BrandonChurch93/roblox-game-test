@@ -45,6 +45,25 @@ local function bounce(part: BasePart, hit: BasePart)
 	local out = if flat.Magnitude > LAVA.CenterStuds then flat.Unit else -Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
 	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 	root.AssemblyLinearVelocity = out * LAVA.OutSpeed + Vector3.new(0, LAVA.UpSpeed, 0)
+	-- Air control slowed a plain velocity kick to a few studs a hop; the push holds until the player is clear of the edge.
+	local radius = math.max(part.Size.Y, part.Size.Z) / 2
+	local travel = math.max(radius - flat.Magnitude, 0) + LAVA.ClearStuds
+	local attachment = root:FindFirstChild("RootAttachment") :: Attachment?
+	if attachment then
+		local push = Instance.new("LinearVelocity")
+		push.Name = "LavaPush"
+		push.Attachment0 = attachment
+		push.RelativeTo = Enum.ActuatorRelativeTo.World
+		push.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+		push.PrimaryTangentAxis = Vector3.xAxis
+		push.SecondaryTangentAxis = Vector3.zAxis
+		push.PlaneVelocity = Vector2.new(out.X, out.Z) * LAVA.OutSpeed
+		push.ForceLimitsEnabled = false
+		push.Parent = root
+		task.delay(math.min(travel / LAVA.OutSpeed, 2 * LAVA.UpSpeed / workspace.Gravity), function()
+			push:Destroy()
+		end)
+	end
 	Vfx.puff(root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0), LAVA.PuffAmount)
 	Sfx.play(LAVA.Sound, root)
 	bounces += 1
