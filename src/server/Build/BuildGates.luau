@@ -123,12 +123,14 @@ local function gate(m: any, kit: any, district: string)
 	local road = roadOf(World, row.Road)
 	local level = m.Layout.levels(World)
 	-- A gate on a bridge ramp stands at the deck's height there; its pylons stand on plinths hung from the deck's sides.
+	-- Redwood Road's gate stands on its plain deck, before the path part begins.
 	local rise = 0
 	local path = m.PathRoads.build(World, m.RoadPlan)[row.Road]
-	if path then
-		local found = m.PathRoads.locate(path, row.Position[1], row.Position[2])
-		assert(found and found.Beyond == 0, `BuildGates: the {district} gate is not on {row.Road}`)
+	local found = path and m.PathRoads.locate(path, row.Position[1], row.Position[2])
+	if found and found.Beyond == 0 then
 		rise = found.Y
+	else
+		path = nil
 	end
 	local ground = World.GroundY + rise
 	local frame = Kit.facing(Vector3.new(row.Position[1], ground, row.Position[2]), row.FacingDeg)
