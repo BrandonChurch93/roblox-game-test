@@ -96,6 +96,13 @@ local function openStand(snatcher: Types.Actor, except: number?): (number?, numb
 					if reason == nil then
 						return plot, slot
 					end
+					-- A gate this suite held earlier locks when it lets go; hold it again, as `carry` does, rather than wait out the cycle.
+					if key == "Showcase.Refused.locked" and ResidentService.holdGate(plot, GATE_HOLD_KEY) then
+						if ShowcaseService.check(snatcher, plot, slot) == nil then
+							return plot, slot
+						end
+						ResidentService.releaseGate(plot, GATE_HOLD_KEY)
+					end
 					table.insert(seen, `{plot}/{slot} {key or reason}`)
 				end
 			end
