@@ -1154,6 +1154,12 @@ return {
 			{ Id = "stray_fence_court_m", Zone = "westside", Challenge = "fence", Near = { -641, 102 } },
 			{ Id = "stray_fence_court_e", Zone = "westside", Challenge = "fence", Near = { -575, 102 } },
 			{ Id = "stray_fence_depot", Zone = "harbor", Challenge = "fence", Near = { 990, -345 } },
+			{ Id = "stray_lookout", Zone = "hills", Challenge = "skittish", Near = { -1415, -760 } },
+			{ Id = "stray_tree_villas", Zone = "hills", Challenge = "tree", Near = { -1570, -850 } },
+			{ Id = "stray_pixel_plaza", Zone = "neon", Challenge = "skittish", Near = { -1500, 1060 } },
+			{ Id = "stray_roof_claw", Zone = "neon", Challenge = "roof", Near = { -1835, 1200 }, Ladder = { -1, 0 } },
+			{ Id = "stray_terminal", Zone = "skyport", Challenge = "skittish", Near = { 1400, -1000 } },
+			{ Id = "stray_ember_village", Zone = "ember", Challenge = "skittish", Near = { 1330, 962 } },
 		},
 	},
 	-- Optional jumps off the roads (BuildFun). At is world x, z; FacingDeg is the way a car drives over it.

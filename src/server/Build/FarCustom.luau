@@ -511,6 +511,8 @@ local function villa(lot: Lot, frame: CFrame, v: any, wall: string, random: Rand
 	local doorX = -bx * 0.22
 	box("DoorFrame", Vector3.new(door.WidthStuds + 1, door.HeightStuds + 0.6, 0.5), Vector3.new(doorX, (door.HeightStuds + 0.6) / 2, -bz / 2 - 0.2), door.Frame)
 	box("Door", Vector3.new(door.WidthStuds, door.HeightStuds, 0.5), Vector3.new(doorX, door.HeightStuds / 2, -bz / 2 - 0.35), door.Color)
+	local pointSize = lot.m.City.Shell.DoorPointStuds
+	lot.tagPoint("DoorPoint", "DoorPoint", frame * Vector3.new(doorX, pointSize / 2, -bz / 2 - pointSize * 2), frame.LookVector, { Zone = lot.row.Zone })
 	local garage = v.Garage
 	local garageX = bx / 2 - garage.WidthStuds / 2 - 1.2
 	box("GarageDoor", Vector3.new(garage.WidthStuds, garage.HeightStuds, 0.5), Vector3.new(garageX, garage.HeightStuds / 2, -bz / 2 - 0.3), garage.Color)

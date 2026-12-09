@@ -380,6 +380,7 @@ return {
 			Benches = { { -28, 6, 270 }, { 28, 6, 90 } },
 			Lanterns = { { -24, -24 }, { 24, -24 } },
 			Sign = { At = { 0, -30 }, Size = { 16, 3.2, 0.6 }, PostStuds = { 0.5, 3 } },
+			DoorPoint = { 0, -25, 0 },
 		},
 		-- Where the Sky Launch rail lands (local z -10 is world x 2215) and the Cloud Slide starts: a platform with a rainbow rim, the chute off the island's west edge.
 		cloud_slide = {
