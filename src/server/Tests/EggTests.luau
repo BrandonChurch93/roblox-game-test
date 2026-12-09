@@ -116,6 +116,53 @@ return function(t: Runner.Context)
 			t.expect((actor.Data :: any).Eggs.green_egg.Paid).equal(3)
 		end)
 
+		t.test("a token egg costs its row's tokens and lands in the inventory as a free egg", function()
+			for _, row in Events.Play.TokenShop.Eggs do
+				local actor = fakeActor(Vector3.zero)
+				local price: number = Events.Rewards[row.Price]
+				EconomyService.add(actor, row.Currency, price + 1, EconomyService.Kind.Admin)
+				local ok, reason = EggService.buyTokenEgg(actor, row.Egg, true)
+				t.expect(ok).equal(true)
+				t.expect(reason).equal(Net.Reason.Ok)
+				t.expect(EconomyService.balance(actor, row.Currency)).equal(1)
+				t.expect((actor.Data :: any).Eggs[row.Egg].Free).equal(1)
+				t.expect((actor.Data :: any).Eggs[row.Egg].Paid).equal(0)
+				ok, reason = EggService.buyTokenEgg(actor, row.Egg, true)
+				t.expect(ok).equal(false)
+				t.expect(reason).equal(Net.Reason.CannotAfford)
+				t.expect(EconomyService.balance(actor, row.Currency)).equal(1)
+			end
+		end)
+
+		t.test("a token egg is refused for other eggs, away from the desk and with a full inventory, and spends nothing", function()
+			local row = Events.Play.TokenShop.Eggs[1]
+			local price: number = Events.Rewards[row.Price]
+			local actor = fakeActor(Vector3.zero)
+			EconomyService.add(actor, row.Currency, price, EconomyService.Kind.Admin)
+			local ok, reason = EggService.buyTokenEgg(actor, "royal_egg", true)
+			t.expect(reason).equal(Net.Reason.NotFound)
+			local desk: BasePart? = nil
+			for _, point in CollectionService:GetTagged("ServicePoint") do
+				if point:GetAttribute("Id") == Events.Play.TokenShop.Point then
+					desk = point :: BasePart
+				end
+			end
+			t.expect(desk ~= nil).truthy()
+			local far = fakeActor((desk :: BasePart).Position + Vector3.new(0, 0, Events.Play.TokenShop.RangeStuds + 2))
+			EconomyService.add(far, row.Currency, price, EconomyService.Kind.Admin)
+			ok, reason = EggService.buyTokenEgg(far, row.Egg)
+			t.expect(reason).equal(Net.Reason.TooFar)
+			t.expect(EconomyService.balance(far, row.Currency)).equal(price)
+			local near = fakeActor((desk :: BasePart).Position + Vector3.new(0, 0, Events.Play.TokenShop.RangeStuds - 2))
+			EconomyService.add(near, row.Currency, price, EconomyService.Kind.Admin)
+			ok = EggService.buyTokenEgg(near, row.Egg)
+			t.expect(ok).equal(true)
+			;(actor.Data :: any).Eggs.green_egg = { Free = Balance.EggInventoryMax, Paid = 0 }
+			ok, reason = EggService.buyTokenEgg(actor, row.Egg, true)
+			t.expect(reason).equal(Net.Reason.Full)
+			t.expect(EconomyService.balance(actor, row.Currency)).equal(price)
+		end)
+
 		t.test("a grab is refused out of range, without the hold, from an empty nest and over capacity", function()
 			local list = greenNests()
 			local first, second = list[1], list[2]

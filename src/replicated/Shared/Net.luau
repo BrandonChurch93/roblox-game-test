@@ -171,6 +171,10 @@ for name in Settings.Defaults do
 end
 table.sort(settingNames)
 
+local TOKEN_EGGS = {}
+for _, row in (require(Config.Events) :: any).Play.TokenShop.Eggs do
+	table.insert(TOKEN_EGGS, row.Egg)
+end
 local PET_SLOT_KINDS = { "interior", "showcase" }
 local TUNE_SLOTS = (require(Config.VehicleLooks) :: any).TuneOrder
 local INCUBATOR_SLOT_MAX = 0
@@ -227,6 +231,7 @@ Net.Remotes = {
 		Args = { t.id(), t.integer(1, Balance.EggInventoryMax) },
 		Rate = SENSITIVE_RATE,
 	},
+	BuyTokenEgg = { Kind = "Function", To = "Server", Args = { t.enum(TOKEN_EGGS) }, Rate = SENSITIVE_RATE },
 	IncubateEgg = { Kind = "Function", To = "Server", Args = { t.id(), t.optional(t.integer(1, INCUBATOR_SLOT_MAX)) } },
 	HatchEgg = { Kind = "Function", To = "Server", Args = { t.integer(1, INCUBATOR_SLOT_MAX) } },
 	EggDetails = { Kind = "Function", To = "Server", Args = { t.id() } },

@@ -59,6 +59,7 @@ return {
 		GoldenNest = "A Golden nest appeared at {habitat}.",
 		GoldenSoon = "Nest Radar: Golden nests appear at dawn, in {seconds} s.",
 		DropLocked = "You dropped this egg. Grab it again in a moment.",
+		TokenBought = "{egg} added to your eggs.",
 	},
 	Showcase = {
 		Refused = {
@@ -283,6 +284,7 @@ return {
 			rescue_drop = "Paws Shelter",
 			patrol_beat = "Bay Patrol HQ",
 			outfits = "Thread",
+			rank_and_index = "City Hall",
 		},
 		-- A lift prompt names where it goes, by the ride's Direction.
 		Lift = { up = "Rooftop lounge", down = "Lobby" },
@@ -373,6 +375,17 @@ return {
 		Hint = "Step on a treadmill to train. Better belts train faster.",
 		Training = "Training on the {belt}",
 		Taken = "Someone is training on that treadmill.",
+	},
+	CityHallScreen = {
+		Title = "City Hall",
+		Heading = "Token eggs",
+		Buy = "Buy",
+		Chances = "Chances",
+		Hint = "A token egg goes to your eggs. Hatch it in an incubator at home.",
+		From = {
+			BossTokens = "Boss Tokens come from Guardian Rampage.",
+			FestivalTokens = "Festival Tokens come from the free Bay Pass track.",
+		},
 	},
 	EggLabScreen = {
 		Title = "Egg Lab",

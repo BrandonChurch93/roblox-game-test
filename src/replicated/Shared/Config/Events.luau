@@ -134,6 +134,15 @@ return {
 	},
 	-- Builder values for play the rows above leave open (PROGRESS, decisions "Phase 13").
 	Play = {
+		-- The token eggs sold at City Hall's desk: each names its currency and its price key in Rewards.
+		TokenShop = {
+			Point = "rank_desk",
+			RangeStuds = 16,
+			Eggs = {
+				{ Egg = "guardian_egg", Currency = "BossTokens", Price = "GuardianEggTokenPrice" },
+				{ Egg = "festival_egg", Currency = "FestivalTokens", Price = "FestivalEggTokenPrice" },
+			},
+		},
 		TickHz = 10,
 		SyncHz = 10,
 		ResultSeconds = 12,

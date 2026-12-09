@@ -10,6 +10,7 @@ local Districts = require(Shared.Config.Districts) :: any
 local Eggs = require(Shared.Config.Eggs) :: any
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
+local EggOddsSheet = require(UI.EggOddsSheet)
 local Glyph = require(UI.Glyph)
 local Layers = require(UI.Layers)
 local Make = require(UI.Make)
@@ -18,7 +19,6 @@ local Theme = require(UI.Theme)
 local Components = UI.Components
 local Button = require(Components.Button)
 local Chip = require(Components.Chip)
-local OddsTable = require(Components.OddsTable)
 local Panel = require(Components.Panel)
 local Ring = require(Components.Ring)
 local Toggle = require(Components.Toggle)
@@ -41,10 +41,6 @@ local TICK_SECONDS: number = COMPONENT.CountdownTickSeconds
 
 type Owned = { Destroy: (any) -> () }
 type Tile = { Ring: Ring.Ring, Index: number, Hatch: Button.Button?, Status: TextLabel, Time: TextLabel, Stroke: UIStroke? }
-
-local function percent(value: number): string
-	return Format.percent(value) .. "%"
-end
 
 local function block(parent: Instance, order: number, width: number, height: number, fill: string): Frame
 	local frame = Make.fill(fill, { Size = UDim2.fromOffset(width, height), LayoutOrder = order }, parent)
@@ -192,92 +188,41 @@ local function build(context: { close: () -> (), args: any })
 			NotificationController.toast(Preview.reason(details), "bad")
 			return
 		end
-		local sheet = Panel.new({
-			Title = Copy.named(T.DetailsTitle, { egg = Eggs.ById[eggId].Name }),
-			Glyph = "info",
-			Name = "Details",
-			Footer = canSell,
-			Back = true,
-			-- Over the screen (phones) the sheet covers it whole: a narrower one let clipped Eggs text show at both sides.
-			Width = if Layers.isSheet() then COMPONENT.EggsPanelWidth else COMPONENT.SheetWidth,
-			Height = COMPONENT.EggsPanelHeight,
-			OnClose = UIController.closeSheet,
-		})
-		Make.list(sheet.Body, "V", Theme.Space.M)
-		-- A taller well left the desktop list ending exactly on a row edge, so it read as complete with pets still below.
-		local previewSize: number = COMPONENT.RingSize.Medium
-		local lead = Make.frame({ Name = "Lead", Size = UDim2.new(1, 0, 0, previewSize), LayoutOrder = -1 }, sheet.Body)
-		Make.list(lead, "H", Theme.Space.L)
-		local leadWell = Make.fill(WELL, { Size = UDim2.fromOffset(previewSize, previewSize), LayoutOrder = 1 }, lead)
-		Make.corner(leadWell, "Medium")
-		Preview.eggStage(leadWell, eggId, "Medium")
-		local leadEgg = Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = true, Parent = leadWell })
-		local leadLine = Make.label(T.DetailsLead, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
-			AutomaticSize = Enum.AutomaticSize.None,
-			Size = UDim2.new(1, -previewSize - Theme.Space.L, 1, 0),
-			TextWrapped = true,
-			LayoutOrder = 2,
-		}, lead)
-		leadLine.TextXAlignment = Enum.TextXAlignment.Left
-		local rows = {}
-		for _, entry in details.Rows do
-			table.insert(rows, {
-				Name = Preview.petName(entry.Pet),
-				Rarity = Preview.rarity(entry.Pet),
-				Chance = percent(entry.Percent),
-				Model = Preview.pet(entry.Pet, "Normal", "Regular"),
-			})
-		end
-		local finishes, sizes = {}, {}
-		for _, entry in details.Finish do
-			table.insert(finishes, { Name = entry.Id, Chance = percent(entry.Percent) })
-		end
-		for _, entry in details.Size do
-			table.insert(sizes, { Name = entry.Id, Chance = percent(entry.Percent) })
-		end
-		local odds = OddsTable.new({
-			Rows = rows,
-			Finish = finishes,
-			Size = sizes,
-			Luck = if details.Luck > 1 then Copy.fillNumber(details.Luck) else nil,
-			Note = if details.PetOddsFixed then T.NoteFixed else nil,
-			Parent = sheet.Body,
-		})
-		local footerButtons: { Button.Button } = {}
-		if canSell then
-			-- Sell alone at the right left two thirds of the footer empty; the count says what selling draws from.
-			local have = Make.label(Copy.named(T.Have, { count = tostring(total) }), { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
-				Name = "Have",
-				LayoutOrder = 0,
-				TextXAlignment = Enum.TextXAlignment.Left,
-			}, sheet.Footer)
-			Make.flex(have)
-			table.insert(footerButtons, Button.new({
-				Text = Copy.named(T.SellFor, { price = Format.cash(sellPrice(eggId)) }),
-				Variant = "ghost",
-				Glyph = "coin",
-				Size = "Medium",
-				Parent = sheet.Footer,
-				LayoutOrder = 1,
-				Name = "Sell",
-				OnActivated = function()
-					sellOne(eggId)
-				end,
-			}))
-		end
-		UIController.openSheet(sheet, function()
-			if selected == eggId then
-				selected = nil
-				later()
-			end
-			task.delay(Theme.Motion.Slow, function()
-				odds:Destroy()
-				leadEgg:Destroy()
-				for _, button in footerButtons do
-					button:Destroy()
+		EggOddsSheet.open({
+			EggId = eggId,
+			Details = details,
+			Footer = if canSell
+				then function(footer: Frame)
+					-- Sell alone at the right left two thirds of the footer empty; the count says what selling draws from.
+					local have = Make.label(Copy.named(T.Have, { count = tostring(total) }), { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
+						Name = "Have",
+						LayoutOrder = 0,
+						TextXAlignment = Enum.TextXAlignment.Left,
+					}, footer)
+					Make.flex(have)
+					return {
+						Button.new({
+							Text = Copy.named(T.SellFor, { price = Format.cash(sellPrice(eggId)) }),
+							Variant = "ghost",
+							Glyph = "coin",
+							Size = "Medium",
+							Parent = footer,
+							LayoutOrder = 1,
+							Name = "Sell",
+							OnActivated = function()
+								sellOne(eggId)
+							end,
+						}) :: any,
+					}
 				end
-			end)
-		end)
+				else nil,
+			OnClosed = function()
+				if selected == eggId then
+					selected = nil
+					later()
+				end
+			end,
+		})
 		selected = eggId
 		later()
 	end

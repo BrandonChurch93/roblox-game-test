@@ -755,6 +755,50 @@ function EggService.sell(actor: Actor, eggId: string, count: number): (boolean, 
 	return true, { Sold = count, Cash = price }
 end
 
+local function tokenRow(eggId: string): any
+	for _, row in Events.Play.TokenShop.Eggs do
+		if row.Egg == eggId then
+			return row
+		end
+	end
+	return nil
+end
+
+local function nearTokenDesk(actor: Actor): boolean
+	local position = actor:getPosition()
+	if not position then
+		return false
+	end
+	local shop = Events.Play.TokenShop
+	for _, point in CollectionService:GetTagged("ServicePoint") do
+		if point:IsA("BasePart") and point:GetAttribute("Id") == shop.Point then
+			return (point.Position - position).Magnitude <= shop.RangeStuds
+		end
+	end
+	return false
+end
+
+-- Token eggs go to the inventory as free eggs: tokens are earned, never bought.
+function EggService.buyTokenEgg(actor: Actor, eggId: string, skipRange: boolean?): (boolean, string)
+	local row = tokenRow(eggId)
+	if not row or not Eggs.ById[eggId] then
+		return false, Net.Reason.NotFound
+	end
+	if not skipRange and not nearTokenDesk(actor) then
+		return false, Net.Reason.TooFar
+	end
+	if EggService.inventoryCount(actor) >= Balance.EggInventoryMax then
+		return false, Net.Reason.Full
+	end
+	local price: number = Events.Rewards[row.Price]
+	if not EconomyService.spend(actor, row.Currency, price, EconomyService.Kind.Shop, eggId) then
+		return false, Net.Reason.CannotAfford
+	end
+	EggService.addToInventory(actor, eggId, false)
+	notify(actor, "Eggs.TokenBought", { egg = Eggs.ById[eggId].Name })
+	return true, Net.Reason.Ok
+end
+
 function EggService.onOwnPlot(actor: Actor, position: Vector3): boolean
 	local index = PlotService.plotOf(actor)
 	local plot = index and World.Plots[index]
@@ -987,6 +1031,13 @@ function EggService.start()
 			return false, Net.Reason.NotReady
 		end
 		return EggService.sell(actor, eggId, count)
+	end)
+	Net.on("BuyTokenEgg", function(player: Player, eggId: string)
+		local actor = ActorService.get(player)
+		if not actor then
+			return false, Net.Reason.NotReady
+		end
+		return EggService.buyTokenEgg(actor, eggId)
 	end)
 
 	table.insert(connections, RunService.Heartbeat:Connect(step))
