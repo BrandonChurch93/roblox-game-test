@@ -641,12 +641,33 @@ function RaccoonRaid.holds(): { [string]: any }
 	return list
 end
 
-function RaccoonRaid.action(ctx: any, _run: any, arguments: any, _actor: Actor): any
+function RaccoonRaid.action(ctx: any, run: any, arguments: any, _actor: Actor): any
 	if arguments.Action == "expire" then
 		for _, hold in holds do
 			hold.Until = ctx.now()
 		end
 		return RaccoonRaid.holds()
+	end
+	-- Test only: skip the walk so a gate test can bonk a raccoon holding a pet, or fill the stash, in one step.
+	if arguments.Action == "grab" or arguments.Action == "escape" then
+		if not run or run.Id ~= ID or not run.State then
+			error("no raccoon raid is running", 0)
+		end
+		for _, raccoon in run.State.Raccoons do
+			local free = raccoon.Route ~= nil and not raccoon.Taken and (raccoon.Phase == "waiting" or BONKABLE[raccoon.Phase] == true)
+			if arguments.Action == "grab" and free then
+				if not raccoon.Root then
+					local root = rootPart(raccoon.Id, ShowcaseService.standPosition(raccoon.Plot, raccoon.Slot) or raccoon.Route[1][1])
+					root.Parent = ctx.folder()
+					raccoon.Root = root
+				end
+				grab(run, raccoon)
+			elseif arguments.Action == "escape" and raccoon.Taken then
+				escape(run, raccoon)
+			end
+		end
+		publishRaccoons(run)
+		return RaccoonRaid.describe(ctx, run)
 	end
 	error("unknown raccoon action " .. tostring(arguments.Action), 0)
 end
