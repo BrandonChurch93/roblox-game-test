@@ -254,6 +254,15 @@ return {
 	Group = {
 		Pet = "{pet} joins you for being in the group.",
 	},
+	Quests = {
+		Done = "Quest done: {quest}.",
+		Claimed = "{gems} gems and {xp} Bay Pass XP.",
+	},
+	Season = {
+		Claimed = "Bay Pass tier {tier}: {reward}.",
+		Tier = "You reached Bay Pass tier {tier}.",
+		Premium = "The premium track is open.",
+	},
 	Rank = {
 		Up = "You reached Rank {rank}.",
 		UpGems = "You reached Rank {rank}. Released pets gave {gems} gems.",
