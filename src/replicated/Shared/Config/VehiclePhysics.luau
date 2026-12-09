@@ -206,6 +206,7 @@ return {
 		ValetSideStuds = 10,
 		ValetRoadSearchStuds = 400,
 		ValetProbeStuds = 200,
+		SwapProbeStuds = 4,
 		ResetCooldownSeconds = 5,
 		ReturnHoldSeconds = 1,
 		SeatSettleSeconds = 0.4,

@@ -956,7 +956,8 @@ function VehicleService.setActive(actor: Actor, id: string): (boolean, string)
 	if car then
 		local frame = car.Chassis.CFrame
 		local position = frame.Position
-		local ground = groundAt(position.X, position.Z, position.Y + SERVER.ValetProbeStuds) or position
+		-- Probed from just over the old car: from high up a car parked under a canopy came back on the canopy's roof.
+		local ground = groundAt(position.X, position.Z, position.Y + SERVER.SwapProbeStuds) or position
 		VehicleService.spawn(actor, ground, frame.LookVector)
 	end
 	notify(actor, "Vehicle.Active", { car = row.Name })
