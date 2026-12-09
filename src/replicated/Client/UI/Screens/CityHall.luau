@@ -102,6 +102,19 @@ local function build(context: { close: () -> (), args: any })
 			LayoutOrder = 1,
 		}, panel.Footer)
 		Make.flex(hint)
+		local UIController = require(Controllers.UIController) :: any
+		keep(Button.new({
+			Text = Text.RankScreen.Title,
+			Glyph = "crown",
+			Variant = "ghost",
+			Size = "Small",
+			Parent = panel.Footer,
+			LayoutOrder = 2,
+			Name = "Rank",
+			OnActivated = function()
+				UIController.open("Rank")
+			end,
+		}))
 	end
 
 	local function chances(eggId: string)
