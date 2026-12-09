@@ -138,15 +138,12 @@ end
 
 -- What a reward pays this player now, for the screens: a restricted player sees gems where a potion would be.
 function RewardService.describe(actor: Actor, reward: any): { [string]: any }
-	local kind = reward.Kind
-	if kind == "potion_luck" and PolicyFlags.isRestricted(actor) then
-		return { Kind = "gems", Value = reward.Value * Rewards.PotionLuck.GemPrice }
-	elseif kind == "pet_or_gems" then
-		return if petOwnedBefore(actor, reward.Pet) then { Kind = "gems", Value = reward.Gems } else { Kind = "pet", Value = reward.Pet }
-	elseif kind == "cash_minutes" then
-		return { Kind = "cash", Value = RewardService.cashMinutesValue(actor, reward.Value) }
-	end
-	return { Kind = kind, Value = reward.Value }
+	return RewardText.describe(reward, {
+		Income = PetService.incomePerSecond(actor),
+		Reach = data(actor).Reach,
+		Restricted = PolicyFlags.isRestricted(actor),
+		Index = data(actor).Index,
+	})
 end
 
 function RewardService.canGrant(actor: Actor, reward: any): (boolean, string)

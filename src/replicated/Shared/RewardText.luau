@@ -2,8 +2,10 @@
 local Config = script.Parent:WaitForChild("Config")
 local Copy = require(script.Parent.Copy)
 local Format = require(script.Parent.Format)
+local Formulas = require(script.Parent.Formulas)
 local Homes = require(Config.Homes) :: any
 local Pets = require(Config.Pets) :: any
+local Rewards = require(Config.Rewards) :: any
 local Season = require(Config.Season) :: any
 local Text = require(Config.Text) :: any
 local Titles = require(Config.Titles) :: any
@@ -29,6 +31,26 @@ local function nameIn(list: any, id: string): string
 		end
 	end
 	return id
+end
+
+export type View = {
+	Income: number,
+	Reach: number,
+	Restricted: boolean,
+	Index: { [string]: boolean },
+}
+
+-- What a reward pays this player now; the server pays by it and the screens show it, so both read the same.
+function RewardText.describe(reward: { [string]: any }, view: View): { [string]: any }
+	local kind = reward.Kind
+	if kind == "potion_luck" and view.Restricted then
+		return { Kind = "gems", Value = reward.Value * Rewards.PotionLuck.GemPrice }
+	elseif kind == "pet_or_gems" then
+		return if view.Index[reward.Pet] == true then { Kind = "gems", Value = reward.Gems } else { Kind = "pet", Value = reward.Pet }
+	elseif kind == "cash_minutes" then
+		return { Kind = "cash", Value = math.floor(Formulas.cashMinutes(reward.Value, view.Income, view.Reach) + 0.5) }
+	end
+	return { Kind = kind, Value = reward.Value }
 end
 
 -- A reward as one short line, from a reward already described for this player: pet_or_gems and cash_minutes are resolved first.
