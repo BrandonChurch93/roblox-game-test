@@ -745,7 +745,7 @@ return {
 		TradeRequestsHint = "Who can ask you to trade.",
 		TradeModes = { everyone = "Everyone", friends = "Friends", off = "Nobody" },
 		SnatchAlerts = "Snatch alerts",
-		SnatchAlertsHint = "Shows a banner when someone snatches from your showcase.",
+		SnatchAlertsHint = "Warns you when someone snatches your pet.",
 		ShowFollowers = "Their pets",
 		ShowFollowersHint = "Shows the pets that follow other players.",
 		TitleLine = "Shown on your nameplate. Earn more from rank, races, jobs and the Bay Pass.",

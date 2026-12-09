@@ -258,7 +258,7 @@ return {
 		SliderLabelWidth = 120,
 		SliderValueWidth = 72,
 		SettingsPanelWidth = 1000,
-		SettingsPanelHeight = 596,
+		SettingsPanelHeight = 820,
 		SettingsColumnMin = 400,
 		SettingsGutter = 64,
 		LoadingDotSize = 14,

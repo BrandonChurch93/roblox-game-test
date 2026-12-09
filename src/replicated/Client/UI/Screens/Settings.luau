@@ -229,27 +229,39 @@ local function build(context: { close: () -> (), args: any })
 		line(T.ControlsTouch, "InkSoft", CARD, 1, keysCard)
 	else
 		local pad: number = Theme.Space.L
-		local keyGap: number = Theme.Space.S
+		local split: number = Theme.Space.XL
 		local inner = columnWidth - 2 * pad
-		local cell = math.floor((inner - (CONTROLS_PER_ROW - 1) * keyGap) / CONTROLS_PER_ROW)
-		local grid = Make.frame({ Name = "Grid", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, keysCard)
-		Make.list(grid, "H", keyGap, { Wraps = true })
-		for order, row in Input.Actions do
+		local cell = math.floor((inner - (CONTROLS_PER_ROW - 1) * split) / CONTROLS_PER_ROW)
+		local shown = {}
+		for _, row in Input.Actions do
 			local name = T.Controls[row.Name]
 			local keys = if name then keysFor(row, device) else {}
 			if #keys > 0 then
-				local entry = Make.frame({ Name = row.Name, Size = UDim2.fromOffset(cell, Theme.Component.ChipHeight.Small), LayoutOrder = order }, grid)
-				Make.list(entry, "H", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
-				local label = Make.label(name, { Size = "Body", Font = "Body", Text = "Ink", On = CARD }, {
-					LayoutOrder = 1,
-					Size = UDim2.fromScale(0, 1),
-					AutomaticSize = Enum.AutomaticSize.None,
-					TextTruncate = Enum.TextTruncate.AtEnd,
-				}, entry)
-				Make.flex(label)
-				for index, key in keys do
-					table.insert(parts, Chip.new({ Text = key, Fill = KEY_FILL, Outline = true, Parent = entry, LayoutOrder = 1 + index }) :: any)
-				end
+				table.insert(shown, { Row = row, Name = name, Keys = keys })
+			end
+		end
+		-- Columns read top to bottom: wrapped in rows, two actions side by side ran together into one line.
+		local grid = Make.frame({ Name = "Grid", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, keysCard)
+		Make.list(grid, "H", split, { VerticalAlignment = Enum.VerticalAlignment.Top })
+		local perColumn = math.ceil(#shown / CONTROLS_PER_ROW)
+		local stacks: { Frame } = {}
+		for index = 1, CONTROLS_PER_ROW do
+			local stack = Make.frame({ Name = `Keys{index}`, Size = UDim2.fromOffset(cell, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = index }, grid)
+			Make.list(stack, "V", Theme.Space.S)
+			stacks[index] = stack
+		end
+		for order, item in shown do
+			local entry = Make.frame({ Name = item.Row.Name, Size = UDim2.new(1, 0, 0, Theme.Component.ChipHeight.Small), LayoutOrder = order }, stacks[math.ceil(order / perColumn)])
+			Make.list(entry, "H", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
+			local label = Make.label(item.Name, { Size = "Body", Font = "Body", Text = "Ink", On = CARD }, {
+				LayoutOrder = 1,
+				Size = UDim2.fromScale(0, 1),
+				AutomaticSize = Enum.AutomaticSize.None,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			}, entry)
+			Make.flex(label)
+			for index, key in item.Keys do
+				table.insert(parts, Chip.new({ Text = key, Fill = KEY_FILL, Outline = true, Parent = entry, LayoutOrder = 1 + index }) :: any)
 			end
 		end
 	end
