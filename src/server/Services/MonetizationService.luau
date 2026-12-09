@@ -330,21 +330,25 @@ end
 
 local function waitForSave(profile: any, id: string, seconds: number, ended: (() -> boolean)?): string
 	local thread = coroutine.running()
-	local finished = false
+	local result: boolean? = nil
+	local waiting = false
 	local listeners: { any } = {}
 	local timer: thread? = nil
-	local function finish(result: boolean, fromTimer: boolean?)
-		if finished then
+	local function finish(landed: boolean, fromTimer: boolean?)
+		if result ~= nil then
 			return
 		end
-		finished = true
+		result = landed
 		for _, listener in listeners do
 			listener:Disconnect()
 		end
 		if timer and not fromTimer then
 			task.cancel(timer)
 		end
-		task.defer(thread, result)
+		-- A save can land inside Save itself, before this thread yields: then there is nothing to resume.
+		if waiting then
+			task.defer(thread)
+		end
 	end
 	table.insert(listeners, profile.OnAfterSave:Connect(function(saved: any)
 		if savedHolds(saved, id) then
@@ -364,7 +368,10 @@ local function waitForSave(profile: any, id: string, seconds: number, ended: (()
 	else
 		profile:Save()
 	end
-	local result = coroutine.yield()
+	if result == nil then
+		waiting = true
+		coroutine.yield()
+	end
 	return if result == true then GRANTED else NOT_PROCESSED
 end
 
