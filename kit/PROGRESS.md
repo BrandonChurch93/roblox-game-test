@@ -119,6 +119,28 @@ Screens, 2026-12-09 (f3cf971, 9ac6f5f, 18589a4, e84cd78; each pulled by full sha
 - `Screens/Rank`: header crest with cost, a "Rank N gives you" card, "You keep" and "You release" cards, hold to rank up in the footer beside City Hall. The `rank_and_index` service now opens Rank, and City Hall has a Rank button. Round 1 capture: content flush left and overflowing, because the render clear destroyed the body's `UIPadding`; it now clears only `GuiObject`s. `Rank2` at 1920x1080: 8.
 - `Screens/Quests`: Daily and Weekly tabs. Each row has a badge, the quest line, a bar with "x of y" at a fixed label width, gem and XP chips, and Claim (or a Claimed chip). The footer counts down to the tab's reset, shown in days and hours past a day. The panel fits the open tab. Quest states were staged through `stat` and `claimQuest` (`Amount` is the index). `QuestsDaily1` and `QuestsWeekly1` showed empty space under Daily, ragged bar ends and "103:31:51"; all three were fixed. `QuestsDaily2`: 8.
 - Quest rows with a target of one read "Save 1 pets". `Config/Quests` rows now carry `TextOne` (seven rows), and `Copy.quest(text, target, one)` uses it. `CopyIntegrityTests` requires `TextOne` wherever a target is one. Copy suites 63 and 6 passed, 0 failed.
+- `Screens/BayPass` (a7b9778, ca77aa7, fe8a8d1, ba24fd9):
+  - Layout: a header strip with the season, the tier and the XP bar. One column per tier: a disc (Sun when reached, heavy edge on the current tier), the free card above and the premium card below. A card shows its reward glyph and line and its state: Claim, Claimed, "Earn {xp} more XP to collect", or a lock.
+  - The track opens at the first tier with a reward to claim.
+  - The footer holds a ghost "+10 tiers" button and a "Premium track" button, both Robux and refused with "Coming soon" until Phase 15. Each hides when it does not apply: premium once it is on, the skip when fewer tiers than its Payload remain (G14.3).
+  - `RewardText.describe` (shared) now holds the describe rule; `RewardService.describe` calls it, so a screen shows what the server pays. RewardTests 16 and QuestSeasonTests 13 pass.
+  - Live check, staged with 1250 XP and 3 bought tiers:
+    - Tier 6 was paid by the skip; tiers 5 and 7 waited ("Earn 250 more XP to collect"); tiers 1 to 4 were claimable.
+    - `ClaimSeason` 1 paid "Bay Pass tier 1: $4.8K." and kept the scroll. A premium claim without premium was refused `not_allowed`.
+    - `seasonPremium` paid 7 premium rewards and the row turned violet with the crown chip.
+  - Captures: `BayPass1` showed the overflow, the opening tier and small text, all fixed. `BayPass2`, `BayPass4`: 8.
+- `Screens/Rewards` (ba24fd9, f23d8e8, 9cc7876):
+  - The daily ladder: seven tiles in claimed, today and later states. Below it, "Next gift in" and, for VIP, "VIP gift: {reward}" with Claim.
+  - Playtime gifts: six tiles with live "In m:ss" timers; the screen re-renders only when a gift becomes ready.
+  - A Luck Potion card: count, time left, Use, and the gem price with "Buy one". It is hidden for restricted players.
+  - A Codes card: one text box, cut at `Game.Net.CodeMaxLength`; Enter or Redeem sends it.
+  - Live check through the client's remotes:
+    - `ClaimDaily` paid day 3, and a second claim was refused `not_ready`.
+    - The VIP claim paid 60 gems in place of the potion.
+    - `ClaimPlaytime` 2 paid; 4 was refused `not_ready` at 25 minutes.
+    - `RedeemCode` " welcome " redeemed; "WELCOME" again was refused `not_allowed`.
+  - Captures: `Rewards1` (potion card cramped and overflowing) and `Rewards2`/`Rewards3` (under the fade) were fixed. `Rewards4`: body 715 against content 715, 8.
+- New `UI/Waiting` counts what each screen has waiting (Index, Quests, BayPass, Rewards). Menu tile badges, the HUD Menu badge (the total) and the Quests rail badge all read it. Live: Menu 3 (VIP gift and two playtime gifts), then 4 with Quests 1 after a quest finished.
 
 Phase: 13 (Sky and events), started 2026-12-09. Phase 12 closed 2026-12-09: G12.1 to G12.7 and GA12.1 pass (Gate evidence, Phase 12). Addendum 01's Phase 13 lines are under Gate evidence, Phase 13.
 Step 1 (weather) done, 2026-12-09 (4a7136c, 29ac8a6, 13eff59, 64826e8, d587bae; each pulled by full sha with `cksum` equal): `Shared/WeatherRules`, `WeatherService` (rolls, lead-in, auras on showcased pets, setEventAura hook), `Client/Controllers/WeatherFx` (rain and splash sheets, wet roads, heat shimmer, fog bank, lightning, aurora curtains, beds and fog calls), weather grades in `WorldFx`, `Client/UI/AuraFx` (aura loops on stands and followers), `WeatherTests` (13). `runTests` 812 passed, 0 failed. Live evidence so far is under Gate evidence, Phase 13, G13.1; the gate is run again through the admin panel after step 5. Test notes: the server bus is `TestBus:Invoke(cmd, args)`, the client bus `PlayerScripts.ClientTestBus:Invoke(name, args)`; never require a service from `execute_luau` (it is a second copy). An aura step from `advanceTime` lands on the next weather tick: wait 3 s before reading `getPublic`. The test pet is `green_duckling` (`givePet`, then `placePet` Kind `showcase` Index 1). To drive: `spawnCar`, `enterCar` on the server, then `carDrive` and `carState` (`.Car.GripFactor`) on the client.
