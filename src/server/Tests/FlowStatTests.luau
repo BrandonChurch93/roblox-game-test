@@ -129,11 +129,17 @@ local function drive(actor: Types.Actor): any
 	local character = (actor.Player :: Player).Character :: Model
 	local width = (car.Chassis:GetAttribute("Width") :: number?) or 0
 	character:PivotTo(car.Chassis.CFrame * CFrame.new(-(width / 2 + SIDE_STEP_STUDS), SIDE_STEP_STUDS, 0))
-	assert(waitFor(2, function()
-		return VehicleService.enter(actor) or VehicleService.isDriving(actor)
-	end), "the player could not get in")
-	assert(waitFor(3, function()
-		return VehicleService.isDriving(actor)
+	-- An exit just before can still throw the driver out a moment after they sit: driving must hold for a second.
+	local since: number? = nil
+	assert(waitFor(8, function()
+		if not VehicleService.isDriving(actor) then
+			since = nil
+			character:PivotTo(car.Chassis.CFrame * CFrame.new(-(width / 2 + SIDE_STEP_STUDS), SIDE_STEP_STUDS, 0))
+			VehicleService.enter(actor)
+			return false
+		end
+		since = since or os.clock()
+		return os.clock() - (since :: number) >= 1
 	end), "the player is not driving")
 	return car
 end
