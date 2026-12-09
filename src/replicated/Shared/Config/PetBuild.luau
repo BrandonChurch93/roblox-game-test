@@ -664,7 +664,7 @@ return {
 			{ Shape = "disc", Anchor = "Top", At = { -0.3, -0.21, -0.63 }, Size = { 0.36, 0.06 }, Turn = { 70, 0, 0 }, Role = "Glass", Mirror = true },
 		},
 		halo = {
-			{ Shape = "ring", Anchor = "Top", At = { 0, 0.55, 0 }, Radius = 0.42, Count = 10, Size = { 0.16, 0.16, 0.24 }, Role = "Gold", Neon = true },
+			{ Shape = "ring", Anchor = "Top", At = { 0, 0.55, 0 }, Radius = 0.42, Count = 8, Size = { 0.34, 0.16, 0.2 }, Turn = { 0, 22.5, 0 }, Role = "Gold", Neon = true },
 		},
 		headphones = {
 			{ Shape = "rod", Anchor = "Top", From = { -0.935, -0.455, 0 }, To = { -0.545, 0.158, 0 }, Size = { 0.2 }, Role = "Phones", Mirror = true },
