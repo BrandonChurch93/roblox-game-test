@@ -2373,5 +2373,19 @@ return {
 				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.6, 0.68, 0.12 }, Role = "Belly" },
 			},
 		},
+		-- A burst of sparks at the tip of a fox brush: the star round the body read as a starfish.
+		festival_firework_fox = {
+			Kits = { "canine" },
+			Tail = "brush",
+			RemoveExtras = { "star" },
+			Add = {
+				{ Shape = "ball", Anchor = "Tail", At = { 0, 0.85, 1.75 }, Size = { 0.36 }, Role = "Paper", Glow = true },
+				{ Shape = "ball", Anchor = "Tail", At = { 0, 1.4, 1.75 }, Size = { 0.26 }, Role = "Accent", Glow = true },
+				{ Shape = "ball", Anchor = "Tail", At = { 0.52, 1.02, 1.75 }, Size = { 0.26 }, Role = "Pink", Glow = true },
+				{ Shape = "ball", Anchor = "Tail", At = { 0.32, 0.41, 1.75 }, Size = { 0.26 }, Role = "Glass", Glow = true },
+				{ Shape = "ball", Anchor = "Tail", At = { -0.32, 0.41, 1.75 }, Size = { 0.26 }, Role = "Accent", Glow = true },
+				{ Shape = "ball", Anchor = "Tail", At = { -0.52, 1.02, 1.75 }, Size = { 0.26 }, Role = "Pink", Glow = true },
+			},
+		},
 	},
 }
