@@ -67,7 +67,17 @@ In order. Roblox rules and numbers change; the ones below were read from the off
    - Set `Monetization.Enabled = true`. In Studio, run the catalog sync check and buy one item of each kind as a test purchase.
    - Because the game sells random items (paid eggs and luck), answer the questionnaire's paid random items question with yes and say the game uses PolicyService. The game does.
 9. **Private servers**: set a price if you want them paid (`PrivateServerReferencePrice` is the planning number).
-10. **After launch**: watch the funnels and economy charts in Creator Hub > Analytics. `10-LIVE-OPS.md` section 9 lists what the game logs.
+10. **After launch**: watch the funnels and economy charts in Creator Hub > Analytics. `10-LIVE-OPS.md` section 9 lists what the game logs. The one-time funnel `progression` has three steps: first car bought, first district opened, first Rank.
+11. **Live values without an update** (optional, any time after publishing): Creator Hub > the game > Configs. Add a key with exactly one of these names and a value of the same type as the default, then publish the config. Running servers pick it up within about 5 minutes. A value of the wrong type is ignored, and the game keeps its own value.
+    - `GlobalCashMultiplier` (number, default 1) and `GlobalLuckBonus` (number, default 0): free for everyone, never marked as paid.
+    - `WeatherChance` (number, default 0.35).
+    - `CityEventWeights` (JSON object of event id to weight, for example `{"egg_rush": 0}` takes Egg Rush out of the draw).
+    - `FeaturedItem` (string, a pass or product id from the catalog sheet; anything else is ignored).
+    - `Codes` (JSON list of `{"Code": "NEWCODE", "Reward": {"Kind": "gems", "Value": 10}}`; it adds to the built-in codes and never reaches players' devices).
+    - `SeasonEndUtc` (number, Unix seconds; 0 means no end).
+    - `MaintenanceMessage` (string; shows to everyone as a calm banner while it is not empty, so follow the copy rules: no exclamation points, no em dashes).
+    - `CalloutsEnabled` (boolean, default true).
+12. **Updates**: restart servers from Creator Hub > the game > the "..." menu > Restart Servers (or "Migrate to latest update"). Players see "This server restarts for an update in 4:56. Your progress is saved." with a countdown, and everyone is saved at once.
 
 ## 4. Catalog sheet
 
