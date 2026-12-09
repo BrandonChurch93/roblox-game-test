@@ -12,6 +12,7 @@ local Balance = require(Config.Balance) :: any
 local Districts = require(Config.Districts) :: any
 local Game = require(Config.Game) :: any
 local Homes = require(Config.Homes) :: any
+local Outfits = require(Config.Outfits) :: any
 local Roles = require(Config.Roles) :: any
 local Season = require(Config.Season) :: any
 local Settings = require(Config.Settings) :: any
@@ -158,6 +159,7 @@ function DataService.template(): Types.PlayerData
 		Role = Roles.Order[1],
 		RoleStats = {},
 		RoleMasteryClaimed = {},
+		Wardrobe = { Wearing = {}, Saved = table.create(Outfits.Slots, false) },
 		Index = {},
 		IndexClaimed = {},
 		Stats = {},

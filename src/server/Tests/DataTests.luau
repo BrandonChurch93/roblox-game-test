@@ -14,7 +14,7 @@ local DataService = require(script.Parent.Parent.Services.DataService)
 local TEMPLATE_KEYS = {
 	"SchemaVersion", "CreatedAt", "LastSeenAt", "Cash", "Gems", "LifetimeCash", "Rank", "Reach",
 	"UnlockedDistricts", "Home", "Sprint", "Upgrades", "Pets", "PetStorageExtra", "Followers", "Eggs",
-	"Incubators", "Trunk", "Vehicles", "Cosmetics", "Role", "RoleStats", "RoleMasteryClaimed", "Index",
+	"Incubators", "Trunk", "Vehicles", "Cosmetics", "Role", "RoleStats", "RoleMasteryClaimed", "Wardrobe", "Index",
 	"IndexClaimed", "Stats", "Quests", "Seasons", "Daily", "MemberChestDayKey", "PlaytimeSeconds",
 	"DaysPlayed", "LastDayKey", "Races", "Boosts", "Potions", "BossTokens", "Purchases", "BadgesAwarded",
 	"Codes", "Trades", "Settings", "Tutorial", "NewsSeen", "SavedIncome",

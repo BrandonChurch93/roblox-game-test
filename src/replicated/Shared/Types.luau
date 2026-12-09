@@ -97,6 +97,10 @@ export type PlayerData = {
 	Role: string,
 	RoleStats: { [string]: number },
 	RoleMasteryClaimed: { [string]: boolean },
+	Wardrobe: {
+		Wearing: { [string]: { Id: number, Type: string } },
+		Saved: { { [string]: { Id: number, Type: string } } | boolean },
+	},
 	Index: { [string]: boolean },
 	IndexClaimed: { [string]: boolean },
 	Stats: { [string]: number },

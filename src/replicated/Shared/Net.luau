@@ -9,6 +9,7 @@ local Finishes = require(Config.Finishes) :: any
 local Game = require(Config.Game) :: any
 local Homes = require(Config.Homes) :: any
 local Monetization = require(Config.Monetization) :: any
+local Outfits = require(Config.Outfits) :: any
 local Pets = require(Config.Pets) :: any
 local Settings = require(Config.Settings) :: any
 local Sprint = require(Config.Sprint) :: any
@@ -279,6 +280,13 @@ Net.Remotes = {
 	React = { Kind = "Event", To = "Server", Args = { t.enum(Theme.Reactions) }, Rate = SENSITIVE_RATE },
 	Reacted = { Kind = "Event", To = "Client" },
 	MovingVan = { Kind = "Event", To = "Client" },
+	CatalogPage = { Kind = "Function", To = "Server", Args = { t.id(), t.integer(1, Outfits.MaxPages) } },
+	WearItem = { Kind = "Function", To = "Server", Args = { t.id(), t.integer(0, Outfits.AssetIdMax) } },
+	ClearOutfit = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	SaveOutfit = { Kind = "Function", To = "Server", Args = { t.integer(1, Outfits.Slots) }, Rate = SENSITIVE_RATE },
+	WearOutfit = { Kind = "Function", To = "Server", Args = { t.integer(1, Outfits.Slots) }, Rate = SENSITIVE_RATE },
+	BuyItem = { Kind = "Function", To = "Server", Args = { t.integer(1, Outfits.AssetIdMax) }, Rate = SENSITIVE_RATE },
+	ItemOwned = { Kind = "Event", To = "Client" },
 } :: { [string]: RemoteSpec }
 
 local instances: { [string]: Instance } = {}

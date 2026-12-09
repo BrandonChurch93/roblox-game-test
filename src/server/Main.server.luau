@@ -39,6 +39,7 @@ local ORDER = {
 	"RaceService",
 	"LeaderboardService",
 	"ReactionService",
+	"OutfitService",
 	"TutorialService",
 	"BotService",
 }
