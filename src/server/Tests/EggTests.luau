@@ -119,6 +119,8 @@ return function(t: Runner.Context)
 		t.test("a token egg costs its row's tokens and lands in the inventory as a free egg", function()
 			for _, row in Events.Play.TokenShop.Eggs do
 				local actor = fakeActor(Vector3.zero)
+				-- With auto incubate on, the new egg goes straight from the inventory into an incubator.
+				;(actor.Data :: any).Settings.AutoIncubate = false
 				local price: number = Events.Rewards[row.Price]
 				EconomyService.add(actor, row.Currency, price + 1, EconomyService.Kind.Admin)
 				local ok, reason = EggService.buyTokenEgg(actor, row.Egg, true)
