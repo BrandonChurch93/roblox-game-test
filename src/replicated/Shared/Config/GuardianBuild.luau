@@ -892,16 +892,16 @@ return {
 				{ Joint = "Body", Shape = "ball", At = { 2.6, 5.3, 1.6 }, Size = { 1.4 }, Color = "Cloud" },
 
 				-- As wide and tall as the body, so the two read as one shape: smaller, it pinched a waist between them.
-				{ Joint = "Head", Shape = "ell", At = { 0, 10.2, -4.8 }, Size = { 11, 9.6, 10 }, Color = "Body" },
+				{ Joint = "Head", Shape = "ell", At = { 0, 10.2, -3.2 }, Size = { 11, 9.6, 13 }, Color = "Body" },
 				{ Joint = "Head", Shape = "ell", At = { 0, 8.2, -6.0 }, Size = { 8.0, 4.6, 7.0 }, Color = "Belly" },
-				{ Joint = "Head", Shape = "ell", At = { -3.5, 10.8, -8.75 }, Size = { 1.3, 1.5, 0.6 }, Turn = { 0, 35, 0 }, Color = "EyeWhite", Mirror = true },
-				{ Joint = "Head", Shape = "ell", At = { -3.58, 10.75, -8.95 }, Size = { 0.8, 1.0, 0.4 }, Turn = { 0, 35, 0 }, Color = "Shade", Mirror = true },
-				{ Joint = "Head", Shape = "ball", At = { -3.72, 11.1, -9.1 }, Size = { 0.3 }, Color = "Paper", Mirror = true },
-				{ Joint = "Head", Shape = "ell", At = { -3.2, 9.4, -8.9 }, Size = { 1.4, 0.7, 0.4 }, Turn = { 0, 35, 0 }, Color = "Blush", Mirror = true },
-				{ Joint = "Head", Shape = "ball", At = { -1.2, 14.6, -6.4 }, Size = { 0.4 }, Color = "Star", Material = "Neon", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -3.5, 10.8, -8.25 }, Size = { 1.3, 1.5, 0.6 }, Turn = { 0, 35, 0 }, Color = "EyeWhite", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -3.58, 10.75, -8.45 }, Size = { 0.8, 1.0, 0.4 }, Turn = { 0, 35, 0 }, Color = "Shade", Mirror = true },
+				{ Joint = "Head", Shape = "ball", At = { -3.72, 11.1, -8.6 }, Size = { 0.3 }, Color = "Paper", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -3.2, 9.4, -8.45 }, Size = { 1.4, 0.7, 0.4 }, Turn = { 0, 35, 0 }, Color = "Blush", Mirror = true },
+				{ Joint = "Head", Shape = "ball", At = { -1.2, 14.3, -6.4 }, Size = { 0.4 }, Color = "Star", Material = "Neon", Mirror = true },
 
-				{ Joint = "Jaw", Shape = "ell", At = { 0, 7.9, -9.0 }, Size = { 5.4, 1.6, 2.4 }, Color = "Belly" },
-				{ Joint = "Jaw", Shape = "ell", At = { 0, 8.75, -9.6 }, Size = { 3.6, 0.5, 0.6 }, Color = "Mouth" },
+				{ Joint = "Jaw", Shape = "ell", At = { 0, 7.9, -8.8 }, Size = { 5.4, 1.6, 2.4 }, Color = "Belly" },
+				{ Joint = "Jaw", Shape = "ell", At = { 0, 8.75, -9.45 }, Size = { 3.6, 0.5, 0.6 }, Color = "Mouth" },
 
 				{ Joint = "Wing", Shape = "ell", At = { -5.8, 7.8, -3.0 }, Size = { 4.4, 0.9, 2.6 }, Turn = { 0, -20, -25 }, Color = "Body", Mirror = true },
 				{ Joint = "Wing", Shape = "ball", At = { -7.6, 7.0, -3.2 }, Size = { 1.8 }, Color = "Cloud", Mirror = true },
