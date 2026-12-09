@@ -67,7 +67,7 @@ local function content(name: string): { string }
 		local at = if root then root.Position else Vector3.zero
 		return {
 			Copy.named(L.Zone, { zone = tostring(StateController.get({ "Session", "Zone" }) or L.None) }),
-			Copy.named(L.Position, { x = number(math.round(at.X)), y = number(math.round(at.Y)), z = number(math.round(at.Z)) }),
+			Copy.named(L.Position, { x = tostring(math.round(at.X)), y = tostring(math.round(at.Y)), z = tostring(math.round(at.Z)) }),
 		}
 	end
 	return {
