@@ -22,6 +22,8 @@ local FAKE_USER_ID = -930000
 local nextFake = FAKE_USER_ID
 -- Admin arguments carry amounts on purpose: the server runs them only for ids in Game.AdminUserIds.
 local AMOUNT_ALLOWED = { AdminAction = true }
+-- Large integers that are ids, not amounts: a catalog asset id, capped at Outfits.AssetIdMax.
+local ID_ARGUMENTS: { [string]: { [number]: boolean } } = { WearItem = { [2] = true } }
 
 local function fakeActor(at: Vector3): Types.Actor
 	nextFake -= 1
@@ -71,7 +73,8 @@ return function(t: Runner.Context)
 				end
 				for index, validator in remote.Args or {} do
 					checked += 1
-					if (validator(1e12)) then
+					local isId = ID_ARGUMENTS[name] ~= nil and ID_ARGUMENTS[name][index] == true
+					if not isId and (validator(1e12)) then
 						error(`{name} argument {index} takes an amount`, 0)
 					end
 					if (validator(Vector3.new(10, 20, 30))) then
@@ -115,7 +118,8 @@ return function(t: Runner.Context)
 			local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 			local spot = root.Position + Vector3.new(6, 0, 0)
 			AntiExploit.pivot(character, CFrame.new(spot))
-			t.expect((actor.getPosition() - spot).Magnitude < 1).equal(true)
+			local seen = actor.getPosition(actor)
+			t.expect(seen ~= nil and (seen - spot).Magnitude < 1).equal(true)
 		end)
 
 		t.test("the walk speed is the one the server set", function()
