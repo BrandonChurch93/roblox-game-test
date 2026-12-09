@@ -57,16 +57,30 @@ local function inPlaza(position: Vector3, margin: number): boolean
 	return math.abs(position.X - row.Position[1]) <= row.Size[1] / 2 + margin and math.abs(position.Z - row.Position[2]) <= row.Size[2] / 2 + margin
 end
 
-local function edgePoint(random: Random): Vector3
+local function edges(): { Vector3 }
 	local row = plaza()
 	local center = plazaCenter()
-	local axes = {
-		Vector3.new(row.Size[1] / 2 - RAMPAGE.EdgeInsetStuds, 0, 0),
-		Vector3.new(-(row.Size[1] / 2 - RAMPAGE.EdgeInsetStuds), 0, 0),
-		Vector3.new(0, 0, row.Size[2] / 2 - RAMPAGE.EdgeInsetStuds),
-		Vector3.new(0, 0, -(row.Size[2] / 2 - RAMPAGE.EdgeInsetStuds)),
+	return {
+		center + Vector3.new(row.Size[1] / 2 - RAMPAGE.EdgeInsetStuds, 0, 0),
+		center + Vector3.new(-(row.Size[1] / 2 - RAMPAGE.EdgeInsetStuds), 0, 0),
+		center + Vector3.new(0, 0, row.Size[2] / 2 - RAMPAGE.EdgeInsetStuds),
+		center + Vector3.new(0, 0, -(row.Size[2] / 2 - RAMPAGE.EdgeInsetStuds)),
 	}
-	return center + axes[random:NextInteger(1, #axes)]
+end
+
+local function edgePoint(random: Random): Vector3
+	local list = edges()
+	return list[random:NextInteger(1, #list)]
+end
+
+local function nearestEdge(position: Vector3): Vector3
+	local best = edges()[1]
+	for _, point in edges() do
+		if flat(point - position).Magnitude < flat(best - position).Magnitude then
+			best = point
+		end
+	end
+	return best
 end
 
 local function districtFor(ctx: any): string
@@ -154,6 +168,7 @@ local function bonkGuardian(run: any, bonker: Actor)
 	if state.Total >= needFor(state) then
 		local now = context.now()
 		state.PhaseUntil = now + RAMPAGE.BowSeconds
+		state.Edge = nearestEdge(state.Position)
 		run.EndsAt = math.max(run.EndsAt, state.PhaseUntil + leaveSeconds(state))
 		setPhase(run, "bow", "celebrate")
 		pay(run)
@@ -177,9 +192,11 @@ local function present(state: any)
 	return false
 end
 
-local function roamGoal(random: Random): Vector3
-	local angle = random:NextNumber(0, 2 * math.pi)
-	local reach = random:NextNumber(0, RAMPAGE.RoamStuds)
+-- A quarter turn at most from where it stands, so the straight walk there stays off the fountain.
+local function roamGoal(random: Random, from: Vector3): Vector3
+	local offset = flat(from - plazaCenter())
+	local angle = math.atan2(offset.Z, offset.X) + random:NextNumber(-math.pi / 2, math.pi / 2)
+	local reach = random:NextNumber(RAMPAGE.RoamMinStuds, RAMPAGE.RoamStuds)
 	return plazaCenter() + Vector3.new(math.cos(angle) * reach, 0, math.sin(angle) * reach)
 end
 
@@ -215,7 +232,7 @@ function GuardianRampage.start(ctx: any, run: any): boolean
 	state.Position = edge
 	state.Facing = facingOf(flat(plazaCenter() - edge))
 	state.Guardian = GuardianService.addDriven(GUARDIAN_ID, state.Kind, state.District, edge, RAMPAGE.Scale)
-	state.Goal = plazaCenter()
+	state.Goal = roamGoal(random, edge)
 	state.NextSwat = math.huge
 	active = run
 	present(state)
@@ -231,6 +248,7 @@ function GuardianRampage.step(ctx: any, run: any, now: number, dt: number)
 	end
 	local phase = state.Phase
 	if phase ~= "bow" and phase ~= "leave" and now >= run.EndsAt then
+		state.Edge = nearestEdge(state.Position)
 		run.EndsAt = now + leaveSeconds(state)
 		setPhase(run, "leave", "return")
 		return
@@ -253,7 +271,7 @@ function GuardianRampage.step(ctx: any, run: any, now: number, dt: number)
 				GuardianService.drive(state.Guardian, state.Position, state.Facing, "alert")
 			end
 		elseif now >= state.PhaseUntil then
-			state.Goal = roamGoal(random)
+			state.Goal = roamGoal(random, state.Position)
 			GuardianService.drive(state.Guardian, state.Position, state.Facing, "return")
 		end
 	elseif phase == "windup" then
@@ -271,6 +289,7 @@ function GuardianRampage.step(ctx: any, run: any, now: number, dt: number)
 		end
 	elseif phase == "bow" then
 		if now >= state.PhaseUntil then
+			state.Edge = nearestEdge(state.Position)
 			run.EndsAt = math.max(run.EndsAt, now + leaveSeconds(state))
 			setPhase(run, "leave", "return")
 		end

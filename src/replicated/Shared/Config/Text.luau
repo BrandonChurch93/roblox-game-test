@@ -805,6 +805,7 @@ return {
 			egg_rush = "Open the crates in {district} · {opened} of {total}",
 			meteor_shower = "Grab the meteor eggs · {taken} of {total}",
 			grand_prix = "Drive into the start grid on {route} to join",
+			grand_prix_ready = "You are on the grid for {route} · stay in your car",
 			grand_prix_racing = "Race the Grand Prix on {route}",
 			raccoon_raid = "Bonk the raccoons before they reach the sewers",
 			raccoon_stash = "Bonk the raccoon stash to free {pet} · {left} to go",

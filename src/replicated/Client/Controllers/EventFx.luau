@@ -220,7 +220,7 @@ local function objectiveFor(current: any): string
 			if info.Phase == "racing" then
 				return if isRacer(info) then Copy.named(lines.grand_prix_racing, { route = info.Name or "" }) else ""
 			end
-			return Copy.named(lines.grand_prix, { route = info.Name or "" })
+			return Copy.named(if isRacer(info) then lines.grand_prix_ready else lines.grand_prix, { route = info.Name or "" })
 		elseif current.Id == "raccoon_raid" then
 			return lines.raccoon_raid
 		elseif current.Id == "guardian_rampage" then
@@ -448,16 +448,33 @@ local function buildStreak(): Streak
 	local head = piece("Meteor", Vector3.one * look.HeadStuds, color(look.Head), folder :: Folder, { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon })
 	local attachment = Instance.new("Attachment")
 	attachment.Parent = head
-	local trail = Instance.new("ParticleEmitter")
-	trail.Texture = LOOK.SmokeTexture
-	trail.Color = ColorSequence.new(color(look.Trail[1]), color(look.Trail[2]))
-	trail.LightEmission = 1
-	trail.Size = NumberSequence.new(look.TrailSize[1], look.TrailSize[2])
-	trail.Lifetime = NumberRange.new(look.TrailLife[1], look.TrailLife[2])
-	trail.Rate = if Motion.isReduced() then look.TrailRate / 4 else look.TrailRate
-	trail.Speed = NumberRange.new(0)
-	trail.Transparency = NumberSequence.new(0.1, 1)
-	trail.Parent = attachment
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = LOOK.SmokeTexture
+	sparks.Color = ColorSequence.new(color(look.Trail[1]), color(look.Trail[2]))
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new(look.TrailSize[1], look.TrailSize[2])
+	sparks.Lifetime = NumberRange.new(look.TrailLife[1], look.TrailLife[2])
+	sparks.Rate = if Motion.isReduced() then look.TrailRate / 4 else look.TrailRate
+	sparks.Speed = NumberRange.new(0)
+	sparks.Transparency = NumberSequence.new(0.1, 1)
+	sparks.Parent = attachment
+	local top = Instance.new("Attachment")
+	top.Position = Vector3.new(0, look.StreakWidthStuds / 2, 0)
+	top.Parent = head
+	local bottom = Instance.new("Attachment")
+	bottom.Position = Vector3.new(0, -look.StreakWidthStuds / 2, 0)
+	bottom.Parent = head
+	local streak = Instance.new("Trail")
+	streak.Attachment0 = top
+	streak.Attachment1 = bottom
+	streak.FaceCamera = true
+	streak.LightEmission = 1
+	streak.Lifetime = look.StreakSeconds
+	streak.Color = ColorSequence.new(color(look.Head), color(look.Trail[2]))
+	streak.Transparency = NumberSequence.new(0, 1)
+	streak.WidthScale = NumberSequence.new(1, 0.1)
+	streak.Parent = head
+	Make.new("PointLight", { Color = color(look.Head), Range = look.LightRange, Brightness = look.LightBrightness, Shadows = false }, head)
 	return { Head = head, Landed = false }
 end
 
@@ -497,6 +514,10 @@ local function renderMeteors(info: any, now: number)
 			if emitter then
 				emitter.Enabled = false
 			end
+			local light = streak.Head:FindFirstChildOfClass("PointLight")
+			if light then
+				light.Enabled = false
+			end
 			task.delay(LOOK.Meteor.TrailLife[2], function()
 				streak.Head:Destroy()
 			end)
@@ -521,7 +542,6 @@ local function buildGrid(info: any): Model?
 	local play = PLAY.GrandPrix
 	local ground = Vector3.new(data[1], data[2], data[3])
 	local facing = Vector3.new(data[4], 0, data[5]).Unit
-	local right = facing:Cross(Vector3.yAxis).Unit
 	local model = Instance.new("Model")
 	model.Name = "StartGrid"
 	local line = color(look.Line)
@@ -534,20 +554,6 @@ local function buildGrid(info: any): Model?
 			piece("Side", Vector3.new(look.LineStuds, 0.1, length), line, model, { CFrame = frame * CFrame.new(side * width / 2, 0, 0) })
 		end
 		piece("Front", Vector3.new(width, 0.1, look.LineStuds), line, model, { CFrame = frame * CFrame.new(0, 0, -length / 2) })
-	end
-	local span = play.JoinAcrossStuds
-	for _, side in { -1, 1 } do
-		local base = ground + right * side * span / 2
-		piece("Post", Vector3.new(look.PostWidthStuds, look.PostStuds, look.PostWidthStuds), color(look.Banner[1]), model, { CFrame = CFrame.new(base + Vector3.new(0, look.PostStuds / 2, 0)), CastShadow = true })
-	end
-	local checks = look.BannerChecks
-	local cell = span / checks
-	for row = 0, 1 do
-		for index = 0, checks - 1 do
-			local along = -span / 2 + cell * (index + 0.5)
-			local at = ground + right * along + Vector3.new(0, look.PostStuds - look.BannerHeightStuds / 4 - row * look.BannerHeightStuds / 2, 0)
-			piece("Check", Vector3.new(cell, look.BannerHeightStuds / 2, 0.2), color(look.Banner[(index + row) % 2 + 1]), model, { CFrame = CFrame.lookAt(at, at + facing) })
-		end
 	end
 	model.Parent = folder
 	return model
@@ -567,6 +573,23 @@ end
 -- Raccoon Raid
 --------------------------------------------------------------------------------
 
+-- The bounds of what can be seen, in the pivot's frame: a library pet's invisible root reaches below its feet.
+local function visibleBounds(model: Model, pivot: CFrame): (Vector3, Vector3)
+	local low = Vector3.one * math.huge
+	local high = -Vector3.one * math.huge
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			local half = part.Size / 2
+			for _, corner in { Vector3.new(1, 1, 1), Vector3.new(1, 1, -1), Vector3.new(1, -1, 1), Vector3.new(1, -1, -1), Vector3.new(-1, 1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, -1, -1) } do
+				local at = pivot:PointToObjectSpace(part.CFrame:PointToWorldSpace(half * corner))
+				low = low:Min(at)
+				high = high:Max(at)
+			end
+		end
+	end
+	return low, high
+end
+
 local function buildRaccoon(id: number): RaccoonView?
 	local look = LOOK.Raccoon
 	local model = JobController.petModel(look.Pet)
@@ -575,9 +598,10 @@ local function buildRaccoon(id: number): RaccoonView?
 	end
 	model:ScaleTo(model:GetScale() * look.Scale)
 	local pivot = model:GetPivot()
-	local box, size = model:GetBoundingBox()
-	local foot = pivot.Y - (box.Y - size.Y / 2)
-	local backAt = pivot:ToObjectSpace(box * CFrame.new(0, size.Y * 0.15, size.Z * 0.42))
+	local low, high = visibleBounds(model, pivot)
+	local foot = -low.Y
+	local span = high - low
+	local backAt = CFrame.new((low.X + high.X) / 2, low.Y + span.Y * look.SackHeightShare, low.Z + span.Z * look.SackBackShare)
 	local sackSize = look.SackStuds * look.Scale
 	local sack = piece("Sack", Vector3.one * sackSize, color(look.Sack), model, { Shape = Enum.PartType.Ball, Material = Enum.Material.Fabric, CastShadow = true })
 	local dustPart = piece("Dust", Vector3.one * 0.2, color(look.Sack), model, { Transparency = 1 })

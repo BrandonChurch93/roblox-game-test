@@ -189,7 +189,9 @@ return {
 			Scale = 3.2,
 			Landmark = "trading_plaza",
 			EdgeInsetStuds = 6,
-			RoamStuds = 40,
+			-- The plaza's fountain fills its middle: the guardian roams the ring around it.
+			RoamMinStuds = 24,
+			RoamStuds = 48,
 			RoamPauseSeconds = { 1.5, 3 },
 			PresentMarginStuds = 30,
 			WalkSpeed = 10,
