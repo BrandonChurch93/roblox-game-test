@@ -3,6 +3,8 @@ type Ctx = { load: (ModuleScript) -> any }
 type Args = { Step: string, Block: number? }
 type Box = { number }
 
+local CollectionService = game:GetService("CollectionService")
+
 local VOXEL = 4
 local AIR = Enum.Material.Air
 local WATER = Enum.Material.Water
@@ -563,16 +565,26 @@ end
 
 local function check(m: any)
 	local World = m.World
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { workspace.Terrain }
-	params.IgnoreWater = true
+	local function only(list: { Instance }): RaycastParams
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = list
+		params.IgnoreWater = true
+		return params
+	end
+	-- A check point on a road is met by the deck, since the terrain is cut under it, and a bridge over a check point must not hide the ground below.
+	local surfaces = { only({ workspace.Terrain }), only(CollectionService:GetTagged(World.RoadBuild.DeckTag)) }
 	local rows = {}
 	local worst, failed = 0, 0
 	for _, row in World.HeightChecks do
-		local hit = workspace:Raycast(Vector3.new(row.At[1], 1000, row.At[2]), Vector3.new(0, -2000, 0), params)
-		local measured = if hit then math.round(hit.Position.Y * 100) / 100 else nil
-		local off = if measured then math.abs(measured - row.Y) else math.huge
+		local measured, off = nil, math.huge
+		for _, params in surfaces do
+			local hit = workspace:Raycast(Vector3.new(row.At[1], 1000, row.At[2]), Vector3.new(0, -2000, 0), params)
+			if hit and math.abs(hit.Position.Y - row.Y) < off then
+				measured = math.round(hit.Position.Y * 100) / 100
+				off = math.abs(hit.Position.Y - row.Y)
+			end
+		end
 		if off > World.HeightCheckToleranceStuds then
 			failed += 1
 		end
