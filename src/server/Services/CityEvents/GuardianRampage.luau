@@ -75,27 +75,34 @@ local function footprint(part: BasePart): number
 	return math.max(x, z)
 end
 
-local function blocked(point: Vector3): boolean
+local function blockers(point: Vector3): { [BasePart]: true }
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local runtime = workspace:FindFirstChild(World.Runtime.Root)
 	params.FilterDescendantsInstances = if runtime then { runtime } else {}
 	local width = RAMPAGE.BodyRadiusStuds * 2
 	local box = CFrame.new(point + Vector3.new(0, RAMPAGE.ClearFloorStuds + RAMPAGE.ClearHeightStuds / 2, 0))
+	local found = {}
 	for _, part in workspace:GetPartBoundsInBox(box, Vector3.new(width, RAMPAGE.ClearHeightStuds, width), params) do
 		if part.Anchored and part.CanCollide and footprint(part) >= RAMPAGE.ClearBigStuds then
-			return true
+			found[part] = true
 		end
 	end
-	return false
+	return found
 end
 
+-- What already touches the body at the start is ignored for one body width, so the guardian can step away from it.
 local function clearWalk(from: Vector3, goal: Vector3): boolean
 	local line = flat(goal - from)
 	local steps = math.max(1, math.ceil(line.Magnitude / RAMPAGE.ClearStepStuds))
+	local touching = blockers(from)
 	for step = 1, steps do
-		if blocked(from:Lerp(goal, step / steps)) then
-			return false
+		local share = step / steps
+		local near = line.Magnitude * share <= RAMPAGE.BodyRadiusStuds * 2
+		for part in blockers(from:Lerp(goal, share)) do
+			if not (near and touching[part]) then
+				return false
+			end
 		end
 	end
 	return true
