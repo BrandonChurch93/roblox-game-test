@@ -16,6 +16,9 @@ local function modules(ctx: Ctx)
 		World = ctx.load(Shared.Config.World),
 		Races = ctx.load(Shared.Config.Races),
 		Looks = ctx.load(Shared.Config.VehicleLooks),
+		RaceRoads = ctx.load(game.ServerScriptService.Source.Build.RaceRoads),
+		PathRoads = ctx.load(Shared.PathRoads),
+		Plan = ctx.load(Shared.RoadPlan),
 	}
 end
 
@@ -25,26 +28,6 @@ end
 
 local function rightOf(travel: Vector3): Vector3
 	return Vector3.new(-travel.Z, 0, travel.X)
-end
-
-local function roadFor(m: any, a: Vector3, b: Vector3): any
-	for _, row in m.World.Roads do
-		if row.Points and #row.Points == 2 and row.Kind ~= "hill" then
-			local p = flat(row.Points[1][1], row.Points[1][2])
-			local q = flat(row.Points[2][1], row.Points[2][2])
-			local length = (q - p).Magnitude
-			local axis = (q - p).Unit
-			local function on(v: Vector3): boolean
-				local t = (v - p):Dot(axis)
-				local off = (v - p) - axis * t
-				return off.Magnitude < 1 and t > -1 and t < length + 1
-			end
-			if on(a) and on(b) then
-				return row
-			end
-		end
-	end
-	error(`BuildRaceLines: no straight road from {a} to {b}`, 0)
 end
 
 local function laneOffset(m: any, road: any): number
@@ -112,7 +95,7 @@ local function pointsLine(m: any, route: any, extra: any): { Vector3 }
 	local offsets: { number } = {}
 	for index = 1, count do
 		travels[index] = (points[index + 1] - points[index]).Unit
-		offsets[index] = laneOffset(m, roadFor(m, points[index], points[index + 1]))
+		offsets[index] = laneOffset(m, m.RaceRoads.leg(m.World, points[index], points[index + 1]))
 	end
 	local function lanePoint(index: number, at: Vector3): Vector3
 		return at + rightOf(travels[index]) * offsets[index]
@@ -149,6 +132,22 @@ local function pointsLine(m: any, route: any, extra: any): { Vector3 }
 		finish = lanePoint(count, points[count + 1]) - travels[count] * rivals.EndInsetStuds
 	end
 	straight(out, from, finish, step)
+	return out
+end
+
+-- The travel lane of a path road: the centerline's points every SampleStuds, moved the lane offset to the right of travel.
+local function pathLine(m: any, extra: any): { Vector3 }
+	local rivals = m.Races.Rivals
+	local path = m.PathRoads.build(m.World, m.Plan)[extra.Path]
+	assert(path, `BuildRaceLines: {extra.Path} is not a built path`)
+	local from, to = m.RaceRoads.span(path, extra)
+	to -= rivals.EndInsetStuds
+	local count = math.max(1, math.ceil((to - from) / rivals.SampleStuds - EPSILON))
+	local out: { Vector3 } = {}
+	for k = 0, count do
+		local at, travel = m.RaceRoads.frame(m.PathRoads, path, from + (to - from) * k / count)
+		table.insert(out, at + rightOf(travel) * rivals.LaneOffsetStuds)
+	end
 	return out
 end
 
@@ -189,7 +188,7 @@ end
 local function sampleRoute(m: any, id: string): ({ { number } }, { string })
 	local route = routeOf(m, id)
 	local extra = m.World.RaceBuild.Routes[id]
-	local flatLine = if route.Ring then ringLine(m, route, extra) else pointsLine(m, route, extra)
+	local flatLine = if route.Ring then ringLine(m, route, extra) elseif extra.Path then pathLine(m, extra) else pointsLine(m, route, extra)
 	local params = deckParams()
 	local samples: { { number } } = {}
 	local misses: { string } = {}

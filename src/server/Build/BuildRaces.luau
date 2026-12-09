@@ -16,6 +16,9 @@ local function modules(ctx: Ctx)
 		Palette = ctx.load(Shared.Config.WorldPalette),
 		Theme = ctx.load(Shared.Config.Theme),
 		Kit = ctx.load(Build.Kit),
+		RaceRoads = ctx.load(Build.RaceRoads),
+		PathRoads = ctx.load(Shared.PathRoads),
+		Plan = ctx.load(Shared.RoadPlan),
 	}
 end
 
@@ -72,27 +75,6 @@ local function blockers(frame: CFrame, size: Vector3, ignore: { Instance }): { s
 		table.insert(names, part:GetFullName())
 	end
 	return names
-end
-
--- The straight road both points lie on, for its width and kind.
-local function roadFor(m: any, a: Vector3, b: Vector3): any
-	for _, row in m.World.Roads do
-		if row.Points and #row.Points == 2 and row.Kind ~= "hill" then
-			local p = Vector3.new(row.Points[1][1], 0, row.Points[1][2])
-			local q = Vector3.new(row.Points[2][1], 0, row.Points[2][2])
-			local length = (q - p).Magnitude
-			local axis = (q - p).Unit
-			local function on(v: Vector3): boolean
-				local t = (v - p):Dot(axis)
-				local off = (v - p) - axis * t
-				return off.Magnitude < 1 and t > -1 and t < length + 1
-			end
-			if on(a) and on(b) then
-				return row
-			end
-		end
-	end
-	error(`BuildRaces: no straight road from {a} to {b}`, 0)
 end
 
 local function innerOffset(m: any, road: any): number
@@ -288,7 +270,7 @@ local function pointsRoute(m: any, kit: any, route: any, extra: any, folder: Ins
 	end
 	local roads: { any } = {}
 	for index = 1, #points - 1 do
-		roads[index] = roadFor(m, points[index], points[index + 1])
+		roads[index] = m.RaceRoads.leg(m.World, points[index], points[index + 1])
 	end
 	local firstTravel = (points[2] - points[1]).Unit
 	local startAt = points[1] + firstTravel * extra.StartInsetStuds
@@ -320,6 +302,25 @@ local function pointsRoute(m: any, kit: any, route: any, extra: any, folder: Ins
 	return { Checkpoints = index, Blocked = blocked, Start = string.format("%.1f, %.1f", startAt.X, startAt.Z) }
 end
 
+-- A route along a path road's built centerline: the arch at the start inset, a checkpoint every PathSplitStuds along the bends, the finish at the end.
+local function pathRoute(m: any, kit: any, route: any, extra: any, folder: Instance): { [string]: any }
+	local c = m.World.RaceBuild
+	local path = m.PathRoads.build(m.World, m.Plan)[extra.Path]
+	assert(path, `BuildRaces: {extra.Path} is not a built path`)
+	local width = path.Half * 2
+	local from, to = m.RaceRoads.span(path, extra)
+	local startAt, startTravel = m.RaceRoads.frame(m.PathRoads, path, from)
+	local blocked = arch(m, kit, route, startAt, startTravel, width, 0, folder)
+	local count = math.ceil((to - from) / c.PathSplitStuds)
+	local across = width + c.Checkpoint.MarginStuds
+	for index = 1, count do
+		local at, travel = m.RaceRoads.frame(m.PathRoads, path, from + (to - from) * index / count)
+		local depth = if index == count then across else c.Checkpoint.DepthStuds
+		checkpoint(m, kit, route, index, index == count, at, travel, across, depth, folder)
+	end
+	return { Checkpoints = count, Blocked = blocked, Start = string.format("%.1f, %.1f", startAt.X, startAt.Z), Length = to - from }
+end
+
 local function steps(ctx: Ctx): { Args }
 	local World = ctx.load(game.ReplicatedStorage.Source.Shared.Config.World)
 	local Races = ctx.load(game.ReplicatedStorage.Source.Shared.Config.Races)
@@ -341,7 +342,7 @@ local function run(ctx: Ctx, args: Args?)
 	local kit = m.Kit.new(`{BUILDER}:{args.Route}`)
 	local removed = kit:clear()
 	local folder = m.Kit.folder(route.Zone, "Props")
-	local notes = if route.Ring then ringRoute(m, kit, route, extra, folder) else pointsRoute(m, kit, route, extra, folder)
+	local notes = if route.Ring then ringRoute(m, kit, route, extra, folder) elseif extra.Path then pathRoute(m, kit, route, extra, folder) else pointsRoute(m, kit, route, extra, folder)
 	local report = kit:report()
 	report.Step = "race"
 	report.Route = args.Route

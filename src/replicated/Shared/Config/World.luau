@@ -1185,12 +1185,17 @@ return {
 			downtown_circuit = { StartInsetStuds = 30 },
 			coast_run = { StartInsetStuds = 54 },
 			harbor_dash = { StartInsetStuds = 60 },
+			-- Hill Climb runs Redwood Road's built path (its Points are the road's), so its checkpoints follow the bends.
+			hill_climb = { Path = "hill_rd", StartInsetStuds = 30, EndInsetStuds = 30 },
+			bridge_blitz = { StartInsetStuds = 60 },
 		},
 		StartTag = "RaceStart",
 		CheckpointTag = "RaceCheckpoint",
 		LightTag = "RaceLight",
 		RingCheckpoints = 4,
 		SplitOverStuds = 600,
+		-- Closer on a winding path, so a hairpin cannot be cut down the slope between two checkpoints.
+		PathSplitStuds = 250,
 		Checkpoint = { HeightStuds = 16, DepthStuds = 12, MarginStuds = 4 },
 		Arch = {
 			PylonStuds = { 2.4, 2.4 },
