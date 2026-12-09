@@ -728,7 +728,8 @@ return {
 		Rare = { Rings = 1, Bar = 0.8, FillTransparency = 0.8 },
 		-- With a ring alone Epic read the same as Rare.
 		Epic = { Rings = 1, Bar = 1.4, Sparkles = true },
-		Legendary = { Rings = 1, Bar = 1.8, Sparkles = true, Light = true, Pillar = true },
+		-- With sparkles and a pillar alone Legendary read as having no effect at phone size (G12.5 round 4).
+		Legendary = { Rings = 1, Bar = 1.8, Sparkles = true, Light = true, Pillar = true, Motes = true },
 		Mythic = { Rings = 2, Bar = 1.8, Sparkles = true, Light = true, Pulse = true, Motes = true, Aura = true, Pillar = true },
 		Secret = { Rings = 2, Bar = 3, Sparkles = true, Light = true, Pulse = true, Rainbow = true, Aura = true, Pillar = true, FillTransparency = 0.6 },
 	},
@@ -754,7 +755,8 @@ return {
 	},
 	RainbowSaturation = 0.75,
 	-- At 3 motes of 0.24 the Mythic effect did not show at phone size (G12.5 round 3).
-	Motes = { Count = 5, RadiusShare = 0.62, HeightShare = 0.6, Studs = 0.38 },
+	-- At head height beside the face the motes read as round cheek spots (G12.5 round 4): they orbit above and outside the head.
+	Motes = { Count = 5, RadiusShare = 0.9, HeightShare = 1.1, Studs = 0.38 },
 	Halo = { LiftStuds = 0.7, Radius = 0.62, Count = 14, Studs = 0.2 },
 	-- At rate 5 and size 0.3 the Legendary sparkles barely showed at phone size (G12.5 round 3).
 	Sparkles = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 8, Lifetime = { 1.2, 1.8 }, Speed = { 1, 1.6 }, Size = { 0.45, 0 }, Spread = 25 },
@@ -795,8 +797,9 @@ return {
 				Head = { At = { 0, 2.6, -0.62 }, Size = { 1.4, 1.35, 1.3 } },
 				Muzzle = { At = { 0, 2.3, -1.25 }, Size = { 0.6, 0.52, 0.8 } },
 				Nose = { At = { 0, 2.42, -1.62 }, Size = { 0.2 } },
-				FrontFoot = { At = { -0.36, 0.62, -0.42 }, Size = { 0.3, 1.25, 0.32 } },
-				BackFoot = { At = { -0.38, 0.62, 0.72 }, Size = { 0.32, 1.25, 0.34 } },
+				-- At 0.3 wide the legs read as stilts (G12.5 round 4).
+				FrontFoot = { At = { -0.36, 0.62, -0.42 }, Size = { 0.42, 1.25, 0.44 } },
+				BackFoot = { At = { -0.38, 0.62, 0.72 }, Size = { 0.44, 1.25, 0.46 } },
 			},
 			Add = {
 				{ Name = "Neck", Shape = "ell", At = { 0, 2.0, -0.42 }, Size = { 0.6, 1.0, 0.6 }, Turn = { -22, 0, 0 }, Role = "Body" },
@@ -944,19 +947,22 @@ return {
 	-- EarScale sizes the ears, Hover and Swim replace the rig's, Material and Reflectance go on every body colored part, Scale sizes the whole pet.
 	Pets = {
 		-- A dark ball ringed with fuzz and glowing eyes came too close to a famous film's soot creatures (G12.5 round 3):
-		-- a smooth charcoal spirit with the shared eyes, a flame on its head, stub hands and two floating sparks.
+		-- A charcoal ball with a lit flame on top then read as a cartoon bomb (G12.5 round 4): a teardrop spirit whose body
+		-- tapers up and back into a curled wisp with a glowing ember tip, a warm glow in its chest, stub hands and floating sparks.
 		ember_soot_sprite = {
 			Pieces = {
 				Body = { Remove = true },
 				Belly = { Remove = true },
 				Glowtail = { Remove = true },
-				Head = { At = { 0, 1.6, 0 }, Size = { 1.7, 1.55, 1.6 } },
+				Head = { At = { 0, 1.45, 0 }, Size = { 1.75, 1.6, 1.65 } },
 			},
 			Add = {
-				{ Name = "Flame", Shape = "ell", At = { 0, 2.5, 0.05 }, Size = { 0.8, 0.95, 0.8 }, Role = "Accent", Neon = true },
-				{ Name = "Flame", Shape = "ell", At = { 0, 2.95, 0.15 }, Size = { 0.4, 0.65, 0.4 }, Turn = { -15, 0, 0 }, Color = "#FFD166", Neon = true },
-				{ Name = "Hand", Shape = "ell", At = { -0.85, 1.25, -0.25 }, Size = { 0.32, 0.4, 0.32 }, Turn = { 0, 0, 30 }, Role = "Belly", Mirror = true },
-				{ Name = "Blush", Shape = "patch", On = "Head", Yaw = 145, Pitch = -12, Size = { 0.32, 0.18, 0.2 }, Role = "Accent", Mirror = true },
+				{ Name = "Wisp", Shape = "ell", At = { 0, 2.2, 0.2 }, Size = { 1.2, 1.3, 1.2 }, Turn = { -18, 0, 0 }, Role = "Body" },
+				{ Name = "Wisp", Shape = "ell", At = { 0, 2.8, 0.5 }, Size = { 0.6, 0.85, 0.6 }, Turn = { -40, 0, 0 }, Role = "Body" },
+				{ Name = "Wisp", Shape = "ell", At = { 0, 3.1, 0.88 }, Size = { 0.32, 0.5, 0.32 }, Turn = { -80, 0, 0 }, Role = "Body" },
+				{ Name = "Ember", Shape = "ball", At = { 0, 3.05, 1.12 }, Size = { 0.3 }, Role = "Accent", Neon = true },
+				{ Name = "Glow", Shape = "patch", On = "Head", Yaw = 180, Pitch = -38, Size = { 0.55, 0.42, 0.2 }, Role = "Accent", Neon = true },
+				{ Name = "Hand", Shape = "ell", At = { -0.85, 1.1, -0.25 }, Size = { 0.32, 0.4, 0.32 }, Turn = { 0, 0, 30 }, Role = "Belly", Mirror = true },
 				{ Name = "Spark", Shape = "ball", At = { -1.2, 2.3, 0.1 }, Size = { 0.2 }, Role = "Accent", Neon = true },
 				{ Name = "Spark", Shape = "ball", At = { 1.1, 1.0, 0.25 }, Size = { 0.16 }, Color = "#FFD166", Neon = true },
 				{ Name = "Spark", Shape = "ball", At = { 0.85, 2.75, 0.3 }, Size = { 0.13 }, Role = "Accent", Neon = true },
@@ -1002,6 +1008,9 @@ return {
 				{ Name = "Spine", Shape = "ell", At = { -0.82, 1.5, 0.62 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -15, -45, 0 }, Color = "#4A3424", Mirror = true },
 				{ Name = "Spine", Shape = "ell", At = { -0.32, 1.92, 0.88 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -25, -15, 0 }, Color = "#4A3424", Mirror = true },
 				{ Name = "Spine", Shape = "ell", At = { -0.78, 1.12, 0.4 }, Size = { 0.22, 0.22, 0.9 }, Turn = { 0, -60, 0 }, Color = "#4A3424", Mirror = true },
+				-- With fewer spines the dome read as an otter's back (G12.5 round 4).
+				{ Name = "Spine", Shape = "ell", At = { -0.62, 2.35, -0.08 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -70, -25, 0 }, Color = "#4A3424", Mirror = true },
+				{ Name = "Spine", Shape = "ell", At = { -0.95, 1.85, 0.05 }, Size = { 0.24, 0.24, 0.95 }, Turn = { -30, -60, 0 }, Color = "#4A3424", Mirror = true },
 				{ Name = "Spine", Shape = "ell", At = { 0, 2.42, 0.32 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -50, 0, 0 }, Color = "#4A3424" },
 				{ Name = "Spine", Shape = "ell", At = { 0, 2.05, 0.98 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -25, 0, 0 }, Color = "#4A3424" },
 				{ Name = "Spine", Shape = "ell", At = { 0, 1.4, 1.28 }, Size = { 0.22, 0.22, 0.9 }, Turn = { -5, 0, 0 }, Color = "#4A3424" },
@@ -1161,8 +1170,12 @@ return {
 				{ Name = "Cap", Shape = "ell", At = { 0, 2.55, -0.2 }, Size = { 1.3, 0.75, 1.25 }, Color = "#3E4654" },
 				{ Name = "Tear", Shape = "ell", Anchor = "Eye", At = { 0, -0.38, 0.02 }, Size = { 0.15, 0.42, 0.1 }, Color = "#3E4654" },
 				{ Name = "Band", Shape = "ell", At = { -1.35, 1.6, 0.5 }, Size = { 1.6, 0.2, 0.22 }, Turn = { 0, 25, -12 }, Role = "Accent", Mirror = true },
+				-- A plain pale chest still read as a penguin (G12.5 round 4): a red racing stripe down the chest.
+				{ Name = "Stripe", Shape = "patch", On = "Belly", Yaw = 180, Pitch = 0, Size = { 0.2, 0.75, 0.2 }, Role = "Accent" },
 			},
 		},
+		-- A short muzzle and round head read as a bear cub (G12.5 round 4): the canine muzzle and longer floppy ears.
+		skyport_pilot_pup = { Kits = { "canine" }, EarScale = 1.3 },
 		-- The same bear and bushy tail as the chipmunk: a gliding membrane spread between the legs, a flat tail, big night eyes and goggles.
 		-- Tucked under the body the membrane was lost and the brush read as a beaver's paddle: the membrane spreads wide past
 		-- the body with a pale fringe, and the tail is the squirrel's own.
@@ -1292,13 +1305,16 @@ return {
 			Pieces = {
 				Beak = { At = { 0, 1.95, -1.0 }, Size = { 0.36, 0.4, 0.4 }, Color = "#FFC23D" },
 				Wing = { Remove = true },
+				-- A round red chick with a yellow crest read too close to a famous fire starter (G12.5 round 4): a slimmer, taller crimson body.
+				Body = { At = { 0, 1.0, 0.2 }, Size = { 1.35, 1.75, 1.7 } },
+				Belly = { At = { 0, 0.95, -0.42 }, Size = { 0.9, 1.2, 0.6 } },
 			},
 			Add = {
 				{ Name = "Wing", Shape = "ell", At = { -1.43, 1.71, 0.56 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -15 }, Role = "Accent", Neon = true, Mirror = true },
 				{ Name = "Wing", Shape = "ell", At = { -1.28, 2.01, 0.51 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -40 }, Role = "Body", Mirror = true },
 				{ Name = "Wing", Shape = "ell", At = { -1.02, 2.23, 0.42 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -65 }, Color = "Flame", Neon = true, Mirror = true },
-				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, 0.2, 0.9 }, Size = { 0.3, 0.25, 1.9 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
-				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { -0.3, 0.0, 0.8 }, Size = { 0.26, 0.22, 1.6 }, Turn = { -15, -18, 0 }, Color = "Flame", Neon = true, Mirror = true },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, 0.35, 1.25 }, Size = { 0.3, 0.25, 2.6 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { -0.35, 0.1, 1.1 }, Size = { 0.26, 0.22, 2.2 }, Turn = { -15, -18, 0 }, Color = "Flame", Neon = true, Mirror = true },
 				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.25, 0.1 }, Size = { 0.18, 0.7, 0.35 }, Turn = { -20, 0, 0 }, Color = "Flame", Neon = true },
 				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { -0.18, 0.15, 0.15 }, Size = { 0.16, 0.55, 0.3 }, Turn = { -20, 0, 15 }, Color = "Flame", Neon = true, Mirror = true },
 			},
