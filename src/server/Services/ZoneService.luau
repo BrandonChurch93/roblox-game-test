@@ -87,7 +87,12 @@ function ZoneService.gateSpot(district: string): (Vector3?, Vector3?)
 	return nil, nil
 end
 
-local function turnBack(actor: Actor, district: string): boolean
+-- For a district whose zone is not beside its gate (Cloud Garden), the service that guards it names the spot.
+function ZoneService.setGateSpot(district: string, position: Vector3, facing: Vector3)
+	spots[district] = { Position = position, Facing = facing }
+end
+
+function ZoneService.turnBack(actor: Actor, district: string): boolean
 	local spot, facing = ZoneService.gateSpot(district)
 	local player = actor.Player
 	if not spot or not facing or not player then
@@ -121,7 +126,7 @@ function ZoneService.refresh(actor: Actor)
 	if not zone or zone == previous then
 		return
 	end
-	if actor.Player and actor.Data and not ZoneService.canEnter(actor, zone) and turnBack(actor, zone) then
+	if actor.Player and actor.Data and not ZoneService.canEnter(actor, zone) and ZoneService.turnBack(actor, zone) then
 		return
 	end
 	lastZone[actor.UserId] = zone

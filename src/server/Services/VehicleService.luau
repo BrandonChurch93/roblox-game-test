@@ -54,6 +54,7 @@ export type Car = {
 	Riders: { [Seat]: Player },
 	Invited: { [Player]: Seat },
 	RiderHooks: { RBXScriptConnection },
+	Carried: boolean,
 }
 
 local TAG = "VehicleService"
@@ -448,6 +449,7 @@ function VehicleService.spawn(actor: Actor, ground: Vector3, facing: Vector3, id
 		Riders = {},
 		Invited = {},
 		RiderHooks = {},
+		Carried = false,
 	}
 	for _, passenger in passengers do
 		table.insert(car.RiderHooks, passenger:GetPropertyChangedSignal("Occupant"):Connect(function()
@@ -497,6 +499,52 @@ function VehicleService.holdAt(actor: Actor, ground: Vector3, facing: Vector3, s
 		return false
 	end
 	place(car, frameOn(ground, facing, car.Chassis), seconds)
+	return true
+end
+
+-- The Sky Launch and the Cloud Slide carry a driven car: the server anchors and owns it, and nobody gets in or out, until it is set down.
+function VehicleService.carry(actor: Actor): Model?
+	local car = cars[actor.UserId]
+	if not car or not VehicleService.isDriving(actor) or car.Carried then
+		return nil
+	end
+	setOwner(car.Chassis, nil)
+	VehicleSim.release(car.Sim)
+	car.Chassis.AssemblyLinearVelocity = Vector3.zero
+	car.Chassis.AssemblyAngularVelocity = Vector3.zero
+	car.Chassis.Anchored = true
+	car.Carried = true
+	car.HeldUntil = math.huge
+	return car.Model
+end
+
+function VehicleService.carryFrame(actor: Actor, railFrame: CFrame)
+	local car = cars[actor.UserId]
+	if car and car.Carried then
+		local lift = (car.Chassis:GetAttribute("WheelRadius") :: number) + car.Chassis.Size.Y / 2
+		car.Model:PivotTo(railFrame * CFrame.new(0, lift, 0))
+	end
+end
+
+function VehicleService.isCarried(player: Player): boolean
+	local actor = ActorService.get(player)
+	local own = actor and cars[actor.UserId]
+	if own and own.Carried and own.Driver == player then
+		return true
+	end
+	local riding = VehicleService.ridingIn(player)
+	return riding ~= nil and riding.Carried
+end
+
+-- Puts a driven car on the ground at a spot facing a way: a far move, or the end of a carry.
+function VehicleService.setDown(actor: Actor, ground: Vector3, facing: Vector3): boolean
+	local car = cars[actor.UserId]
+	if not car then
+		return false
+	end
+	car.Carried = false
+	car.Chassis.Anchored = false
+	place(car, frameOn(ground, facing, car.Chassis))
 	return true
 end
 
@@ -801,6 +849,9 @@ function VehicleService.exit(actor: Actor): (boolean, string)
 	if not car or not seat then
 		return false, Net.Reason.NotFound
 	end
+	if car.Carried then
+		return false, Net.Reason.Busy
+	end
 	unseat(seat)
 	if player.Character then
 		stepOut(car, player.Character)
@@ -1064,6 +1115,9 @@ function VehicleService.reset(actor: Actor): (boolean, any)
 	local car = cars[actor.UserId]
 	if not car then
 		return false, Net.Reason.NotFound
+	end
+	if car.Carried then
+		return false, Net.Reason.Busy
 	end
 	local now = ClockService.now()
 	if (resetAt[actor.UserId] or 0) > now then

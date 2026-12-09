@@ -65,6 +65,23 @@ return {
 	HeightCheckMathToleranceStuds = 0.01,
 	ProxyInsetStuds = 20,
 	SkyReturn = { Position = { 1830, -1320 }, FacingDeg = 270 },
+	-- The Sky Launch and the Cloud Slide (SkyRideService) ride CloudBuild.Rail's curve; riders carry RideAttribute, which the client
+	-- reads to smooth its own ride and pull the camera back. The slide runs the rail backward, then on along the runway to SkyReturn.
+	SkyRide = {
+		LaunchTag = "SkyLaunch",
+		SlideTag = "CloudSlide",
+		ArrivalTag = "SkyArrival",
+		NetTag = "CloudNet",
+		District = "cloud",
+		RideAttribute = "SkyRide",
+		StartAttribute = "SkyRideStart",
+		-- A rider on foot stands this far over the rail's top, clear of the guide lights; a car rides on its wheels.
+		FootLiftStuds = 0.5,
+		SetDownLiftStuds = 3,
+		ProbeStuds = 40,
+		CooldownSeconds = 1.5,
+		CameraZoomStuds = 34,
+	},
 	Sea = {
 		BedMaterial = "Sand",
 		BankMaterial = "Rock",
