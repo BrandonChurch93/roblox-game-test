@@ -7,6 +7,9 @@ type Ctx = { load: (ModuleScript) -> any }
 type Args = { Step: string, Route: string? }
 
 local EPSILON = 1e-6
+local GAP_TOLERANCE = 1e-3
+-- A little under one step, so the ground's small bumps between evenly spaced samples keep every gap within SampleStuds.
+local RESPACE_SHARE = 0.98
 local RAY_DROP = 400
 local SKIP_TAGS = { "SpeedGate", "RaceStart", "RaceCheckpoint", "SewerGrate" }
 
@@ -193,30 +196,49 @@ local function sampleRoute(m: any, id: string): ({ { number } }, { string })
 	local samples: { { number } } = {}
 	local misses: { string } = {}
 	local step = m.Races.Rivals.SampleStuds
-	local function add(point: Vector3)
-		local y = deckY(params, point)
-		if not y then
-			table.insert(misses, string.format("%.1f, %.1f", point.X, point.Z))
-			y = 0
-		end
-		table.insert(samples, { point.X, y :: number, point.Z })
-	end
-	-- Steps are laid out flat; on a climb the rise stretches a step past SampleStuds, so such a step is split.
-	for index, point in flatLine do
-		if index > 1 then
-			local before = flatLine[index - 1]
-			local last = samples[#samples]
-			local y = deckY(params, point) or 0
-			local rise = y - last[2]
-			local run = (point - before).Magnitude
-			local pieces = math.ceil(math.sqrt(run * run + rise * rise) / step - EPSILON)
-			for k = 1, pieces - 1 do
-				add(before:Lerp(point, k / pieces))
+	local function sample(list: { Vector3 }): ({ { number } }, { string }, number)
+		local out: { { number } } = {}
+		local missed: { string } = {}
+		local longest = 0
+		for _, point in list do
+			local y = deckY(params, point)
+			if not y then
+				table.insert(missed, string.format("%.1f, %.1f", point.X, point.Z))
+				y = 0
 			end
+			local last = out[#out]
+			if last then
+				longest = math.max(longest, Vector3.new(point.X - last[1], (y :: number) - last[2], point.Z - last[3]).Magnitude)
+			end
+			table.insert(out, { point.X, y :: number, point.Z })
 		end
-		add(point)
+		return out, missed, longest
 	end
-	return samples, misses
+	local samples, misses, longest = sample(flatLine)
+	if longest <= step + GAP_TOLERANCE then
+		return samples, misses
+	end
+	-- Steps are laid out flat, and on a climb the rise stretches them past SampleStuds: space the line again evenly along its slope.
+	local along = { 0 }
+	for index = 2, #samples do
+		local a, b = samples[index - 1], samples[index]
+		along[index] = along[index - 1] + Vector3.new(b[1] - a[1], b[2] - a[2], b[3] - a[3]).Magnitude
+	end
+	local total = along[#along]
+	local count = math.ceil(total / (step * RESPACE_SHARE))
+	local even: { Vector3 } = {}
+	local segment = 2
+	for k = 0, count do
+		local s = total * k / count
+		while segment < #samples and along[segment] < s do
+			segment += 1
+		end
+		local span = along[segment] - along[segment - 1]
+		local share = if span > 0 then math.clamp((s - along[segment - 1]) / span, 0, 1) else 0
+		table.insert(even, flatLine[segment - 1]:Lerp(flatLine[segment], share))
+	end
+	local evenSamples, evenMisses = sample(even)
+	return evenSamples, evenMisses
 end
 
 local function number(n: number): string
