@@ -486,7 +486,7 @@ return {
 				-- x, z, trunk diameter, height
 				Redwoods = { { -40, -38, 11, 80 }, { 36, -52, 9, 70 }, { 58, 30, 12, 86 }, { -12, 48, 10, 74 }, { -70, 8, 8, 64 }, { 8, -26, 13, 92 }, { -48, -80, 9, 66 }, { 74, -56, 8, 62 }, { 20, 80, 9, 68 } },
 				-- Wide flat tiers read as a stack of pancakes, and a trunk to the full height poked out of the top tier (round 1).
-				Redwood = { FlareShare = 1.7, FlareStuds = 3, Roots = 5, RootStuds = { 7, 1.6 }, CrownFromShare = 0.42, TrunkShare = 0.86, Tiers = 7, TierShare = { 2.2, 0.55 }, TierHeightShare = 2.1, Bark = "Hills.Redwood", BarkDark = "Hills.RedwoodDark", Needles = "Hills.Needle" },
+				Redwood = { FlareShare = 1.7, FlareStuds = 3, Roots = 5, RootStuds = { 7, 1.6 }, CrownFromShare = 0.42, TrunkShare = 0.72, Tiers = 7, TierShare = { 2.2, 0.55 }, TierHeightShare = 2.1, Bark = "Hills.Redwood", BarkDark = "Hills.RedwoodDark", Needles = "Hills.Needle" },
 				Creek = { Points = { { 112, -32 }, { 60, -12 }, { 24, 4 }, { -8, 10 }, { -44, 30 }, { -80, 50 }, { -112, 40 } }, WidthStuds = 9, LiftStuds = 0.15, BankStuds = 1.6, BankLiftStuds = 0.5, Bank = "Stone", Color = "Water", Deep = "WaterShallow", Transparency = 0.2, Stones = 18, StoneStuds = { 1.4, 3 }, StoneColors = { "Rock", "RockWet", "Stone" }, Seed = 5311 },
 				Log = { From = { -33, 8 }, To = { -19, 32 }, DiameterStuds = 3.6, Color = "Hills.RedwoodDark", Stubs = 3 },
 				Ferns = { Count = 46, Fronds = 6, FrondStuds = { 3.4, 0.25, 1.1 }, LiftDeg = 35, Colors = "Hills.Fern", Seed = 5321, FromCenterStuds = 10 },
