@@ -335,6 +335,16 @@ local function loadPlayer(player: Player)
 	end)
 end
 
+-- Asks the store to save now (a trade, a purchase): ProfileStore's Save does not wait, OnAfterSave reports it.
+function DataService.save(actor: Actor): boolean
+	local profile = actor.Profile
+	if not profile or not profile:IsActive() then
+		return false
+	end
+	profile:Save()
+	return true
+end
+
 function DataService.release(actor: Actor)
 	local profile = actor.Profile
 	ActorService.remove(actor)

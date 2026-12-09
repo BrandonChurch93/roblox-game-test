@@ -36,6 +36,7 @@ return {
 	TradeMinPlaytimeMinutes = 30,
 	TradeMaxPetsPerSide = 8,
 	TradeCountdownSeconds = 5,
+	TradeAskSeconds = 30,
 	NestRespawnSeconds = 10,
 	NestGrabHoldSeconds = 0.4,
 	NestGrabRangeStuds = 10,
