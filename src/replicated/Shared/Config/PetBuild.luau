@@ -740,7 +740,18 @@ return {
 	-- The foot fades in over BaseFadeShare of the height: at full strength on the floor it read as a glass box between the legs.
 	Pillar = { HeightStuds = 7, Width = { 1.6, 0.5 }, Transparency = { 0.35, 1 }, BaseFadeShare = 0.2, RainbowSegments = 12 },
 	-- At 24 segments the ring read faceted up close.
-	Ring = { DiameterShare = 1.05, Segments = 40, OverlapShare = 1.05, BarStuds = 0.14, BandGapStuds = 0.32, LiftStuds = 0.05, FillStuds = 0.04, FillTransparency = 0.68 },
+	-- ReachSkips: parts left out of the ring's reach; a glider's span or a dragon's tail drew a ring far wider than its body.
+	Ring = {
+		DiameterShare = 1.05,
+		Segments = 40,
+		OverlapShare = 1.05,
+		BarStuds = 0.14,
+		BandGapStuds = 0.32,
+		LiftStuds = 0.05,
+		FillStuds = 0.04,
+		FillTransparency = 0.68,
+		ReachSkips = { "Wing", "Tail", "Spade", "Spine" },
+	},
 	RainbowSaturation = 0.75,
 	Motes = { Count = 3, RadiusShare = 0.62, HeightShare = 0.6, Studs = 0.24 },
 	Halo = { LiftStuds = 0.7, Radius = 0.62, Count = 14, Studs = 0.2 },
@@ -1618,8 +1629,8 @@ return {
 		-- a long face and tall ears, and no scarf.
 		neon_laser_llama = {
 			Kits = { "deer" },
-			RemoveExtras = { "scarf" },
-			Extras = { "stripes" },
+			-- On the narrow deer body the stripe patches stood off its sides like small wings: a neon saddle blanket and collar instead.
+			RemoveExtras = { "scarf", "stripes" },
 			Ears = "pointy",
 			EarScale = 1.3,
 			Pieces = {
@@ -1629,6 +1640,8 @@ return {
 			},
 			Add = {
 				{ Name = "Neck", Shape = "ell", At = { 0, 2.6, -0.64 }, Size = { 0.62, 1.4, 0.62 }, Turn = { -8, 0, 0 }, Role = "Body" },
+				{ Name = "Blanket", Shape = "ell", At = { 0, 1.88, 0.25 }, Size = { 1.36, 0.3, 1.05 }, Role = "Accent", Neon = true },
+				{ Name = "Collar", Shape = "ell", At = { 0, 2.35, -0.6 }, Size = { 0.74, 0.16, 0.74 }, Turn = { -8, 0, 0 }, Role = "Accent", Neon = true },
 			},
 			Anchors = { Top = { 0, 3.95, -0.75 }, Ear = { -0.36, 3.8, -0.7 }, Neck = { 0, 2.25, -0.55 }, Snout = { 0, 3.05, -1.7 } },
 		},

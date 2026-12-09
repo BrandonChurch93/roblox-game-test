@@ -391,10 +391,10 @@ local function effects(p: Pet, root: BasePart, top: Vector3)
 		end
 		return part
 	end
-	-- Wings and tails are left out of the reach: a glider's span or a fox's brush drew a ring far wider than its body.
+	local ring = p.Build.Ring
 	local reach = 0
 	for _, part in p.Model:GetDescendants() do
-		if part:IsA("BasePart") and part.Name ~= "Wing" and part.Name ~= "Tail" and part ~= root then
+		if part:IsA("BasePart") and part ~= root and not table.find(ring.ReachSkips, part.Name) then
 			local cframe = part.CFrame
 			local half = part.Size / 2
 			local right, up, back = cframe.RightVector, cframe.UpVector, cframe.LookVector
@@ -403,7 +403,6 @@ local function effects(p: Pet, root: BasePart, top: Vector3)
 			reach = math.max(reach, math.abs(cframe.X) + x, math.abs(cframe.Z) + z)
 		end
 	end
-	local ring = p.Build.Ring
 	local outer = reach * ring.DiameterShare
 	if marks.Rings then
 		local bar = ring.BarStuds * marks.Bar
