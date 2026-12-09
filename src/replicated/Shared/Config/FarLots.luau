@@ -268,6 +268,15 @@ return {
 			Windows = { FirstStuds = 16, EveryY = 10, EveryX = 8, Size = { 4, 5.4 }, TopMarginStuds = 6, SideMarginStuds = 5, ProudStuds = 0.2 },
 			Blade = { WidthStuds = 2.2, ProudStuds = 3, BottomStuds = 16, Share = 0.55, InsetStuds = 4 },
 			Roof = { EdgeStuds = 0.8, Unit = { 10, 4, 8 } },
+			-- Each block takes the pieces whose Offset matches its index modulo Every, so neighbors differ (round 1: ten near copies).
+			Extras = {
+				Tiles = "Neon.Tile",
+				Corners = { Studs = 0.8 },
+				Setback = { Every = 3, Offset = 0, Share = { 0.62, 0.2, 0.7 } },
+				Bands = { Every = 3, Offset = 1, Studs = 0.7, FloorsBetween = 2 },
+				Awning = { Every = 2, Offset = 1, Stripes = 7, DepthStuds = 5, DropStuds = 1.6, ThickStuds = 0.4, Y = 13.4, Light = "Neon.Night" },
+				Billboard = { Every = 2, Offset = 0, Share = 0.7, HeightStuds = 10, Bars = 3, LegStuds = { 0.8, 5 } },
+			},
 		},
 		-- The terminal: a two floor glass hall (a shell) under a barrel vault, a drop off canopy, the name on the vault's front, the departures board behind the glass.
 		terminal = {

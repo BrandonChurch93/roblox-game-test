@@ -3126,7 +3126,7 @@ return {
 			},
 			Pole = { HeightStuds = 13, DiameterStuds = 0.7, Color = "Neon.Night", TubeFrom = 0.45, TopStuds = 1.8, Tops = { "Neon.Accent", "Neon.Pink", "Neon.Yellow", "Neon.Lime", "Neon.Violet" }, Light = { Range = 18, Brightness = 1.2 } },
 			Festoon = { DropStuds = 1.5, SagStuds = 1.6, EveryStuds = 2.6, BulbStuds = 0.6, WireStuds = 0.12, Wire = "MetalDark", Bulbs = { "Neon.Yellow", "Neon.Pink", "Neon.Accent" } },
-			Nook = { Cabinets = 3, SpacingStuds = 3.8, CabinetDepthStuds = 3, BackStuds = 2, Wall = { 13, 11, 1 }, WallColors = { "Neon.Facade.2", "Neon.Facade.4", "Neon.Trim" }, Strips = { "Neon.Pink", "Neon.Accent", "Neon.Lime" }, StripStuds = 0.8, Roof = "Neon.Night", RoofDepthStuds = 6 },
+			Nook = { Cabinets = 3, SpacingStuds = 3.8, CabinetDepthStuds = 3, BackStuds = 2, Wall = { 13, 11, 1 }, WallColors = { "Neon.Facade.2", "Neon.Facade.4", "Neon.Trim" }, Strips = { "Neon.Pink", "Neon.Accent", "Neon.Lime" }, StripStuds = 0.8, Roof = "Neon.Night", RoofDepthStuds = 6, Poster = { Size = { 8, 6 }, Y = 5.5, ProudStuds = 0.3, Frame = "Neon.Night", Bars = { "Neon.Primary", "Neon.Pink", "Neon.Accent" } } },
 			Vending = { Count = 2, GapStuds = 0.6, Body = { 4, 7.5, 3 }, Color = "Neon.Cabinet", Fronts = { "Neon.Accent", "Neon.Pink", "Neon.Lime", "Neon.Orange" }, Panel = { 3, 4.6, 0.3 }, PanelY = 2.2, Slot = { 2.4, 0.8, 0.3 }, SlotY = 1, SlotColor = "Neon.Night" },
 			Planter = { Size = { 6, 1.6, 3 }, Color = "Neon.Trim" },
 		},

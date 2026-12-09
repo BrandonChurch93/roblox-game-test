@@ -899,7 +899,9 @@ function Far.neonBlocks(lot: Lot, _helpers: Helpers)
 	local center = lot.at(0, top, 0)
 	local sf, win, blade, roof = spec.Shopfront, spec.Windows, spec.Blade, spec.Roof
 	local doorSize = m.City.Shell.DoorPointStuds
-	for _, row in spec.Blocks do
+	local extra = spec.Extras
+	local tiles = paletteList(lot, extra.Tiles)
+	for blockIndex, row in spec.Blocks do
 		local w, d, h = row[2], row[3], row[4]
 		local at = center + Kit.direction(row[1]) * spec.RadiusStuds
 		local frame = CFrame.lookAt(at, center)
@@ -954,6 +956,56 @@ function Far.neonBlocks(lot: Lot, _helpers: Helpers)
 		put("RoofEdge", Vector3.new(w + e, e, e), Vector3.new(0, h, face), sign, { Material = NEON, Decor = true, CastShadow = false })
 		local unit = roof.Unit
 		put("RoofUnit", Vector3.new(unit[1], unit[2], unit[3]), Vector3.new(-w / 6, h + unit[2] / 2, d / 6), lot.color("Stone"))
+		-- No two neighbors alike: each block takes a different mix of corner neon, setback, bands, awning and roof billboard.
+		local c = extra.Corners
+		for _, side in { -1, 1 } do
+			put("CornerNeon", Vector3.new(c.Studs, h, c.Studs), Vector3.new(side * (w / 2 + c.Studs / 4), h / 2, face - c.Studs / 4), sign, { Material = NEON, Decor = true, CastShadow = false })
+		end
+		local top = h
+		local s = extra.Setback
+		if blockIndex % s.Every == s.Offset then
+			local sw, sh, sd = w * s.Share[1], h * s.Share[2], d * s.Share[3]
+			put("Setback", Vector3.new(sw, sh, sd), Vector3.new(0, h + sh / 2, d / 2 - sd / 2), lot.color(`Neon.Facade.{row[5] % 4 + 1}`))
+			put("SetbackEdge", Vector3.new(sw + e, e, e), Vector3.new(0, h + sh, d / 2 - sd), lot.color(tiles[blockIndex % #tiles + 1]), { Material = NEON, Decor = true, CastShadow = false })
+			for k = 1, math.floor(sw / win.EveryX) - 1 do
+				lit(put("Window", Vector3.new(win.Size[1], win.Size[2], win.ProudStuds), Vector3.new(-sw / 2 + k * win.EveryX, h + sh / 2, d / 2 - sd - win.ProudStuds / 2), lot.color("WindowDay"), { CastShadow = false }))
+			end
+			top = h + sh
+		end
+		local bands = extra.Bands
+		if blockIndex % bands.Every == bands.Offset then
+			local y = win.FirstStuds - (win.EveryY - win.Size[2]) / 2
+			local floor = 0
+			while y < h - win.TopMarginStuds do
+				if floor % bands.FloorsBetween == 0 then
+					put("Band", Vector3.new(w + 0.2, bands.Studs, 0.4), Vector3.new(0, y, face - 0.2), lot.color(tiles[(blockIndex + floor) % #tiles + 1]), { Material = NEON, Decor = true, CastShadow = false })
+				end
+				y += win.EveryY
+				floor += 1
+			end
+		end
+		local awning = extra.Awning
+		if blockIndex % awning.Every == awning.Offset then
+			local each = (w - sf.InsetStuds * 2) / awning.Stripes
+			local slope = math.atan2(awning.DropStuds, awning.DepthStuds)
+			for k = 1, awning.Stripes do
+				local stripe = put("Awning", Vector3.new(each, awning.ThickStuds, math.sqrt(awning.DepthStuds ^ 2 + awning.DropStuds ^ 2)), Vector3.new(-w / 2 + sf.InsetStuds + (k - 0.5) * each, awning.Y - awning.DropStuds / 2, face - awning.DepthStuds / 2), if k % 2 == 0 then sign else lot.color(awning.Light))
+				stripe.CFrame *= CFrame.Angles(-slope, 0, 0)
+			end
+		end
+		local board = extra.Billboard
+		if blockIndex % board.Every == board.Offset then
+			local bw = w * board.Share
+			local legs = board.LegStuds
+			for _, side in { -1, 1 } do
+				put("BillboardLeg", Vector3.new(legs[1], legs[2], legs[1]), Vector3.new(side * bw * 0.35, top + legs[2] / 2, face + d * 0.25), lot.color("MetalDark"))
+			end
+			put("BillboardBack", Vector3.new(bw + 1, board.HeightStuds + 1, 0.6), Vector3.new(0, top + legs[2] + board.HeightStuds / 2, face + d * 0.25), lot.color("Neon.Night"))
+			local bars = #tiles
+			for k = 1, board.Bars do
+				put("Billboard", Vector3.new(bw, board.HeightStuds / board.Bars, 0.3), Vector3.new(0, top + legs[2] + (k - 0.5) * board.HeightStuds / board.Bars, face + d * 0.25 - 0.45), lot.color(tiles[(blockIndex * 2 + k) % bars + 1]), { Material = NEON, Decor = true, CastShadow = false })
+			end
+		end
 		local door = frame * Vector3.new(0, doorSize / 2, face - doorSize * 2)
 		lot.tagPoint("DoorPoint", "DoorPoint", door, frame.LookVector, { Zone = lot.row.Zone })
 	end

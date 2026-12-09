@@ -556,6 +556,13 @@ local function neonPocket(m: any, b: any, model: Instance, pocket: Pocket)
 		local wall = nook.Wall
 		Kit.part({ Name = "NookWall", Size = Vector3.new(wall[1], wall[2], wall[3]), CFrame = f * CFrame.new(0, wall[2] / 2, nook.BackStuds), Color = color(nook.WallColors[pocket.Index % #nook.WallColors + 1]), Parent = group })
 		Kit.part({ Name = "NookStrip", Size = Vector3.new(wall[1] + 0.4, nook.StripStuds, wall[3] + 0.4), CFrame = f * CFrame.new(0, wall[2] - nook.StripStuds / 2, nook.BackStuds), Color = color(nook.Strips[pocket.Index % #nook.Strips + 1]), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = group })
+		local poster = nook.Poster
+		local back = nook.BackStuds + wall[3] / 2 + poster.ProudStuds / 2
+		Kit.part({ Name = "PosterFrame", Size = Vector3.new(poster.Size[1] + 1, poster.Size[2] + 1, poster.ProudStuds), CFrame = f * CFrame.new(0, poster.Y, back), Color = color(poster.Frame), Decor = true, CastShadow = false, Parent = group })
+		local each = poster.Size[2] / #poster.Bars
+		for q = 1, #poster.Bars do
+			Kit.part({ Name = "Poster", Size = Vector3.new(poster.Size[1], each, 0.2), CFrame = f * CFrame.new(0, poster.Y - poster.Size[2] / 2 + (q - 0.5) * each, back + poster.ProudStuds / 2 + 0.1), Color = color(poster.Bars[(q + pocket.Index) % #poster.Bars + 1]), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = group })
+		end
 		Kit.part({ Name = "NookRoof", Size = Vector3.new(wall[1] + 1, 0.6, nook.RoofDepthStuds), CFrame = f * CFrame.new(0, wall[2] + 0.3, nook.BackStuds - nook.RoofDepthStuds / 2 + wall[3] / 2), Color = color(nook.Roof), Parent = group })
 		local lot = fakeLot(m, group)
 		for q = 1, nook.Cabinets do
