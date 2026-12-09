@@ -221,13 +221,18 @@ local function refreshShown()
 	GuiService.TouchControlsEnabled = UIController.current() == nil
 end
 
-local function jumpRect(): (Vector2, number)
-	local scale = Layers.scale()
+local function jumpButton(): GuiObject?
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local touchGui = playerGui and playerGui:FindFirstChild(TOUCH_GUI)
 	local frame = touchGui and touchGui:FindFirstChild(TOUCH_FRAME)
 	local jump = frame and frame:FindFirstChild(JUMP_BUTTON)
-	if jump and jump:IsA("GuiObject") and jump.AbsoluteSize.X > 0 then
+	return if jump and jump:IsA("GuiObject") then jump else nil
+end
+
+local function jumpRect(): (Vector2, number)
+	local scale = Layers.scale()
+	local jump = jumpButton()
+	if jump and jump.AbsoluteSize.X > 0 then
 		local center = (jump.AbsolutePosition + jump.AbsoluteSize / 2 - root.AbsolutePosition) / scale
 		return center, jump.AbsoluteSize.X / scale / 2
 	end
@@ -237,7 +242,17 @@ local function jumpRect(): (Vector2, number)
 	return center / scale, fallback.Size / scale / 2
 end
 
+local watchedJump: GuiObject? = nil
+
 local function layoutQuick()
+	-- The engine moves its jump button after a viewport change, later than Layers.Changed, so the arc follows the button itself.
+	local jump = jumpButton()
+	if jump and jump ~= watchedJump then
+		watchedJump = jump
+		jump:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+			task.defer(layoutQuick)
+		end)
+	end
 	local size: number = HUD.QuickSize
 	local device = InputController.device()
 	-- On a keyboard or a pad the reaction wheel has its own key; touch has no key, so it gets a button on the arc.
