@@ -193,6 +193,12 @@ return {
 			RoamMinStuds = 24,
 			RoamStuds = 48,
 			RoamPauseSeconds = { 1.5, 3 },
+			RoamTries = 10,
+			-- Anything anchored this wide, standing above ClearFloorStuds, blocks the body: lamps and benches do not.
+			ClearBigStuds = 8,
+			ClearFloorStuds = 2.5,
+			ClearHeightStuds = 14,
+			ClearStepStuds = 6,
 			PresentMarginStuds = 30,
 			WalkSpeed = 10,
 			BodyRadiusStuds = 9,

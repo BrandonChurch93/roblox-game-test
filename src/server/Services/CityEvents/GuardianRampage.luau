@@ -68,19 +68,67 @@ local function edges(): { Vector3 }
 	}
 end
 
+local function footprint(part: BasePart): number
+	local cf, size = part.CFrame, part.Size
+	local x = math.abs(cf.RightVector.X) * size.X + math.abs(cf.UpVector.X) * size.Y + math.abs(cf.LookVector.X) * size.Z
+	local z = math.abs(cf.RightVector.Z) * size.X + math.abs(cf.UpVector.Z) * size.Y + math.abs(cf.LookVector.Z) * size.Z
+	return math.max(x, z)
+end
+
+local function blocked(point: Vector3): boolean
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local runtime = workspace:FindFirstChild(World.Runtime.Root)
+	params.FilterDescendantsInstances = if runtime then { runtime } else {}
+	local width = RAMPAGE.BodyRadiusStuds * 2
+	local box = CFrame.new(point + Vector3.new(0, RAMPAGE.ClearFloorStuds + RAMPAGE.ClearHeightStuds / 2, 0))
+	for _, part in workspace:GetPartBoundsInBox(box, Vector3.new(width, RAMPAGE.ClearHeightStuds, width), params) do
+		if part.Anchored and part.CanCollide and footprint(part) >= RAMPAGE.ClearBigStuds then
+			return true
+		end
+	end
+	return false
+end
+
+local function clearWalk(from: Vector3, goal: Vector3): boolean
+	local line = flat(goal - from)
+	local steps = math.max(1, math.ceil(line.Magnitude / RAMPAGE.ClearStepStuds))
+	for step = 1, steps do
+		if blocked(from:Lerp(goal, step / steps)) then
+			return false
+		end
+	end
+	return true
+end
+
+local function openEdges(): { Vector3 }
+	local center = plazaCenter()
+	local open = {}
+	for _, point in edges() do
+		local ring = center + flat(point - center).Unit * RAMPAGE.RoamStuds
+		if clearWalk(point, Vector3.new(ring.X, point.Y, ring.Z)) then
+			table.insert(open, point)
+		end
+	end
+	return if #open > 0 then open else edges()
+end
+
 local function edgePoint(random: Random): Vector3
-	local list = edges()
+	local list = openEdges()
 	return list[random:NextInteger(1, #list)]
 end
 
 local function nearestEdge(position: Vector3): Vector3
-	local best = edges()[1]
+	local best: Vector3? = nil
+	local bestClear = false
 	for _, point in edges() do
-		if flat(point - position).Magnitude < flat(best - position).Magnitude then
-			best = point
+		local clear = clearWalk(position, point)
+		local closer = best == nil or flat(point - position).Magnitude < flat((best :: Vector3) - position).Magnitude
+		if (clear and not bestClear) or (clear == bestClear and closer) then
+			best, bestClear = point, clear
 		end
 	end
-	return best
+	return best :: Vector3
 end
 
 local function districtFor(ctx: any): string
@@ -193,11 +241,19 @@ local function present(state: any)
 end
 
 -- A quarter turn at most from where it stands, so the straight walk there stays off the fountain.
+-- The plaza holds a stage, a kiosk and the fountain: a goal is kept only if the giant body walks there without clipping one.
 local function roamGoal(random: Random, from: Vector3): Vector3
 	local offset = flat(from - plazaCenter())
-	local angle = math.atan2(offset.Z, offset.X) + random:NextNumber(-math.pi / 2, math.pi / 2)
-	local reach = random:NextNumber(RAMPAGE.RoamMinStuds, RAMPAGE.RoamStuds)
-	return plazaCenter() + Vector3.new(math.cos(angle) * reach, 0, math.sin(angle) * reach)
+	for _ = 1, RAMPAGE.RoamTries do
+		local angle = math.atan2(offset.Z, offset.X) + random:NextNumber(-math.pi / 2, math.pi / 2)
+		local reach = random:NextNumber(RAMPAGE.RoamMinStuds, RAMPAGE.RoamStuds)
+		local goal = plazaCenter() + Vector3.new(math.cos(angle) * reach, 0, math.sin(angle) * reach)
+		goal = Vector3.new(goal.X, from.Y, goal.Z)
+		if clearWalk(from, goal) then
+			return goal
+		end
+	end
+	return from
 end
 
 local function nextSwat(random: Random, now: number): number

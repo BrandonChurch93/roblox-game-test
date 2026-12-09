@@ -549,7 +549,7 @@ return {
 			TrailRate = 70,
 			TrailLife = { 0.4, 0.7 },
 			TrailSize = { 3, 0.4 },
-			StreakWidthStuds = 3,
+			StreakWidthStuds = 6,
 			StreakSeconds = 0.55,
 			-- Full additive light washes the orange to white against a bright sky.
 			StreakEmission = 0.35,
