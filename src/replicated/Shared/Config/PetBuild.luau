@@ -1404,12 +1404,18 @@ return {
 			},
 		},
 		-- White on white read as a blob: a tan face and dark hooves under the cloud wool.
+		-- Round ears on top still read as a bear: a lamb's ears stand out sideways under a topknot of wool.
 		cloud_lamb = {
+			Ears = "wide",
 			Pieces = {
 				Head = { Color = "#F0D9C8" },
 				Muzzle = { Color = "#F7E6DA" },
 				FrontFoot = { Color = "#7A665A" },
 				BackFoot = { Color = "#7A665A" },
+			},
+			Add = {
+				{ Name = "Wool", Shape = "ball", Anchor = "Top", At = { 0, 0, 0.05 }, Size = { 0.62 }, Role = "Body" },
+				{ Name = "Wool", Shape = "ball", Anchor = "Top", At = { -0.3, -0.08, 0.2 }, Size = { 0.48 }, Role = "Body", Mirror = true },
 			},
 		},
 		-- Small and dark it read as a fish or a bird: a large whale with a spout and a glowing comet tail behind.
@@ -1527,11 +1533,12 @@ return {
 			Anchors = { Top = { 0, 3.38, -0.62 }, Ear = { -0.38, 3.22, -0.58 }, Neck = { 0, 1.75, -0.55 }, Snout = { 0, 2.5, -1.35 } },
 		},
 		-- A small cone beak, orange wings and a fan tail: the bird rig in yellow read as a duckling.
+		-- An orange beak still read as a bill: the finch's beak is small and dark.
 		cloud_sun_finch = {
 			Extras = { "tuft" },
 			Tail = "fan",
 			Pieces = {
-				Beak = { Size = { 0.42, 0.3, 0.42 } },
+				Beak = { Size = { 0.3, 0.26, 0.34 }, Color = "Strap" },
 				Wing = { Role = "Accent" },
 			},
 		},
