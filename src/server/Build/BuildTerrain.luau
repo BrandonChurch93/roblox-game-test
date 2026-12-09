@@ -305,6 +305,56 @@ local function perimeter(World: any, entry: any, Kit: any): { Vector3 }
 	return points
 end
 
+-- The stretches of a wall run from a to b (distances along it) that no road crosses: each road leg that crosses the run
+-- cuts out its width plus SeaWall.RoadGapStuds on both sides, measured along the wall.
+local function openPieces(World: any, a: Vector3, b: Vector3, length: number): { { number } }
+	local gap = World.SeaWall.RoadGapStuds
+	local wx, wz = b.X - a.X, b.Z - a.Z
+	local cuts: { { number } } = {}
+	for _, road in World.Roads do
+		local points = road.Points
+		if not points then
+			continue
+		end
+		for index = 1, #points - 1 do
+			local px, pz = points[index][1], points[index][2]
+			local rx, rz = points[index + 1][1] - px, points[index + 1][2] - pz
+			local denom = wx * rz - wz * rx
+			if math.abs(denom) < 1e-9 then
+				continue
+			end
+			local qx, qz = px - a.X, pz - a.Z
+			local t = (qx * rz - qz * rx) / denom
+			local u = (qx * wz - qz * wx) / denom
+			if t < 0 or t > 1 or u < 0 or u > 1 then
+				continue
+			end
+			local fromY, toY = points[index][3] or 0, points[index + 1][3] or 0
+			if fromY + (toY - fromY) * u > World.SeaWall.CapHeightStuds + World.SeaWall.RailHeightStuds + World.SeaWall.ClearUnderStuds then
+				continue
+			end
+			local sine = math.abs(denom) / (length * math.sqrt(rx * rx + rz * rz))
+			local half = (road.Width / 2 + gap) / math.max(sine, 0.2)
+			table.insert(cuts, { t * length - half, t * length + half })
+		end
+	end
+	table.sort(cuts, function(x, y)
+		return x[1] < y[1]
+	end)
+	local pieces: { { number } } = {}
+	local from = 0
+	for _, cut in cuts do
+		if cut[1] > from then
+			table.insert(pieces, { from, math.min(cut[1], length) })
+		end
+		from = math.max(from, cut[2])
+	end
+	if from < length then
+		table.insert(pieces, { from, length })
+	end
+	return pieces
+end
+
 local function walls(m: any)
 	local World, Kit, Ground, Zones, Palette = m.World, m.Kit, m.Ground, m.Zones, m.Palette
 	local kit = Kit.new("BuildTerrain")
@@ -351,43 +401,59 @@ local function walls(m: any)
 				parents[model] = Kit.folder(zone, "Props")
 			end
 
-			local overlap = along * (config.ThicknessStuds * 0.1)
-			local a3, b3 = a + out * shift - overlap, b + out * shift + overlap
-			local y = entry.Y
-			local up = Vector3.yAxis
-			Kit.beam(a3 + up * (bedTop - y) / 2, b3 + up * (bedTop - y) / 2, config.ThicknessStuds, y - bedTop, {
-				Name = "Wall",
-				Color = Palette.Concrete,
-				Parent = model,
-			})
-			local capY = y + config.CapHeightStuds / 2
-			Kit.beam(
-				a3 + up * (capY - y),
-				b3 + up * (capY - y),
-				config.ThicknessStuds + config.CapOverhangStuds * 2,
-				config.CapHeightStuds,
-				{ Name = "Cap", Color = Palette.Curb, Parent = model }
-			)
-			local railBase = config.CapHeightStuds
-			local a4, b4 = a + out * shift, b + out * shift
-			Kit.part({
-				Name = "Post",
-				Size = Vector3.new(config.PostStuds, config.RailHeightStuds, config.PostStuds),
-				CFrame = CFrame.lookAt(a4 + up * (railBase + config.RailHeightStuds / 2), b4 + up * (railBase + config.RailHeightStuds / 2)),
-				Color = Palette.MetalDark,
-				CastShadow = false,
-				Decor = true,
-				Parent = model,
-			})
-			for _, share in { 1, 0.5 } do
-				local height = railBase + config.RailHeightStuds * share - config.RailBarStuds / 2
-				Kit.beam(a4 + up * height, b4 + up * height, config.RailBarStuds, config.RailBarStuds, {
-					Name = "Rail",
-					Color = Palette.MetalDark,
-					CastShadow = false,
-					CanQuery = false,
+			local length = (b - a).Magnitude
+			for _, piece in openPieces(World, a + out * shift, b + out * shift, length) do
+				local pa, pb = a + along * piece[1], a + along * piece[2]
+				local overlap = config.ThicknessStuds * 0.1
+				local a3 = pa + out * shift - along * (if piece[1] <= 0 then overlap else 0)
+				local b3 = pb + out * shift + along * (if piece[2] >= length then overlap else 0)
+				local y = entry.Y
+				local up = Vector3.yAxis
+				Kit.beam(a3 + up * (bedTop - y) / 2, b3 + up * (bedTop - y) / 2, config.ThicknessStuds, y - bedTop, {
+					Name = "Wall",
+					Color = Palette.Concrete,
 					Parent = model,
 				})
+				local capY = y + config.CapHeightStuds / 2
+				Kit.beam(
+					a3 + up * (capY - y),
+					b3 + up * (capY - y),
+					config.ThicknessStuds + config.CapOverhangStuds * 2,
+					config.CapHeightStuds,
+					{ Name = "Cap", Color = Palette.Curb, Parent = model }
+				)
+				local railBase = config.CapHeightStuds
+				local a4, b4 = pa + out * shift, pb + out * shift
+				Kit.part({
+					Name = "Post",
+					Size = Vector3.new(config.PostStuds, config.RailHeightStuds, config.PostStuds),
+					CFrame = CFrame.lookAt(a4 + up * (railBase + config.RailHeightStuds / 2), b4 + up * (railBase + config.RailHeightStuds / 2)),
+					Color = Palette.MetalDark,
+					CastShadow = false,
+					Decor = true,
+					Parent = model,
+				})
+				if piece[2] < length then
+					Kit.part({
+						Name = "Post",
+						Size = Vector3.new(config.PostStuds, config.RailHeightStuds, config.PostStuds),
+						CFrame = CFrame.lookAt(b4 + up * (railBase + config.RailHeightStuds / 2), b4 + along + up * (railBase + config.RailHeightStuds / 2)),
+						Color = Palette.MetalDark,
+						CastShadow = false,
+						Decor = true,
+						Parent = model,
+					})
+				end
+				for _, share in { 1, 0.5 } do
+					local height = railBase + config.RailHeightStuds * share - config.RailBarStuds / 2
+					Kit.beam(a4 + up * height, b4 + up * height, config.RailBarStuds, config.RailBarStuds, {
+						Name = "Rail",
+						Color = Palette.MetalDark,
+						CastShadow = false,
+						CanQuery = false,
+						Parent = model,
+					})
+				end
 			end
 			segments += 1
 		end

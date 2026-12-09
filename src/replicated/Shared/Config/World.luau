@@ -121,6 +121,10 @@ return {
 		PostStuds = 1.2,
 		SegmentStuds = 40,
 		ArcSegmentDeg = 5,
+		-- A road that crosses the wall (Skyport Bridge onto its island) gets an opening this much wider than the road on each side.
+		RoadGapStuds = 2,
+		-- A road this far above the rail's top passes over the wall, which stays whole under it.
+		ClearUnderStuds = 4,
 	},
 	Stage = {
 		Origin = { 0, 400, 5000 },
