@@ -340,7 +340,9 @@ local function layout()
 	local flip = mirrored()
 	rail:setMirrored(flip)
 	rail.Instance.AnchorPoint = Vector2.new(if flip then 0 else 1, 0)
-	rail.Instance.Position = UDim2.fromScale(if flip then 0 else 1, 0)
+	-- The engine's own buttons hold the top left of the top bar: a mirrored rail starts after them.
+	local clear = (GuiService.TopbarInset.Min.X - root.AbsolutePosition.X) / Layers.scale() - Theme.Layout.HudMargin + Theme.Space.S
+	rail.Instance.Position = if flip then UDim2.fromOffset(math.max(0, clear), 0) else UDim2.fromScale(1, 0)
 	local touch = InputController.device() == "Touch"
 	bottomLift = if driving then drive:dialHeight() + Theme.Space.M elseif touch then HUD.TouchBottomLift else 0
 	bottom.Position = UDim2.new(0.5, 0, 1, -bottomLift)
@@ -782,6 +784,7 @@ function HudController.start()
 	Layers.Changed:Connect(layout)
 	InputController.DeviceChanged:Connect(layout)
 	StateController.observe({ "Settings", "LeftHanded" }, layout)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(layout)
 	bottom:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshToasts)
 	root:GetPropertyChangedSignal("Visible"):Connect(refreshToasts)
 	strip.Instance:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshBanner)

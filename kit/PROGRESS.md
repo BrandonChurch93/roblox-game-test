@@ -141,6 +141,14 @@ Screens, 2026-12-09 (f3cf971, 9ac6f5f, 18589a4, e84cd78; each pulled by full sha
     - `RedeemCode` " welcome " redeemed; "WELCOME" again was refused `not_allowed`.
   - Captures: `Rewards1` (potion card cramped and overflowing) and `Rewards2`/`Rewards3` (under the fade) were fixed. `Rewards4`: body 715 against content 715, 8.
 - New `UI/Waiting` counts what each screen has waiting (Index, Quests, BayPass, Rewards). Menu tile badges, the HUD Menu badge (the total) and the Quests rail badge all read it. Live: Menu 3 (VIP gift and two playtime gifts), then 4 with Quests 1 after a quest finished.
+- `Screens/Settings` complete (5308221, 6f68874, b759286; each pulled by full sha, `cksum` equal):
+  - New sections: Other players (trade requests Everyone, Friends or Nobody; snatch alerts; their pets), Your title (held titles as buttons, the active one checked), Codes (`UI/CodeEntry`), Controls, a graphics hint under Comfort, and Left handed.
+  - Live: `SetTitle` vip was accepted; the check moved to VIP and the public `Title` read "vip". `SetTitle` curator (not held) was refused `not_allowed`. `SetSetting` TradeRequests friends was saved ("friends" in `getState`).
+  - Captures at 1920x1080:
+    - `Settings1` and `Settings2`: the snatch hint ran past the edge, and the two control columns ran together. Both fixed.
+    - `Settings4`: "Gas and brake" was cut short, and Credits was squeezed under the Admin button. Both fixed.
+    - `Settings3` and `Settings6`: 8.
+- Rewards now uses `CodeEntry` and fits its measured content (04b01ab). `Rewards6`: no band of empty panel. `Rewards9`: after VIP and the daily claim, the panel grew for the VIP row. Both 8.
 
 Phase: 13 (Sky and events), started 2026-12-09. Phase 12 closed 2026-12-09: G12.1 to G12.7 and GA12.1 pass (Gate evidence, Phase 12). Addendum 01's Phase 13 lines are under Gate evidence, Phase 13.
 Step 1 (weather) done, 2026-12-09 (4a7136c, 29ac8a6, 13eff59, 64826e8, d587bae; each pulled by full sha with `cksum` equal): `Shared/WeatherRules`, `WeatherService` (rolls, lead-in, auras on showcased pets, setEventAura hook), `Client/Controllers/WeatherFx` (rain and splash sheets, wet roads, heat shimmer, fog bank, lightning, aurora curtains, beds and fog calls), weather grades in `WorldFx`, `Client/UI/AuraFx` (aura loops on stands and followers), `WeatherTests` (13). `runTests` 812 passed, 0 failed. Live evidence so far is under Gate evidence, Phase 13, G13.1; the gate is run again through the admin panel after step 5. Test notes: the server bus is `TestBus:Invoke(cmd, args)`, the client bus `PlayerScripts.ClientTestBus:Invoke(name, args)`; never require a service from `execute_luau` (it is a second copy). An aura step from `advanceTime` lands on the next weather tick: wait 3 s before reading `getPublic`. The test pet is `green_duckling` (`givePet`, then `placePet` Kind `showcase` Index 1). To drive: `spawnCar`, `enterCar` on the server, then `carDrive` and `carState` (`.Car.GripFactor`) on the client.
@@ -992,6 +1000,11 @@ One line each: the decision, why, the date. Include every fallback taken and eve
   (1) A quest row whose target can be one carries `TextOne` in `Config/Quests`, a line with no digit ("Save a pet from a carrier or raccoon"). `Copy.quest` uses it at a target of one, so no line reads "1 pets".
   (2) New Theme values: the Rank screen (`RankPanelWidth` 900, `RankPanelHeight` 700, `RankLineHeight` 36, `RankColumnGap` 16, the keep and release fills, `RankGainGlyphs`) and the Quests screen (`QuestsPanelWidth` 860, `QuestsPanelHeight` 640, `QuestRowHeight` 104, `QuestBarHeight` 14, `QuestLabelWidth` 72, `QuestBadge` 56, done, open and claimed fills). New copy groups `RankScreen` and `QuestsScreen`.
   (3) A quest reset more than a day away reads "{days}d {hours}h", not a clock of more than a hundred hours.
+  (4) Settings: `SettingsPanelHeight` 596 to 820 (eight sections now). The controls list shows this device's keys: keyboard keys, or pad buttons with "Hold {key}" for a held pad tap; a touch screen gets one line instead. EnterCar and ExitCar share one row ("Get in or out"); Close and Admin are not listed. New `Input.KeyLabels`: Thumbstick1 and the four pad directions. The Credits card grows but never shrinks, so a taller right column cannot slide it under the Admin button.
+  (5) `UI/CodeEntry` is the one code box, used by Rewards and Settings. It shows no toast of its own on refusal: the server sends a notice for an unknown or used code.
+  (6) The title picker lists the titles held by `TitleRules.held` on the client's own state, with VIP from `RewardView.isVip`; the server's `SetTitle` stays the check.
+  (7) The player's own mailbox (`home_mailbox`) opens Rewards. Left handed mirrors the rail and the quick buttons on a touch screen only.
+  (8) Rewards fits the panel to its measured content (`AbsoluteContentSize` over `Layers.scale()`), because the VIP row and the potion card come and go.
 
 
 ## Kit conflicts found
