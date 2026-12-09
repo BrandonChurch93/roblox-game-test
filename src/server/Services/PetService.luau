@@ -647,6 +647,11 @@ local function registerCommands()
 		local ok, reason = PetService.place(actor, arguments.Uid, arguments.Kind, arguments.Index)
 		return { Ok = ok, Reason = reason }
 	end)
+	AdminService.register("storePet", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		local ok, reason = PetService.store(actor, arguments.Uid)
+		return { Ok = ok, Reason = reason }
+	end)
 end
 
 function PetService.init()

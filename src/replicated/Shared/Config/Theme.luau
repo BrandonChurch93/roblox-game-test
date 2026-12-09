@@ -288,7 +288,7 @@ return {
 		TradeTileWidth = 100,
 		TradeTileHeight = 124,
 		TradeRowHeight = 64,
-		TradeAskWidth = 520,
+		TradeAskWidth = 640,
 		TradeLogRows = 5,
 		PetsPanelWidth = 1040,
 		PetsPanelHeight = 880,

@@ -987,6 +987,7 @@ return {
 	},
 	TradeScreen = {
 		Title = "Trade",
+		With = "Trade with {name}",
 		Asking = "Asking you",
 		AskLine = "{name} wants to trade.",
 		AskLeft = "{time} left",

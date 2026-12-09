@@ -9,6 +9,7 @@ local Balance = require(Shared.Config.Balance) :: any
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
 local Glyph = require(UI.Glyph)
+local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
 local Theme = require(UI.Theme)
@@ -73,8 +74,15 @@ local function build(context: { close: () -> (), args: any })
 		OnClose = context.close,
 	})
 	local body = panel.Body
-	Make.list(body, "V", Theme.Space.L)
+	local layout = Make.list(body, "V", Theme.Space.L)
 	local room = panel:contentWidth()
+	local tallest = panel:contentHeight()
+	-- Measured: the sheet is often two short rows, and a trade window grows with storage up to the full panel.
+	local fitting = layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		if not Layers.isSheet() and layout.AbsoluteContentSize.Y > 0 then
+			panel:fit(math.min(tallest, math.ceil(layout.AbsoluteContentSize.Y / Layers.scale())))
+		end
+	end)
 
 	local function request(name: string, ...: any): boolean
 		if busy then
@@ -507,7 +515,7 @@ local function build(context: { close: () -> (), args: any })
 		end
 		firstFocus = nil
 		local trade = StateController.get(TRADE_PATH)
-		panel:setTitle(if trade then Copy.named(T.Them, { name = trade.WithName }) else T.Title)
+		panel:setTitle(if trade then Copy.named(T.With, { name = trade.WithName }) else T.Title)
 		if trade then
 			tradeWindow(trade)
 		else
@@ -548,6 +556,7 @@ local function build(context: { close: () -> (), args: any })
 		FirstFocus = firstFocus,
 		Destroy = function()
 			running = false
+			fitting:Disconnect()
 			publicChanged:Disconnect()
 			for _, release in unsubscribe do
 				release()
