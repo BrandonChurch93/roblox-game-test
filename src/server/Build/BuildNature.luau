@@ -7,13 +7,28 @@ local BUILDER = "BuildNature"
 local function modules(ctx: Ctx)
 	local Shared = game.ReplicatedStorage.Source.Shared
 	local Build = game.ServerScriptService.Source.Build
-	return {
+	local m = {
 		World = ctx.load(Shared.Config.World),
 		Palette = ctx.load(Shared.Config.WorldPalette),
 		Lighting = ctx.load(Shared.Config.Lighting),
 		Kit = ctx.load(Build.Kit),
 		Props = ctx.load(Build.Props),
+		PathRoads = ctx.load(Shared.PathRoads),
+		Paths = {} :: { [string]: any },
 	}
+	m.Paths = m.PathRoads.build(m.World, ctx.load(Shared.RoadPlan))
+	return m
+end
+
+-- Clear of every path road by its half width and the margin, ends included.
+local function offPaths(m: any, x: number, z: number, margin: number): boolean
+	for _, path in m.Paths do
+		local found = m.PathRoads.locate(path, x, z)
+		if found and math.sqrt(found.Offset ^ 2 + found.Beyond ^ 2) < path.Half + margin then
+			return false
+		end
+	end
+	return true
 end
 
 local function onRing(m: any, radius: number, bearingDeg: number, y: number): Vector3
@@ -78,7 +93,7 @@ local function groves(m: any, kit: any, zone: string, config: any)
 	end
 	local function clear(spot: Vector3): boolean
 		local probe = Vector3.new(spot.X, ground + config.ProbeLiftStuds, spot.Z)
-		return #workspace:GetPartBoundsInRadius(probe, config.ClearStuds, params) == 0
+		return offPaths(m, spot.X, spot.Z, config.ClearStuds) and #workspace:GetPartBoundsInRadius(probe, config.ClearStuds, params) == 0
 	end
 	local area, cell = config.Area, config.CellStuds
 	local trees = 0
@@ -152,6 +167,9 @@ local function slopeGroves(m: any, kit: any, zone: string, config: any)
 			if segmentDistance(x, z, road.Points[index], road.Points[index + 1]) < reach then
 				return false
 			end
+		end
+		if not offPaths(m, x, z, keep.MarginStuds) then
+			return false
 		end
 		for _, rect in config.KeepOut do
 			if x >= rect[1] and x <= rect[3] and z >= rect[2] and z <= rect[4] then

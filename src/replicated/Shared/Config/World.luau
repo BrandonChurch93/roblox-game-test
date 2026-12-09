@@ -447,7 +447,8 @@ return {
 			MinNormalY = 0.6,
 			SinkStuds = 0.6,
 			ClearStuds = 7,
-			KeepOff = { Road = "hill_rd", FromPoint = 1, ToPoint = 4, MarginStuds = 12 },
+			-- The flat piece by its points; the climb past it by its path, whose bends cut inside the corners.
+			KeepOff = { Road = "hill_rd", FromPoint = 1, ToPoint = 2, MarginStuds = 12 },
 			KeepOut = { { -1285, -835, -1055, -665 } },
 			ConiferAboveY = 40,
 			BushShare = 0.2,
