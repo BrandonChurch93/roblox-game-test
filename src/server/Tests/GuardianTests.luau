@@ -8,6 +8,11 @@ local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
 local Sprint = require(Shared.Config.Sprint) :: any
 local GuardianBuild = require(Shared.Config.GuardianBuild) :: any
+local Audio = require(Shared.Config.Audio) :: any
+local Districts = require(Shared.Config.Districts) :: any
+local Eggs = require(Shared.Config.Eggs) :: any
+local GuardianSpecs = require(Shared.GuardianSpecs)
+local RunService = game:GetService("RunService")
 local Services = script.Parent.Parent.Services
 local ActorService = require(Services.ActorService)
 local ClockService = require(Services.ClockService)
@@ -22,6 +27,64 @@ local RADIUS = 50
 local CENTER = Vector3.new(0, 900, 40000)
 local DT = 1 / Balance.GuardianTickHz
 local CARRY_PATH = { "Session", "Carry" }
+-- The lunge test's runner is a little slower than the guardian, and turns this long after the windup shows.
+local RUNNER_SPEED_SHARE = 0.85
+local REACTION_SECONDS = 0.25
+local LUNGE_START_MARGIN_STUDS = 1.5
+
+local function eggOf(district: string): string
+	for id, row in Eggs.ById do
+		if row.District == district then
+			return id
+		end
+	end
+	error("no egg for " .. district)
+end
+
+-- Runs one lunge in real time, since the windup and lunge are timed by the clock. Returns whether the runner was bonked and how long the windup lasted.
+local function runLunge(district: string, sidestep: boolean): (boolean, number)
+	local g = GuardianService.testGuardian(district, CENTER, RADIUS * 2)
+	local spec = GuardianSpecs.resolve(GuardianBuild, g.Kind) :: any
+	local start = spec.ReachStuds + Balance.GuardianTouchStuds + LUNGE_START_MARGIN_STUDS
+	local actor = ActorService.addSimulated("GuardianLunge", { Data = DataService.template() }, CENTER + Vector3.new(0, 0, -start))
+	StateService.set(actor, CARRY_PATH, { eggOf(district) })
+	g.Facing = 0
+	g.State = "chase"
+	g.Target = actor.UserId
+	g.ChaseStart = os.clock()
+	g.NextLunge = os.clock()
+	local speed = g.Speed * RUNNER_SPEED_SHARE
+	local position = CENTER + Vector3.new(0, 0, -start)
+	local windupAt, lungeAt = nil, nil
+	local bonked = false
+	local last = os.clock()
+	while true do
+		local now = os.clock()
+		local dt = now - last
+		last = now
+		local turned = sidestep and windupAt ~= nil and now - windupAt >= REACTION_SECONDS
+		position += (if turned then Vector3.xAxis else -Vector3.zAxis) * speed * dt
+		ActorService.setSimulatedPosition(actor, position)
+		GuardianService.testStep(g, { actor }, dt)
+		if g.State == "windup" and not windupAt then
+			windupAt = os.clock()
+		elseif g.State == "lunge" and not lungeAt then
+			lungeAt = os.clock()
+		elseif g.State == "celebrate" then
+			bonked = true
+			break
+		elseif g.State == "chase" and lungeAt then
+			break
+		end
+		if now - g.ChaseStart > 3 then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	end
+	EggService.dropCarried(actor)
+	ActorService.remove(actor)
+	return bonked, if windupAt and lungeAt then lungeAt - windupAt else 0
+end
 
 local function carrier(offset: Vector3): Types.Actor
 	return ActorService.addSimulated("GuardianFake", { Data = DataService.template() }, CENTER + offset)
@@ -91,7 +154,7 @@ return function(t: Runner.Context)
 		end)
 
 		t.test("her reach counts: a carrier at her beak is bonked, one as far behind her is not", function()
-			local reach = GuardianBuild.Guardians[GuardianBuild.ByDistrict[DISTRICT]].ReachStuds
+			local reach = (GuardianSpecs.resolve(GuardianBuild, GuardianBuild.ByDistrict[DISTRICT]) :: any).ReachStuds
 			local far = reach + Balance.GuardianTouchStuds - 1
 			local g = fresh()
 			g.Facing = 0
@@ -158,6 +221,63 @@ return function(t: Runner.Context)
 			t.expect((g.Position - before).Magnitude).near(g.Speed, 0.01)
 			EggService.dropCarried(actor)
 			ActorService.remove(actor)
+		end)
+	end)
+
+	t.describe("Guardian specs", function()
+		t.test("every district and escort resolves to a spec with a known call and a reach", function()
+			for _, kind in GuardianSpecs.kinds(GuardianBuild) do
+				local spec = GuardianSpecs.resolve(GuardianBuild, kind) :: any
+				t.expect(spec ~= nil).equal(true)
+				t.expect(Audio.Tracks[spec.Call] ~= nil).equal(true)
+				t.expect(Audio.Tracks[spec.Lunge] ~= nil).equal(true)
+				t.expect(spec.ReachStuds > 0).equal(true)
+			end
+			for district in Districts.ById do
+				t.expect(GuardianBuild.ByDistrict[district] ~= nil).equal(true)
+			end
+		end)
+
+		t.test("the first post holds the district's guardian and an escort fills the others", function()
+			for district, kind in GuardianBuild.ByDistrict do
+				t.expect(GuardianSpecs.kindFor(GuardianBuild, district, 1)).equal(kind)
+				local escort = GuardianBuild.Escorts[district]
+				t.expect(GuardianSpecs.kindFor(GuardianBuild, district, 2)).equal(escort or kind)
+			end
+		end)
+
+		t.test("a variant is its base scaled", function()
+			for kind, row in GuardianBuild.Guardians do
+				if row.Base then
+					local base = GuardianSpecs.resolve(GuardianBuild, row.Base) :: any
+					local spec = GuardianSpecs.resolve(GuardianBuild, kind) :: any
+					t.expect(#spec.Pieces).equal(#base.Pieces)
+					for name, joint in base.Joints do
+						t.expect(spec.Joints[name].Pivot[2]).near(joint.Pivot[2] * row.Scale, 1e-6)
+					end
+					t.expect(spec.Motion.Idle.BobStuds).near(base.Motion.Idle.BobStuds * row.Scale, 1e-6)
+					t.expect(spec.Name).equal(row.Name)
+				end
+			end
+		end)
+	end)
+
+	t.describe("Guardian lunge", function()
+		t.test("from the lunge order up, the windup holds for its time, a straight run is bonked and a sidestep dodges", function()
+			for district, row in Districts.ById do
+				if row.Order >= Balance.GuardianLungeFromDistrictOrder then
+					local straight, windup = runLunge(district, false)
+					t.expect(windup).near(Balance.GuardianLungeWindupSeconds, 0.1)
+					t.expect(straight).equal(true)
+					local dodged = runLunge(district, true)
+					t.expect(dodged).equal(false)
+				end
+			end
+		end)
+
+		t.test("below the lunge order a guardian never winds up", function()
+			local g = fresh()
+			t.expect(g.Lunges).equal(false)
 		end)
 	end)
 
