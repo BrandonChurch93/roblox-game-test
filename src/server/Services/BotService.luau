@@ -96,6 +96,9 @@ local JOB_WALK_SECONDS = 60
 local JOB_PAY_WAIT_SECONDS = 10
 local JOB_SETTLE_SECONDS = 1
 local JOB_FINAL_STUDS = 60
+local JOB_ROAD_STEP_STUDS = 10
+local JOB_ROAD_SEARCH_STUDS = 120
+local JOB_RESCUE_ATTEMPTS = 14
 
 local current: Run? = nil
 local scripts: { [string]: (Actor, Run) -> () } = {}
@@ -926,6 +929,28 @@ scripts.drive = function(actor: Actor, run: Run)
 end
 
 -- The job bots (G11.1). Every task paid is logged with what the formula gives for the same par, seconds and streak.
+-- A goal off the road (a shelter counter, a stray in a tree) has no car route, so the car aims at the nearest road deck.
+local function roadNear(goal: Vector3): Vector3
+	for radius = JOB_ROAD_STEP_STUDS, JOB_ROAD_SEARCH_STUDS, JOB_ROAD_STEP_STUDS do
+		local best: Vector3? = nil
+		for _, part in workspace:GetPartBoundsInRadius(goal, radius) do
+			if CollectionService:HasTag(part, "RoadDeck") then
+				local inside = part.CFrame:PointToObjectSpace(goal)
+				local half = part.Size / 2
+				local clamped = Vector3.new(math.clamp(inside.X, -half.X, half.X), half.Y, math.clamp(inside.Z, -half.Z, half.Z))
+				local point = part.CFrame:PointToWorldSpace(clamped)
+				if not best or flatDistance(point, goal) < flatDistance(best, goal) then
+					best = point
+				end
+			end
+		end
+		if best then
+			return best
+		end
+	end
+	return goal
+end
+
 local function driving(actor: Actor, run: Run): any
 	if VehicleService.isDriving(actor) then
 		return VehicleService.carOf(actor)
@@ -944,6 +969,12 @@ local function driveStay(actor: Actor, run: Run, goal: Vector3, within: number):
 	local points = carRoute(car.Chassis, goal, function(point: Vector3): boolean
 		return flatDistance(point, goal) <= within
 	end)
+	if not points then
+		local aim = roadNear(goal)
+		points = carRoute(car.Chassis, aim, function(point: Vector3): boolean
+			return flatDistance(point, aim) <= within
+		end)
+	end
 	if not points then
 		note(run, "no road there")
 		return false
@@ -1008,6 +1039,20 @@ local function untilPaid(paid: () -> number, before: number): boolean
 	end, JOB_PAY_WAIT_SECONDS)
 end
 
+-- Drives as near as the road allows; when the car stops out of reach, gets out and walks the rest, as a player would.
+local function driveOrWalk(actor: Actor, run: Run, goal: Vector3, paid: () -> number, before: number)
+	driveStay(actor, run, goal, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
+	if waitFor(function()
+		return paid() > before
+	end, JOB_SETTLE_SECONDS) then
+		return
+	end
+	local _, root = humanoidOf(actor)
+	note(run, string.format("parked %.1f studs away, on foot from here", flatDistance(root.Position, goal)))
+	VehicleService.exit(actor)
+	walk(actor, run, goal, JobRules.ArriveStuds - JOB_ARRIVE_MARGIN_STUDS, nil, JOB_WALK_SECONDS)
+end
+
 scripts.jobs_delivery = function(actor: Actor, run: Run)
 	local paid = watchPay(actor, run)
 	local job = startJob(actor, run, "delivery")
@@ -1019,15 +1064,7 @@ scripts.jobs_delivery = function(actor: Actor, run: Run)
 		local before = paid()
 		local door: Vector3 = job.Target
 		note(run, string.format("delivery %d to %s at (%.0f, %.0f)", delivery, tostring(job.TargetId), door.X, door.Z))
-		driveStay(actor, run, door, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
-		if not waitFor(function()
-			return paid() > before
-		end, JOB_SETTLE_SECONDS) then
-			local _, root = humanoidOf(actor)
-			note(run, string.format("parked %.1f studs from the door, on foot from here", flatDistance(root.Position, door)))
-			VehicleService.exit(actor)
-			walk(actor, run, door, JobRules.ArriveStuds - JOB_ARRIVE_MARGIN_STUDS, nil, JOB_WALK_SECONDS)
-		end
+		driveOrWalk(actor, run, door, paid, before)
 		note(run, if untilPaid(paid, before) then "delivered" else "not paid")
 	end
 	JobService.quit(actor, true)
@@ -1046,18 +1083,8 @@ scripts.jobs_taxi = function(actor: Actor, run: Run)
 	JobService.quit(actor, true)
 end
 
-local function rescueOne(actor: Actor, run: Run, job: any, paid: () -> number, challenge: string): boolean
-	local id: string?, at: Vector3? = nil, nil
-	for strayId, stray in JobService.strays() do
-		if stray.Challenge == challenge and not stray.Carrier and not stray.ReturnAt then
-			id, at = strayId, stray.Position
-			break
-		end
-	end
-	if not id or not at then
-		note(run, "no " .. challenge .. " stray out")
-		return false
-	end
+local function rescueOne(actor: Actor, run: Run, job: any, paid: () -> number, id: string, at: Vector3, challenge: string): boolean
+	note(run, string.format("going for %s (%s) at (%.0f, %.0f, %.0f)", id, challenge, at.X, at.Y, at.Z))
 	driveStay(actor, run, at, JOB_PARK_STUDS)
 	VehicleService.exit(actor)
 	local humanoid = humanoidOf(actor)
@@ -1075,7 +1102,7 @@ local function rescueOne(actor: Actor, run: Run, job: any, paid: () -> number, c
 		return false
 	end
 	local before = paid()
-	driveStay(actor, run, job.Target, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
+	driveOrWalk(actor, run, job.Target, paid, before)
 	local done = untilPaid(paid, before)
 	note(run, if done then "rescued " .. challenge else "not paid")
 	return done
@@ -1084,15 +1111,34 @@ end
 scripts.jobs_rescue = function(actor: Actor, run: Run)
 	local paid = watchPay(actor, run)
 	local job = startJob(actor, run, "rescue")
-	for _, challenge in JOB_CHALLENGES do
-		local done = false
-		for _ = 1, MAX_TRIES do
-			done = rescueOne(actor, run, job, paid, challenge)
-			if done then
-				break
+	-- Only `ActiveStrays` are out at once, so a kind not out yet comes up as others are rescued and new ones spawn.
+	local done: { [string]: boolean } = {}
+	for _ = 1, JOB_RESCUE_ATTEMPTS do
+		local wanted: string?, any: string? = nil, nil
+		for strayId, stray in JobService.strays() do
+			if not stray.Carrier and not stray.ReturnAt then
+				any = any or strayId
+				if not done[stray.Challenge] and table.find(JOB_CHALLENGES, stray.Challenge) then
+					wanted = strayId
+				end
 			end
 		end
-		mark(run, (if done then "Rescued:" else "Missed:") .. challenge)
+		local id = wanted or any
+		if not id then
+			break
+		end
+		local stray = JobService.strays()[id]
+		if rescueOne(actor, run, job, paid, id, stray.Position, stray.Challenge) then
+			done[stray.Challenge] = true
+			mark(run, "Rescued:" .. stray.Challenge)
+		end
+		local all = true
+		for _, challenge in JOB_CHALLENGES do
+			all = all and done[challenge] == true
+		end
+		if all then
+			break
+		end
 	end
 	VehicleService.exit(actor)
 	JobService.quit(actor, true)
