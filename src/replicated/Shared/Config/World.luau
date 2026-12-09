@@ -267,6 +267,23 @@ return {
 		Bridge = { WidthStuds = 10, ArchStuds = 6, Pieces = 6, ThicknessStuds = 0.8, OverlapStuds = 6, Colors = { "Rainbow.1", "Rainbow.2", "Rainbow.3", "Rainbow.4", "Rainbow.5", "Rainbow.6", "Rainbow.7" } },
 		BridgeRail = { HeightStuds = 2.6, BarStuds = 0.5, PostStuds = 0.6, Color = "Gold" },
 		Net = { DropStuds = 140, ThicknessStuds = 12, MarginStuds = 120, Tag = "CloudNet" },
+		-- The Sky Launch rail (Shared/SkyRail): two rails on ties, guide lights, pylons down to the sea where it is low.
+		Rail = {
+			Road = "cloud_rail",
+			SamplesPerSegment = 24,
+			GaugeStuds = 9,
+			RailStuds = 1.2,
+			Rail = "Sky.Orange",
+			TieEveryStuds = 7,
+			TieStuds = { 13, 0.8, 1.6 },
+			Tie = "BuildingWhite",
+			LightEveryStuds = 21,
+			LightStuds = 0.9,
+			Light = "TaxiLight",
+			Pylon = { EveryStuds = 56, MaxHeightStuds = 260, Studs = 3.2, Color = "BuildingWhite", Band = "Sky.Orange" },
+			-- The rail starts under the sled; the pylons skip the cradle.
+			PylonFromStuds = 70,
+		},
 	},
 	StreetLamp = {
 		-- At street level a taller, thicker lamp outweighed the homes beside it.

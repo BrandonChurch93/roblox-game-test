@@ -12,6 +12,7 @@ local function modules(ctx: Ctx)
 		World = ctx.load(Shared.Config.World),
 		Palette = ctx.load(Shared.Config.WorldPalette),
 		Kit = ctx.load(Build.Kit),
+		SkyRail = ctx.load(Shared.SkyRail),
 	}
 end
 
@@ -247,6 +248,64 @@ local function net(m: any)
 	return report
 end
 
+-- The Sky Launch rail: twin rails on ties along the shared curve, guide lights, pylons to the sea under its low part.
+local function rail(m: any)
+	local World, Kit = m.World, m.Kit
+	local config = World.CloudBuild.Rail
+	local kit = Kit.new(`{BUILDER}:rail`)
+	local removed = kit:clear()
+	local model = Kit.static(kit:model("SkyRail", nil))
+	local curve = m.SkyRail.build(World, config.Road, config.SamplesPerSegment)
+	local function frameAt(s: number): CFrame
+		local at, heading = m.SkyRail.at(curve, s / curve.Length)
+		return CFrame.lookAt(at, at + heading)
+	end
+	local gauge = config.GaugeStuds / 2
+	local s = 0
+	while s < curve.Length - 0.01 do
+		local s1 = math.min(curve.Length, s + config.TieEveryStuds)
+		local a, b = frameAt(s), frameAt(s1)
+		for _, side in { -1, 1 } do
+			local pa, pb = (a * CFrame.new(side * gauge, 0, 0)).Position, (b * CFrame.new(side * gauge, 0, 0)).Position
+			Kit.rod(pa, pb + (pb - pa).Unit * 0.2, config.RailStuds, { Name = "Rail", Color = colorOf(m, config.Rail), Parent = model })
+		end
+		local tie = config.TieStuds
+		Kit.part({ Name = "Tie", Size = Vector3.new(tie[1], tie[2], tie[3]), CFrame = a * CFrame.new(0, -config.RailStuds / 2 - tie[2] / 2, 0), Color = colorOf(m, config.Tie), Decor = true, Parent = model })
+		s = s1
+	end
+	s = config.LightEveryStuds / 2
+	while s < curve.Length do
+		local a = frameAt(s)
+		for _, side in { -1, 1 } do
+			Kit.ball((a * CFrame.new(side * (gauge + config.RailStuds), 0, 0)).Position, config.LightStuds, { Name = "GuideLight", Color = colorOf(m, config.Light), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
+		end
+		s += config.LightEveryStuds
+	end
+	local pylon = config.Pylon
+	local water = RaycastParams.new()
+	water.FilterType = Enum.RaycastFilterType.Include
+	water.FilterDescendantsInstances = { workspace.Terrain }
+	water.IgnoreWater = false
+	s = config.PylonFromStuds
+	while s < curve.Length do
+		local a = frameAt(s)
+		local under = a.Position - Vector3.yAxis * (config.RailStuds + config.TieStuds[2])
+		local hit = workspace:Raycast(under, Vector3.yAxis * -(pylon.MaxHeightStuds + 50), water)
+		if hit and under.Y - hit.Position.Y <= pylon.MaxHeightStuds then
+			local foot = Vector3.new(under.X, hit.Position.Y - 4, under.Z)
+			Kit.rod(foot, under, pylon.Studs, { Name = "Pylon", Color = colorOf(m, pylon.Color), Parent = model })
+			Kit.rod(under - Vector3.yAxis * 3, under, pylon.Studs + 0.6, { Name = "PylonBand", Color = colorOf(m, pylon.Band), Decor = true, Parent = model })
+		end
+		s += pylon.EveryStuds
+	end
+	model.Parent = Kit.folder(World.CloudBuild.Zone, "Land")
+	local report = kit:report()
+	report.Step = "rail"
+	report.Removed = removed
+	report.Length = curve.Length
+	return report
+end
+
 local function steps(ctx: Ctx): { Args }
 	local World = ctx.load(game.ReplicatedStorage.Source.Shared.Config.World)
 	local list: { Args } = {}
@@ -255,6 +314,7 @@ local function steps(ctx: Ctx): { Args }
 	end
 	table.insert(list, { Step = "bridges" })
 	table.insert(list, { Step = "net" })
+	table.insert(list, { Step = "rail" })
 	return list
 end
 
@@ -267,6 +327,8 @@ local function run(ctx: Ctx, args: Args?)
 		return bridges(m)
 	elseif args.Step == "net" then
 		return net(m)
+	elseif args.Step == "rail" then
+		return rail(m)
 	end
 	error("BuildClouds: unknown step " .. tostring(args.Step), 0)
 end

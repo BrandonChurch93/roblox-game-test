@@ -386,7 +386,8 @@ return {
 			Kind = "slide",
 			FrontDeg = 270,
 			Platform = { RadiusStuds = 17, ThicknessStuds = 3, Color = "Cloud", RainbowStuds = 0.45 },
-			Chute = { X = 12, FromZ = -4, ToZ = -44, DropStuds = 10, WidthStuds = 11, WallStuds = { 0.8, 2.4 }, Wall = "BuildingWhite" },
+			-- Level from the mouth to the island's edge (EdgeZ), then down: a drop from the mouth ran under the island's top.
+			Chute = { X = 12, FromZ = -4, EdgeZ = -26, ToZ = -50, DropStuds = 12, WidthStuds = 11, WallStuds = { 0.8, 2.4 }, Wall = "BuildingWhite" },
 			Arch = { Z = -6, HalfStuds = 7.5, PostStuds = 1, HeightStuds = 11, Color = "CloudTemple.Slide", Sign = { 15, 3, 0.6 } },
 			-- The slide zone over the chute's mouth (x from, x to, z from, z to, height); the arrival point off the rail (x, z), facing the island.
 			Trigger = { 6.5, 17.5, -16, -6, 12 },

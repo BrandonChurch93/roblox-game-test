@@ -1407,13 +1407,15 @@ function Far.slide(lot: Lot, _helpers: Helpers)
 	local lane = ch.WidthStuds / #rainbow
 	local from = top + 0.12
 	local to = top - ch.DropStuds
-	for index = 1, #rainbow do
-		local x = ch.X - half + (index - 0.5) * lane
-		Kit.beam(lot.at(x, from - 0.2, ch.FromZ), lot.at(x, to - 0.2, ch.ToZ), lane + 0.02, 0.4, { Name = "Chute", Color = lot.color(`Rainbow.{index}`), Parent = lot.model })
-	end
-	for _, side in { -1, 1 } do
-		local x = ch.X + side * (half + ch.WallStuds[1] / 2)
-		Kit.beam(lot.at(x, from + ch.WallStuds[2] / 2 - 0.2, ch.FromZ), lot.at(x, to + ch.WallStuds[2] / 2 - 0.2, ch.ToZ), ch.WallStuds[1], ch.WallStuds[2], { Name = "ChuteWall", Color = lot.color(ch.Wall), Parent = lot.model })
+	for _, run in { { ch.FromZ, from, ch.EdgeZ, from }, { ch.EdgeZ, from, ch.ToZ, to } } do
+		for index = 1, #rainbow do
+			local x = ch.X - half + (index - 0.5) * lane
+			Kit.beam(lot.at(x, run[2] - 0.2, run[1]), lot.at(x, run[4] - 0.2, run[3]), lane + 0.02, 0.4, { Name = "Chute", Color = lot.color(`Rainbow.{index}`), Parent = lot.model })
+		end
+		for _, side in { -1, 1 } do
+			local x = ch.X + side * (half + ch.WallStuds[1] / 2)
+			Kit.beam(lot.at(x, run[2] + ch.WallStuds[2] / 2 - 0.2, run[1]), lot.at(x, run[4] + ch.WallStuds[2] / 2 - 0.2, run[3]), ch.WallStuds[1], ch.WallStuds[2], { Name = "ChuteWall", Color = lot.color(ch.Wall), Parent = lot.model })
+		end
 	end
 	local a = spec.Arch
 	for _, side in { -1, 1 } do
