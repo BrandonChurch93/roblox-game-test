@@ -947,27 +947,27 @@ return {
 	-- EarScale sizes the ears, Hover and Swim replace the rig's, Material and Reflectance go on every body colored part, Scale sizes the whole pet.
 	Pets = {
 		-- A dark ball ringed with fuzz and glowing eyes came too close to a famous film's soot creatures (G12.5 round 3):
-		-- A charcoal ball with a lit flame on top then read as a cartoon bomb (G12.5 round 4): a teardrop spirit whose body
-		-- tapers up and back into a wisp with a glowing ember tip, stub hands and floating sparks.
+		-- A charcoal ball with a lit flame on top then read as a cartoon bomb (G12.5 round 4): a coal spirit with glowing cracks,
+		-- stub hands and floating sparks.
 		ember_soot_sprite = {
 			Pieces = {
 				Body = { Remove = true },
 				Belly = { Remove = true },
 				Glowtail = { Remove = true },
-				Head = { At = { 0, 1.45, 0 }, Size = { 1.75, 1.6, 1.65 } },
+				Head = { At = { 0, 1.6, 0 }, Size = { 1.8, 1.65, 1.7 } },
 			},
 			Add = {
-				-- Stacked upright the wisps read as a gourd: one wide wisp leans back off the crown into a thin tip.
-				{ Name = "Wisp", Shape = "ell", At = { 0, 2.1, 0.4 }, Size = { 1.35, 1.5, 1.35 }, Turn = { -40, 0, 0 }, Role = "Body" },
-				{ Name = "Wisp", Shape = "ell", At = { 0, 2.65, 1.05 }, Size = { 0.42, 0.95, 0.42 }, Turn = { -70, 0, 0 }, Role = "Body" },
-				{ Name = "Ember", Shape = "ball", At = { 0, 2.82, 1.48 }, Size = { 0.32 }, Role = "Accent", Neon = true },
-				{ Name = "Spark", Shape = "ball", At = { -0.7, 3.0, 0.6 }, Size = { 0.14 }, Role = "Accent", Neon = true },
-				{ Name = "Hand", Shape = "ell", At = { -0.85, 1.1, -0.25 }, Size = { 0.32, 0.4, 0.32 }, Turn = { 0, 0, 30 }, Role = "Belly", Mirror = true },
+				-- A wisp on the crown read as a gourd from the front: a lump of coal with glowing cracks and nothing on top.
+				{ Name = "Crack", Shape = "patch", On = "Head", Yaw = 125, Pitch = 35, Size = { 0.12, 0.6, 0.2 }, Turn = { 0, 0, 30 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Crack", Shape = "patch", On = "Head", Yaw = 75, Pitch = -15, Size = { 0.12, 0.7, 0.2 }, Turn = { 0, 0, -20 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Crack", Shape = "patch", On = "Head", Yaw = 20, Pitch = 60, Size = { 0.12, 0.6, 0.2 }, Turn = { 0, 0, 50 }, Role = "Accent", Neon = true },
+				{ Name = "Spark", Shape = "ball", At = { -0.7, 2.75, 0.3 }, Size = { 0.14 }, Role = "Accent", Neon = true },
+				{ Name = "Hand", Shape = "ell", At = { -0.88, 1.25, -0.25 }, Size = { 0.32, 0.4, 0.32 }, Turn = { 0, 0, 30 }, Role = "Belly", Mirror = true },
 				{ Name = "Spark", Shape = "ball", At = { -1.2, 2.3, 0.1 }, Size = { 0.2 }, Role = "Accent", Neon = true },
 				{ Name = "Spark", Shape = "ball", At = { 1.1, 1.0, 0.25 }, Size = { 0.16 }, Color = "#FFD166", Neon = true },
 				{ Name = "Spark", Shape = "ball", At = { 0.85, 2.75, 0.3 }, Size = { 0.13 }, Role = "Accent", Neon = true },
 			},
-			Eyes = { Spread = 0.3, Lift = 0.22 },
+			Eyes = { Spread = 0.3, Lift = 0.1 },
 		},
 		hills_red_fox = { Kits = { "canine" }, Tail = "brush" },
 		hills_grey_wolf = {

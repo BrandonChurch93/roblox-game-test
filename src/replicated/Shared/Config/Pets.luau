@@ -2181,7 +2181,7 @@ return {
 			Tail = "none",
 			Extras = {},
 			Vfx = "shadow",
-			Prompt = "a small charcoal spirit with a glowing ember tip",
+			Prompt = "a small coal spirit with glowing cracks",
 			District = "ember",
 		},
 		ember_obsidian_wolf = {
