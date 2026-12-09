@@ -56,4 +56,19 @@ return {
 	CloudShade = "#D6D2EC",
 	Rainbow = { "#FF6B5B", "#FF9F45", "#FFD23F", "#7ED957", "#1FB5AC", "#5BB8FF", "#9B7BFF" },
 	Gold = "#E8B64C",
+	-- The far districts: each district's Palette in Config/Districts plus the few tones its buildings need.
+	Hills = {
+		Primary = "#2E8B57",
+		Cream = "#F4E3C1",
+		Terracotta = "#C8553D",
+		TerracottaDark = "#A8452F",
+		Stone = "#D8C7A4",
+		StoneDark = "#B9A584",
+		Villa = { "#F4E3C1", "#F5F1E8", "#F2D7B6", "#EBD9C6" },
+		Vine = "#4E9A4A",
+		VineDark = "#3B7D3A",
+		Grape = "#7B4FA0",
+		Dome = "#EEF1F6",
+		Slit = "#3E4A66",
+	},
 }

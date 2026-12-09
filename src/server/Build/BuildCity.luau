@@ -25,7 +25,15 @@ local function modules(ctx: Ctx)
 		Props = ctx.load(Build.Props),
 		Ground = ctx.load(Build.Ground),
 		Custom = ctx.load(Build.CityCustom),
+		FarLots = ctx.load(Shared.Config.FarLots),
+		Far = ctx.load(Build.FarCustom),
+		PathRoads = ctx.load(Shared.PathRoads),
+		RoadPlan = ctx.load(Shared.RoadPlan),
 	}
+end
+
+local function specOf(City: any, FarLots: any, id: string): any
+	return City.Lots[id] or FarLots.Lots[id]
 end
 
 local function colorOf(palette: any, path: string): string
@@ -77,8 +85,8 @@ end
 local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot
 	local World, Kit, City = m.World, m.Kit, m.City
 	local row = rowOf(World, id)
-	local spec = City.Lots[id]
-	assert(spec, `BuildCity: no Config/City.Lots entry for {id}`)
+	local spec = specOf(City, m.FarLots, id)
+	assert(spec, `BuildCity: no Config/City.Lots or Config/FarLots.Lots entry for {id}`)
 	local level = m.Layout.levels(World)
 	local facing = spec.FrontDeg or 0
 	-- The frame stays at height 0: every height in a lot is absolute, like top.
@@ -898,7 +906,7 @@ local function run(ctx: Ctx, args: Args?)
 	elseif kind == "mesh" then
 		meshes(lot)
 	else
-		local build = m.Custom[kind]
+		local build = m.Custom[kind] or m.Far[kind]
 		assert(build, `BuildCity: no builder for kind {kind}`)
 		build(lot, { shell = shell, signBoard = signBoard })
 	end
@@ -914,11 +922,12 @@ end
 
 local function steps(ctx: Ctx): { Args }
 	local City = ctx.load(game.ReplicatedStorage.Source.Shared.Config.City)
+	local FarLots = ctx.load(game.ReplicatedStorage.Source.Shared.Config.FarLots)
 	local World = ctx.load(game.ReplicatedStorage.Source.Shared.Config.World)
 	local list: { Args } = {}
 	for _, group in { World.Landmarks, World.Fillers } do
 		for _, row in group do
-			if City.Lots[row.Id] then
+			if specOf(City, FarLots, row.Id) then
 				table.insert(list, { Step = "lot", Id = row.Id })
 			end
 		end
