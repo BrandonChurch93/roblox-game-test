@@ -750,7 +750,7 @@ return {
 		LiftStuds = 0.05,
 		FillStuds = 0.04,
 		FillTransparency = 0.68,
-		ReachSkips = { "Wing", "Tail", "Spade", "Spine" },
+		ReachSkips = { "Wing", "Tail", "Spade", "Spine", "Tuft", "Comet" },
 	},
 	RainbowSaturation = 0.75,
 	Motes = { Count = 3, RadiusShare = 0.62, HeightShare = 0.6, Studs = 0.24 },
@@ -812,16 +812,18 @@ return {
 		-- quad, on top of deer: a long horse muzzle and a mane in a row down the neck; on the deer muzzle the foals read as dogs.
 		horse = {
 			RemoveExtras = { "mane" },
+			-- Seen from the front a long muzzle foreshortens to a dot: the face is long downward, with the mane behind the head.
 			Pieces = {
-				Muzzle = { At = { 0, 2.28, -1.4 }, Size = { 0.66, 0.6, 1.05 } },
-				Nose = { At = { 0, 2.42, -1.9 }, Size = { 0.18 } },
+				Head = { Size = { 1.25, 1.5, 1.3 } },
+				Muzzle = { At = { 0, 2.12, -1.22 }, Size = { 0.76, 0.9, 0.85 }, Turn = { 22, 0, 0 } },
+				Nose = { At = { 0, 2.02, -1.62 }, Size = { 0.16 } },
 			},
 			Add = {
-				{ Name = "Mane", Shape = "ell", At = { 0, 3.05, -0.4 }, Size = { 0.3, 0.55, 0.55 }, Turn = { -20, 0, 0 }, Role = "Accent" },
-				{ Name = "Mane", Shape = "ell", At = { 0, 2.62, -0.12 }, Size = { 0.3, 0.55, 0.55 }, Turn = { -30, 0, 0 }, Role = "Accent" },
-				{ Name = "Mane", Shape = "ell", At = { 0, 2.2, 0.08 }, Size = { 0.28, 0.5, 0.5 }, Turn = { -40, 0, 0 }, Role = "Accent" },
+				{ Name = "Mane", Shape = "ell", At = { 0, 3.05, 0.02 }, Size = { 0.34, 0.65, 0.55 }, Turn = { -15, 0, 0 }, Role = "Accent" },
+				{ Name = "Mane", Shape = "ell", At = { 0, 2.55, 0.12 }, Size = { 0.32, 0.6, 0.5 }, Turn = { -25, 0, 0 }, Role = "Accent" },
+				{ Name = "Mane", Shape = "ell", At = { 0, 2.1, 0.2 }, Size = { 0.3, 0.55, 0.45 }, Turn = { -35, 0, 0 }, Role = "Accent" },
 			},
-			Anchors = { Snout = { 0, 2.3, -1.95 } },
+			Anchors = { Snout = { 0, 2.05, -1.66 } },
 		},
 		-- quad: a long low body on splayed feet, a wide flat head with the eyes on top and a wide mouth.
 		lizard = {
@@ -1640,7 +1642,7 @@ return {
 			},
 			Add = {
 				{ Name = "Neck", Shape = "ell", At = { 0, 2.6, -0.64 }, Size = { 0.62, 1.4, 0.62 }, Turn = { -8, 0, 0 }, Role = "Body" },
-				{ Name = "Blanket", Shape = "ell", At = { 0, 1.88, 0.25 }, Size = { 1.36, 0.3, 1.05 }, Role = "Accent", Neon = true },
+				{ Name = "Blanket", Shape = "ell", At = { 0, 1.98, 0.25 }, Size = { 1.4, 0.26, 1.2 }, Role = "Accent", Neon = true },
 				{ Name = "Collar", Shape = "ell", At = { 0, 2.35, -0.6 }, Size = { 0.74, 0.16, 0.74 }, Turn = { -8, 0, 0 }, Role = "Accent", Neon = true },
 			},
 			Anchors = { Top = { 0, 3.95, -0.75 }, Ear = { -0.36, 3.8, -0.7 }, Neck = { 0, 2.25, -0.55 }, Snout = { 0, 3.05, -1.7 } },
