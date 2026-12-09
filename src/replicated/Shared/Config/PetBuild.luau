@@ -1060,18 +1060,19 @@ return {
 		},
 		-- Dark birds with a white belly on the bird rig read as penguins, and blades along the body were lost from the front:
 		-- a swift never lands, so it hovers on long wings spread wide in a crescent, with a pale throat and a forked tail.
+		-- Thin flat wings showed only an edge and read as a stick: they are wider and rise in a shallow V.
 		skyport_swift = {
 			Hover = true,
 			Pieces = {
 				Body = { At = { 0, 1.3, 0.2 }, Size = { 1.2, 1.1, 1.9 } },
 				Belly = { At = { 0, 1.5, -0.72 }, Size = { 0.62, 0.5, 0.3 } },
 				Head = { At = { 0, 1.85, -0.55 }, Size = { 1.3, 1.2, 1.25 } },
-				Beak = { At = { 0, 1.75, -1.2 }, Size = { 0.3, 0.18, 0.3 } },
-				Wing = { At = { -1.6, 1.6, 0.75 }, Size = { 1.7, 0.2, 0.45 }, Turn = { 0, 40, -12 } },
+				Beak = { At = { 0, 1.75, -1.2 }, Size = { 0.24, 0.14, 0.24 }, Color = "Strap" },
+				Wing = { At = { -1.75, 1.78, 0.65 }, Size = { 2.0, 0.16, 0.7 }, Turn = { 0, 30, -26 } },
 				Foot = { At = { -0.3, 0.78, -0.1 }, Size = { 0.3, 0.12, 0.35 } },
 			},
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -0.8, 1.48, 0.28 }, Size = { 0.95, 0.2, 0.6 }, Turn = { 0, 12, -12 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -0.85, 1.52, 0.28 }, Size = { 1.05, 0.16, 0.75 }, Turn = { 0, 10, -22 }, Role = "Body", Mirror = true },
 			},
 			Tail = "fin",
 			TailRole = "Body",
@@ -1134,7 +1135,9 @@ return {
 			},
 		},
 		-- Raised wings with glowing yellow tips and a blue belly: with the small wings it read as a penguin.
+		-- With the rig's flat bill it still read as a duck: a raptor's hooked beak and a glowing crest.
 		skyport_thunderbird = {
+			Kits = { "raptor" },
 			RemoveExtras = { "wings" },
 			Pieces = {
 				Belly = { Color = "#5B86DE" },
@@ -1142,6 +1145,8 @@ return {
 			Add = {
 				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.95, 0.35 }, Size = { 0.18, 1.6, 1.3 }, Turn = { -12, 0, 42 }, Role = "Body", Mirror = true },
 				{ Name = "Bolt", Shape = "ell", At = { -1.72, 2.55, 0.4 }, Size = { 0.16, 0.7, 0.5 }, Turn = { -12, 0, 42 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.12, 0.05 }, Size = { 0.1, 0.55, 0.32 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.02, 0.38 }, Size = { 0.1, 0.42, 0.28 }, Turn = { -40, 0, 0 }, Role = "Accent", Neon = true },
 			},
 		},
 		-- A long dark bird read as a seal, and a navy chick still did, its scarf tail a tusk: a round yellow chick, larger than the rest, under its own storm cloud with a bolt.
