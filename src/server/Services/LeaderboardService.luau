@@ -1,10 +1,12 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserService = game:GetService("UserService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Format = require(Shared.Format)
 local Log = require(Shared.Log)
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
@@ -12,6 +14,8 @@ local Balance = require(Shared.Config.Balance) :: any
 local Game = require(Shared.Config.Game) :: any
 local Races = require(Shared.Config.Races) :: any
 local Stats = require(Shared.Config.Stats) :: any
+local Text = require(Shared.Config.Text) :: any
+local World = require(Shared.Config.World) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
 
@@ -27,6 +31,7 @@ type Store = {
 }
 
 local TAG = "Leaderboards"
+local LAWN = World.LawnBoards
 local CASH_SCALE = 1000000
 local MS = 1000
 
@@ -291,6 +296,46 @@ function LeaderboardService.refresh()
 		cache[key] = rows
 	end
 	refreshing = false
+	LeaderboardService.fillLawn()
+end
+
+local function shown(board: Board, value: number): string
+	if board.Kind == "cash" then
+		return Format.cash(value)
+	elseif board.Kind == "time" then
+		return Format.raceTime(value)
+	end
+	return Format.number(value)
+end
+
+-- The City Hall lawn boards show the global top rows; the boards are built by BuildLawnBoards and only their text changes here.
+function LeaderboardService.fillLawn(): number
+	local filled = 0
+	for _, part in CollectionService:GetTagged(LAWN.Tag) do
+		local board = boards[part:GetAttribute("Board") :: string]
+		local gui = part:FindFirstChild("Board")
+		if not board or not gui then
+			continue
+		end
+		local rows = cache[board.Key] or {}
+		for index = 1, LAWN.Rows do
+			local frame = gui:FindFirstChild("Row" .. index)
+			if not frame then
+				continue
+			end
+			local row = rows[index]
+			local rank = frame:FindFirstChild("Rank") :: TextLabel?
+			local name = frame:FindFirstChild("Name") :: TextLabel?
+			local value = frame:FindFirstChild("Value") :: TextLabel?
+			if rank and name and value then
+				rank.Text = if row then Format.number(row.Rank) else ""
+				name.Text = if row then row.Name elseif index == 1 then Text.Leaderboards.Empty else ""
+				value.Text = if row then shown(board, row.Value) else ""
+			end
+		end
+		filled += 1
+	end
+	return filled
 end
 
 local function serverRows(board: Board): { Row }

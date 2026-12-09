@@ -1,9 +1,12 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Services = script.Parent.Parent:WaitForChild("Services")
 local Runner = require(Shared.Tests.Runner)
+local Format = require(Shared.Format)
+local Text = require(Shared.Config.Text) :: any
 local Balance = require(Shared.Config.Balance) :: any
 local Races = require(Shared.Config.Races) :: any
 local DataService = require(Services.DataService)
@@ -62,6 +65,22 @@ return function(t: Runner.Context)
 			t.expect(LeaderboardService.writeCount(userId)).equal(1)
 			t.expect(Balance.LeaderboardRefreshSeconds > 0).truthy()
 			LeaderboardService.forgetForTest(userId)
+		end)
+		t.test("the lawn boards are built, rank everyone, and show the board's top rows", function()
+			local lawn = World.LawnBoards
+			local parts = CollectionService:GetTagged(lawn.Tag)
+			t.expect(#parts).equal(#lawn.Boards)
+			t.expect(LeaderboardService.fillLawn()).equal(#lawn.Boards)
+			for _, part in parts do
+				local id = part:GetAttribute("Board") :: string
+				t.expect(boards[id] ~= nil).equal(true)
+				local result = LeaderboardService.rows(nil, id, true) :: any
+				local first = result.Rows[1]
+				local row = (part :: any).Board.Row1
+				t.expect(row.Name.Text).equal(if first then first.Name else Text.Leaderboards.Empty)
+				t.expect(row.Rank.Text).equal(if first then Format.number(first.Rank) else "")
+				t.expect(#(part :: any).Board:GetChildren()).equal(lawn.Rows + 1)
+			end
 		end)
 	end)
 

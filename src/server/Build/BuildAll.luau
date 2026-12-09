@@ -30,6 +30,7 @@ local ORDER = {
 	"BuildFun",
 	"BuildNature",
 	"BuildJobPoints",
+	"BuildLawnBoards",
 	"BuildDress",
 	"BuildProxies",
 	"BuildLighting",
