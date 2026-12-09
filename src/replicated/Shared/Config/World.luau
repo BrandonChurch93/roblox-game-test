@@ -3181,7 +3181,7 @@ return {
 				GapStuds = 8,
 				MinRadiusStuds = 6,
 				MaxRadiusStuds = 14,
-				MaxPockets = 48,
+				MaxPockets = 70,
 				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 14, Circles = { { -1620, -1300, 128 } } },
 				Kinds = { { "picnic", 11, 14 }, { "rest", 8, 10 }, { "bed", 6, 7 } },
 				Seed = 9601,

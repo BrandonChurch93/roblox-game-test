@@ -431,13 +431,28 @@ local function pockets(m: any, fill: any): { Pocket }
 	local tries = 0
 	while #list < fill.MaxPockets and tries < fill.MaxPockets * 6 do
 		tries += 1
-		local best, bestK = 0, 0
+		if tries % 20 == 0 then
+			task.wait()
+		end
+		local best = 0
 		for k = 1, n * n do
 			if dist[k] > best then
-				best, bestK = dist[k], k
+				best = dist[k]
 			end
 		end
-		local room = math.min(best * cell - fill.GapStuds, fill.MaxRadiusStuds)
+		-- Any cell with full room is as good as the widest: taking the first in grid order filled each zone from its north edge until the cap ran out.
+		local enough = math.min(best, (fill.MaxRadiusStuds + fill.GapStuds) / cell)
+		local candidates: { number } = {}
+		for k = 1, n * n do
+			if dist[k] >= enough then
+				table.insert(candidates, k)
+			end
+		end
+		if best <= 0 or #candidates == 0 then
+			break
+		end
+		local bestK = candidates[random:NextInteger(1, #candidates)]
+		local room = math.min(dist[bestK] * cell - fill.GapStuds, fill.MaxRadiusStuds)
 		if room < fill.MinRadiusStuds then
 			break
 		end
