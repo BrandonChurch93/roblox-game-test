@@ -13,7 +13,21 @@ local STRIP_UNDER = "Paper"
 local PURE_BLACK = "#000000"
 local PURE_WHITE = "#FFFFFF"
 local RATE_SUFFIX = "Hz$"
+-- Steps, flaps and tick rates also end in Hz; only a change of light or color counts as a flash.
+local LIGHT_WORDS = { "Flash", "Flicker", "Pulse", "Blink" }
 local BEAT_KEYS = { BeatSeconds = true, ScanSeconds = true }
+
+local function isLightRate(key: string): boolean
+	if not string.find(key, RATE_SUFFIX) then
+		return false
+	end
+	for _, word in LIGHT_WORDS do
+		if string.find(key, word, 1, true) then
+			return true
+		end
+	end
+	return false
+end
 
 local function flashRates(): { { where: string, hz: number } }
 	local found: { { where: string, hz: number } } = {}
@@ -26,7 +40,7 @@ local function flashRates(): { { where: string, hz: number } }
 		for key, inner in value do
 			local name = tostring(key)
 			local path = where .. "." .. name
-			if type(key) == "string" and string.find(key, RATE_SUFFIX) then
+			if type(key) == "string" and isLightRate(key) then
 				for _, hz in (if type(inner) == "table" then inner else { inner }) :: { any } do
 					if type(hz) == "number" then
 						table.insert(found, { where = path, hz = hz })
