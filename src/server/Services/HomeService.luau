@@ -184,7 +184,21 @@ function HomeService.start()
 	Net.on("SetHomeStyle", withActor(HomeService.setStyle))
 	Net.on("SetDecor", withActor(HomeService.setDecor))
 	Net.on("BuyDecor", withActor(HomeService.buyDecor))
-	connections = { PetService.IndexChanged:Connect(PlotService.showIndex) }
+	connections = {
+		PetService.IndexChanged:Connect(PlotService.showIndex),
+		-- The pass came or went: a home wears its Designer style only while the pass is there.
+		EconomyService.PerksChanged:Connect(function(actor: Actor)
+			local index = PlotService.plotOf(actor)
+			local model = index and PlotService.homeOf(index)
+			if not model then
+				return
+			end
+			local worn = model:GetAttribute("Style")
+			if (worn or nil) ~= PlotService.styleOf(actor) then
+				PlotService.refresh(actor, false)
+			end
+		end),
+	}
 end
 
 function HomeService.stop()
