@@ -11,7 +11,7 @@
 -- A light sits inside the shell and lights what is around the egg; with LiftStuds it sits that far above the top and lights the egg itself.
 return {
 	Folder = "Eggs",
-	Districts = { "green", "boardwalk", "harbor", "downtown" },
+	Districts = { "green", "boardwalk", "harbor", "downtown", "hills", "neon", "skyport", "ember", "cloud" },
 	Kinds = { "Day", "Night", "Golden", "Meteor" },
 
 	-- Nest eggs are the slice's payoff and read small from the path; carried and incubator eggs keep their old size through their scales.

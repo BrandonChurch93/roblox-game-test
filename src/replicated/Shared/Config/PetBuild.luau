@@ -9,7 +9,7 @@
 -- Mirror makes a second copy with x, the y turn and the z turn negated. Glow turns the part Neon when the pet's Vfx is glow.
 return {
 	Folder = "Pets",
-	Districts = { "green", "boardwalk", "harbor", "downtown" },
+	Districts = { "green", "boardwalk", "harbor", "downtown", "hills", "neon", "skyport", "ember", "cloud" },
 	HeightStuds = 3,
 	-- From the ring road a pet on a stand stood about 15 pixels tall (G8.3 tiers round 3): a stand pet draws larger than a pet in the room.
 	-- At 1.4 a stand pet was still about 25 pixels tall from the street camera (round 4).
@@ -234,6 +234,13 @@ return {
 		Bill = "#FFC23D",
 		Pink = "#FF9FB0",
 		Cardboard = "#C99A5E",
+		Antler = "#C9A36B",
+		Bow = "#E8475A",
+		Cloud = "#F4F1FA",
+		Flame = "#FF8A2A",
+		Strap = "#6B4A33",
+		Phones = "#34405C",
+		Visor = "#3DF2FF",
 	},
 	GlassTransparency = 0.2,
 	Eyes = {
@@ -628,6 +635,53 @@ return {
 			{ Shape = "ell", Anchor = "Top", At = { 0, 0.12, 0.05 }, Size = { 0.28, 0.97, 1.42 }, Role = "Paper" },
 			{ Shape = "ell", Anchor = "Top", At = { 0, -0.08, -0.58 }, Size = { 1.0, 0.3, 0.3 }, Role = "Glass" },
 		},
+		-- A beam that forks twice on each side, so it reads as antlers and not horns.
+		antlers = {
+			{ Shape = "rod", Anchor = "Top", From = { -0.3, -0.05, 0.05 }, To = { -0.62, 0.75, 0.15 }, Size = { 0.13 }, Role = "Antler", Mirror = true },
+			{ Shape = "rod", Anchor = "Top", From = { -0.62, 0.75, 0.15 }, To = { -0.98, 1.3, 0.05 }, Size = { 0.1 }, Role = "Antler", Mirror = true },
+			{ Shape = "rod", Anchor = "Top", From = { -0.52, 0.5, 0.12 }, To = { -0.4, 1.0, -0.14 }, Size = { 0.08 }, Role = "Antler", Mirror = true },
+			{ Shape = "rod", Anchor = "Top", From = { -0.8, 1.02, 0.1 }, To = { -0.66, 1.42, 0.0 }, Size = { 0.08 }, Role = "Antler", Mirror = true },
+		},
+		bowtie = {
+			{ Shape = "ell", Anchor = "Neck", At = { -0.24, 0, -0.5 }, Size = { 0.44, 0.36, 0.14 }, Turn = { 0, 0, -12 }, Role = "Bow", Mirror = true },
+			{ Shape = "ball", Anchor = "Neck", At = { 0, 0, -0.54 }, Size = { 0.2 }, Role = "Bow" },
+		},
+		-- Puffs of cloud on the back and one on the crown.
+		cloud = {
+			{ Shape = "ball", Anchor = "Back", At = { 0, 0.15, 0 }, Size = { 0.95 }, Role = "Cloud" },
+			{ Shape = "ball", Anchor = "Back", At = { -0.42, 0.02, 0.2 }, Size = { 0.72 }, Role = "Cloud", Mirror = true },
+			{ Shape = "ball", Anchor = "Back", At = { 0, 0.08, 0.58 }, Size = { 0.74 }, Role = "Cloud" },
+			{ Shape = "ball", Anchor = "Top", At = { 0, 0.05, 0.05 }, Size = { 0.62 }, Role = "Cloud" },
+		},
+		-- Flame tongues round the face, in the face's plane, behind the head.
+		flame_mane = {
+			{ Shape = "ring", Anchor = "Top", At = { 0, -0.82, 0.35 }, Radius = 0.88, Count = 10, Turn = { 90, 0, 0 }, Size = { 0.45, 0.4, 0.78 }, Role = "Flame", Neon = true },
+		},
+		-- Pushed up on the forehead under a strap, as a pilot wears them.
+		goggles = {
+			{ Shape = "disc", Anchor = "Top", At = { 0, -0.2, 0 }, Size = { 1.26, 0.14 }, Role = "Strap" },
+			{ Shape = "disc", Anchor = "Top", At = { -0.3, -0.22, -0.55 }, Size = { 0.5, 0.18 }, Turn = { 70, 0, 0 }, Role = "Strap", Mirror = true },
+			{ Shape = "disc", Anchor = "Top", At = { -0.3, -0.21, -0.63 }, Size = { 0.36, 0.06 }, Turn = { 70, 0, 0 }, Role = "Glass", Mirror = true },
+		},
+		halo = {
+			{ Shape = "ring", Anchor = "Top", At = { 0, 0.55, 0 }, Radius = 0.42, Count = 10, Size = { 0.16, 0.16, 0.24 }, Role = "Gold", Neon = true },
+		},
+		headphones = {
+			{ Shape = "arc", Anchor = "Top", At = { 0, -0.62, 0 }, Radius = 0.95, From = 0, To = 180, Count = 9, Size = { 0.18, 0.22 }, Role = "Phones" },
+			{ Shape = "disc", Anchor = "Top", At = { -0.92, -0.75, 0 }, Size = { 0.64, 0.32 }, Turn = { 0, 0, 90 }, Role = "Phones", Mirror = true },
+			{ Shape = "disc", Anchor = "Top", At = { -1.0, -0.75, 0 }, Size = { 0.42, 0.06 }, Turn = { 0, 0, 90 }, Role = "Accent", Neon = true, Mirror = true },
+		},
+		mane = {
+			{ Shape = "ell", Anchor = "Top", At = { 0, -0.1, 0.32 }, Size = { 0.32, 0.6, 0.55 }, Turn = { -20, 0, 0 }, Role = "Accent" },
+			{ Shape = "ell", Anchor = "Top", At = { 0, -0.5, 0.68 }, Size = { 0.34, 0.66, 0.52 }, Turn = { -35, 0, 0 }, Role = "Accent" },
+			{ Shape = "ell", Anchor = "Top", At = { 0, -0.95, 0.85 }, Size = { 0.34, 0.62, 0.5 }, Turn = { -50, 0, 0 }, Role = "Accent" },
+			{ Shape = "ell", Anchor = "Top", At = { 0, 0.02, -0.4 }, Size = { 0.28, 0.42, 0.36 }, Turn = { 30, 0, 0 }, Role = "Accent" },
+		},
+		-- One glowing band across both eyes, in two halves that meet between them.
+		visor = {
+			{ Shape = "ell", Anchor = "Eye", At = { 0.18, 0, -0.04 }, Size = { 0.86, 0.46, 0.12 }, Role = "Eye" },
+			{ Shape = "ell", Anchor = "Eye", At = { 0.18, 0, -0.09 }, Size = { 0.76, 0.34, 0.12 }, Role = "Visor", Neon = true },
+		},
 	},
 	-- Spots and stripes lie on this piece of the rig when the rig names no Surface.
 	SurfaceFallback = "Body",
@@ -681,6 +735,20 @@ return {
 	-- (Color and Neon too), Roles maps Wing, Extras adds extra kinds to the ones in Config/Pets and RemoveExtras drops some, Ears and Tail replace those kinds, TailRole colors the tail,
 	-- EarScale sizes the ears, Hover and Swim replace the rig's, Material and Reflectance go on every body colored part, Scale sizes the whole pet.
 	Pets = {
+		-- The hover rig with no extras is 8 parts: one round ball ringed with fuzz, ember eyes and no glow tail.
+		ember_soot_sprite = {
+			Pieces = {
+				Body = { Remove = true },
+				Belly = { Remove = true },
+				Glowtail = { Remove = true },
+				Head = { At = { 0, 1.7, 0 }, Size = { 1.7, 1.7, 1.7 } },
+			},
+			Add = {
+				{ Name = "Fuzz", Shape = "ring", At = { 0, 1.7, 0.15 }, Radius = 0.86, Count = 10, Turn = { 90, 0, 0 }, Size = { 0.48, 0.48, 0.48 }, Role = "Body" },
+				{ Name = "Fuzz", Shape = "ring", At = { 0, 1.7, 0.5 }, Radius = 0.66, Count = 8, Turn = { 90, 18, 0 }, Size = { 0.46, 0.46, 0.46 }, Role = "Body" },
+			},
+			Eyes = { Spread = 0.3, Lift = 0.12, Size = { 0.42, 0.5, 0.16 }, Color = "#FF8A2A", Neon = true },
+		},
 		green_duckling = {
 			Pieces = {
 				Head = { Size = { 1.65, 1.55, 1.5 } },
