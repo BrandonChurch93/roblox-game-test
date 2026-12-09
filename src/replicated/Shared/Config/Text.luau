@@ -371,6 +371,7 @@ return {
 	Map = {
 		Title = "Map",
 		Hint = "Tap the map to set a marker.",
+		HintClick = "Click the map to set a marker.",
 		PinSet = "Marker set. It shows on your minimap.",
 		ClearPin = "Clear marker",
 		Recommended = "Sprint {level} recommended",

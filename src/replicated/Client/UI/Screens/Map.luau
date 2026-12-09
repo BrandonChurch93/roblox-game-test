@@ -1,6 +1,7 @@
 --!strict
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Copy = require(Shared.Copy)
@@ -35,6 +36,10 @@ local FAST_TRAVEL = "fast_travel"
 
 -- Chips sit under the dots: a pin dropped beside a district's name hid under its chip.
 local Z = { Land = 1, Roads = 2, Tap = 3, Rings = 4, Chips = 5, Places = 6, Marks = 8, You = 9, Legend = 10 }
+
+local function hint(): string
+	return if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then T.Hint else T.HintClick
+end
 
 local function toCanvas(x: number, z: number): Vector2
 	return Vector2.new((x - BOUNDS.MinX) * PER_STUD, (z - BOUNDS.MinZ) * PER_STUD)
@@ -347,7 +352,7 @@ local function build(context: { close: () -> (), args: any })
 	drawLand(canvas)
 	drawRoads(canvas)
 
-	local info = Make.label(T.Hint, { Size = "Body", Font = "Body", Text = "InkSoft", On = CHIP }, {
+	local info = Make.label(hint(), { Size = "Body", Font = "Body", Text = "InkSoft", On = CHIP }, {
 		Name = "Info",
 		LayoutOrder = 1,
 		AutomaticSize = Enum.AutomaticSize.None,
@@ -369,7 +374,7 @@ local function build(context: { close: () -> (), args: any })
 		Parent = panel.Footer,
 		OnActivated = function()
 			MinimapController.setPin(nil)
-			say(T.Hint)
+			say(hint())
 		end,
 	})
 
