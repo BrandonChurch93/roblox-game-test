@@ -41,6 +41,14 @@ return function(t: Runner.Context)
 			t.expect(DayCycle.clockTime(day + night + 1, day, night, dayStart, nightStart) > dayStart).truthy()
 		end)
 
+		t.test("the position of a clock time gives that clock time back, by day and by night", function()
+			for _, hour in { dayStart, 9, 12, 15, nightStart, 21, 0, 3, 23.5 } do
+				local at = DayCycle.positionOf(hour, day, night, dayStart, nightStart)
+				t.expect(at >= 0 and at < day + night).truthy()
+				t.expect(DayCycle.clockTime(at, day, night, dayStart, nightStart) % 24).near(hour % 24, 1e-6)
+			end
+		end)
+
 		t.test("night is outside the day hours", function()
 			t.expect(DayCycle.isNight(dayStart, dayStart, nightStart)).falsy()
 			t.expect(DayCycle.isNight(nightStart, dayStart, nightStart)).truthy()

@@ -328,6 +328,13 @@ return {
 		HallPanelHeight = 630,
 		-- At 156 the column (name, a From line on two lines, Chances, with M between) had no room to spare.
 		HallRowHeight = 172,
+		AdminPanelWidth = 1000,
+		AdminPanelHeight = 720,
+		AdminChoiceWidth = 260,
+		AdminRunWidth = 120,
+		AdminChoiceColumns = 3,
+		AdminChoiceTileHeight = 56,
+		AdminOverlayWidth = 420,
 		HomePanelWidth = 900,
 		HomePanelHeight = 720,
 		HomeCardHeight = 436,

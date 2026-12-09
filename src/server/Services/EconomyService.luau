@@ -7,6 +7,7 @@ local IndexBook = require(Shared.IndexBook)
 local Log = require(Shared.Log)
 local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
+local Monetization = require(Shared.Config.Monetization) :: any
 local Season = require(Shared.Config.Season) :: any
 local ActorService = require(script.Parent.ActorService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
@@ -46,6 +47,9 @@ local INCOME_SKU = "pet_income"
 
 local log: { LogEntry } = {}
 local pendingIncome: { [number]: number } = {}
+local PARTY_CASH = "party_cash"
+local SERVER_BOOST_KINDS = { server_luck = true, server_cash = true }
+local serverBoostEnds: { [string]: number } = {}
 local lastIncomeLog: { [number]: number } = {}
 
 local function path(currency: Currency): { string }
@@ -145,13 +149,45 @@ function EconomyService.isMember(actor: Actor): boolean
 	return StateService.get(actor, { "Session", "Member" }) == true
 end
 
+local function serverProduct(id: string): any
+	for _, row in Monetization.Products do
+		if row.Id == id then
+			return row
+		end
+	end
+	return nil
+end
+
 function EconomyService.multiplier(actor: Actor): number
 	local data = actor.Data :: Types.PlayerData
+	local party = StateService.getWorld({ "Boosts", PARTY_CASH }) == true
 	return Formulas.playerMultiplier({
 		rank = data.Rank,
 		indexCashBonus = IndexBook.bonusPercent(data.IndexClaimed, "cash") / 100,
 		globalCash = Balance.GlobalCashMultiplier,
+		boosts = if party then serverProduct(PARTY_CASH).Payload.Multiplier else nil,
 	})
+end
+
+-- A server boost (Lucky Hour, Party Cash) is a world flag for its time; a second start runs on from the later end.
+function EconomyService.startServerBoost(id: string, seconds: number): number
+	local row = serverProduct(id)
+	if not row or not SERVER_BOOST_KINDS[row.Kind] then
+		error("not a server boost: " .. tostring(id), 0)
+	end
+	local endsAt = math.max(serverBoostEnds[id] or 0, os.clock()) + seconds
+	serverBoostEnds[id] = endsAt
+	StateService.setWorld({ "Boosts", id }, true)
+	StateService.setWorld({ "BoostEnds", id }, workspace:GetServerTimeNow() + (endsAt - os.clock()))
+	task.delay(endsAt - os.clock(), function()
+		if serverBoostEnds[id] == endsAt then
+			serverBoostEnds[id] = nil
+			StateService.setWorld({ "Boosts", id }, nil)
+			StateService.setWorld({ "BoostEnds", id }, nil)
+		end
+	end)
+	Log.info(TAG, "server boost %s for %d s", id, seconds)
+	return endsAt - os.clock()
 end
 
 local function flushIncome(actor: Actor)

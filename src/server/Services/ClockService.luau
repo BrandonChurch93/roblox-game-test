@@ -159,6 +159,27 @@ function ClockService.skipToChange()
 	end
 end
 
+-- Moves the clock forward to the next time it reads this hour, so dawn and dusk in between still fire.
+function ClockService.setClockTime(hour: number)
+	local target = DayCycle.positionOf(hour, DAY_SECONDS, NIGHT_SECONDS, Events.DayStartClock, Events.NightStartClock)
+	local at = ClockService.cycleSeconds() % CYCLE_SECONDS
+	local ahead = (target - at) % CYCLE_SECONDS
+	if ahead <= 0 then
+		return
+	end
+	local wasPaused = paused
+	if wasPaused then
+		ClockService.setPaused(false)
+	end
+	anchor -= ahead
+	publish()
+	catchUp()
+	schedule()
+	if wasPaused then
+		ClockService.setPaused(true)
+	end
+end
+
 function ClockService.init()
 	anchor = 0
 	lastPhase = phaseAt(ClockService.cycleSeconds())

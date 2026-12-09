@@ -45,6 +45,7 @@ local ORDER = {
 	"OutfitService",
 	"TutorialService",
 	"BotService",
+	"AdminPanelService",
 }
 
 Net.serverInit()

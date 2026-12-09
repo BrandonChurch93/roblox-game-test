@@ -11,6 +11,7 @@ local UI = script.Parent.Parent
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
 local Theme = require(UI.Theme)
+local Button = require(UI.Components.Button)
 local Panel = require(UI.Components.Panel)
 local Slider = require(UI.Components.Slider)
 local Toggle = require(UI.Components.Toggle)
@@ -163,6 +164,21 @@ local function build(context: { close: () -> (), args: any })
 			Size = UDim2.fromScale(1, 0),
 			TextWrapped = true,
 		}, card)
+	end
+
+	local UIController = require(Controllers.UIController) :: any
+	if UIController.has("Admin") then
+		table.insert(parts, Button.new({
+			Text = T.Admin,
+			Variant = "ghost",
+			Glyph = "wrench",
+			Name = "Admin",
+			LayoutOrder = 5,
+			Parent = right,
+			OnActivated = function()
+				UIController.open("Admin")
+			end,
+		}) :: any)
 	end
 
 	return {

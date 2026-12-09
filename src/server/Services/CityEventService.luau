@@ -428,6 +428,32 @@ function CityEventService.endCurrent(): boolean
 	return true
 end
 
+-- An admin drop (a crate, a meteor) belongs to its running event, which owns its egg, its marker and its cleanup.
+function CityEventService.drop(id: string, near: Vector3, district: string): (boolean, string?)
+	local run = current
+	if not run or run.Id ~= id or run.Phase ~= "running" then
+		return false, "not_running"
+	end
+	local module = modules[id]
+	if not module.drop then
+		return false, "unknown"
+	end
+	local include: { Instance } = { workspace.Terrain }
+	local world = workspace:FindFirstChild("World")
+	if world then
+		table.insert(include, world)
+	end
+	landingParams.FilterDescendantsInstances = include
+	local look = PLAY.Landing
+	local hit = workspace:Raycast(near + Vector3.new(0, look.ProbeAboveStuds, 0), Vector3.new(0, -look.ProbeDepthStuds, 0), landingParams)
+	if not hit then
+		return false, "no_ground"
+	end
+	module.drop(context, run, hit.Position, district)
+	publish()
+	return true, nil
+end
+
 function CityEventService.module(id: string): any
 	return modules[id]
 end

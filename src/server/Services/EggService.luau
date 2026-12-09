@@ -215,6 +215,22 @@ local function reroll()
 	end
 end
 
+local function placeGolden(district: string, list: { Nest }): boolean
+	local row = Districts.ById[district]
+	local golden = row and row.Eggs.Golden
+	if not golden or #list == 0 then
+		return false
+	end
+	setEgg(list[rng:NextInteger(1, #list)], golden)
+	for _, actor in ActorService.all() do
+		local data = actor.Data :: Types.PlayerData?
+		if actor.Player and data and data.UnlockedDistricts[district] then
+			Net.fire("Feed", actor.Player, "Eggs.GoldenNest", { habitat = row.Habitat })
+		end
+	end
+	return true
+end
+
 function EggService.goldenAtDawn()
 	if not Events.GoldenNestAtDawn then
 		return
@@ -236,18 +252,20 @@ function EggService.goldenAtDawn()
 		end
 	end
 	for district, list in byDistrict do
-		local row = Districts.ById[district]
-		local golden = row.Eggs.Golden
-		if golden and #list > 0 then
-			setEgg(list[rng:NextInteger(1, #list)], golden)
-			for _, actor in ActorService.all() do
-				local data = actor.Data :: Types.PlayerData?
-				if actor.Player and data and data.UnlockedDistricts[district] then
-					Net.fire("Feed", actor.Player, "Eggs.GoldenNest", { habitat = row.Habitat })
-				end
-			end
+		placeGolden(district, list)
+	end
+end
+
+-- An admin's Golden nest: one free nest of the district turns Golden now, with the same feed line as dawn's.
+function EggService.goldenIn(district: string): boolean
+	local list: { Nest } = {}
+	for _, key in nestKeys do
+		local nest = nests[key]
+		if nest.District == district and not nest.Drop and not (nest.EggId and EggService.isContested(nest.EggId)) then
+			table.insert(list, nest)
 		end
 	end
+	return placeGolden(district, list)
 end
 
 function EggService.nests(): { { Key: string, District: string, Index: number, EggId: string?, Point: { number } } }

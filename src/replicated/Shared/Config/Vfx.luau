@@ -382,6 +382,15 @@ return {
 		BannerSeconds = 4,
 		BannerGlyph = "unlock",
 	},
+	-- The admin panel's fireworks (Config/Admin): gate shells in turn round the point, each in the next party color.
+	Fireworks = {
+		Shells = 12,
+		EverySeconds = 0.3,
+		SpreadStuds = 30,
+		RiseStuds = { 0, 18 },
+		Colors = { "Sun", "Coral", "Teal", "Mint", "Sky", "Violet" },
+		Pop = "fireworks",
+	},
 	-- The weather around the camera (WeatherFx). Rates are at full share and scale with the weather's ramp; Reduce Motion takes ReducedShare of every rate and drops the flash.
 	-- The rig follows the camera: rain falls from a sheet RainHeightStuds above it, splashes land on the ground found below it.
 	Weather = {

@@ -105,6 +105,19 @@ function EggRush.start(ctx: any, run: any): boolean
 	return true
 end
 
+-- An admin crate falls straight down at the spot from the stork's height, now.
+function EggRush.drop(ctx: any, run: any, spot: Vector3, _district: string)
+	local state = run.State
+	local now = ctx.now()
+	local heading = Vector3.new(run.Info.Heading[1], 0, run.Info.Heading[2])
+	local height = CityEventRules.storkAt(state.Center, heading, run.Info.StartedAt, now).Y
+	local from = Vector3.new(spot.X, height, spot.Z)
+	local crate: Crate = { Spot = spot, DropAt = now, LandAt = now + RUSH.FallSeconds, From = from, Key = nil, Opened = false }
+	table.insert(state.Crates, crate)
+	table.insert(run.Info.Crates, { To = vector(spot), From = vector(from), DropAt = crate.DropAt, LandAt = crate.LandAt })
+	run.Info.Total = #state.Crates
+end
+
 function EggRush.step(ctx: any, run: any, now: number, _dt: number)
 	local state = run.State
 	local landed = false

@@ -102,6 +102,18 @@ function MeteorShower.start(ctx: any, run: any): boolean
 	return true
 end
 
+-- An admin meteor falls on the spot now, with the district's Meteor egg.
+function MeteorShower.drop(ctx: any, run: any, spot: Vector3, district: string)
+	local random: Random = ctx.random()
+	local now = ctx.now()
+	local angle = random:NextNumber(0, 2 * math.pi)
+	local from = spot + Vector3.new(math.cos(angle) * LOOK.FromSideStuds, LOOK.FromHeightStuds, math.sin(angle) * LOOK.FromSideStuds)
+	local meteor: Meteor = { District = district, Spot = spot, From = from, FallAt = now, LandAt = now + LOOK.FallSeconds, Key = nil, Taken = false }
+	table.insert(run.State.Meteors, meteor)
+	table.insert(run.Info.Meteors, { District = district, To = vector(spot), From = vector(from), FallAt = meteor.FallAt, LandAt = meteor.LandAt })
+	run.Info.Total = #run.Info.Meteors
+end
+
 function MeteorShower.step(ctx: any, run: any, now: number, _dt: number)
 	local landed = false
 	for _, meteor in run.State.Meteors do

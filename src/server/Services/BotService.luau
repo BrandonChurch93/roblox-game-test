@@ -1210,6 +1210,15 @@ scripts.jobs_patrol = function(actor: Actor, run: Run)
 	JobService.quit(actor, true)
 end
 
+function BotService.names(): { string }
+	local list = {}
+	for name in scripts do
+		table.insert(list, name)
+	end
+	table.sort(list)
+	return list
+end
+
 function BotService.run(actor: Actor, name: string): Run
 	local body = scripts[name]
 	if not body then

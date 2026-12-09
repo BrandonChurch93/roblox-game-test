@@ -29,6 +29,23 @@ function DayCycle.clockTime(
 	return (nightStartClock + (at - daySeconds) / nightSeconds * nightHours) % HOURS_PER_DAY
 end
 
+-- The inverse of clockTime: where in one cycle (0 to day plus night seconds) the clock reads this hour.
+function DayCycle.positionOf(
+	clock: number,
+	daySeconds: number,
+	nightSeconds: number,
+	dayStartClock: number,
+	nightStartClock: number
+): number
+	local hour = clock % HOURS_PER_DAY
+	if not DayCycle.isNight(hour, dayStartClock, nightStartClock) then
+		return (hour - dayStartClock) / (nightStartClock - dayStartClock) * daySeconds
+	end
+	local nightHours = HOURS_PER_DAY - nightStartClock + dayStartClock
+	local into = (hour - nightStartClock) % HOURS_PER_DAY
+	return daySeconds + into / nightHours * nightSeconds
+end
+
 function DayCycle.nightNumber(position: number, daySeconds: number, nightSeconds: number): number
 	return math.floor((position - daySeconds) / (daySeconds + nightSeconds))
 end

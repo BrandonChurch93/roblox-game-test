@@ -57,6 +57,7 @@ local ORDER = {
 	"FxController",
 	"GoalController",
 	"MinimapController",
+	"AdminTools",
 }
 
 local Controllers = script.Parent:WaitForChild("Controllers")

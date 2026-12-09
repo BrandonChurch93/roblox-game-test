@@ -45,8 +45,10 @@ local function deepCopy(value: any): any
 	return copy
 end
 
-function AdminService.isAdmin(player: Player): boolean
-	return RunService:IsStudio() or table.find(Game.AdminUserIds, player.UserId) ~= nil
+-- studio stands in for RunService:IsStudio(), so a test can ask as a live server would.
+function AdminService.isAdmin(player: { UserId: number }, studio: boolean?): boolean
+	local inStudio = if studio == nil then RunService:IsStudio() else studio
+	return inStudio or table.find(Game.AdminUserIds, player.UserId) ~= nil
 end
 
 function AdminService.register(name: string, run: Command, remote: boolean?)
@@ -326,26 +328,32 @@ function AdminService.init()
 	registerFirstCommands()
 end
 
+-- The AdminAction handler. A caller stands in for the player's actor in tests; studio as in isAdmin.
+function AdminService.handle(player: any, name: string, arguments: Arguments?, studio: boolean?, caller: Actor?): (boolean, any)
+	if not AdminService.isAdmin(player, studio) then
+		Log.warn(TAG, "%s is not an admin and asked for %s", tostring(player.Name), tostring(name))
+		return false, Net.Reason.NotAllowed
+	end
+	local entry = commands[name]
+	if not entry or not entry.remote then
+		return false, Net.Reason.NotFound
+	end
+	local actor = caller or ActorService.get(player)
+	if not actor then
+		return false, Net.Reason.NotReady
+	end
+	Log.info(TAG, "%s ran %s", tostring(player.Name), name)
+	local ok, result = AdminService.run(name, arguments, actor)
+	if not ok then
+		Log.warn(TAG, "%s failed for %s: %s", name, tostring(player.Name), tostring(result))
+		return false, Net.Reason.Failed
+	end
+	return true, result
+end
+
 function AdminService.start()
 	Net.on("AdminAction", function(player: Player, name: string, arguments: Arguments?)
-		if not AdminService.isAdmin(player) then
-			return false, Net.Reason.NotAllowed
-		end
-		local entry = commands[name]
-		if not entry or not entry.remote then
-			return false, Net.Reason.NotFound
-		end
-		local caller = ActorService.get(player)
-		if not caller then
-			return false, Net.Reason.NotReady
-		end
-		Log.info(TAG, "%s ran %s", player.Name, name)
-		local ok, result = AdminService.run(name, arguments, caller)
-		if not ok then
-			Log.warn(TAG, "%s failed for %s: %s", name, player.Name, tostring(result))
-			return false, Net.Reason.Failed
-		end
-		return true, result
+		return AdminService.handle(player, name, arguments)
 	end)
 
 	if RunService:IsStudio() then

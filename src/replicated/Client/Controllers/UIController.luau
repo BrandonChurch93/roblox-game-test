@@ -28,7 +28,7 @@ local UIController = {}
 
 export type Context = { close: () -> (), args: any }
 export type View = { Panel: Panel.Panel, FirstFocus: GuiObject?, Destroy: (() -> ())? }
-export type Screen = { Name: string, StudioOnly: boolean?, build: (context: Context) -> View }
+export type Screen = { Name: string, StudioOnly: boolean?, AdminOnly: boolean?, build: (context: Context) -> View }
 
 type Open = { Name: string, View: View }
 
@@ -98,6 +98,9 @@ function UIController.register(screen: Screen)
 		error("UIController: screen " .. screen.Name .. " is registered twice", 2)
 	end
 	if screen.StudioOnly and not RunService:IsStudio() then
+		return
+	end
+	if screen.AdminOnly and not (require(script.Parent.AdminTools) :: any).isAdmin() then
 		return
 	end
 	screens[screen.Name] = screen

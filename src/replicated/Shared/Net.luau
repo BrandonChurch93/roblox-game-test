@@ -196,6 +196,8 @@ local ADMIN_ARGUMENT_FIELDS = {
 	Amount = t.optional(t.number(-Game.Net.AdminAmountMax, Game.Net.AdminAmountMax)),
 	Id = t.optional(t.id()),
 	Flag = t.optional(t.boolean()),
+	Finish = t.optional(t.id()),
+	Size = t.optional(t.id()),
 }
 
 Net.Remotes = {
@@ -220,6 +222,7 @@ Net.Remotes = {
 		Rate = SENSITIVE_RATE,
 	},
 	Notice = { Kind = "Event", To = "Client" },
+	Fireworks = { Kind = "Event", To = "Client" },
 	GateOpened = { Kind = "Event", To = "Client" },
 	GuardianSync = { Kind = "Unreliable", To = "Client" },
 	Bonked = { Kind = "Event", To = "Client" },
