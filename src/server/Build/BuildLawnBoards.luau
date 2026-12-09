@@ -67,12 +67,11 @@ local function label(m: any, name: string, text: string, color: Color3, weight: 
 end
 
 -- Rows are written later by LeaderboardService; the generator leaves them empty.
-local function face(m: any, part: BasePart, adornee: BasePart, side: Enum.NormalId, title: string)
+local function face(m: any, part: BasePart, side: Enum.NormalId, title: string)
 	local c = m.World.LawnBoards
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = side.Name
 	gui.Face = side
-	gui.Adornee = adornee
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = c.PixelsPerStud
 	gui.LightInfluence = 1
@@ -124,30 +123,19 @@ local function board(m: any, kit: any, row: any, parent: Instance): { [string]: 
 	local facing = Kit.facing(Vector3.new(x, y, z), c.FacingDeg)
 	local right = facing.RightVector
 	local center = Vector3.new(x, y + c.LiftStuds + h / 2, z)
-	local frontCenter = center + facing.LookVector * (d / 4)
 	local panel = Kit.part({
 		Name = "Face",
-		Size = Vector3.new(w, h, d / 2),
-		CFrame = CFrame.lookAt(frontCenter, frontCenter + facing.LookVector),
+		Size = Vector3.new(w, h, d),
+		CFrame = CFrame.lookAt(center, center + facing.LookVector),
 		Color = Kit.color(m.Palette[c.Colors.Face]),
 		Tag = c.Tag,
 		Parent = model,
 	})
 	panel:AddTag("NeonSign")
-	-- Measured: a second SurfaceGui on the same part does not draw, so the back side gets its own half panel.
-	local backCenter = center - facing.LookVector * (d / 4)
-	local backPanel = Kit.part({
-		Name = "FaceBack",
-		Size = Vector3.new(w, h, d / 2),
-		CFrame = CFrame.lookAt(backCenter, backCenter + facing.LookVector),
-		Color = Kit.color(m.Palette[c.Colors.Face]),
-		Parent = model,
-	})
-	backPanel:AddTag("NeonSign")
 	for _, side in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local id = row[side.Name]
 		panel:SetAttribute(side.Name, id)
-		face(m, panel, if side == Enum.NormalId.Back then backPanel else panel, side, boardName(m, id))
+		face(m, panel, side, boardName(m, id))
 	end
 	local postHeight = c.LiftStuds + h
 	for _, side in { -1, 1 } do
