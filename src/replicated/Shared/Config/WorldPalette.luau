@@ -99,4 +99,19 @@ return {
 		Line = "#FFD23F",
 		Chevron = "#F4F1E8",
 	},
+	Ember = {
+		Obsidian = "#2B2A35",
+		ObsidianLight = "#45434F",
+		Stone = "#6B6670",
+		StoneLight = "#857F86",
+		Glow = "#FF8A3D",
+		Hot = "#FF5A1F",
+		Ash = "#8E8A86",
+	},
+	CloudTemple = {
+		Marble = "#F2EEF8",
+		MarbleShade = "#DCD6EA",
+		Star = "#FFE08A",
+		Slide = "#B9A6FF",
+	},
 }

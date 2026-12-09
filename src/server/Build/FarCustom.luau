@@ -1193,6 +1193,240 @@ function Far.skyLaunch(lot: Lot, _helpers: Helpers)
 	lot.model:SetAttribute("DeckTop", deckTop)
 end
 
+-- Ember Village: stone huts with obsidian roofs and glowing doors round a fire pit plaza, ash paths to each door, ember lanterns.
+function Far.village(lot: Lot, _helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local top = lot.top
+	local p = spec.Plaza
+	local center = lot.at(0, top, 0)
+	Kit.column(center - Vector3.yAxis * p.ThicknessStuds, p.ThicknessStuds + 0.05, p.RadiusStuds * 2 + p.RingStuds * 2, { Name = "PlazaRing", Color = lot.color(p.Ring), Material = Enum.Material.Slate, Parent = lot.model })
+	lot.model.PrimaryPart = Kit.column(center - Vector3.yAxis * p.ThicknessStuds, p.ThicknessStuds + 0.1, p.RadiusStuds * 2, { Name = "Plaza", Color = lot.color(p.Color), Parent = lot.model })
+	local pit = spec.FirePit
+	local plazaTop = top + 0.1
+	for k = 1, pit.Stones do
+		local a = math.rad(k * 360 / pit.Stones)
+		Kit.ball(lot.at(math.sin(a) * pit.RadiusStuds, plazaTop + pit.StoneStuds * 0.25, math.cos(a) * pit.RadiusStuds), pit.StoneStuds, { Name = "PitStone", Color = lot.color(pit.Stone), Material = Enum.Material.Slate, Parent = lot.model })
+	end
+	Kit.column(lot.at(0, plazaTop, 0), 0.5, pit.RadiusStuds * 1.6, { Name = "Embers", Color = lot.color(pit.Coal), Material = NEON, Decor = true, CastShadow = false, Parent = lot.model })
+	local holder = Instance.new("Model")
+	holder.Name = "FireLight"
+	local bulb = Kit.ball(lot.at(0, plazaTop + 1.6, 0), pit.Lamp.BulbStuds, { Name = "Bulb", Color = lot.color(pit.Lamp.Color), Material = NEON, Decor = true, CastShadow = false, Parent = holder })
+	bulb.Transparency = 0.3
+	bulb:SetAttribute("NightColor", Kit.color(lot.color(pit.Lamp.Color)))
+	local light = Instance.new("PointLight")
+	light.Name = "Light"
+	light.Enabled = false
+	light.Shadows = false
+	light:SetAttribute("Range", pit.Lamp.Range)
+	light:SetAttribute("Brightness", pit.Lamp.Brightness)
+	light:SetAttribute("Color", Kit.color(lot.color(pit.Lamp.Color)))
+	light.Parent = bulb
+	holder.PrimaryPart = bulb
+	holder:AddTag("Lamp")
+	holder.Parent = lot.model
+
+	local hut = spec.Hut
+	local path = spec.Path
+	local doorSize = m.City.Shell.DoorPointStuds
+	for _, row in spec.Huts do
+		local x, z, d = row[1], row[2], row[3]
+		local base = lot.at(x, top, z)
+		local frame = CFrame.lookAt(base, center)
+		local model = Kit.group("Hut", lot.model)
+		Kit.column(base - Vector3.yAxis * hut.SinkStuds, hut.WallStuds + hut.SinkStuds, d, { Name = "HutWall", Color = lot.color(hut.Wall), Material = (Enum.Material :: any)[hut.Material], Parent = model })
+		local y = hut.WallStuds
+		for _, tier in hut.Roof do
+			Kit.column(base + Vector3.yAxis * y, tier[2], d * tier[1], { Name = "HutRoof", Color = lot.color(tier[3]), Parent = model })
+			y += tier[2]
+		end
+		Kit.ball(base + Vector3.yAxis * (y + hut.Crown.Studs * 0.3), hut.Crown.Studs, { Name = "HutCrown", Color = lot.color(hut.Crown.Color), Material = NEON, Decor = true, CastShadow = false, Parent = model })
+		local door = hut.Door
+		local f = door.FrameStuds
+		Kit.part({ Name = "DoorGlow", Size = Vector3.new(door.WidthStuds + f * 2, door.HeightStuds + f, 0.4), CFrame = frame * CFrame.new(0, (door.HeightStuds + f) / 2, -d / 2 + 0.1), Color = lot.color(door.Frame), Material = NEON, Decor = true, CastShadow = false, Parent = model })
+		Kit.part({ Name = "Door", Size = Vector3.new(door.WidthStuds, door.HeightStuds, 0.4), CFrame = frame * CFrame.new(0, door.HeightStuds / 2, -d / 2 - 0.15), Color = lot.color(door.Color), Parent = model })
+		local w = hut.Windows
+		for _, deg in w.AtDeg do
+			local face = frame * CFrame.Angles(0, math.rad(deg), 0) * CFrame.new(0, w.Y, -d / 2 + 0.05)
+			Kit.part({ Name = "HutWindow", Size = Vector3.new(w.Size[1], w.Size[2], 0.4), CFrame = face, Color = lot.color(w.Color), Material = NEON, Decor = true, CastShadow = false, Parent = model })
+		end
+		local doorstep = frame * Vector3.new(0, 0, -d / 2)
+		local toPlaza = center + (doorstep - center).Unit * p.RadiusStuds
+		local from, to = Vector3.new(doorstep.X, top - path.ThicknessStuds / 2, doorstep.Z), Vector3.new(toPlaza.X, top - path.ThicknessStuds / 2, toPlaza.Z)
+		if (to - from).Magnitude > 1 then
+			Kit.beam(from, to, path.WidthStuds, path.ThicknessStuds, { Name = "HutPath", Color = lot.color(path.Color), CastShadow = false, Parent = lot.model })
+		end
+		lot.tagPoint("DoorPoint", "DoorPoint", frame * Vector3.new(0, doorSize / 2, -d / 2 - doorSize * 2), frame.LookVector, { Zone = lot.row.Zone })
+	end
+
+	local el = spec.EmberLantern
+	for _, spot in spec.EmberLanterns do
+		local foot = lot.at(spot[1], top, spot[2])
+		Kit.column(foot, el.PostStuds[2], el.PostStuds[1], { Name = "LanternPost", Color = lot.color(el.Post), Parent = lot.model })
+		local boxY = el.PostStuds[2] + el.Box[2] / 2
+		Kit.part({ Name = "EmberLantern", Size = Vector3.new(el.Box[1], el.Box[2], el.Box[1]), CFrame = CFrame.new(foot + Vector3.yAxis * boxY), Color = lot.color(el.Color), Material = NEON, Decor = true, CastShadow = false, Parent = lot.model })
+		Kit.part({ Name = "LanternCap", Size = Vector3.new(el.Box[1] + 0.5, 0.4, el.Box[1] + 0.5), CFrame = CFrame.new(foot + Vector3.yAxis * (boxY + el.Box[2] / 2 + 0.2)), Color = lot.color(el.Cap), Decor = true, Parent = lot.model })
+	end
+	signPost(lot, spec.Sign, top)
+end
+
+-- Obsidian Arch: chunky obsidian blocks on a curve across Caldera Road, feet on the flank either side clear of the road, glowing cracks, rubble at the feet.
+function Far.arch(lot: Lot, _helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local road = pathOf(lot, spec.Road)
+	local found = m.PathRoads.locate(road, lot.row.Position[1], lot.row.Position[2])
+	assert(found and found.Beyond == 0, "FarCustom: the arch is not on its road")
+	local sample = m.PathRoads.at(road, found.S)
+	local middle = Vector3.new(sample.X, 0, sample.Z)
+	local across = Vector3.new(-sample.DZ, 0, sample.DX)
+	local probe = RaycastParams.new()
+	probe.FilterType = Enum.RaycastFilterType.Exclude
+	probe.FilterDescendantsInstances = { lot.model }
+	local deck = workspace:Raycast(middle + Vector3.yAxis * 800, Vector3.yAxis * -1600, probe)
+	assert(deck, "FarCustom: no road under the arch")
+	local deckY = deck.Position.Y
+	local reach = road.Half + spec.FootOutStuds
+	local feet = {}
+	for _, side in { -1, 1 } do
+		local at = middle + across * side * reach
+		local ground = groundAt(at.X, at.Z) or deckY
+		table.insert(feet, Vector3.new(at.X, ground - 2, at.Z))
+	end
+	local apex = deckY + spec.ClearanceStuds + spec.PieceStuds[2] / 2
+	local random = Random.new(spec.Seed)
+	local points = {}
+	for k = 0, spec.Pieces do
+		local t = k / spec.Pieces
+		local flat = feet[1]:Lerp(feet[2], t)
+		local lift = (apex - flat.Y) * math.sin(math.pi * t) ^ 0.8
+		local jitter = if k == 0 or k == spec.Pieces then Vector3.zero else Vector3.new(random:NextNumber(-1, 1), random:NextNumber(-1, 1), random:NextNumber(-1, 1)) * spec.JitterStuds
+		table.insert(points, flat + Vector3.yAxis * lift + jitter)
+	end
+	local ps = spec.PieceStuds
+	for k = 1, spec.Pieces do
+		local a, b = points[k], points[k + 1]
+		local size = Vector3.new(ps[1] + random:NextNumber(-1, 1), ps[2] + random:NextNumber(-1, 1), (b - a).Magnitude + ps[2] * 0.6)
+		local frame = CFrame.lookAt((a + b) / 2, b) * CFrame.Angles(0, 0, random:NextNumber(-0.2, 0.2))
+		local piece = Kit.part({ Name = "ArchStone", Size = Vector3.new(size.X, size.Y, size.Z), CFrame = frame, Color = lot.color(if k % 2 == 0 then spec.Light else spec.Color), Material = Enum.Material.Basalt, Parent = lot.model })
+		if k == 1 then
+			lot.model.PrimaryPart = piece
+		end
+		if k % spec.CrackEvery == 0 then
+			Kit.part({ Name = "ArchCrack", Size = Vector3.new(size.X * 0.5, 0.3, size.Z * 0.7), CFrame = frame * CFrame.new(0, -size.Y / 2 - 0.05, 0), Color = lot.color(spec.Crack), Material = NEON, Decor = true, CastShadow = false, Parent = lot.model })
+		end
+	end
+	local rubble = spec.Rubble
+	for k = 1, rubble.Count do
+		local foot = feet[(k % 2) + 1]
+		local d = random:NextNumber(rubble.Studs[1], rubble.Studs[2])
+		local away = across * (if k % 2 == 0 then -1 else 1) * random:NextNumber(0, 6)
+		local along = Vector3.new(sample.DX, 0, sample.DZ) * random:NextNumber(-8, 8)
+		local spot = foot + away + along
+		local ground = groundAt(spot.X, spot.Z) or foot.Y
+		Kit.part({ Name = "Rubble", Size = Vector3.new(d, d * 0.7, d * 1.1), CFrame = CFrame.new(spot.X, ground + d * 0.15, spot.Z) * CFrame.Angles(random:NextNumber(-0.4, 0.4), random:NextNumber(0, 6.28), random:NextNumber(-0.4, 0.4)), Color = lot.color(spec.Color), Material = Enum.Material.Basalt, Parent = lot.model })
+	end
+	lot.model:SetAttribute("Clearance", apex - spec.PieceStuds[2] / 2 - deckY)
+end
+
+-- Sky Temple: stepped marble platform, a ring of columns with gold capitals, the entablature and stepped dome, the finial, the star lantern.
+function Far.temple(lot: Lot, _helpers: Helpers)
+	local spec, Kit = lot.spec, lot.m.Kit
+	local top = lot.top
+	local center = lot.at(0, top, 0)
+	local y = 0
+	for index, step in spec.Steps do
+		local part = Kit.column(center + Vector3.yAxis * (y - (if index == 1 then 2 else 0)), step[2] + (if index == 1 then 2 else 0), step[1] * 2, { Name = "Step", Color = lot.color(step[3]), Material = Enum.Material.Marble, Parent = lot.model })
+		if index == 1 then
+			lot.model.PrimaryPart = part
+		end
+		y += step[2]
+	end
+	local c = spec.Columns
+	local floorY = y
+	for k = 1, c.Count do
+		local a = math.rad((k - 0.5) * 360 / c.Count)
+		local foot = lot.at(math.sin(a) * c.RadiusStuds, top + floorY, math.cos(a) * c.RadiusStuds)
+		Kit.column(foot, c.HeightStuds, c.Studs, { Name = "Column", Color = lot.color(c.Color), Material = Enum.Material.Marble, Parent = lot.model })
+		Kit.column(foot, 0.8, c.Capital[1], { Name = "ColumnBase", Color = lot.color(c.Capital[3]), Decor = true, Parent = lot.model })
+		Kit.column(foot + Vector3.yAxis * (c.HeightStuds - c.Capital[2]), c.Capital[2], c.Capital[1], { Name = "Capital", Color = lot.color(c.Capital[3]), Decor = true, Parent = lot.model })
+	end
+	local ring = spec.Ring
+	local ringY = floorY + c.HeightStuds
+	Kit.column(center + Vector3.yAxis * ringY, ring.HeightStuds, ring.DiameterStuds, { Name = "Entablature", Color = lot.color(ring.Color), Material = Enum.Material.Marble, Parent = lot.model })
+	for _, at in { ringY, ringY + ring.HeightStuds - ring.TrimStuds } do
+		Kit.column(center + Vector3.yAxis * at, ring.TrimStuds, ring.DiameterStuds + 0.6, { Name = "GoldTrim", Color = lot.color(ring.Trim), Decor = true, Parent = lot.model })
+	end
+	local dy = ringY + ring.HeightStuds
+	for _, tier in spec.Dome do
+		Kit.column(center + Vector3.yAxis * dy, tier[2], tier[1], { Name = "Dome", Color = lot.color(tier[3]), Material = Enum.Material.Marble, Parent = lot.model })
+		dy += tier[2]
+	end
+	local fin = spec.Finial
+	Kit.rod(center + Vector3.yAxis * dy, center + Vector3.yAxis * (dy + fin.HeightStuds), fin.Studs, { Name = "Finial", Color = lot.color(fin.Color), Parent = lot.model })
+	Kit.ball(center + Vector3.yAxis * (dy + fin.HeightStuds), fin.Ball, { Name = "FinialBall", Color = lot.color(fin.Color), Parent = lot.model })
+	local star = spec.Star
+	local starAt = center + Vector3.yAxis * (ringY - star.DropStuds)
+	Kit.rod(center + Vector3.yAxis * ringY, starAt, 0.15, { Name = "StarChain", Color = lot.color("Gold"), Decor = true, CastShadow = false, Parent = lot.model })
+	local holder = Instance.new("Model")
+	holder.Name = "StarLantern"
+	local bulb = Kit.ball(starAt, star.Studs, { Name = "Bulb", Color = lot.color(star.Color), Material = NEON, Decor = true, CastShadow = false, Parent = holder })
+	bulb:SetAttribute("NightColor", Kit.color(lot.color(star.Color)))
+	for k = 1, star.Spikes do
+		local a = math.rad(k * 360 / star.Spikes)
+		local out = lot.frame:VectorToWorldSpace(Vector3.new(math.sin(a), 0, math.cos(a)))
+		local spike = if k % 3 == 0 then Vector3.yAxis * (if k % 2 == 0 then 1 else -1) else out
+		Kit.rod(starAt, starAt + spike * (star.Studs / 2 + star.SpikeStuds[2]), star.SpikeStuds[1], { Name = "StarSpike", Color = lot.color(star.Color), Material = NEON, Decor = true, CastShadow = false, Parent = holder })
+	end
+	local light = Instance.new("PointLight")
+	light.Name = "Light"
+	light.Enabled = false
+	light.Shadows = false
+	light:SetAttribute("Range", star.Range)
+	light:SetAttribute("Brightness", star.Brightness)
+	light.Parent = bulb
+	holder.PrimaryPart = bulb
+	holder:AddTag("Lamp")
+	holder.Parent = lot.model
+	lanterns(lot, spec.Lanterns, top)
+	signPost(lot, spec.Sign, top)
+end
+
+-- Cloud Slide: the platform where the rail lands, its rainbow rim, the chute off the island's edge under a named arch, the slide zone and the arrival point.
+function Far.slide(lot: Lot, _helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local top = lot.top
+	local p = spec.Platform
+	local center = lot.at(0, top, 0)
+	local rainbow = paletteList(lot, "Rainbow")
+	for index = 1, #rainbow do
+		local radius = p.RadiusStuds - (index - 1) * p.RainbowStuds
+		Kit.column(center - Vector3.yAxis * p.ThicknessStuds, p.ThicknessStuds + 0.01 * index, radius * 2, { Name = "Rim", Color = lot.color(`Rainbow.{index}`), Parent = lot.model })
+	end
+	lot.model.PrimaryPart = Kit.column(center - Vector3.yAxis * p.ThicknessStuds, p.ThicknessStuds + 0.1, (p.RadiusStuds - #rainbow * p.RainbowStuds) * 2, { Name = "Platform", Color = lot.color(p.Color), Parent = lot.model })
+	local ch = spec.Chute
+	local half = ch.WidthStuds / 2
+	local lane = ch.WidthStuds / #rainbow
+	local from = top + 0.12
+	local to = top - ch.DropStuds
+	for index = 1, #rainbow do
+		local x = ch.X - half + (index - 0.5) * lane
+		Kit.beam(lot.at(x, from - 0.2, ch.FromZ), lot.at(x, to - 0.2, ch.ToZ), lane + 0.02, 0.4, { Name = "Chute", Color = lot.color(`Rainbow.{index}`), Parent = lot.model })
+	end
+	for _, side in { -1, 1 } do
+		local x = ch.X + side * (half + ch.WallStuds[1] / 2)
+		Kit.beam(lot.at(x, from + ch.WallStuds[2] / 2 - 0.2, ch.FromZ), lot.at(x, to + ch.WallStuds[2] / 2 - 0.2, ch.ToZ), ch.WallStuds[1], ch.WallStuds[2], { Name = "ChuteWall", Color = lot.color(ch.Wall), Parent = lot.model })
+	end
+	local a = spec.Arch
+	for _, side in { -1, 1 } do
+		Kit.column(lot.at(ch.X + side * a.HalfStuds, top, a.Z), a.HeightStuds, a.PostStuds, { Name = "ArchPost", Color = lot.color(a.Color), Parent = lot.model })
+	end
+	lot.box(ch.X - a.HalfStuds - a.PostStuds, a.Z - 0.6, ch.X + a.HalfStuds + a.PostStuds, a.Z + 0.6, top + a.HeightStuds, top + a.HeightStuds + 1, { Name = "ArchBeam", Color = lot.color(a.Color) })
+	lot.shapes({ { "box", { ch.X, a.HeightStuds + 1, a.Z }, a.Sign, "SignBoard", { Name = "NameSign", Tag = "NeonSign", Label = "SignText" } } }, top)
+	local tr = spec.Trigger
+	lot.box(tr[1], tr[3], tr[2], tr[4], top, top + tr[5], { Name = "SlideZone", Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = true, CastShadow = false, Tag = "CloudSlide" })
+	local arrive = spec.Arrival
+	lot.tagPoint("SkyArrival", "SkyArrival", lot.at(arrive[1], top + m.City.Shell.ServicePointStuds / 2, arrive[2]), -lot.frame.LookVector, {})
+end
+
 -- Bay Cinema: the hall (a shell) with a marquee canopy and its name board in chase bulbs, lit poster frames, a blade sign of letters.
 function Far.cinema(lot: Lot, helpers: Helpers)
 	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit

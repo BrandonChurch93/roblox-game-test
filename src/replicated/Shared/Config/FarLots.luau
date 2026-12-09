@@ -324,6 +324,74 @@ return {
 			Sign = { At = { 0, -46 }, Size = { 20, 3.6, 0.6 }, PostStuds = { 0.5, 5.4 } },
 			WindSocks = { { -24, 10, 90 }, { 24, -30, 90 } },
 		},
+		-- Stone huts round a fire pit plaza on the shore ring, facing the volcano; each hut's door faces the plaza.
+		ember_village = {
+			Kind = "village",
+			FrontDeg = 117,
+			-- x, z, diameter
+			Huts = { { -52, 8, 15 }, { -28, 22, 17 }, { 0, 27, 18 }, { 28, 22, 17 }, { 52, 8, 15 }, { -46, -24, 14 }, { 46, -24, 14 } },
+			Hut = {
+				WallStuds = 9,
+				SinkStuds = 1.5,
+				Wall = "Ember.StoneLight",
+				Material = "Slate",
+				-- share of the diameter, height, color
+				Roof = { { 1.18, 1.2, "Ember.Obsidian" }, { 0.82, 2.6, "Ember.ObsidianLight" }, { 0.56, 2.4, "Ember.Obsidian" }, { 0.3, 2, "Ember.ObsidianLight" } },
+				Crown = { Studs = 1.4, Color = "Ember.Glow" },
+				Door = { WidthStuds = 3.6, HeightStuds = 6.5, Color = "Ember.Obsidian", Frame = "Ember.Glow", FrameStuds = 0.5 },
+				Windows = { AtDeg = { 70, -70 }, Size = { 2, 2 }, Y = 4.6, Color = "Ember.Glow" },
+			},
+			Plaza = { RadiusStuds = 18, ThicknessStuds = 0.6, Color = "Ember.Ash", Ring = "Ember.Stone", RingStuds = 1.2 },
+			FirePit = { RadiusStuds = 3.6, Stones = 10, StoneStuds = 1.6, Stone = "Ember.Stone", Coal = "Ember.Hot", Lamp = { BulbStuds = 2.4, Color = "Ember.Glow", Range = 34, Brightness = 2.6 } },
+			Path = { WidthStuds = 4, ThicknessStuds = 0.4, Color = "Ember.Ash" },
+			EmberLanterns = { { -36, -8 }, { 36, -8 }, { -16, -32 }, { 16, -32 }, { -66, -8 }, { 66, -8 }, { 0, 40 } },
+			EmberLantern = { PostStuds = { 0.5, 6 }, Post = "Ember.Obsidian", Box = { 1.6, 2 }, Color = "Ember.Glow", Cap = "Ember.Obsidian" },
+			Benches = { { 0, 9, 0 }, { 0, -9, 180 }, { -9, 0, 90 }, { 9, 0, 270 } },
+			Sign = { At = { 0, -36 }, Size = { 16, 3.2, 0.6 }, PostStuds = { 0.5, 3 } },
+		},
+		-- A natural arch of obsidian blocks across Caldera Road where Config/World puts it, the road passing under; feet on the flank each side.
+		obsidian_arch = {
+			Kind = "arch",
+			FrontDeg = 140,
+			Road = "ember_spiral",
+			ClearanceStuds = 26,
+			FootOutStuds = 9,
+			Pieces = 13,
+			PieceStuds = { 9, 8 },
+			JitterStuds = 1.2,
+			Seed = 23,
+			Color = "Ember.Obsidian",
+			Light = "Ember.ObsidianLight",
+			Crack = "Ember.Glow",
+			CrackEvery = 3,
+			Rubble = { Count = 8, Studs = { 4, 9 } },
+		},
+		-- A white gazebo with gold trim on the north edge of the main island, its star lantern hanging in the middle.
+		sky_temple = {
+			Kind = "temple",
+			FrontDeg = 180,
+			-- radius, height, color, from the island's top up
+			Steps = { { 22, 1.2, "CloudTemple.MarbleShade" }, { 19, 1.2, "CloudTemple.Marble" }, { 16, 1, "CloudTemple.MarbleShade" } },
+			Columns = { Count = 8, RadiusStuds = 13, HeightStuds = 14, Studs = 1.8, Color = "CloudTemple.Marble", Capital = { 2.8, 1, "Gold" } },
+			Ring = { DiameterStuds = 30, HeightStuds = 2.2, Color = "CloudTemple.Marble", Trim = "Gold", TrimStuds = 0.5 },
+			Dome = { { 27, 2.4, "CloudTemple.Marble" }, { 22, 2.6, "CloudTemple.Marble" }, { 16, 2.6, "CloudTemple.MarbleShade" }, { 9, 2.2, "CloudTemple.Marble" } },
+			Finial = { HeightStuds = 5, Studs = 0.6, Ball = 2, Color = "Gold" },
+			Star = { DropStuds = 4, Studs = 3, Spikes = 6, SpikeStuds = { 0.5, 2.6 }, Color = "CloudTemple.Star", Range = 40, Brightness = 2.4 },
+			Benches = { { -28, 6, 270 }, { 28, 6, 90 } },
+			Lanterns = { { -24, -24 }, { 24, -24 } },
+			Sign = { At = { 0, -30 }, Size = { 16, 3.2, 0.6 }, PostStuds = { 0.5, 3 } },
+		},
+		-- Where the Sky Launch rail lands (local z -10 is world x 2215) and the Cloud Slide starts: a platform with a rainbow rim, the chute off the island's west edge.
+		cloud_slide = {
+			Kind = "slide",
+			FrontDeg = 270,
+			Platform = { RadiusStuds = 17, ThicknessStuds = 3, Color = "Cloud", RainbowStuds = 0.45 },
+			Chute = { X = 12, FromZ = -4, ToZ = -44, DropStuds = 10, WidthStuds = 11, WallStuds = { 0.8, 2.4 }, Wall = "BuildingWhite" },
+			Arch = { Z = -6, HalfStuds = 7.5, PostStuds = 1, HeightStuds = 11, Color = "CloudTemple.Slide", Sign = { 15, 3, 0.6 } },
+			-- The slide zone over the chute's mouth (x from, x to, z from, z to, height); the arrival point off the rail (x, z), facing the island.
+			Trigger = { 6.5, 17.5, -16, -6, 12 },
+			Arrival = { -2, 6 },
+		},
 		-- The cinema's front: a marquee canopy with the name board and chase bulbs, poster frames either side, a blade sign of letters.
 		bay_cinema = {
 			Kind = "cinema",
