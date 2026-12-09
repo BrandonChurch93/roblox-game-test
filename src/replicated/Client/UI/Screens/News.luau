@@ -34,12 +34,15 @@ local function build(context: { close: () -> (), args: any })
 		end
 	end
 
+	-- On a short screen the lines push Play below the fold, so Play moves to a footer that always shows.
+	local sheet = Layers.isSheet()
 	local panel = Panel.new({
 		Title = T.Title,
 		Glyph = "sparkle",
 		Name = "News",
 		Width = COMPONENT.NewsPanelWidth,
 		Height = COMPONENT.NewsPanelHeight,
+		Footer = sheet,
 	})
 	local spacer = Make.frame({ Name = "Spacer", Size = UDim2.fromScale(1, 0), LayoutOrder = 0 }, panel.Body)
 	local body = Make.frame({ Name = "Stack", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, panel.Body)
@@ -109,10 +112,10 @@ local function build(context: { close: () -> (), args: any })
 	local play = Button.new({
 		Text = T.Play,
 		Variant = "primary",
-		Size = "Large",
+		Size = if sheet then nil else "Large",
 		Glyph = "play",
-		Width = panel:contentWidth(),
-		Parent = body,
+		Width = if sheet then nil else panel:contentWidth(),
+		Parent = if sheet then panel.Footer else body,
 		LayoutOrder = 3,
 		Name = "Play",
 		OnActivated = function()
@@ -120,6 +123,9 @@ local function build(context: { close: () -> (), args: any })
 			context.close()
 		end,
 	})
+	if sheet then
+		Make.flex(play.Instance)
+	end
 
 	return {
 		Panel = panel,
