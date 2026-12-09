@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Copy = require(Shared.Copy)
+local LiveConfig = require(Shared.LiveConfig)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
@@ -169,7 +170,7 @@ function WeatherService.auraStep(actors: { Actor }, auraId: string, chance: numb
 end
 
 local function chance(): number
-	return chanceOverride or Events.WeatherChance
+	return chanceOverride or LiveConfig.get("WeatherChance")
 end
 
 local function roll(at: number)

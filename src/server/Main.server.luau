@@ -21,9 +21,11 @@ local ORDER = {
 	"EconomyService",
 	"SettingsService",
 	"AdminService",
+	"LiveConfigService",
 	"AntiExploit",
 	"StatsService",
 	"DataService",
+	"RestartService",
 	"PlotService",
 	"EggService",
 	"SprintService",
@@ -57,6 +59,7 @@ local ORDER = {
 	"TutorialService",
 	"BotService",
 	"AdminPanelService",
+	"AnalyticsEvents",
 }
 
 Net.serverInit()

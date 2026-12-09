@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Formulas = require(Shared.Formulas)
 local IndexBook = require(Shared.IndexBook)
+local LiveConfig = require(Shared.LiveConfig)
 local Log = require(Shared.Log)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
@@ -216,7 +217,7 @@ function EconomyService.multiplier(actor: Actor, lasting: boolean?): number
 		friends = SocialService.friendsHere(actor),
 		inGroup = SocialService.inGroup(actor),
 		indexCashBonus = IndexBook.bonusPercent(data.IndexClaimed, "cash") / 100,
-		globalCash = Balance.GlobalCashMultiplier,
+		globalCash = LiveConfig.get("GlobalCashMultiplier"),
 		vip = EconomyService.hasPass(actor, VIP_PASS),
 		doubleCash = EconomyService.hasPass(actor, DOUBLE_CASH_PASS),
 		boosts = if lasting then nil else EconomyService.boostMultiplier(actor),

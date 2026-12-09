@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Copy = require(Shared.Copy)
 local Formulas = require(Shared.Formulas)
+local LiveConfig = require(Shared.LiveConfig)
 local Log = require(Shared.Log)
 local Net = require(Shared.Net)
 local PlotFrame = require(Shared.PlotFrame)
@@ -1328,7 +1329,7 @@ end
 
 -- Why a kind may not start now, or nil when it may.
 local function blocked(kind: string, state: string): string?
-	if not Callouts.Enabled then
+	if not LiveConfig.get("CalloutsEnabled") then
 		return "disabled"
 	end
 	if ClockService.now() - startedAt < Callouts.FirstCallDelaySeconds then

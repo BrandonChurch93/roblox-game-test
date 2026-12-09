@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Formulas = require(Shared.Formulas)
 local IndexBook = require(Shared.IndexBook)
+local LiveConfig = require(Shared.LiveConfig)
 local Log = require(Shared.Log)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
@@ -113,7 +114,7 @@ function IncubatorService.luck(actor: Actor): (number, number, number)
 		potion = boostActive(actor, "potion_luck"),
 		luckBoost = boostActive(actor, "luck_boost"),
 		luckyHour = StateService.getWorld({ "Boosts", "lucky_hour" }) == true,
-		globalBonus = Balance.GlobalLuckBonus,
+		globalBonus = LiveConfig.get("GlobalLuckBonus"),
 		restricted = PolicyFlags.isRestricted(actor),
 	})
 end

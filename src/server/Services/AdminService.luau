@@ -12,6 +12,7 @@ local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game) :: any
 local Theme = require(Shared.Config.Theme) :: any
 local ActorService = require(script.Parent.ActorService)
+local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local AntiExploit = require(script.Parent.AntiExploit)
 local ClockService = require(script.Parent.ClockService)
 local DataService = require(script.Parent.DataService)
@@ -273,6 +274,17 @@ local function registerFirstCommands()
 			AntiExploit.reset(actor.Player)
 		end
 		return AntiExploit.counts(actor.Player)
+	end)
+
+	AdminService.register("analytics", function(arguments: Arguments)
+		local prefix = if type(arguments.Name) == "string" then arguments.Name else ""
+		local list = {}
+		for _, entry in AnalyticsHub.recent() do
+			if string.sub(entry.Name, 1, #prefix) == prefix then
+				table.insert(list, { Kind = entry.Kind, Name = entry.Name, Value = entry.Value, Detail = entry.Detail })
+			end
+		end
+		return { Entries = list, Counts = AnalyticsHub.counts() }
 	end)
 
 	AdminService.register("dataRoundTrip", function(arguments: Arguments, caller: Actor?)

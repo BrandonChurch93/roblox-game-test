@@ -237,7 +237,7 @@ local function build(context: { close: () -> (), args: any })
 		)
 		if offer.Owned then
 			corner(picture, keep(Chip.new({ Text = T.Owned, Glyph = "check", Fill = OWNED_FILL, Size = "Small", Name = "Owned" })))
-		elseif item.Id == Monetization.FeaturedItem and not starterSeen then
+		elseif item.Id == ShopRules.featured() and not starterSeen then
 			corner(picture, keep(Chip.new({ Text = T.New, Fill = NEW_FILL, Size = "Small", Name = "New" })))
 		end
 		local left = timeLeft(item)

@@ -2,6 +2,7 @@
 -- The Bay Pass from a season record alone: where the player stands, and which rewards are paid, waiting or claimable.
 local Config = script.Parent:WaitForChild("Config")
 local Formulas = require(script.Parent.Formulas)
+local LiveConfig = require(script.Parent.LiveConfig)
 local Season = require(Config.Season) :: any
 
 local SeasonRules = {}
@@ -55,8 +56,13 @@ function SeasonRules.canSkip(entry: any, tiers: number): boolean
 	return Season.Tiers - current >= tiers
 end
 
+function SeasonRules.endUtc(): number
+	return LiveConfig.get("SeasonEndUtc")
+end
+
 function SeasonRules.isActive(now: number): boolean
-	return (Season.StartUtc == 0 or now >= Season.StartUtc) and (Season.EndUtc == 0 or now < Season.EndUtc)
+	local ends = SeasonRules.endUtc()
+	return (Season.StartUtc == 0 or now >= Season.StartUtc) and (ends == 0 or now < ends)
 end
 
 return SeasonRules

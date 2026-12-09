@@ -71,6 +71,7 @@ local bonkKinds: { BonkKind } = {}
 local connections: { RBXScriptConnection } = {}
 local elapsed = 0
 
+ShowcaseService.Snatched = Signal.new() :: Signal.Signal<Actor, string>
 ShowcaseService.Scored = Signal.new() :: Signal.Signal<Actor, string>
 ShowcaseService.Saved = Signal.new() :: Signal.Signal<Actor, string>
 
@@ -429,6 +430,7 @@ local function beginCarry(actor: Actor, channel: Channel)
 	})
 	notify(actor, "Showcase.Carrying", { pet = petName(pet.Id) })
 	Log.info(TAG, "%s carries %s from plot %d", actor.Name, pet.Id, channel.Plot)
+	ShowcaseService.Snatched:Fire(actor, pet.Id)
 end
 
 -- The pet goes back to its stand, safe for a while, whatever ended the carry.

@@ -7,6 +7,7 @@ local Monetization = require(Config.Monetization) :: any
 local Season = require(Config.Season) :: any
 local Sprint = require(Config.Sprint) :: any
 local SeasonRules = require(script.Parent.SeasonRules)
+local LiveConfig = require(script.Parent.LiveConfig)
 
 local ShopRules = {}
 
@@ -162,14 +163,20 @@ function ShopRules.tabOf(item: Item): Tab?
 	return nil
 end
 
--- The ids on a tab, in Config order. Featured also leads with `FeaturedItem`.
+-- The live featured id when it names a catalog item, else the Config one.
+function ShopRules.featured(): string
+	local id = LiveConfig.get("FeaturedItem")
+	return if ShopRules.item(id) then id else Monetization.FeaturedItem
+end
+
+-- The ids on a tab, in Config order. Featured also leads with the featured item.
 function ShopRules.list(tab: Tab): { string }
 	local ids = {}
 	if tab == "Membership" then
 		return { MEMBERSHIP_ID }
 	end
 	if tab == "Featured" then
-		table.insert(ids, Monetization.FeaturedItem)
+		table.insert(ids, ShopRules.featured())
 	end
 	local rows = if tab == "Passes" then Monetization.Passes else Monetization.Products
 	for _, row in rows do

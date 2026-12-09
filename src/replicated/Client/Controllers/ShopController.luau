@@ -42,7 +42,7 @@ local function refreshWord()
 	local word: string? = nil
 	local tutorial = TutorialFlow.normalize(StateController.get("Tutorial"))
 	if tutorial.Done and StateController.get({ "Purchases", "StarterTagSeen" }) ~= true then
-		local item = ShopRules.item(Monetization.FeaturedItem)
+		local item = ShopRules.item(ShopRules.featured())
 		if item then
 			local offer = ShopView.offer(item, ShopView.context(StateController))
 			if not offer.Hidden and not offer.Owned then

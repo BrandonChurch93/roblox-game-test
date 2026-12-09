@@ -192,11 +192,12 @@ local function build(context: { close: () -> (), args: any })
 			ends:Destroy()
 			ends = nil
 		end
-		if Season.EndUtc ~= 0 then
+		local endUtc = SeasonRules.endUtc()
+		if endUtc ~= 0 then
 			local line = Make.label("", { Size = "Caption", Font = "Heading", Text = SOFT, On = "Sand" }, { Name = "Ends", LayoutOrder = 2 }, right)
 			ends = Countdown.new({
 				Label = line,
-				EndsAt = Season.EndUtc,
+				EndsAt = endUtc,
 				Now = StateController.serverNow,
 				Write = function(time: string, seconds: number): string
 					if seconds >= DAY_SECONDS then

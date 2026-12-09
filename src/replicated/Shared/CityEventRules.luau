@@ -1,6 +1,7 @@
 --!strict
 local Config = script.Parent:WaitForChild("Config")
 local Events = require(Config.Events) :: any
+local LiveConfig = require(script.Parent.LiveConfig)
 
 local CityEventRules = {}
 
@@ -32,10 +33,11 @@ function CityEventRules.nextStart(startedAt: number, lastStart: number?): number
 end
 
 function CityEventRules.choose(allowed: { [string]: boolean }, roll: number): string?
+	local weights: { [string]: number } = LiveConfig.get("CityEventWeights")
 	local total = 0
 	for _, row in Events.CityEvents do
 		if allowed[row.Id] then
-			total += row.Weight
+			total += math.max(weights[row.Id] or 0, 0)
 		end
 	end
 	if total <= 0 then
@@ -44,7 +46,7 @@ function CityEventRules.choose(allowed: { [string]: boolean }, roll: number): st
 	local pick = math.clamp(roll, 0, 1 - 1e-9) * total
 	for _, row in Events.CityEvents do
 		if allowed[row.Id] then
-			pick -= row.Weight
+			pick -= math.max(weights[row.Id] or 0, 0)
 			if pick < 0 then
 				return row.Id
 			end

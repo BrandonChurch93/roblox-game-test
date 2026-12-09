@@ -93,6 +93,14 @@ function AnalyticsHub.funnel(actor: Actor, funnelName: string, sessionId: string
 	end)
 end
 
+-- A one-time funnel: no session id, each step logged once per player.
+function AnalyticsHub.milestone(actor: Actor, funnelName: string, step: number, stepName: string)
+	record("Funnel", actor, funnelName, step, { Step = stepName })
+	send("Funnel", actor, function(player: Player)
+		AnalyticsService:LogFunnelStepEvent(player, funnelName, nil, step, stepName)
+	end)
+end
+
 function AnalyticsHub.custom(actor: Actor, eventName: string, value: number?, customFields: { string }?)
 	record("Custom", actor, eventName, value or 1, { Fields = customFields })
 	send("Custom", actor, function(player: Player)

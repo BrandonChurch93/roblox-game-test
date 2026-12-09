@@ -6,6 +6,7 @@ local DailyRules = require(Shared.DailyRules)
 local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
 local IndexBook = require(Shared.IndexBook)
+local LiveConfig = require(Shared.LiveConfig)
 local Net = require(Shared.Net)
 local RewardText = require(Shared.RewardText)
 local Signal = require(Shared.Signal)
@@ -450,9 +451,8 @@ function RewardService.claimPlaytime(actor: Actor, index: number): (boolean, str
 	return ok, reason
 end
 
--- Phase 15 moves this list behind LiveConfig so a new code can go live without an update.
 local function codeRows(): { any }
-	return Rewards.Codes
+	return LiveConfig.get("Codes")
 end
 
 function RewardService.normalizeCode(text: string): string

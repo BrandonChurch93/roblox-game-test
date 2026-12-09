@@ -1236,6 +1236,11 @@ return {
 		thanks = "Thanks for playing today.",
 		restart_soon = "This server restarts soon. Your progress is saved.",
 	},
+	-- Builder, Phase 16: the standing banners for a scheduled restart (10-LIVE-OPS section 8).
+	Server = {
+		Restart = "This server restarts for an update in {time}. Your progress is saved.",
+		RestartNow = "This server is restarting for an update. Your progress is saved.",
+	},
 	AdminScreen = {
 		Title = "Admin",
 		Tabs = {

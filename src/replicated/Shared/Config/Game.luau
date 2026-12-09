@@ -35,6 +35,23 @@ return {
 		SpeedSlackStuds = 30,
 		GraceSeconds = 1.5,
 	},
+	-- Builder, Phase 16: the custom event names and the progression funnel of 10-LIVE-OPS section 9. Names never change once live.
+	Analytics = {
+		Events = {
+			EggGrabbed = "egg_grabbed",
+			Hatch = "hatch",
+			GuardianBonk = "guardian_bonk",
+			SnatchStarted = "snatch_started",
+			SnatchScored = "snatch_scored",
+			BonkSaved = "bonk_saved",
+			JobDone = "job_done",
+			RaceMedal = "race_medal",
+			DistrictReached = "district_reached",
+			SessionLength = "session_length",
+		},
+		SessionBucketsMinutes = { 5, 15, 30, 60, 120 },
+		Progression = { Funnel = "progression", Steps = { "first_car", "first_district", "first_rank" } },
+	},
 	Testing = { SimulatedSpawn = { 0, 10, 200 }, SimBodies = "SimBodies", SimGroundProbeStuds = 20, SimLook = { Head = "Sand", Torso = "Violet", Arms = "Sand", Legs = "InkSoft" } },
 	Credits = {
 		"Made in Roblox Studio.",
@@ -89,6 +106,7 @@ return {
 		NotPlayerFacing = {
 			"Game.CopyRules",
 			"Game.LiveKeys",
+			"Game.Analytics",
 			"Audio.Tracks.*.Title",
 			"Audio.Tracks.*.Source",
 			"Audio.SearchNeeded",
