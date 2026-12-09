@@ -982,6 +982,14 @@ local function driveStay(actor: Actor, run: Run, goal: Vector3, within: number):
 		if points or try == JOB_ROUTE_TRIES then
 			break
 		end
+		if try == 1 then
+			-- The straight last stretch can leave the car in a yard off the car navmesh; it backs out onto the road first.
+			local back = roadNear(car.Chassis.Position)
+			if flatDistance(back, car.Chassis.Position) > JOB_ARRIVE_MARGIN_STUDS then
+				note(run, "backing out onto the road")
+				glide(actor, run, car, { car.Chassis.Position, back })
+			end
+		end
 		task.wait(JOB_ROUTE_RETRY_SECONDS)
 	end
 	if not points then
