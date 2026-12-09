@@ -766,6 +766,7 @@ return {
 		Daily = "Daily",
 		Weekly = "Weekly",
 		Resets = "New quests in {time}",
+		ResetsDays = "New quests in {days}d {hours}h",
 		Progress = "{have} of {need}",
 		Xp = "{xp} XP",
 		Claim = "Claim",

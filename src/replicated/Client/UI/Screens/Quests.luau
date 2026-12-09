@@ -28,6 +28,8 @@ local LINE = "Ink"
 local SOFT = "InkSoft"
 local KINDS = { "Daily", "Weekly" }
 local QUESTS_PATH = { "Quests" }
+local DAY_SECONDS = 86400
+local HOUR_SECONDS = 3600
 
 type Owned = { Destroy: (any) -> () }
 
@@ -62,7 +64,8 @@ local function build(context: { close: () -> (), args: any })
 
 	local render: () -> ()
 
-	local panel = Panel.new({
+	local panel
+	panel = Panel.new({
 		Title = T.Title,
 		Glyph = "scroll",
 		Name = "Quests",
@@ -74,6 +77,7 @@ local function build(context: { close: () -> (), args: any })
 		OnTab = function(id: string)
 			tab = id
 			render()
+			panel.Body.CanvasPosition = Vector2.zero
 		end,
 		OnClose = context.close,
 	})
@@ -90,10 +94,6 @@ local function build(context: { close: () -> (), args: any })
 	clock.LayoutOrder = 2
 	clock.Parent = panel.Footer
 	local resetLine = Make.label("", { Size = "Label", Font = "Heading", Text = LINE, On = FILL }, { Name = "Reset", LayoutOrder = 3 }, panel.Footer)
-	if not Layers.isSheet() then
-		local rows = math.max(QuestRules.count("Daily"), QuestRules.count("Weekly"))
-		panel:fit(rows * COMPONENT.QuestRowHeight + (rows - 1) * Theme.Space.M)
-	end
 
 	local function claim(kind: string, index: number)
 		if busy then
@@ -147,6 +147,7 @@ local function build(context: { close: () -> (), args: any })
 			Value = have / need,
 			Color = if done then "Mint" else "Teal",
 			Height = COMPONENT.QuestBarHeight,
+			LabelWidth = COMPONENT.QuestLabelWidth,
 			Label = Copy.named(T.Progress, { have = Format.number(have), need = Format.number(need) }),
 			Parent = middle,
 			LayoutOrder = 2,
@@ -199,8 +200,13 @@ local function build(context: { close: () -> (), args: any })
 				open += 1
 			end
 		end
+		local tall = #list * COMPONENT.QuestRowHeight + math.max(0, #list - 1) * Theme.Space.M
 		if open == 0 then
 			Make.label(T.AllDone, { Size = "Label", Font = "Heading", Text = SOFT, On = FILL }, { Name = "AllDone", LayoutOrder = #list + 1 }, body)
+			tall += Theme.Space.M + Theme.Size.Label
+		end
+		if not Layers.isSheet() then
+			panel:fit(tall)
 		end
 		if timer then
 			timer:Destroy()
@@ -209,7 +215,13 @@ local function build(context: { close: () -> (), args: any })
 			Label = resetLine,
 			EndsAt = QuestRules.nextReset(tab :: any, StateController.serverNow()),
 			Now = StateController.serverNow,
-			Write = function(time: string): string
+			Write = function(time: string, seconds: number): string
+				if seconds >= DAY_SECONDS then
+					return Copy.named(T.ResetsDays, {
+						days = Copy.fillNumber(seconds // DAY_SECONDS),
+						hours = Copy.fillNumber((seconds % DAY_SECONDS) // HOUR_SECONDS),
+					})
+				end
 				return Copy.named(T.Resets, { time = time })
 			end,
 		})

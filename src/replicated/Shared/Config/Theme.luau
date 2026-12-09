@@ -427,6 +427,7 @@ return {
 		QuestsPanelHeight = 640,
 		QuestRowHeight = 104,
 		QuestBarHeight = 14,
+		QuestLabelWidth = 72,
 		QuestBadge = 56,
 		QuestDoneFill = "Mint",
 		QuestOpenFill = "Sky",
