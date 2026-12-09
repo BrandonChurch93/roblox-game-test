@@ -2524,11 +2524,15 @@ return {
 		-- Dark glasses on a beige bear read as a raccoon: no ears, a pale face, a smile and a straw sun hat.
 		daily_sunny_sloth = {
 			Ears = "none",
+			RemoveExtras = { "glasses" },
 			Pieces = { Muzzle = { At = { 0, 1.75, -1.1 }, Size = { 0.95, 0.6, 0.45 } } },
 			Add = {
 				{ Name = "Face", Shape = "ell", At = { -0.32, 2.1, -1.05 }, Size = { 0.75, 0.8, 0.4 }, Turn = { 0, -14, 10 }, Role = "Belly", Mirror = true },
 				{ Name = "Smile", Shape = "ell", At = { 0, 1.62, -1.27 }, Size = { 0.42, 0.07, 0.1 }, Role = "Eye" },
-				{ Name = "Stripe", Shape = "ell", Anchor = "Eye", At = { -0.4, 0, 0.05 }, Size = { 0.72, 0.22, 0.1 }, Color = "Strap" },
+				-- Sunglasses over the eyes hid the sloth's face and read as any critter: pushed up on the hat, with the brown patch that slopes down from each eye.
+				{ Name = "Patch", Shape = "ell", Anchor = "Eye", At = { -0.12, -0.06, 0.05 }, Size = { 0.72, 0.46, 0.1 }, Turn = { 0, 0, -22 }, Color = "#8A6440" },
+				{ Name = "Shades", Shape = "disc", Anchor = "Top", At = { -0.25, 0.3, -0.5 }, Size = { 0.38, 0.07 }, Turn = { 75, 0, 0 }, Role = "Eye", Mirror = true },
+				{ Name = "Claw", Shape = "ell", At = { -0.45, 0.12, -0.8 }, Size = { 0.46, 0.12, 0.42 }, Color = "#5A4636", Mirror = true },
 				{ Name = "Hat", Shape = "disc", Anchor = "Top", At = { 0, 0.02, 0.02 }, Size = { 1.95, 0.08 }, Color = "#E6C27A" },
 				{ Name = "Hat", Shape = "ell", Anchor = "Top", At = { 0, 0.24, 0.04 }, Size = { 1.05, 0.5, 1.05 }, Color = "#E6C27A" },
 				{ Name = "Hat", Shape = "disc", Anchor = "Top", At = { 0, 0.1, 0.04 }, Size = { 1.08, 0.14 }, Role = "Bow" },
