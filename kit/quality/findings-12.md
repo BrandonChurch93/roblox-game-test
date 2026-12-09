@@ -353,3 +353,47 @@ Round 2 finals: Hills 7 (passes), Neon 6, Skyport 6, Ember 6 (passed in round 1)
 ## Round 3 · 2026-12-09, commits 4903acd, c8b69d8, 29920be, e150fa1
 
 Fixes: pillar transparency now fades in over the bottom fifth (`Pillar.BaseFadeShare`) and Mythic and Secret pillars split into rainbow segments (`Pillar.RainbowSegments`); the ring's reach leaves out wings, tails, spades, spines, tufts and comets (`Ring.ReachSkips`), so a glider or a long tail no longer draws an oversized ring; a `horse` kit (a long downward face and a mane behind the head) for pegasus and unicorn; laser llama on the deer kit with a tall neck, long face, tall ears and a neon blanket and collar (scarf and stripes removed); flying squirrel bushy tail and a wider two layer membrane; jet falcon slate with swept wings; volcano drake rust red with horns and no ears; rexling blue charcoal with neon head cracks; halo kitten cream, moon rabbit lilac; synth cat ears 1.4, pixel pup ears 1.5.
+
+Critics: every district 6. Neon's ring complaint came from my prompt (it listed the wrong rarities); later prompts give the true layout.
+
+Round 3 finals: Hills 6, Neon 6, Skyport 6, Ember 6, Cloud 6.
+
+## Round 4 · 2026-12-09, commits a0cbd03, a13fd48, 46f59a1
+
+Fixes: the soot sprite redrawn as a smooth charcoal spirit (it came close to a famous film's soot creatures); honey bear amber with honey dripping from its head and a pale muzzle; lynx ear tufts; holo tiger flank, head and back stripes; peacock's smaller beak; jet falcon wings spread and swept, a small grey chest; night griffin tawny under indigo wings; inferno bat larger wings and ears; volcano drake and cyber dragon a long snout with nostrils; comet whale and celestial dragon hover, the dragon with two coils; comet moth lavender; Mythic motes 5 of 0.38 and Legendary sparkles rate 8 size 0.45 (both did not show at phone size).
+
+Critics: every district 6.
+
+- Hills: hedgehog reads as an otter; deer legs stilts; grizzly cub too close to the honey bear; lynx tufts read as horns; Spirit Stag shows no Legendary effect.
+- Neon: holo tiger shows no stripes from the front; cyber dragon a platypus or bat; vapor shark needs a triangular fin; laser llama has no neon.
+- Skyport: jet falcon a penguin; pilot pup a bear; radar bat antennae; the Mythic cheetah's pink cheek spots on yellow lean toward a famous electric mouse.
+- Ember: soot sprite a famous walking bomb; volcano drake a bill; phoenix close to a famous fire chick; solar lion pink cheeks; inferno bat's far wing a floating disc.
+- Cloud: comet whale segmented, a seal; celestial dragon a cow or deer; horses on stick legs; Legendary shows no effect.
+
+The pink cheeks were the Mythic motes orbiting at head height beside the face.
+
+Round 4 finals: every district 6.
+
+## Round 5 · 2026-12-09, commits 31e16f9, d4cc532, 10d48e5, 8258fe7, 0265993
+
+Fixes: the motes orbit above and outside the head (`Motes.HeightShare` 1.1, `RadiusShare` 0.9) and Legendary gets them too; the soot sprite a coal spirit with glowing neon cracks (a teardrop with a wisp read as a gourd from the front); mach cheetah golden tan; phoenix crimson, slimmer and taller, with longer plumes; deer kit legs 0.42 wide; grizzly cub cocoa; two more hedgehog spines (31 parts went over budget: one pair and a low spine dropped, 28); pilot pup on the canine kit with ears 1.3; jet falcon red chest stripe.
+
+Critics: every district 6.
+
+- Hills: chipmunk a hamster (no back stripes, a stick tail); luna moth's hindwings rest on the floor; lynx a green cat or frog; grey wolf shares the fox head; the grizzly cub hugging a yellow shape leans toward a famous honey bear; motes drift across neighbours.
+- Neon: holo tiger an orange cat; cyber dragon a purple duck; vapor shark's lobe fin; colors get darker with rarity; Mythic needs its own effect.
+- Skyport: jet falcon still a penguin; kite hawk and thunderbird brows on round bodies lean toward a famous slingshot bird; night griffin a goat bird; radar bat a bug; albatross a seagull.
+- Ember: obsidian wolf a puppy; inferno bat's paddle wings; solar lion's mane matches its face; salamander king a newt with a crown; the volcano drake's orange and pale belly close to a famous fire lizard; "Soot Sprite" is a famous film's name for its creatures; phoenix still near the fire chick.
+- Cloud: comet whale a peanut or seal; celestial dragon a reindeer; halo kitten a puppy; koi lies on its side; pegasus long legs; sky bunny and moon rabbit near duplicates.
+
+Resemblance fixes after the critics (commit 0265993), checked by my own capture `r5/ember_2_ipfix.jpg`: raptor kit brows thin and nearly level; phoenix crest long red plumes swept back; volcano drake basalt with a dark belly; grizzly cub's scarf green; the display name Soot Sprite becomes Coal Sprite (the id `ember_soot_sprite` stays).
+
+Round 5 finals (lower of mine and the critic's): every district 6. Round 5 was the last round: the five pet districts are carried to the quality loop with the critics' changes.
+
+# Phase 12 findings · G12.5 guardians
+
+## Guardian round 1 · 2026-12-09, commits 4903acd, 7c1c2a6
+
+Fixes: Old Grizzly a low hat crown with four pinch dents; Lucky Cat Mech slate collar, a neon diamond bell, calico patches, a steel chest panel with slot lamps; Magma Rex darker rock with neon plates and more teeth; Storm Eagle a bigger head with brows, a heavier hook, neon bolts on the wings and wings held out at rest; Sky Whale brows, no blush, a crease filler and a wider mouth; the calf raised (`RaiseStuds`). Captures `g125/g1/row1.jpg`, `row2.jpg`.
+
+Critic: Old Grizzly 7 (but the campaign hat is a famous fire safety bear's signature), Lucky Cat Mech 7, Storm Eagle 6 (a turkey or vulture: fat round body, white ruff, goggles hard to see), Magma Rex 6 (snub snout and hidden tail read as a gorilla or hippo, lava cracks small), Sky Whale 6 (the red lip and the cloud puffs below read as a catfish or a blimp), the calf 6 (a half size copy, not a baby).

@@ -2,7 +2,21 @@
 -- Resolves a guardian kind to its full spec. A variant names a Base and a Scale: its joints, pieces and the
 -- stud lengths of its motion are the base's, scaled; anything else it sets replaces the base's value.
 -- RaiseStuds lifts a scaled variant's joints and pieces: scaled down, a floating guardian sank toward the ground.
+-- JointScales grows the pieces of a joint around its pivot: a straight half size copy read as a small adult, not a baby.
 local GuardianSpecs = {}
+
+local VARIANT_KEYS = { Base = true, Scale = true, RaiseStuds = true, JointScales = true }
+
+local function around(point: { number }?, pivot: { number }, grow: number): { number }?
+	if not point then
+		return nil
+	end
+	return {
+		pivot[1] + (point[1] - pivot[1]) * grow,
+		pivot[2] + (point[2] - pivot[2]) * grow,
+		pivot[3] + (point[3] - pivot[3]) * grow,
+	}
+end
 
 local MOTION_STUDS = { "BobStuds", "CrouchStuds", "HopStuds", "LiftStuds" }
 
@@ -61,6 +75,31 @@ local function build(guardians: { [string]: any }, kind: string): { [string]: an
 		copy.Pivot = scaled(joint.Pivot, scale, raise)
 		joints[name] = copy
 	end
+	-- A grown joint carries its child joints with it (the jaw grows with the head), around the grown joint's pivot.
+	local function growthOf(name: string): (number?, { number }?)
+		local current: string? = name
+		while current do
+			local grow = row.JointScales and row.JointScales[current]
+			if grow then
+				return grow, joints[current].Pivot
+			end
+			current = base.Joints[current] and base.Joints[current].Parent
+		end
+		return nil, nil
+	end
+	local moved = {}
+	for name, joint in joints do
+		local parent = base.Joints[name].Parent
+		if parent then
+			local grow, pivot = growthOf(parent)
+			if grow and pivot then
+				moved[name] = around(joint.Pivot, pivot, grow)
+			end
+		end
+	end
+	for name, pivot in moved do
+		joints[name].Pivot = pivot
+	end
 	spec.Joints = joints
 	local pieces = table.create(#base.Pieces)
 	for index, piece in base.Pieces do
@@ -72,6 +111,16 @@ local function build(guardians: { [string]: any }, kind: string): { [string]: an
 		if piece.Radius then
 			copy.Radius = piece.Radius * scale
 		end
+		local grow, pivot = growthOf(piece.Joint)
+		if grow and pivot then
+			copy.At = around(copy.At, pivot, grow)
+			copy.From = around(copy.From, pivot, grow)
+			copy.To = around(copy.To, pivot, grow)
+			copy.Size = scaled(copy.Size, grow)
+			if copy.Radius then
+				copy.Radius *= grow
+			end
+		end
 		pieces[index] = copy
 	end
 	spec.Pieces = pieces
@@ -80,7 +129,7 @@ local function build(guardians: { [string]: any }, kind: string): { [string]: an
 		spec.MarkLiftStuds = base.MarkLiftStuds * scale
 	end
 	for key, value in row do
-		if key ~= "Base" and key ~= "Scale" and key ~= "RaiseStuds" then
+		if not VARIANT_KEYS[key] then
 			spec[key] = value
 		end
 	end
