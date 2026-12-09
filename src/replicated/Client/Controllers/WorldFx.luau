@@ -1,5 +1,6 @@
 --!strict
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -277,6 +278,9 @@ end
 local function redrawArrived()
 	local batch = arrivedGuis
 	arrivedGuis = {}
+	pcall(function()
+		ContentProvider:PreloadAsync(batch)
+	end)
 	local turnedOff: { SurfaceGui } = {}
 	for _, gui in batch do
 		if gui.Parent and gui.Enabled then
@@ -292,7 +296,7 @@ local function redrawArrived()
 	end
 end
 
--- Measured: a SurfaceGui that streams in by day stays blank until some SurfaceGui changes, and only the night sign switch changed one.
+-- Measured: a SurfaceGui that streams in by day stays blank until it changes, and only the night sign switch changed one. A toggle on arrival was too soon, so it waits for the gui's fonts.
 local function surfaceGuiArrived(item: Instance)
 	if item.ClassName ~= "SurfaceGui" then
 		return
