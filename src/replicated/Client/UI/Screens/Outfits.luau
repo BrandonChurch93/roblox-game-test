@@ -300,8 +300,8 @@ local function build(context: { close: () -> (), args: any })
 		return line
 	end
 
-	local function well(parent: Instance, id: number, size: number, order: number): Frame
-		local frame = Make.fill(WELL, { Name = "Well", Size = UDim2.fromOffset(size, size), LayoutOrder = order }, parent)
+	local function well(parent: Instance, id: number, size: number, order: number, height: number?): Frame
+		local frame = Make.fill(WELL, { Name = "Well", Size = UDim2.fromOffset(size, height or size), LayoutOrder = order }, parent)
 		Make.corner(frame, "Small")
 		Make.new("ImageLabel", {
 			Name = "Thumb",
@@ -311,6 +311,12 @@ local function build(context: { close: () -> (), args: any })
 			ScaleType = Enum.ScaleType.Fit,
 		}, frame)
 		return frame
+	end
+
+	local function wellHeight(cell: number): number
+		local thumb = cell - 2 * Theme.Space.S
+		-- On a phone a square well filled the whole scroll window and hid the name and price.
+		return if sheet then math.min(thumb, COMPONENT.OutfitsSheet.WellHeight) else thumb
 	end
 
 	local function card(grid: Instance, order: number, item: Item, cell: number)
@@ -325,7 +331,7 @@ local function build(context: { close: () -> (), args: any })
 		Make.padding(face, Theme.Space.S)
 		Make.list(face, "V", Theme.Space.XS)
 		local thumb = cell - 2 * Theme.Space.S
-		local picture = well(face, item.Id, thumb, 1)
+		local picture = well(face, item.Id, thumb, 1, wellHeight(cell))
 		if worn then
 			local chip = keep(Chip.new({ Text = T.Wearing, Glyph = "check", Fill = MARK, Size = "Small", Parent = picture, Name = "Wearing" }))
 			chip.Instance.Position = UDim2.fromOffset(Theme.Space.XS, Theme.Space.XS)
@@ -452,7 +458,7 @@ local function build(context: { close: () -> (), args: any })
 		local innerWidth = rightWidth - 2 * Theme.Stroke.Heavy - Theme.Space.S
 		local cellGap = Theme.Space.M
 		local cell = math.floor((innerWidth - (columns - 1) * cellGap) / columns)
-		local cardHeight = cell + Theme.Size.Caption * 2 + Theme.Space.XS * 2 + Theme.Space.S
+		local cardHeight = wellHeight(cell) + 2 * Theme.Space.S + Theme.Size.Caption * 2 + Theme.Space.XS * 2 + Theme.Space.S
 		local rows = math.ceil(#page.Items / columns)
 		local grid = Make.frame({ Name = "Grid", Size = UDim2.fromOffset(innerWidth, rows * cardHeight + math.max(0, rows - 1) * cellGap), LayoutOrder = 1 }, list)
 		Make.new("UIGridLayout", {
