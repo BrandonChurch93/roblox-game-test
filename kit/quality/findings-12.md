@@ -50,3 +50,21 @@ Critics' changes, in short:
 - Map (6): layout, roads, landmarks and habitats pass; finished edges fail: Uptown's south and west sides are sheer gray walls into water with a square southwest corner where the map rounds it, Ember Isle meets the water with no shore and reads as a near black hole; a tan sliver on a dark square north of Foothill Woods (about -1000..-750, -1510), a blue gray strip across the beach (x 40..500, z about 750); Downtown row 3 and the east column read as blank beige slabs from above; Cloud Garden reads as a lumpy cluster; Bay Marina only posts.
 
 Round 1 finals (lower of mine and the critic's): hills 6/5, neon 5/6, skyport 6/5, ember 5/4.5, cloud 5.5/5, map 6. Every surface under 7: fix rounds.
+
+## Round 2 · 2026-12-09, commits bdb9e12 and 64e6966
+
+Fixes: `BuildDress` (pockets filler) on every far zone; Ember lava seams, rim band, plume, cut wall cracks and vents; Neon cobblestone ground, courts, nooks and block variety; Skyport apron stands, carts and masts; Cloud groves, lanterns and glowing gold; Hills villa variants with porch lamps, grove lanterns and gardens; the alley vending, the notch stair color, the plume height. Staging as round 1, plus the tutorial finished (no path dots). Shots in `kit/captures/tmp/g12/r2/<district>/`, same list as round 1; W18 not retaken (W34 and W35 cover the gate and climb); golden shots of Skyport, Ember, Neon and the far views taken again after the plume and vending fixes; Ember's eye3 day landed at early dusk as the clock drifted (kept as `eye3_dusk`).
+
+My notes:
+
+- Hills day 7: villas now vary (three floors, a flat terrace with umbrella, a wide single floor), gardens on the plateau, W34 reads as a green climb to the villas and dome; weak: the hill road at eye level is still bare, the road slab's side face shows on the plateau.
+- Hills night 7: porch lamps, grove lanterns, lit windows; weak: the hill road between lamps is dim.
+- Neon day 6.5: cobblestone ground reads dark, the courts and lit poles read (eye3), tower and gate strong (eye1, W21); weak: the plaza in front of the tower is still an empty cobblestone field (eye2).
+- Neon night 7.5: alley, plaza and courts glow, vending now dark with cyan trim (W22).
+- Skyport day 7: the apron has stands, planes, carts and cones (W26, eye3), hangars differ in size (eye2), W25 strong; weak: the terminal curb is bare.
+- Skyport night 6.5: lit terminal and runway; weak: the terminal glazing blows out cream.
+- Ember day 7: lava seams and plume make the volcano a landmark from the city (W32) and the bridge (W27); the caldera is the best shot; weak: Caldera Road's cut wall is one dark slab at eye level (eye2), the plume floats a little over the rim.
+- Ember night 7: seams and plume glow on the approach, the caldera is clean; weak: the arch road is dark and plain.
+- Cloud day 6.5: groves and lanterns fill the arrival; weak: the outer ring is still sparse, the island is small from the city (W32).
+- Cloud night 7: gold trim and lanterns glow, the ring now has light points.
+- Map 7: matches the reference; weak: Uptown's west and south shores still sheer, Ember's shore dark, Downtown row 3 roofs blank from above.
