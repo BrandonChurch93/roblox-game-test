@@ -948,7 +948,7 @@ return {
 	Pets = {
 		-- A dark ball ringed with fuzz and glowing eyes came too close to a famous film's soot creatures (G12.5 round 3):
 		-- A charcoal ball with a lit flame on top then read as a cartoon bomb (G12.5 round 4): a teardrop spirit whose body
-		-- tapers up and back into a curled wisp with a glowing ember tip, a warm glow in its chest, stub hands and floating sparks.
+		-- tapers up and back into a wisp with a glowing ember tip, stub hands and floating sparks.
 		ember_soot_sprite = {
 			Pieces = {
 				Body = { Remove = true },
@@ -957,17 +957,17 @@ return {
 				Head = { At = { 0, 1.45, 0 }, Size = { 1.75, 1.6, 1.65 } },
 			},
 			Add = {
-				{ Name = "Wisp", Shape = "ell", At = { 0, 2.2, 0.2 }, Size = { 1.2, 1.3, 1.2 }, Turn = { -18, 0, 0 }, Role = "Body" },
-				{ Name = "Wisp", Shape = "ell", At = { 0, 2.8, 0.5 }, Size = { 0.6, 0.85, 0.6 }, Turn = { -40, 0, 0 }, Role = "Body" },
-				{ Name = "Wisp", Shape = "ell", At = { 0, 3.1, 0.88 }, Size = { 0.32, 0.5, 0.32 }, Turn = { -80, 0, 0 }, Role = "Body" },
-				{ Name = "Ember", Shape = "ball", At = { 0, 3.05, 1.12 }, Size = { 0.3 }, Role = "Accent", Neon = true },
-				{ Name = "Glow", Shape = "patch", On = "Head", Yaw = 180, Pitch = -38, Size = { 0.55, 0.42, 0.2 }, Role = "Accent", Neon = true },
+				-- Stacked upright the wisps read as a gourd: one wide wisp leans back off the crown into a thin tip.
+				{ Name = "Wisp", Shape = "ell", At = { 0, 2.1, 0.4 }, Size = { 1.35, 1.5, 1.35 }, Turn = { -40, 0, 0 }, Role = "Body" },
+				{ Name = "Wisp", Shape = "ell", At = { 0, 2.65, 1.05 }, Size = { 0.42, 0.95, 0.42 }, Turn = { -70, 0, 0 }, Role = "Body" },
+				{ Name = "Ember", Shape = "ball", At = { 0, 2.82, 1.48 }, Size = { 0.32 }, Role = "Accent", Neon = true },
+				{ Name = "Spark", Shape = "ball", At = { -0.7, 3.0, 0.6 }, Size = { 0.14 }, Role = "Accent", Neon = true },
 				{ Name = "Hand", Shape = "ell", At = { -0.85, 1.1, -0.25 }, Size = { 0.32, 0.4, 0.32 }, Turn = { 0, 0, 30 }, Role = "Belly", Mirror = true },
 				{ Name = "Spark", Shape = "ball", At = { -1.2, 2.3, 0.1 }, Size = { 0.2 }, Role = "Accent", Neon = true },
 				{ Name = "Spark", Shape = "ball", At = { 1.1, 1.0, 0.25 }, Size = { 0.16 }, Color = "#FFD166", Neon = true },
 				{ Name = "Spark", Shape = "ball", At = { 0.85, 2.75, 0.3 }, Size = { 0.13 }, Role = "Accent", Neon = true },
 			},
-			Eyes = { Spread = 0.3, Lift = 0.05 },
+			Eyes = { Spread = 0.3, Lift = 0.22 },
 		},
 		hills_red_fox = { Kits = { "canine" }, Tail = "brush" },
 		hills_grey_wolf = {
