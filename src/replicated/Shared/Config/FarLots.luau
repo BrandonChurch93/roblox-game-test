@@ -22,7 +22,8 @@ return {
 			Lanterns = { { -14, -44 }, { 14, -44 }, { -44, -6 }, { 44, -6 } },
 			Viewers = { { -30, 34, 200 }, { 30, 34, 160 } },
 			LawnBeds = { { -20, 30 }, { 20, 30 } },
-			Stair = { WidthStuds = 10, TreadStuds = 2, RiseStuds = 1, SinkStuds = 2, Color = "Hills.Stone", Edge = "Hills.StoneDark", EdgeStuds = 0.8, RoadMarginStuds = 2, MaxStuds = 260, LampEveryStuds = 24 },
+			-- The knoll falls about 1.1 studs per stud: at a 2 stud tread the stair ended 16 studs above the road.
+			Stair = { WidthStuds = 10, TreadStuds = 1.2, RiseStuds = 1, SinkStuds = 2, Color = "Hills.Stone", Edge = "Hills.StoneDark", EdgeStuds = 0.8, RoadMarginStuds = 2, MaxStuds = 260, LampEveryStuds = 24 },
 		},
 		-- The deck looks out over the bay (bearing 108 toward the Loop); the station stands on its north side.
 		lookout = {
