@@ -204,7 +204,11 @@ return {
 		-- Locate looks this far from a centerline; the hill's banks reach the furthest.
 		ReachStuds = 90,
 		GridStuds = 32,
-		DeckThicknessStuds = { bridge = 2, hill = 1, link = 1, spiral = 1.4 },
+		-- Smooth terrain on a banked or steep stretch draws up to about 2 studs above its collision surface, so the ground under a path deck is cut this far below the road's height
+		-- and the deck is thick enough that its side hides the gap. Beside the deck the ground meets the road just under its top.
+		UnderCutStuds = 4,
+		EdgeDropStuds = 1,
+		DeckThicknessStuds = { bridge = 2, hill = 3, link = 3, spiral = 3 },
 		-- What a path end meets: "continue" abuts a deck that goes on in its line; "pad" lays a level disc over the meeting and cuts the sidewalks around it.
 		Ends = {
 			hill_rd = { "continue", "pad" },

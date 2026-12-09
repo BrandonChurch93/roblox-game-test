@@ -509,21 +509,25 @@ function PathRoads.ground(world: any, paths: { [string]: Path }, holes: { Hole }
 	if best and bestPath then
 		local y = best.Y
 		local kind = bestPath.Kind
+		local under = y - build.UnderCutStuds
+		local edge = y - build.EdgeDropStuds
 		if kind == "hill" or kind == "link" then
 			if bestGap <= 0 then
-				height = y - cut
+				height = under
 			elseif bestGap <= margin then
-				height = y
+				height = edge
 			else
 				local reach = (bestGap - margin) * slope
-				height = math.clamp(natural, y - reach, y + reach)
+				height = math.clamp(natural, edge - reach, edge + reach)
 			end
 		elseif kind == "spiral" then
-			if bestGap <= build.Spiral.CutBandStuds then
+			if bestGap <= 0 then
+				height = under
+			elseif bestGap <= build.Spiral.CutBandStuds then
 				height = y - cut
 			end
 		elseif kind == "bridge" then
-			local center = y - cut
+			local center = under
 			if bestGap <= 0 then
 				if natural > center or center - natural <= build.EmbankMaxStuds then
 					height = center

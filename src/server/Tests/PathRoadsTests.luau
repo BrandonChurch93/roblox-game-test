@@ -131,7 +131,9 @@ return function(t: Runner.Context)
 				local path = paths[id]
 				local sample = path.Samples[math.floor(#path.Samples / 2)]
 				local height = PathRoads.ground(World, paths, holes, notch, sample.X, sample.Z, sample.Y + 40)
-				t.expect(height).near(sample.Y - cut)
+				t.expect(height).near(sample.Y - World.PathBuild.UnderCutStuds)
+				local thickness = World.PathBuild.DeckThicknessStuds[path.Kind]
+				t.expect(World.PathBuild.UnderCutStuds >= thickness - RoadLayout.levels(World).DeckTop).truthy()
 			end
 			local found = notch :: PathRoads.Notch
 			local middle = (found.From + found.To) / 2
