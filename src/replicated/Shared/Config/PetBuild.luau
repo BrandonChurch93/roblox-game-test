@@ -1060,7 +1060,7 @@ return {
 		},
 		-- Dark birds with a white belly on the bird rig read as penguins, and blades along the body were lost from the front:
 		-- a swift never lands, so it hovers on long wings spread wide in a crescent, with a pale throat and a forked tail.
-		-- Thin flat wings showed only an edge and read as a stick: they are wider and rise in a shallow V.
+		-- Thin flat wings showed only an edge and read as a stick: they are wider and rise in a steep V.
 		skyport_swift = {
 			Hover = true,
 			Pieces = {
@@ -1068,7 +1068,7 @@ return {
 				Belly = { At = { 0, 1.5, -0.72 }, Size = { 0.62, 0.5, 0.3 } },
 				Head = { At = { 0, 1.85, -0.55 }, Size = { 1.3, 1.2, 1.25 } },
 				Beak = { At = { 0, 1.75, -1.2 }, Size = { 0.24, 0.14, 0.24 }, Color = "Strap" },
-				Wing = { At = { -1.75, 1.78, 0.65 }, Size = { 2.0, 0.16, 0.7 }, Turn = { 0, 30, -26 } },
+				Wing = { At = { -1.55, 2.2, 0.6 }, Size = { 2.0, 0.16, 0.75 }, Turn = { 0, 18, -40 } },
 				Foot = { At = { -0.3, 0.78, -0.1 }, Size = { 0.3, 0.12, 0.35 } },
 			},
 			Add = {
