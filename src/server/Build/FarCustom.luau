@@ -89,6 +89,96 @@ local function pavingGrid(lot: Lot, grid: any)
 	end
 end
 
+local NEON = Enum.Material.Neon
+
+local function paletteList(lot: Lot, path: string): { string }
+	local value = lot.m.Palette
+	for piece in string.gmatch(path, "[^%.]+") do
+		value = value[tonumber(piece) or piece]
+	end
+	return value
+end
+
+-- Bulbs along a to b, numbered on from start for the chase; returns the next number.
+local function chaseRun(lot: Lot, a: Vector3, b: Vector3, colors: { string }, start: number): number
+	local m = lot.m
+	local bulbs, neon = m.FarLots.Bulbs, m.FarLots.Neon
+	local count = math.max(1, math.floor((b - a).Magnitude / bulbs.EveryStuds))
+	for k = 0, count - 1 do
+		local bulb = m.Kit.ball(a:Lerp(b, (k + 0.5) / count), bulbs.BulbStuds, {
+			Name = "ChaseBulb",
+			Color = lot.color(colors[(start + k) % #colors + 1]),
+			Material = NEON,
+			Decor = true,
+			CastShadow = false,
+			Tag = neon.ChaseTag,
+			Parent = lot.model,
+		})
+		bulb:SetAttribute("Index", start + k)
+	end
+	return start + count
+end
+
+-- Bulbs round a w by h rectangle in the plane of frame (x across, y up).
+local function chaseFrame(lot: Lot, frame: CFrame, w: number, h: number, colors: { string })
+	local corners = {
+		frame * Vector3.new(-w / 2, -h / 2, 0),
+		frame * Vector3.new(w / 2, -h / 2, 0),
+		frame * Vector3.new(w / 2, h / 2, 0),
+		frame * Vector3.new(-w / 2, h / 2, 0),
+	}
+	local index = 0
+	for k = 1, 4 do
+		index = chaseRun(lot, corners[k], corners[k % 4 + 1], colors, index)
+	end
+end
+
+-- An arcade cabinet standing on frame (its screen toward the frame's front).
+local function cabinet(lot: Lot, frame: CFrame, index: number)
+	local Kit = lot.m.Kit
+	local c = lot.m.FarLots.Cabinet
+	local model = Kit.group("Cabinet", lot.model)
+	local function box(name: string, size: { number }, at: Vector3, color: string, extra: { [string]: any }?)
+		local props: { [string]: any } = { Name = name, Size = Vector3.new(size[1], size[2], size[3]), CFrame = frame * CFrame.new(at), Color = lot.color(color), Parent = model }
+		for key, value in extra or {} do
+			props[key] = value
+		end
+		Kit.part(props)
+	end
+	local b, d, s, t = c.BodyStuds, c.DeckStuds, c.ScreenStuds, c.TopStuds
+	box("CabinetBody", b, Vector3.new(0, b[2] / 2, 0), c.Body)
+	box("CabinetDeck", d, Vector3.new(0, c.DeckY + d[2] / 2, -b[3] / 2 - d[3] / 2 + 0.2), c.Body)
+	box("CabinetScreen", s, Vector3.new(0, c.ScreenY + s[2] / 2, -b[3] / 2 - s[3] / 2 + 0.1), c.Screens[index % #c.Screens + 1], { Material = NEON, Decor = true, CastShadow = false })
+	box("CabinetTop", t, Vector3.new(0, b[2] + t[2] / 2, -0.1), c.Tops[index % #c.Tops + 1], { Material = NEON, Decor = true })
+	local deckTop = c.DeckY + d[2]
+	local front = -b[3] / 2 - d[3] / 2 + 0.2
+	Kit.rod(frame * Vector3.new(-0.7, deckTop, front), frame * Vector3.new(-0.7, deckTop + 0.8, front), 0.25, { Name = "CabinetStick", Color = lot.color("MetalDark"), Decor = true, Parent = model })
+	Kit.ball(frame * Vector3.new(-0.7, deckTop + 0.9, front), 0.5, { Name = "CabinetKnob", Color = lot.color("Neon.Pink"), Decor = true, Parent = model })
+	for k, color in { "Neon.Yellow", "Neon.Lime" } do
+		Kit.ball(frame * Vector3.new(0.3 + k * 0.5, deckTop, front), 0.4, { Name = "CabinetButton", Color = lot.color(color), Material = NEON, Decor = true, CastShadow = false, Parent = model })
+	end
+end
+
+local function cabinets(lot: Lot, list: { { number } }?, base: number)
+	for index, row in list or {} do
+		cabinet(lot, turned(lot, row[1], base, row[2], row[3]), index)
+	end
+end
+
+local function shellHeight(lot: Lot): number
+	local defaults = lot.m.City.Shell
+	return (lot.spec.GroundStoryStuds or defaults.GroundStoryStuds) + (math.max(1, lot.spec.Floors or lot.row.Floors or 1) - 1) * defaults.StoryStuds
+end
+
+-- Neon strips up a shell's two front corners.
+local function frontCorners(lot: Lot, c: any)
+	local body = lot.spec.Body
+	local height = shellHeight(lot)
+	for _, x in { body[1], body[3] } do
+		lot.box(x - c.Studs / 2, body[2] - c.Studs / 2 - 0.2, x + c.Studs / 2, body[2] + c.Studs / 2 - 0.2, lot.top, lot.top + height + 1.4, { Name = "CornerNeon", Color = lot.color(c.Color), Material = NEON, Decor = true, CastShadow = false })
+	end
+end
+
 local function pathOf(lot: Lot, id: string): any
 	local m = lot.m
 	local paths = m.PathRoads.build(m.World, m.RoadPlan)
@@ -465,6 +555,326 @@ function Far.vineyard(lot: Lot, _helpers: Helpers)
 			end
 		end
 	end
+end
+
+-- Arcade Tower: the arcade hall (a shell), the tower on its roof with ribbon windows, neon corners and bands, the pixel sign over the name board, a stepped crown and mast.
+function Far.arcadeTower(lot: Lot, helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local top = lot.top
+	pavingGrid(lot, spec.PavingGrid)
+	helpers.shell(lot)
+	cabinets(lot, spec.Cabinets, top + 0.1)
+	lanterns(lot, spec.Lanterns, top)
+
+	local base = top + shellHeight(lot)
+	local t = spec.Tower
+	local b = t.Body
+	local y1 = base + t.HeightStuds
+	lot.box(b[1], b[2], b[3], b[4], base - 0.2, y1, { Name = "TowerBody", Color = lot.color(t.Wall) })
+	local p = spec.Pixels
+	local pitch = p.PixelStuds + p.GapStuds
+	local w, h = p.Columns * pitch + p.GapStuds, p.Rows * pitch + p.GapStuds
+	local boardY0 = base + p.BottomStuds
+	local boardY1 = boardY0 + h
+	local face = b[2]
+
+	local ribbon = t.Ribbon
+	local function pane(x0: number, z0: number, x1: number, z1: number, y0: number, yb: number)
+		local part = lot.box(x0, z0, x1, z1, y0, yb, { Name = "Window", Color = lot.color("WindowDay"), CastShadow = false })
+		part:AddTag("LitWindow")
+		part:SetAttribute("AlwaysLit", true)
+	end
+	local y = base
+	while y + ribbon.HeadStuds <= y1 - 1 do
+		local ya, yb = y + ribbon.SillStuds, y + ribbon.HeadStuds
+		local inX0, inX1 = b[1] + ribbon.MarginStuds, b[3] - ribbon.MarginStuds
+		local inZ0, inZ1 = b[2] + ribbon.MarginStuds, b[4] - ribbon.MarginStuds
+		if yb < boardY0 - 1 or ya > boardY1 + p.FrameStuds + 2 then
+			pane(inX0, face - ribbon.ProudStuds, inX1, face, ya, yb)
+		end
+		pane(inX0, b[4], inX1, b[4] + ribbon.ProudStuds, ya, yb)
+		pane(b[1] - ribbon.ProudStuds, inZ0, b[1], inZ1, ya, yb)
+		pane(b[3], inZ0, b[3] + ribbon.ProudStuds, inZ1, ya, yb)
+		y += ribbon.EveryStuds
+	end
+	local corner = t.Corner
+	for _, x in { b[1], b[3] } do
+		for _, z in { b[2], b[4] } do
+			lot.box(x - corner.Studs / 2, z - corner.Studs / 2, x + corner.Studs / 2, z + corner.Studs / 2, base, y1, { Name = "CornerNeon", Color = lot.color(corner.Color), Material = NEON, Decor = true, CastShadow = false })
+		end
+	end
+	local bands = t.Bands
+	local band = 0
+	local by = base + bands.EveryStuds
+	while by < y1 - 1 do
+		band += 1
+		local out = bands.ProudStuds
+		lot.box(b[1] - out, b[2] - out, b[3] + out, b[4] + out, by - bands.Studs / 2, by + bands.Studs / 2, {
+			Name = "NeonBand",
+			Color = lot.color(bands.Colors[(band - 1) % #bands.Colors + 1]),
+			Material = NEON,
+			Decor = true,
+			CastShadow = false,
+		})
+		by += bands.EveryStuds
+	end
+
+	-- The pixel sign: tiles on a dark back, waves ring out from its middle (NeonFx).
+	local tiles = paletteList(lot, m.FarLots.Neon.Tiles)
+	local backZ = face - p.BackStuds
+	lot.box(-w / 2, backZ, w / 2, face, boardY0, boardY1, { Name = "PixelBack", Color = lot.color(p.Back) })
+	local fs = p.FrameStuds
+	for _, edge in { { -w / 2 - fs, boardY0 - fs, w / 2 + fs, boardY0 }, { -w / 2 - fs, boardY1, w / 2 + fs, boardY1 + fs }, { -w / 2 - fs, boardY0, -w / 2, boardY1 }, { w / 2, boardY0, w / 2 + fs, boardY1 } } do
+		lot.box(edge[1], backZ - 0.3, edge[3], face, edge[2], edge[4], { Name = "PixelFrame", Color = lot.color(p.Frame), Material = NEON, Decor = true, CastShadow = false })
+	end
+	for col = 1, p.Columns do
+		for row = 1, p.Rows do
+			local cx = -w / 2 + p.GapStuds / 2 + (col - 0.5) * pitch
+			local cy = boardY0 + p.GapStuds / 2 + (row - 0.5) * pitch
+			local dc, dr = col - (p.Columns + 1) / 2, row - (p.Rows + 1) / 2
+			local wave = math.floor(math.sqrt(dc * dc + dr * dr))
+			local tile = lot.box(cx - p.PixelStuds / 2, backZ - 0.3, cx + p.PixelStuds / 2, backZ, cy - p.PixelStuds / 2, cy + p.PixelStuds / 2, {
+				Name = "Pixel",
+				Color = lot.color(tiles[wave % #tiles + 1]),
+				Material = NEON,
+				Decor = true,
+				CastShadow = false,
+				Tag = m.FarLots.Neon.TileTag,
+			})
+			tile:SetAttribute("Wave", wave)
+		end
+	end
+	chaseFrame(lot, lot.frame * CFrame.new(0, (boardY0 + boardY1) / 2, backZ - 0.6), w + fs * 2 + 1.2, h + fs * 2 + 1.2, { "Neon.Yellow" })
+	local nb = spec.NameBoard
+	local size = nb.Size
+	local nameY = base + nb.BottomStuds
+	lot.shapes({ { "box", { 0, nameY - top, face - size[3] / 2 }, size, "SignBoard", { Name = "NameSign", Tag = "NeonSign", Label = "SignText" } } }, top)
+	chaseFrame(lot, lot.frame * CFrame.new(0, nameY + size[2] / 2, face - size[3] - 0.3), size[1] + 1, size[2] + 1, { "Neon.Accent", "Neon.Pink" })
+
+	local cy = y1
+	for _, tier in spec.Crown do
+		local half = tier[1] / 2
+		lot.box(-half, -half, half, half, cy, cy + tier[2], { Name = "Crown", Color = lot.color(tier[3]), Material = if tier[4] then NEON else nil })
+		cy += tier[2]
+	end
+	local mast = spec.Mast
+	Kit.rod(lot.at(0, cy, 0), lot.at(0, cy + mast.HeightStuds, 0), mast.Studs, { Name = "Mast", Color = lot.color(mast.Color), Parent = lot.model })
+	Kit.ball(lot.at(0, cy + mast.HeightStuds + mast.Ball * 0.35, 0), mast.Ball, { Name = "MastBall", Color = lot.color(mast.BallColor), Material = NEON, Decor = true, CastShadow = false, Parent = lot.model })
+end
+
+-- Pixel Plaza: a framed floor of light up tiles (waves run across it, NeonFx), the giant joystick in its middle, cabinets, benches and the name board.
+function Far.pixelPlaza(lot: Lot, _helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local top = lot.top
+	pavingGrid(lot, spec.PavingGrid)
+	local f = spec.Floor
+	local r = f.Rect
+	local pitch = f.TileStuds + f.GapStuds
+	local cols = math.floor((r[3] - r[1]) / pitch)
+	local rows = math.floor((r[4] - r[2]) / pitch)
+	local x0 = (r[1] + r[3]) / 2 - cols * pitch / 2
+	local z0 = (r[2] + r[4]) / 2 - rows * pitch / 2
+	local floorTop = top + f.LiftStuds
+	lot.model.PrimaryPart = lot.box(x0 - f.FrameStuds, z0 - f.FrameStuds, x0 + cols * pitch + f.FrameStuds, z0 + rows * pitch + f.FrameStuds, top - 0.2, floorTop, { Name = "FloorFrame", Color = lot.color(f.Frame), CastShadow = false })
+	local tiles = paletteList(lot, m.FarLots.Neon.Tiles)
+	local keep = f.Keep
+	for col = 1, cols do
+		for row = 1, rows do
+			local cx, cz = x0 + (col - 0.5) * pitch, z0 + (row - 0.5) * pitch
+			if math.sqrt((cx - keep[1]) ^ 2 + (cz - keep[2]) ^ 2) < keep[3] then
+				continue
+			end
+			local half = f.TileStuds / 2
+			local tile = lot.box(cx - half, cz - half, cx + half, cz + half, floorTop - 0.05, floorTop + 0.05, {
+				Name = "FloorTile",
+				Color = lot.color(tiles[(col + row) % #tiles + 1]),
+				Material = NEON,
+				CastShadow = false,
+				Tag = m.FarLots.Neon.TileTag,
+			})
+			tile:SetAttribute("Wave", col + row)
+		end
+	end
+
+	local j = spec.Joystick
+	local jb, jp = j.Base, j.Plate
+	local baseTop = floorTop + jb[2]
+	lot.box(-jb[1] / 2, -jb[3] / 2, jb[1] / 2, jb[3] / 2, floorTop, baseTop, { Name = "JoystickBase", Color = lot.color(jb[4]) })
+	lot.box(-jp[1] / 2, -jp[3] / 2, jp[1] / 2, jp[3] / 2, baseTop, baseTop + jp[2], { Name = "JoystickPlate", Color = lot.color(jp[4]), Material = NEON })
+	local plateTop = baseTop + jp[2]
+	local tip = lot.at(j.Tip[1], top + j.Tip[2], j.Tip[3])
+	Kit.column(lot.at(j.Root[1], plateTop, j.Root[2]), 0.8, j.StickStuds * 2.2, { Name = "JoystickBoot", Color = lot.color(j.Stick), Parent = lot.model })
+	Kit.rod(lot.at(j.Root[1], plateTop, j.Root[2]), tip, j.StickStuds, { Name = "JoystickStick", Color = lot.color(j.Stick), Parent = lot.model })
+	Kit.ball(tip, j.Ball, { Name = "JoystickBall", Color = lot.color(j.BallColor), Parent = lot.model })
+	for _, button in j.Buttons do
+		Kit.column(lot.at(button[1], plateTop, button[2]), 0.9, button[3], { Name = "JoystickButton", Color = lot.color(button[4]), Material = NEON, Parent = lot.model })
+	end
+	cabinets(lot, spec.Cabinets, top)
+	lanterns(lot, spec.Lanterns, top)
+	signPost(lot, spec.Sign, top)
+end
+
+-- Claw Palace: the hall (a shell) with a giant claw machine for a front: base with chute and stick, a glass case of prize capsules, the claw on its gantry, the lit marquee.
+function Far.clawPalace(lot: Lot, helpers: Helpers)
+	local spec, Kit = lot.spec, lot.m.Kit
+	local top = lot.top
+	pavingGrid(lot, spec.PavingGrid)
+	helpers.shell(lot)
+	cabinets(lot, spec.Cabinets, top + 0.1)
+	frontCorners(lot, spec.Corners)
+	lanterns(lot, spec.Lanterns, top)
+
+	local mc = spec.Machine
+	local xa, xb, za, zb = mc.X[1], mc.X[2], mc.Z[1], mc.Z[2]
+	local baseTop = top + mc.BaseStuds
+	local caseTop = baseTop + mc.CaseStuds
+	local body = lot.color(mc.Body)
+	lot.box(xa, za, xb, zb, top, baseTop, { Name = "MachineBase", Color = body })
+	lot.box(xa + 1.5, za - 0.3, xb - 1.5, za, top + 1, baseTop - 1.2, { Name = "MachinePanel", Color = lot.color(mc.Panel) })
+	local chute = mc.Chute
+	lot.box(xb - 3 - chute[1], za - 0.6, xb - 3, za - 0.3, top + 1.6, top + 1.6 + chute[2], { Name = "PrizeChute", Color = lot.color("Neon.Cabinet") })
+	chaseFrame(lot, lot.frame * CFrame.new(xb - 3 - chute[1] / 2, top + 1.6 + chute[2] / 2, za - 0.9), chute[1] + 1, chute[2] + 1, { "Neon.Accent" })
+	local st = mc.Stick
+	lot.box(xa + 2, za - 3, xa + 12, za, baseTop - 2.4, baseTop - 1.2, { Name = "MachineLedge", Color = body })
+	local stickFoot = lot.at(xa + st.At, baseTop - 1.2, za - 1.5)
+	Kit.rod(stickFoot, stickFoot + Vector3.yAxis * 2.4, st.Studs, { Name = "MachineStick", Color = lot.color("MetalDark"), Parent = lot.model })
+	Kit.ball(stickFoot + Vector3.yAxis * 2.6, st.Ball, { Name = "MachineKnob", Color = lot.color(st.BallColor), Material = NEON, Parent = lot.model })
+	Kit.column(lot.at(xa + st.At + 3, baseTop - 1.2, za - 1.5), 0.5, 1.8, { Name = "MachineButton", Color = lot.color("Neon.Lime"), Material = NEON, Parent = lot.model })
+
+	local post = mc.PostStuds
+	for _, x in { xa + post / 2, xb - post / 2 } do
+		for _, z in { za + post / 2, zb - post / 2 } do
+			Kit.column(lot.at(x, baseTop, z), mc.CaseStuds, post, { Name = "CasePost", Color = lot.color(mc.Post), Material = NEON, Parent = lot.model })
+		end
+	end
+	local glass = { Name = "CaseGlass", Color = lot.color(mc.Pane), Transparency = mc.PaneShare, CastShadow = false }
+	lot.box(xa + post, za + 0.2, xb - post, za + 0.5, baseTop, caseTop - 0.8, table.clone(glass))
+	lot.box(xa + 0.2, za + post, xa + 0.5, zb - post, baseTop, caseTop - 0.8, table.clone(glass))
+	lot.box(xb - 0.5, za + post, xb - 0.2, zb - post, baseTop, caseTop - 0.8, table.clone(glass))
+	lot.box(xa, za, xb, zb, caseTop - 0.8, caseTop, { Name = "CaseRoof", Color = body })
+	lot.box(xa + 0.6, za + 0.6, xb - 0.6, zb - 0.2, baseTop, baseTop + 0.4, { Name = "PrizeFloor", Color = lot.color(mc.Panel) })
+
+	local prizes = mc.Prizes
+	local random = Random.new(prizes.Seed)
+	local floorY = baseTop + 0.4
+	for index = 1, prizes.Count do
+		local d = random:NextNumber(prizes.Studs[1], prizes.Studs[2])
+		local x = random:NextNumber(xa + 2 + d / 2, xb - 2 - d / 2)
+		local z = random:NextNumber(za + 1.2 + d / 2, zb - 1 - d / 2)
+		local layer = if index > prizes.Count * 0.6 then 1 else 0
+		local at = lot.at(x, floorY + d / 2 + layer * d * 0.6, z)
+		local tilt = CFrame.Angles(random:NextNumber(-0.5, 0.5), random:NextNumber(0, math.pi * 2), random:NextNumber(-0.5, 0.5))
+		local frame = CFrame.new(at) * tilt
+		local color = prizes.Colors[(index - 1) % #prizes.Colors + 1]
+		local shell = Kit.part({ Name = "Prize", Size = Vector3.new(d, d * 1.15, d), CFrame = frame, Color = lot.color(color), Decor = true, Parent = lot.model })
+		sphere(shell)
+		local cap = Kit.part({ Name = "PrizeCap", Size = Vector3.new(d * 1.02, d * 0.6, d * 1.02), CFrame = frame * CFrame.new(0, d * 0.3, 0), Color = lot.color(prizes.Cap), Decor = true, CastShadow = false, Parent = lot.model })
+		sphere(cap)
+	end
+
+	local cl = mc.Claw
+	local railY = caseTop - 1.6
+	local clawX = (xa + xb) / 2 + cl.X
+	local zMid = (za + zb) / 2
+	for _, z in { za + 1.4, zb - 1.4 } do
+		Kit.rod(lot.at(xa + 1, railY, z), lot.at(xb - 1, railY, z), cl.RailStuds, { Name = "GantryRail", Color = lot.color(cl.Rail), Decor = true, Parent = lot.model })
+	end
+	Kit.rod(lot.at(clawX, railY, za + 1.4), lot.at(clawX, railY, zb - 1.4), cl.RailStuds, { Name = "GantryBridge", Color = lot.color(cl.Rail), Decor = true, Parent = lot.model })
+	lot.box(clawX - 1.2, zMid - 1.2, clawX + 1.2, zMid + 1.2, railY - 1.4, railY + 0.4, { Name = "Carriage", Color = lot.color(cl.Rail), Decor = true })
+	local hub = lot.at(clawX, railY - 1.4 - cl.DropStuds, zMid)
+	Kit.rod(lot.at(clawX, railY - 1.4, zMid), hub, cl.Cable, { Name = "ClawCable", Color = lot.color(cl.Rail), Decor = true, CastShadow = false, Parent = lot.model })
+	Kit.ball(hub, cl.Hub, { Name = "ClawHub", Color = lot.color(cl.HubColor), Decor = true, Parent = lot.model })
+	local pitch = math.rad(cl.ProngDeg)
+	for k = 1, cl.Prongs do
+		local yaw = math.rad(k * 360 / cl.Prongs)
+		local out = lot.frame:VectorToWorldSpace(Vector3.new(math.sin(yaw), 0, math.cos(yaw)))
+		local knee = hub + out * math.sin(pitch) * cl.ProngStuds - Vector3.yAxis * math.cos(pitch) * cl.ProngStuds * 0.6
+		local toe = knee - out * cl.ProngStuds * 0.3 - Vector3.yAxis * cl.ProngStuds * 0.35
+		Kit.rod(hub, knee, 0.5, { Name = "ClawProng", Color = lot.color(cl.HubColor), Decor = true, Parent = lot.model })
+		Kit.rod(knee, toe, 0.45, { Name = "ClawProng", Color = lot.color(cl.HubColor), Decor = true, Parent = lot.model })
+	end
+
+	local mq = mc.Marquee
+	local width = xb - xa
+	lot.shapes({ { "box", { (xa + xb) / 2, caseTop - top, za + mq.DepthStuds / 2 }, { width, mq.HeightStuds, mq.DepthStuds }, mq.Color, { Name = "Marquee", Tag = "NeonSign", Label = "SignText" } } }, top)
+	chaseFrame(lot, lot.frame * CFrame.new((xa + xb) / 2, caseTop + mq.HeightStuds / 2, za - 0.4), width + 0.6, mq.HeightStuds + 0.6, { "Neon.Yellow", "Neon.Pink" })
+	chaseRun(lot, lot.at(xa + 0.6, baseTop - 0.4, za - 0.5), lot.at(xb - 0.6, baseTop - 0.4, za - 0.5), { "Neon.Accent", "Neon.Yellow" }, 0)
+end
+
+-- Bay Cinema: the hall (a shell) with a marquee canopy and its name board in chase bulbs, lit poster frames, a blade sign of letters.
+function Far.cinema(lot: Lot, helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local top = lot.top
+	pavingGrid(lot, spec.PavingGrid)
+	helpers.shell(lot)
+	lanterns(lot, spec.Lanterns, top)
+	local face = spec.Body[2]
+	local height = shellHeight(lot)
+
+	local c = spec.Canopy
+	local yb = top + c.BottomStuds
+	local yt = yb + c.ThicknessStuds
+	local zf = face - c.ReachStuds
+	local xa, xb = c.X[1], c.X[2]
+	lot.box(xa, zf, xb, face, yb, yt, { Name = "Canopy", Color = lot.color(c.Color) })
+	lot.box(xa + 1, zf + 1, xb - 1, face - 0.5, yb - 0.1, yb, { Name = "CanopySoffit", Color = lot.color("WindowLit"), Tag = "NeonSign", Decor = true, CastShadow = false })
+	lot.box(xa - 0.3, zf - 0.3, xb + 0.3, zf, yb, yt, { Name = "CanopyEdge", Color = lot.color(c.Edge), Material = NEON, Decor = true, CastShadow = false })
+	for _, x in { xa - 0.3, xb } do
+		lot.box(x, zf, x + 0.3, face, yb, yt, { Name = "CanopyEdge", Color = lot.color(c.Edge), Material = NEON, Decor = true, CastShadow = false })
+	end
+	local bd = c.Board
+	local boardW = xb - xa - 2
+	lot.shapes({ { "box", { 0, yt - top, zf + 0.4 + bd.ThicknessStuds / 2 }, { boardW, bd.HeightStuds, bd.ThicknessStuds }, bd.Color, { Name = "MarqueeBoard", Tag = "NeonSign", Label = "SignText" } } }, top)
+	chaseFrame(lot, lot.frame * CFrame.new(0, yt + bd.HeightStuds / 2, zf - 0.1), boardW + 1, bd.HeightStuds + 1, { "Neon.Yellow", "WindowLit" })
+	local index = chaseRun(lot, lot.at(xa + 0.5, yb - 0.5, zf + 0.6), lot.at(xb - 0.5, yb - 0.5, zf + 0.6), { "WindowLit" }, 0)
+	for _, x in { xa + 0.6, xb - 0.6 } do
+		index = chaseRun(lot, lot.at(x, yb - 0.5, zf + 0.6), lot.at(x, yb - 0.5, face - 0.6), { "WindowLit" }, index)
+	end
+	for _, x in { xa + 2, xb - 2, -8, 8 } do
+		Kit.rod(lot.at(x, top + height - 2, face), lot.at(x, yt + bd.HeightStuds - 0.5, zf + 0.9 + bd.ThicknessStuds), c.RodStuds, { Name = "CanopyRod", Color = lot.color("MetalDark"), Decor = true, CastShadow = false, Parent = lot.model })
+	end
+
+	local ps = spec.Poster
+	for _, poster in spec.Posters do
+		local x = poster[1]
+		local y0, y1 = top + ps.BottomStuds, top + ps.BottomStuds + ps.HeightStuds
+		local fr = ps.FrameStuds
+		lot.box(x - ps.WidthStuds / 2 - fr, face - 0.5, x + ps.WidthStuds / 2 + fr, face, y0 - fr, y1 + fr, { Name = "PosterFrame", Color = lot.color(ps.Frame) })
+		lot.box(x - ps.WidthStuds / 2, face - 0.7, x + ps.WidthStuds / 2, face - 0.5, y0, y1, { Name = "Poster", Color = lot.color(poster[2]), Decor = true, CastShadow = false })
+		lot.shapes({
+			{ "cyl", { x, ps.BottomStuds + ps.HeightStuds * 0.62, face - 0.8 }, 0.2, ps.WidthStuds * 0.62, poster[3], { Name = "PosterSpot", Axis = "z", Neon = true, Decor = true, Shadow = false } },
+			{ "box", { x, ps.BottomStuds + 1, face - 0.8 }, { ps.WidthStuds - 1.6, 1.4, 0.15 }, poster[3], { Name = "PosterTitle", Neon = true, Decor = true, Shadow = false } },
+			{ "box", { x, ps.BottomStuds + 2.9, face - 0.8 }, { ps.WidthStuds - 3, 0.5, 0.15 }, "BuildingWhite", { Name = "PosterLine", Decor = true, Shadow = false } },
+		}, top)
+		chaseFrame(lot, lot.frame * CFrame.new(x, (y0 + y1) / 2, face - 0.9), ps.WidthStuds + fr * 2 + 0.8, ps.HeightStuds + fr * 2 + 0.8, { "WindowLit" })
+	end
+
+	-- The blade: the name's letters one above the other, read from up and down the street.
+	local blade = spec.Blade
+	local letters = {}
+	for letter in string.gmatch(string.upper(lot.row.Name), "%S") do
+		table.insert(letters, letter)
+	end
+	local t, depth, step = blade.ThicknessStuds, blade.DepthStuds, blade.LetterStuds
+	local bx = blade.X
+	local bottom = top + blade.BottomStuds
+	local bladeTop = bottom + #letters * step
+	for index, letter in letters do
+		local ly1 = bladeTop - (index - 1) * step
+		local board = lot.box(bx - t / 2, face - depth, bx + t / 2, face, ly1 - step, ly1, { Name = "BladeLetter", Color = lot.color("SignBoard"), Tag = "NeonSign" })
+		for _, side in { Enum.NormalId.Left, Enum.NormalId.Right } do
+			m.Props.signFace(m, board, side, letter, m.Palette.SignText)
+		end
+	end
+	local e = blade.EdgeStuds
+	local edge = { Name = "BladeEdge", Color = lot.color(blade.Edge), Material = NEON, Decor = true, CastShadow = false }
+	lot.box(bx - t / 2 - 0.1, face - depth - e, bx + t / 2 + 0.1, face - depth, bottom - e, bladeTop + e, table.clone(edge))
+	lot.box(bx - t / 2 - 0.1, face - depth - e, bx + t / 2 + 0.1, face, bladeTop, bladeTop + e, table.clone(edge))
+	lot.box(bx - t / 2 - 0.1, face - depth - e, bx + t / 2 + 0.1, face, bottom - e, bottom, table.clone(edge))
+	for _, side in { -1, 1 } do
+		chaseRun(lot, lot.at(bx + side * (t / 2 + 0.35), bottom, face - depth + 0.6), lot.at(bx + side * (t / 2 + 0.35), bladeTop, face - depth + 0.6), { "Neon.Yellow" }, 0)
+	end
+	Kit.ball(lot.at(bx, bladeTop + e + blade.Star * 0.45, face - depth / 2), blade.Star, { Name = "BladeStar", Color = lot.color(blade.StarColor), Material = NEON, Decor = true, CastShadow = false, Parent = lot.model })
 end
 
 return Far

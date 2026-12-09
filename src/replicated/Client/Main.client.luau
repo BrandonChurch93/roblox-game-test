@@ -21,6 +21,7 @@ local ORDER = {
 	"WorldFx",
 	"BeaconFx",
 	"HomeFx",
+	"NeonFx",
 	"ProxyFx",
 	"GuardianRenderer",
 	"ResidentRenderer",
