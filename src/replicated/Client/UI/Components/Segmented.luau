@@ -76,21 +76,18 @@ function Segmented.new(props: Props)
 	end
 
 	-- A row wider than the room it is given gives up side padding first, so five boards fit a phone.
+	-- Measured, not summed: each segment is wider than its holder by the hit and its focus ring.
 	local function squeeze()
 		local parent = root.Parent
 		local first = entries[1]
-		if not (first and parent and parent:IsA("GuiObject")) then
+		if not (first and parent and parent:IsA("GuiObject")) or root.AbsoluteSize.X <= 0 then
 			return
 		end
 		local scale = scaleOf(first.Label)
-		local text = 0
-		for _, entry in entries do
-			text += math.ceil(entry.Label.TextBounds.X / scale)
-		end
-		local count = #entries
-		local frame = 2 * inset + (count - 1) * Theme.Space.XS
-		local spare = room(parent, scale) - frame - text
-		local nextPad = math.clamp(math.floor(spare / (2 * count)), tightest, widest)
+		local spare = room(parent, scale) - root.AbsoluteSize.X / scale
+		local step = 2 * #entries
+		local shift = if spare < 0 then -math.ceil(-spare / step) else math.floor(spare / step)
+		local nextPad = math.clamp(pad + shift, tightest, widest)
 		if nextPad ~= pad then
 			pad = nextPad
 			for _, entry in entries do
@@ -153,6 +150,7 @@ function Segmented.new(props: Props)
 	if parent and parent:IsA("GuiObject") then
 		table.insert(self._connections, parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(squeeze))
 	end
+	table.insert(self._connections, root:GetPropertyChangedSignal("AbsoluteSize"):Connect(squeeze))
 	squeeze()
 	return self
 end
