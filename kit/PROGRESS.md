@@ -151,6 +151,17 @@ Screens, 2026-12-09 (f3cf971, 9ac6f5f, 18589a4, e84cd78; each pulled by full sha
 - Mailbox and left handed on the iPhone 14 simulator (be6ab48, pulled by full sha, `cksum` equal):
   - At the player's own mailbox the prompt read "Rewards", and tapping it opened Rewards (`PhoneMailbox`).
   - The first mirrored layout put the rail at x 14.9 inside the engine's top bar buttons (`TopbarInset` starts at 164). A mirrored rail now starts after `TopbarInset.Min.X`: measured at x 168.6. The quick buttons arc around the stick (`PhoneLeft2`). Off again, the layout is unchanged (`PhoneRight`).
+- `Screens/Trade` and `Controllers/TradeController` (e298c46, 62a8b19 and the commit after; each pulled by full sha, `cksum` equal):
+  - Request sheet: "Asking you" rows (Trade or No thanks, with time left), "Players here" (Ask to trade, then Asked), the playtime line while under `TradeMinPlaytimeMinutes`, "Nobody here can trade right now." when alone, and "Past trades" (last `TradeLogRows`).
+  - Trade window: two sides, each with Ready or Not ready; your storage below. A card that cannot go on the table shows why (Bonded, Favorite, Following, Paid pet). There is a countdown strip, and the footer holds Cancel and Ready or Wait.
+  - Ask card under the banner for the newest ask, hidden while the Trade screen is open. Both sides land in the trade window when it opens. A "Trade done with {name}." toast. The Menu Trade tile is badged by the asks (`Waiting.trade`).
+  - New admin command `storePet` (staging only).
+  - Live, with the simulated player Juniper:
+    - The ask card showed (`TradeAskCard`), and accepting opened the window on its own (`TradeWindow2`).
+    - Tapping Sand Crab offered it (`TradeWindow3`). Both Ready started "Trading in 0:04" (`TradeCountdown2`).
+    - After the swap, the player held two more pets (duckling, bunny) and Juniper the crab. Both logs hold the entry; the sheet's Past trades read "Gave Sand Crab · Got Duckling, Bunny" (`TradeDone`).
+    - The bonded bunny and the paid-luck pigeon (policy TradingAllowed off) carried their notes.
+  - Fixed after the captures: the ask line was cut ("Juniper wants to..."), so the card is now 640 wide. The card's Locked chip drew under the pet model, so cards keep only the note. The window title is now "Trade with {name}". The sheet fits its content.
 - Rewards now uses `CodeEntry` and fits its measured content (04b01ab). `Rewards6`: no band of empty panel. `Rewards9`: after VIP and the daily claim, the panel grew for the VIP row. Both 8.
 
 Phase: 13 (Sky and events), started 2026-12-09. Phase 12 closed 2026-12-09: G12.1 to G12.7 and GA12.1 pass (Gate evidence, Phase 12). Addendum 01's Phase 13 lines are under Gate evidence, Phase 13.

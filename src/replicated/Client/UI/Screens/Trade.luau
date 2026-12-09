@@ -292,7 +292,6 @@ local function build(context: { close: () -> (), args: any })
 				Caption = rarity,
 				Finish = record.Finish,
 				Selected = chosen,
-				State = if reason then "Locked" else nil,
 				Note = if reason then { Text = T.Blocked[reason], Fill = "Sand", Glyph = "lock" } else nil,
 				Parent = grid,
 				LayoutOrder = order,

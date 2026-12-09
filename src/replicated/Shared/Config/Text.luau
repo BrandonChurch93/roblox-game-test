@@ -1014,7 +1014,7 @@ return {
 		StorageEmpty = "No pets in storage. Move a pet to storage to trade it.",
 		Cancel = "Cancel",
 		Full = "Up to {count} pets each.",
-		Blocked = { Bonded = "Bonded", Favorite = "Favorite", Following = "Following", Paid = "Paid egg" },
+		Blocked = { Bonded = "Bonded", Favorite = "Favorite", Following = "Following", Paid = "Paid pet" },
 	},
 	Leaderboards = {
 		Title = "Leaderboards",
