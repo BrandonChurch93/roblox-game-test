@@ -418,14 +418,25 @@ return {
 			LiftStuds = 0.15,
 		},
 		-- Faint warm wisps rising off the ground stand in for heat shimmer: the engine has no screen distortion.
+		-- Wet roads: the asphalt under each district's Roads folder gains reflectance in steps as the rain comes in. At 0.25 it mirrored a blue sky under grey clouds (G13.1 round 1).
+		Wet = {
+			Folder = "Roads",
+			Material = "SmoothPlastic",
+			Reflectance = { rain = 0.12, thunderstorm = 0.15 },
+			Steps = 4,
+			ChunkParts = 2000,
+			RescanSeconds = 5,
+		},
+		-- The soft texture carries its own falloff: at 0.9 the wisps could not be seen at noon, fully opaque they were a sandstorm (G13.1 round 1).
 		Shimmer = {
 			AreaStuds = 90,
-			Rate = 26,
-			Color = "#FFE2B8",
+			Rate = 45,
+			Color = "#FFD49A",
 			LifeSeconds = { 2.5, 4 },
-			SizeStuds = { 6, 12 },
-			Transparency = { 0.97, 0.9, 1 },
-			RiseStuds = { 1.5, 3 },
+			SizeStuds = { 8, 16 },
+			Transparency = { 1, 0.8, 1 },
+			RiseStuds = { 2, 4 },
+			LightEmission = 0.35,
 		},
 		-- Low banks of fog rolling past at street height; the Atmosphere grade carries the distance.
 		FogBank = {

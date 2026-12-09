@@ -49,6 +49,12 @@ local nextCall: { [string]: number } = {}
 local strikes = 0
 local lastStrike: { [string]: any }? = nil
 local flashUntil = 0
+local WET = CONFIG.Wet
+local WET_MATERIAL = (Enum.Material :: any)[WET.Material]
+local dryReflectance: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
+local wetLevel = 0
+local wetBusy = false
+local wetScanAt = 0
 
 local function range(pair: { number }): NumberRange
 	return NumberRange.new(pair[1], pair[2] or pair[1])
@@ -138,6 +144,7 @@ local function buildSheets()
 		emitter.Speed = range(SHIMMER.RiseStuds)
 		emitter.Lifetime = range(SHIMMER.LifeSeconds)
 		emitter.LightInfluence = 0
+		emitter.LightEmission = SHIMMER.LightEmission
 	end)
 	sheet("FogBank", FOG.AreaStuds, FOG.Rate, function(emitter)
 		emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
@@ -349,6 +356,62 @@ function WeatherFx.strike(ahead: boolean?, hold: number?): { [string]: any }
 	return lastStrike :: { [string]: any }
 end
 
+local function roadParts(): { BasePart }
+	local list = {}
+	local world = workspace:FindFirstChild("World")
+	if not world then
+		return list
+	end
+	for _, zone in world:GetChildren() do
+		local roads = zone:FindFirstChild(WET.Folder)
+		if roads then
+			for _, item in roads:GetDescendants() do
+				if item:IsA("BasePart") and item.Material == WET_MATERIAL then
+					table.insert(list, item)
+				end
+			end
+		end
+	end
+	return list
+end
+
+-- Thousands of road parts: the writes are spread over frames so a change of wetness never hitches.
+local function applyWet(level: number)
+	if wetBusy then
+		return
+	end
+	wetBusy = true
+	wetLevel = level
+	task.spawn(function()
+		for index, part in roadParts() do
+			local dry = dryReflectance[part]
+			if dry == nil then
+				dry = part.Reflectance
+				dryReflectance[part] = dry
+			end
+			part.Reflectance = dry + level
+			if index % WET.ChunkParts == 0 then
+				task.wait()
+			end
+		end
+		wetBusy = false
+	end)
+end
+
+local function refreshWet(shares: { [string]: number }, now: number)
+	local top, target = 0, 0
+	for id, value in WET.Reflectance do
+		top = math.max(top, value)
+		target = math.max(target, value * (shares[id] or 0))
+	end
+	local step = top / WET.Steps
+	local level = math.round(target / step) * step
+	if level ~= wetLevel or (level > 0 and now >= wetScanAt) then
+		wetScanAt = now + WET.RescanSeconds
+		applyWet(level)
+	end
+end
+
 local function refreshBeds(shares: { [string]: number }, dry: boolean)
 	local wanted: { [string]: number } = {}
 	for id, share in shares do
@@ -436,6 +499,7 @@ local function update()
 	placeSheets(eye)
 	poseAurora(eye, shares.aurora or 0, now)
 	refreshBeds(shares, dry)
+	refreshWet(shares, now)
 	refreshCalls(shares, now)
 	refreshStrikes(shares, now)
 end
@@ -458,6 +522,7 @@ function WeatherFx.state(): { [string]: any }
 		LastStrike = lastStrike,
 		Flashing = os.clock() < flashUntil,
 		GroundY = groundY,
+		Wet = wetLevel,
 		Dry = isDry(),
 		Lamps = WorldFx.lampsOn(),
 	}
@@ -503,6 +568,11 @@ function WeatherFx.stop()
 	end
 	flash(false)
 	dropAurora()
+	for part, dry in dryReflectance do
+		part.Reflectance = dry
+	end
+	table.clear(dryReflectance)
+	wetLevel = 0
 	for _, sound in beds do
 		sound:Destroy()
 	end
