@@ -246,17 +246,43 @@ return function(t: Runner.Context)
 			end
 		end)
 
-		t.test("a variant is its base scaled", function()
+		t.test("a variant is its base scaled, raised, and grown around a grown joint's pivot", function()
 			for kind, row in GuardianBuild.Guardians do
 				if row.Base then
 					local base = GuardianSpecs.resolve(GuardianBuild, row.Base) :: any
 					local spec = GuardianSpecs.resolve(GuardianBuild, kind) :: any
+					local raise = row.RaiseStuds or 0
+					local grows = row.JointScales or {}
+					local function plainY(name: string): number
+						return base.Joints[name].Pivot[2] * row.Scale + raise
+					end
+					local function grownAncestor(name: string?): string?
+						while name do
+							if grows[name] then
+								return name
+							end
+							name = base.Joints[name].Parent
+						end
+						return nil
+					end
 					t.expect(#spec.Pieces).equal(#base.Pieces)
 					for name, joint in base.Joints do
-						t.expect(spec.Joints[name].Pivot[2]).near(joint.Pivot[2] * row.Scale, 1e-6)
+						local expected = plainY(name)
+						local ancestor = grownAncestor(joint.Parent)
+						if ancestor then
+							local pivotY = plainY(ancestor)
+							expected = pivotY + (expected - pivotY) * grows[ancestor]
+						end
+						t.expect(spec.Joints[name].Pivot[2]).near(expected, 1e-6)
+					end
+					for index, piece in base.Pieces do
+						local ancestor = grownAncestor(piece.Joint)
+						local grow = if ancestor then grows[ancestor] else 1
+						t.expect(spec.Pieces[index].Size[1]).near(piece.Size[1] * row.Scale * grow, 1e-6)
 					end
 					t.expect(spec.Motion.Idle.BobStuds).near(base.Motion.Idle.BobStuds * row.Scale, 1e-6)
 					t.expect(spec.Name).equal(row.Name)
+					t.expect(spec.JointScales).equal(nil)
 				end
 			end
 		end)
