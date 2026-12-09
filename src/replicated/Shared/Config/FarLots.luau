@@ -226,6 +226,30 @@ return {
 			Lanterns = { { -44, -46 }, { 44, -46 } },
 			Benches = { { -38, -44, 0 } },
 		},
+		-- Tall facades round the outside of the Arcade Loop, each facing the island's middle; bearings (Kit.direction) clear of the causeway, the station, the crossings, the cinema and Claw Palace.
+		neon_blocks = {
+			Kind = "neonBlocks",
+			FrontDeg = 0,
+			RadiusStuds = 296,
+			SinkStuds = 1,
+			-- bearing, width, depth, height, facade, sign color
+			Blocks = {
+				{ 352, 46, 30, 72, 1, "Neon.Pink" },
+				{ 12, 40, 28, 54, 3, "Neon.Accent" },
+				{ 74, 44, 30, 64, 2, "Neon.Yellow" },
+				{ 94, 38, 28, 84, 4, "Neon.Lime" },
+				{ 113, 42, 30, 58, 1, "Neon.Orange" },
+				{ 153, 44, 30, 76, 3, "Neon.Violet" },
+				{ 202, 46, 30, 62, 2, "Neon.Accent" },
+				{ 244, 40, 28, 88, 4, "Neon.Pink" },
+				{ 296, 44, 30, 66, 3, "Neon.Yellow" },
+				{ 334, 40, 28, 50, 2, "Neon.Lime" },
+			},
+			Shopfront = { GlassStuds = { 1.2, 10 }, InsetStuds = 3, StripStuds = 1, StripY = 11.2, Door = { 6, 9 } },
+			Windows = { FirstStuds = 16, EveryY = 10, EveryX = 8, Size = { 4, 5.4 }, TopMarginStuds = 6, SideMarginStuds = 5, ProudStuds = 0.2 },
+			Blade = { WidthStuds = 2.2, ProudStuds = 3, BottomStuds = 16, Share = 0.55, InsetStuds = 4 },
+			Roof = { EdgeStuds = 0.8, Unit = { 10, 4, 8 } },
+		},
 		-- The cinema's front: a marquee canopy with the name board and chase bulbs, poster frames either side, a blade sign of letters.
 		bay_cinema = {
 			Kind = "cinema",

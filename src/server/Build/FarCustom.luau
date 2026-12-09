@@ -801,6 +801,73 @@ function Far.clawPalace(lot: Lot, helpers: Helpers)
 	chaseRun(lot, lot.at(xa + 0.6, baseTop - 0.4, za - 0.5), lot.at(xb - 0.6, baseTop - 0.4, za - 0.5), { "Neon.Accent", "Neon.Yellow" }, 0)
 end
 
+-- Arcade Blocks: tall unnamed facades round the outside of the Arcade Loop, each with a lit shopfront, a door, a window grid, a neon blade and roof edge.
+function Far.neonBlocks(lot: Lot, _helpers: Helpers)
+	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit
+	local top = lot.top
+	local center = lot.at(0, top, 0)
+	local sf, win, blade, roof = spec.Shopfront, spec.Windows, spec.Blade, spec.Roof
+	local doorSize = m.City.Shell.DoorPointStuds
+	for _, row in spec.Blocks do
+		local w, d, h = row[2], row[3], row[4]
+		local at = center + Kit.direction(row[1]) * spec.RadiusStuds
+		local frame = CFrame.lookAt(at, center)
+		local model = Kit.group("Block", lot.model)
+		local sign = lot.color(row[6])
+		local function put(name: string, size: Vector3, offset: Vector3, color: string, extra: { [string]: any }?): Part
+			local props: { [string]: any } = { Name = name, Size = size, CFrame = frame * CFrame.new(offset), Color = color, Parent = model }
+			for key, value in extra or {} do
+				props[key] = value
+			end
+			return Kit.part(props)
+		end
+		local function lit(part: Part)
+			part:AddTag("LitWindow")
+		end
+		local face = -d / 2
+		local body = put("Body", Vector3.new(w, h + spec.SinkStuds, d), Vector3.new(0, (h - spec.SinkStuds) / 2, 0), lot.color(`Neon.Facade.{row[5]}`))
+		model.PrimaryPart = body
+		local glassY = (sf.GlassStuds[1] + sf.GlassStuds[2]) / 2
+		local glassH = sf.GlassStuds[2] - sf.GlassStuds[1]
+		local doorHalf = sf.Door[1] / 2
+		local edgeX = w / 2 - sf.InsetStuds
+		for _, side in { -1, 1 } do
+			local from, to = doorHalf + 0.6, edgeX
+			local pane = put("Glass", Vector3.new(to - from, glassH, 0.3), Vector3.new(side * (from + to) / 2, glassY, face - 0.15), lot.color("WindowDay"), { CastShadow = false })
+			lit(pane)
+			pane:SetAttribute("Storefront", true)
+		end
+		put("Door", Vector3.new(sf.Door[1], sf.Door[2], 0.4), Vector3.new(0, sf.Door[2] / 2, face - 0.2), lot.color("Neon.Night"))
+		put("ShopStrip", Vector3.new(w, sf.StripStuds, 0.6), Vector3.new(0, sf.StripY, face - 0.3), sign, { Material = NEON, Decor = true, CastShadow = false })
+		local bladeX = w / 2 - blade.InsetStuds
+		local bladeH = h * blade.Share
+		put("Blade", Vector3.new(blade.WidthStuds, bladeH, blade.ProudStuds), Vector3.new(bladeX, blade.BottomStuds + bladeH / 2, face - blade.ProudStuds / 2), sign, { Material = NEON, Decor = true, CastShadow = false })
+		local columns = math.floor((w - win.SideMarginStuds * 2) / win.EveryX)
+		local y = win.FirstStuds
+		while y + win.Size[2] <= h - win.TopMarginStuds do
+			local cy = y + win.Size[2] / 2
+			for col = 0, columns - 1 do
+				local cx = -(columns - 1) * win.EveryX / 2 + col * win.EveryX
+				if math.abs(cx - bladeX) < win.EveryX / 2 + blade.WidthStuds then
+					continue
+				end
+				lit(put("Window", Vector3.new(win.Size[1], win.Size[2], win.ProudStuds), Vector3.new(cx, cy, face - win.ProudStuds / 2), lot.color("WindowDay"), { CastShadow = false }))
+			end
+			lit(put("Window", Vector3.new(w - win.SideMarginStuds * 2, win.Size[2], win.ProudStuds), Vector3.new(0, cy, d / 2 + win.ProudStuds / 2), lot.color("WindowDay"), { CastShadow = false }))
+			for _, side in { -1, 1 } do
+				lit(put("Window", Vector3.new(win.ProudStuds, win.Size[2], d - win.SideMarginStuds * 2), Vector3.new(side * (w / 2 + win.ProudStuds / 2), cy, 0), lot.color("WindowDay"), { CastShadow = false }))
+			end
+			y += win.EveryY
+		end
+		local e = roof.EdgeStuds
+		put("RoofEdge", Vector3.new(w + e, e, e), Vector3.new(0, h, face), sign, { Material = NEON, Decor = true, CastShadow = false })
+		local unit = roof.Unit
+		put("RoofUnit", Vector3.new(unit[1], unit[2], unit[3]), Vector3.new(-w / 6, h + unit[2] / 2, d / 6), lot.color("Stone"))
+		local door = frame * Vector3.new(0, doorSize / 2, face - doorSize * 2)
+		lot.tagPoint("DoorPoint", "DoorPoint", door, frame.LookVector, { Zone = lot.row.Zone })
+	end
+end
+
 -- Bay Cinema: the hall (a shell) with a marquee canopy and its name board in chase bulbs, lit poster frames, a blade sign of letters.
 function Far.cinema(lot: Lot, helpers: Helpers)
 	local m, spec, Kit = lot.m, lot.spec, lot.m.Kit

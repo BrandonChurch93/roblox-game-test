@@ -2779,6 +2779,8 @@ return {
 		{ Id = "seabreeze_green", Name = "Seabreeze Green", Zone = "westside", Position = { -950, 390 }, Y = 0, Size = { 234, 110 }, RotationDeg = 0 },
 		{ Id = "lighthouse_green", Name = "Lighthouse Green", Zone = "harbor", Position = { 1148, -560 }, Y = 0, Size = { 70, 70 }, RotationDeg = 0 },
 		{ Id = "ws_row_se", Name = "Ocean Drive Shops", Zone = "westside", Position = { -641, 390 }, Y = 0, Size = { 252, 110 }, RotationDeg = 0 },
+		-- The ring of facades outside the Arcade Loop, centered on the island.
+		{ Id = "neon_blocks", Name = "Arcade Blocks", Zone = "neon", Position = { -1500, 1200 }, Y = 0, Size = { 780, 780 }, RotationDeg = 0 },
 	},
 	-- The Bay Eye turns once per period. A slow start keeps riders in their seats.
 	Wheel = { PeriodSeconds = 150, AccelerationRadPerSec2 = 0.02 },
