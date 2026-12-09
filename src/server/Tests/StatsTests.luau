@@ -162,7 +162,7 @@ local function raceTo(actor: Types.Actor, routeId: string, seconds: number): str
 		error("the simulated run never finished " .. routeId, 0)
 	end
 	local row = (actor.Data :: any).Races[routeId]
-	return row and row.Medal
+	return if row and row.Medal ~= "" then row.Medal else nil
 end
 
 return function(t: Runner.Context)
