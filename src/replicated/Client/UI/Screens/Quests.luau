@@ -136,7 +136,7 @@ local function build(context: { close: () -> (), args: any })
 		local middle = Make.frame({ Name = "Words", Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, face)
 		Make.list(middle, "V", Theme.Space.S)
 		Make.flex(middle)
-		Make.label(Copy.quest(quest.Text, need), { Size = "Title", Font = "Heading", Text = if entry.Claimed then SOFT else LINE, On = FILL }, {
+		Make.label(Copy.quest(quest.Text, need, quest.TextOne), { Size = "Title", Font = "Heading", Text = if entry.Claimed then SOFT else LINE, On = FILL }, {
 			Name = "Text",
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Size = UDim2.fromScale(1, 0),

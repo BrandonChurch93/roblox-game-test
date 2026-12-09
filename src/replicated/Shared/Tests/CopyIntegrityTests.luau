@@ -132,8 +132,14 @@ return function(t: Runner.Context)
 					if string.find(quest.Text, "%d") then
 						error(quest.Id .. ": a digit is typed in " .. quest.Text, 0)
 					end
+					if quest.TextOne and string.find(quest.TextOne, "[%d{}]") then
+						error(quest.Id .. ": TextOne holds a digit or a placeholder: " .. quest.TextOne, 0)
+					end
 					for _, target in quest.Targets do
-						local filled = Copy.quest(quest.Text, target)
+						if target == 1 and not quest.TextOne then
+							error(quest.Id .. ": a target of one needs TextOne", 0)
+						end
+						local filled = Copy.quest(quest.Text, target, quest.TextOne)
 						if string.find(filled, "[{}]") then
 							error(quest.Id .. ": a placeholder is left in " .. filled, 0)
 						end

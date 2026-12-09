@@ -43,6 +43,7 @@ return {
 		{
 			Id = "d_fuse",
 			Text = "Fuse pets {n} times",
+			TextOne = "Fuse pets once",
 			Metric = "pets_fused",
 			Targets = { 1, 2, 3 },
 			Gems = 6,
@@ -75,6 +76,7 @@ return {
 		{
 			Id = "d_medal",
 			Text = "Earn {n} race medals",
+			TextOne = "Earn a race medal",
 			Metric = "race_medals",
 			Targets = { 1, 2, 3 },
 			Gems = 6,
@@ -83,6 +85,7 @@ return {
 		{
 			Id = "d_train",
 			Text = "Gain {n} Sprint levels",
+			TextOne = "Gain a Sprint level",
 			Metric = "sprint_levels",
 			Targets = { 1, 2, 3 },
 			Gems = 5,
@@ -91,6 +94,7 @@ return {
 		{
 			Id = "d_snatch",
 			Text = "Snatch {n} showcase pets",
+			TextOne = "Snatch a showcase pet",
 			Metric = "snatches",
 			Targets = { 1, 2, 3 },
 			Gems = 6,
@@ -99,6 +103,7 @@ return {
 		{
 			Id = "d_save",
 			Text = "Save {n} pets from carriers or raccoons",
+			TextOne = "Save a pet from a carrier or raccoon",
 			Metric = "pets_saved",
 			Targets = { 1, 2, 3 },
 			Gems = 6,
@@ -131,6 +136,7 @@ return {
 		{
 			Id = "d_event",
 			Text = "Take part in {n} city events",
+			TextOne = "Take part in a city event",
 			Metric = "events_joined",
 			Targets = { 1, 2, 3 },
 			Gems = 6,
@@ -181,6 +187,7 @@ return {
 		{
 			Id = "w_legend",
 			Text = "Hatch {n} Legendary or better pets",
+			TextOne = "Hatch a Legendary or better pet",
 			Metric = "legendary_plus_hatched",
 			Targets = { 1, 2, 3 },
 			Gems = 35,

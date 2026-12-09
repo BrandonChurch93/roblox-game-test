@@ -71,7 +71,7 @@ end
 
 function QuestService.text(kind: Kind, entry: Types.QuestEntry): string
 	local row = QuestRules.row(kind, entry.Id)
-	return if row then Copy.quest(row.Text, QuestRules.target(kind, entry.Id, entry.Tier)) else entry.Id
+	return if row then Copy.quest(row.Text, QuestRules.target(kind, entry.Id, entry.Tier), row.TextOne) else entry.Id
 end
 
 -- Progress comes only from the stat a quest names, and stops at its target.

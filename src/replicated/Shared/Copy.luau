@@ -93,7 +93,10 @@ function Copy.row(row: any, field: string, index: number?): string
 	return Copy.fill(value, row.Fill, row)
 end
 
-function Copy.quest(text: string, target: number): string
+function Copy.quest(text: string, target: number, one: string?): string
+	if target == 1 and one then
+		return one
+	end
 	local result = string.gsub(text, "{n}", Copy.fillNumber(target))
 	return result
 end
