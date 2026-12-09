@@ -4,6 +4,7 @@ local Copy = require(script.Parent.Copy)
 local Format = require(script.Parent.Format)
 local Homes = require(Config.Homes) :: any
 local Pets = require(Config.Pets) :: any
+local Season = require(Config.Season) :: any
 local Text = require(Config.Text) :: any
 local Titles = require(Config.Titles) :: any
 local VehicleCosmetics = require(Config.VehicleCosmetics) :: any
@@ -43,7 +44,7 @@ function RewardText.label(reward: { [string]: any }): string
 		local row = Pets.ById[value]
 		return Copy.named(lines.Pet, { pet = if row then row.Name else value })
 	elseif kind == "tokens" then
-		return Copy.named(lines.Tokens, { value = Format.number(value) })
+		return Copy.named(lines.Tokens, { value = Format.number(value), tokens = Season.TokenName })
 	elseif kind == "potion_luck" then
 		return Copy.named(lines.Potion, { value = Format.number(value) })
 	elseif kind == "egg_best_district" then

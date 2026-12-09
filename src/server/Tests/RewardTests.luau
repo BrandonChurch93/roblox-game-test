@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local DailyRules = require(Shared.DailyRules)
 local RankRules = require(Shared.RankRules)
+local RewardText = require(Shared.RewardText)
 local Runner = require(Shared.Tests.Runner)
 local Types = require(Shared.Types)
 local Pets = require(Shared.Config.Pets) :: any
@@ -280,12 +281,14 @@ return function(t: Runner.Context)
 			for _, row in Rewards.Codes do
 				table.insert(rows, row.Reward)
 			end
-			for _, row in (require(Shared.Config.Season) :: any).Tiers do
+			for _, row in (require(Shared.Config.Season) :: any).Rewards do
 				table.insert(rows, row.Free)
 				table.insert(rows, row.Premium)
 			end
 			for _, reward in rows do
 				local actor = fakeActor()
+				local label = RewardText.label(RewardService.describe(actor, reward))
+				t.expect({ reward.Kind, string.find(label, "{", 1, true) == nil and #label > 0 }).deepEqual({ reward.Kind, true })
 				local ok, reason = RewardService.canGrant(actor, reward)
 				t.expect({ reward.Kind, ok, reason }).deepEqual({ reward.Kind, true, "ok" })
 				t.expect({ reward.Kind, RewardService.grant(actor, reward, "test") }).deepEqual({ reward.Kind, true })

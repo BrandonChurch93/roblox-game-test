@@ -214,7 +214,7 @@ return {
 	Reward = {
 		Gems = "{value} gems",
 		Pet = "{pet}",
-		Tokens = "{value} Festival Tokens",
+		Tokens = "{value} {tokens}",
 		Potion = "Luck Potion ×{value}",
 		Egg = "Free egg ×{value}",
 		GemsAndEgg = "{value} gems and a free egg",
