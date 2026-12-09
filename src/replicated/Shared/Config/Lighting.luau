@@ -122,9 +122,10 @@ return {
 	LitWindowTransparency = 0.3,
 	-- Ground floor shop glass: at 0.3 it read as a solid glowing slab and hid the shop inside (Phase 7, W06 at night).
 	StorefrontLitTransparency = 0.75,
+	-- A Tint here multiplies the look's tint. At #EBDCFF in place of the look's, white pavement and the sky read lilac at noon.
 	ZoneGrades = {
-		neon = { Saturation = 0.08, Tint = "#EBDCFF" },
-		ember = { Tint = "#FFE6D2" },
+		neon = { Saturation = 0.08, Tint = "#F3EAFF" },
+		ember = { Tint = "#FFF1E6" },
 		cloud = { Brightness = 0.3, BloomIntensity = 0.15 },
 	},
 	ZoneBlendSeconds = 1,
