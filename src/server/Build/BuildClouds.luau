@@ -90,6 +90,11 @@ local function island(m: any, id: string)
 	local kit = Kit.new(`{BUILDER}:{id}`)
 	local removed = kit:clear()
 	local model = Kit.static(kit:model(id, nil))
+	-- The main island stands for the Cloud Garden proxy: the client hides the proxy while this model is streamed in.
+	if id == config.Main then
+		model:SetAttribute("LandmarkId", id)
+		model:AddTag(World.ProxyBuild.LandmarkTag)
+	end
 	local random = Random.new(config.Seed + math.round(entry.Circle[1] + entry.Circle[2]))
 	local cx, cz, radius = entry.Circle[1], entry.Circle[2], entry.Circle[3]
 	local top = entry.Y
@@ -119,7 +124,7 @@ local function island(m: any, id: string)
 		local pieces = if at <= 0 then 1 else math.max(4, math.floor(2 * math.pi * at / (diameter * 0.7)))
 		for k = 1, pieces do
 			local bearing = (k - 0.5) * 360 / pieces
-			local center = Vector3.new(cx, top - layer.DropStuds, cz) + Kit.direction(bearing) * at
+			local center = Vector3.new(cx, top - layer.DropStuds - diameter / 2, cz) + Kit.direction(bearing) * at
 			Kit.ball(center, diameter, { Name = "Belly", Color = shade, CastShadow = false, Parent = model })
 		end
 	end

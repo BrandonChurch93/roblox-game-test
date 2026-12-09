@@ -251,11 +251,11 @@ return {
 		Top = "Cloud",
 		Shade = "CloudShade",
 		Rim = { SpacingStuds = 18, DiameterStuds = { 24, 34 }, AboveStuds = 5, InsetStuds = 3 },
-		-- Rings of shaded puffs under the top: radius share, drop below the top, diameter share of the entry's radius.
+		-- Rings of shaded puffs under the top: radius share, how far each puff's top sits under the island's top, diameter share of the entry's width.
 		Belly = {
-			{ RadiusShare = 0.78, DropStuds = 16, DiameterShare = 0.36 },
-			{ RadiusShare = 0.42, DropStuds = 34, DiameterShare = 0.5 },
-			{ RadiusShare = 0, DropStuds = 52, DiameterShare = 0.7 },
+			{ RadiusShare = 0.78, DropStuds = 3, DiameterShare = 0.3 },
+			{ RadiusShare = 0.42, DropStuds = 12, DiameterShare = 0.4 },
+			{ RadiusShare = 0, DropStuds = 24, DiameterShare = 0.5 },
 		},
 		-- Low mounds on the main island's top, outside the nursery.
 		Mounds = { Count = 7, DiameterStuds = { 26, 44 }, AboveStuds = 3, FromShare = 0.7, ToShare = 0.88 },
