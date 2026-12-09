@@ -1010,10 +1010,8 @@ return {
 				{ Name = "Spine", Shape = "ell", At = { -0.78, 1.12, 0.4 }, Size = { 0.22, 0.22, 0.9 }, Turn = { 0, -60, 0 }, Color = "#4A3424", Mirror = true },
 				-- With fewer spines the dome read as an otter's back (G12.5 round 4).
 				{ Name = "Spine", Shape = "ell", At = { -0.62, 2.35, -0.08 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -70, -25, 0 }, Color = "#4A3424", Mirror = true },
-				{ Name = "Spine", Shape = "ell", At = { -0.95, 1.85, 0.05 }, Size = { 0.24, 0.24, 0.95 }, Turn = { -30, -60, 0 }, Color = "#4A3424", Mirror = true },
 				{ Name = "Spine", Shape = "ell", At = { 0, 2.42, 0.32 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -50, 0, 0 }, Color = "#4A3424" },
 				{ Name = "Spine", Shape = "ell", At = { 0, 2.05, 0.98 }, Size = { 0.24, 0.24, 1.0 }, Turn = { -25, 0, 0 }, Color = "#4A3424" },
-				{ Name = "Spine", Shape = "ell", At = { 0, 1.4, 1.28 }, Size = { 0.22, 0.22, 0.9 }, Turn = { -5, 0, 0 }, Color = "#4A3424" },
 			},
 		},
 		-- One cream ball on a quad read as a squirrel or a teddy: dark and pale stripes down the back, cheek pouches and a small muzzle.
