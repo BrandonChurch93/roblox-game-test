@@ -729,7 +729,7 @@ local function onFootReason(actor: Actor): string?
 		return nil
 	end
 	for _, eggId in EggService.carried(actor) do
-		if EggService.isContested(eggId) then
+		if EggService.isContestedFor(actor, eggId) then
 			return "Vehicle.HotEgg"
 		end
 	end

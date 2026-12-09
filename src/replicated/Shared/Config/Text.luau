@@ -829,8 +829,8 @@ return {
 			guardian_rampage_left = "{guardian} stomped off before it tired out.",
 		},
 		You = {
-			CrateOpened = "You open the crate. A {egg} is yours.",
-			CrateGolden = "A {egg} was in the crate. Get it home before someone bonks you.",
+			CrateOpened = "A {egg} was in the crate. Get it home before someone bonks you.",
+			CrateGolden = "A {egg} was in the crate. Everyone wants this one. Get it home.",
 			GrandPrixJoined = "You are on the grid for the Grand Prix on {route}.",
 			GrandPrixPlace = "You finish in place {place} of {total}. You earn {gems} Gems and {amount}.",
 			GrandPrixFinished = "You finish in place {place} of {total}. You earn {amount}.",

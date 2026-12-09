@@ -41,7 +41,7 @@ type Nest = {
 	Crate: Crate?,
 }
 -- A hot egg knocked out of a carrier's arms lies where they fell until someone takes it or it goes back.
-type Drop = { By: number, LockUntil: number, Origin: string? }
+type Drop = { By: number, LockUntil: number, Origin: string?, Marked: boolean? }
 -- An Egg Rush crate: its egg is rolled when it is first opened, so what it holds is never seen before.
 type Crate = { District: string, Hold: number, Model: Model, Rolled: string? }
 type Hold = { Key: string, At: number }
@@ -90,6 +90,13 @@ end
 
 function EggService.isContested(eggId: string): boolean
 	return table.find(Balance.ContestedEggKinds, kindOf(eggId)) ~= nil
+end
+
+-- A day or night egg from an Egg Rush crate is contested by where it came from, not by its kind.
+local marked: { [number]: string } = {}
+
+function EggService.isContestedFor(actor: Actor, eggId: string): boolean
+	return EggService.isContested(eggId) or marked[actor.UserId] == eggId
 end
 
 local function clockEgg(district: string): string
@@ -288,6 +295,9 @@ local function setHot(actor: Actor, untilTime: number?)
 		hotTimers[actor.UserId] = nil
 	end
 	StateService.set(actor, HOT_PATH, untilTime)
+	if not untilTime then
+		marked[actor.UserId] = nil
+	end
 	if ActorService.isActive(actor) then
 		StateService.setPublic(actor, "HotUntil", untilTime)
 	end
@@ -404,9 +414,10 @@ function EggService.grab(actor: Actor, key: string, skipHold: boolean?): (boolea
 	if #carry >= EggService.capacity(actor) then
 		return false, Net.Reason.Full
 	end
-	if EggService.isContested(eggId) then
+	local contested = EggService.isContested(eggId) or nest.Crate ~= nil or (nest.Drop ~= nil and nest.Drop.Marked == true)
+	if contested then
 		for _, held in carry do
-			if EggService.isContested(held) then
+			if EggService.isContestedFor(actor, held) then
 				return false, Net.Reason.NotAllowed
 			end
 		end
@@ -436,9 +447,12 @@ function EggService.grab(actor: Actor, key: string, skipHold: boolean?): (boolea
 	table.insert(carry, eggId)
 	setCarry(actor, carry)
 	StateService.increment(actor, { "Stats", "eggs_grabbed" }, 1)
-	if EggService.isContested(eggId) then
+	if contested then
 		hotOrigins[actor.UserId] = if drop then drop.Origin else key
 		setHot(actor, ClockService.now() + Balance.ContestedEggHotSeconds)
+		if not EggService.isContested(eggId) then
+			marked[actor.UserId] = eggId
+		end
 	end
 	EggService.Grabbed:Fire(actor, eggId, key)
 	return true, Net.Reason.Ok
@@ -482,7 +496,7 @@ function EggService.isHotCarrier(actor: Actor): boolean
 		return false
 	end
 	for _, eggId in EggService.carried(actor) do
-		if EggService.isContested(eggId) then
+		if EggService.isContestedFor(actor, eggId) then
 			return true
 		end
 	end
@@ -508,7 +522,7 @@ function EggService.dropHot(actor: Actor): string?
 	local carry = EggService.carried(actor)
 	local at: number? = nil
 	for index, eggId in carry do
-		if EggService.isContested(eggId) then
+		if EggService.isContestedFor(actor, eggId) then
 			at = index
 			break
 		end
@@ -518,6 +532,7 @@ function EggService.dropHot(actor: Actor): string?
 		return nil
 	end
 	local eggId = table.remove(carry, at) :: string
+	local wasMarked = not EggService.isContested(eggId)
 	setCarry(actor, carry)
 	setHot(actor, nil)
 	local origin = hotOrigins[actor.UserId]
@@ -550,6 +565,7 @@ function EggService.dropHot(actor: Actor): string?
 			By = actor.UserId,
 			LockUntil = now + Balance.DroppedEggBonkedLockSeconds,
 			Origin = if Eggs.ById[eggId].Kind == "golden" then origin else nil,
+			Marked = wasMarked,
 		},
 	}
 	nests[key] = nest
@@ -637,7 +653,7 @@ function EggService.stash(actor: Actor, capacity: number): number
 	local moved = 0
 	local trunk = table.clone((actor.Data :: Types.PlayerData).Trunk)
 	for _, eggId in carry do
-		if moved < room and not (hot and EggService.isContested(eggId)) then
+		if moved < room and not (hot and EggService.isContestedFor(actor, eggId)) then
 			trunk[eggId] = (trunk[eggId] or 0) + 1
 			moved += 1
 		else

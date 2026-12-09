@@ -143,6 +143,7 @@ return {
 			ProbeAboveStuds = 160,
 			ProbeDepthStuds = 320,
 			MaxRiseStuds = 14,
+			MaxOverGroundStuds = 4,
 			MinNormalY = 0.85,
 			MinGapStuds = 18,
 			Tries = 40,

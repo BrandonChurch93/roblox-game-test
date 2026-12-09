@@ -138,8 +138,12 @@ end
 local landingParams = RaycastParams.new()
 landingParams.FilterType = Enum.RaycastFilterType.Include
 landingParams.IgnoreWater = false
+local terrainParams = RaycastParams.new()
+terrainParams.FilterType = Enum.RaycastFilterType.Include
+terrainParams.FilterDescendantsInstances = { workspace.Terrain }
 
--- Open ground around a center: no roof, no water, no steep slope, not on top of another pick.
+-- Open ground around a center: no roof, no water, no steep slope, not on top of another pick. A spot is
+-- measured against the terrain under it, so a district whose habitat sits on a roof still gets street spots.
 local function landing(center: Vector3, inner: number, count: number): { Vector3 }
 	local look = PLAY.Landing
 	local include: { Instance } = { workspace.Terrain }
@@ -155,11 +159,17 @@ local function landing(center: Vector3, inner: number, count: number): { Vector3
 		local angle = random:NextNumber(0, 2 * math.pi)
 		local reach = inner + random:NextNumber(look.RingStuds[1], look.RingStuds[2])
 		local probe = Vector3.new(center.X + math.cos(angle) * reach, center.Y + look.ProbeAboveStuds, center.Z + math.sin(angle) * reach)
-		local hit = workspace:Raycast(probe, Vector3.new(0, -look.ProbeDepthStuds, 0), landingParams)
+		local down = Vector3.new(0, -look.ProbeDepthStuds, 0)
+		local hit = workspace:Raycast(probe, down, landingParams)
 		if not hit or hit.Material == Enum.Material.Water or hit.Normal.Y < look.MinNormalY then
 			continue
 		end
-		if math.abs(hit.Position.Y - center.Y) > look.MaxRiseStuds then
+		local ground = workspace:Raycast(probe, down, terrainParams)
+		if ground then
+			if hit.Position.Y - ground.Position.Y > look.MaxOverGroundStuds then
+				continue
+			end
+		elseif math.abs(hit.Position.Y - center.Y) > look.MaxRiseStuds then
 			continue
 		end
 		local clear = true
