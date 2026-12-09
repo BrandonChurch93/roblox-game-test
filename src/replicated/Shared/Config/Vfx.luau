@@ -551,6 +551,8 @@ return {
 			TrailSize = { 3, 0.4 },
 			StreakWidthStuds = 3,
 			StreakSeconds = 0.55,
+			-- Full additive light washes the orange to white against a bright sky.
+			StreakEmission = 0.35,
 			LightRange = 40,
 			LightBrightness = 3,
 			Ring = "#FFD49A",

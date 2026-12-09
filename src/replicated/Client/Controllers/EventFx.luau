@@ -468,9 +468,9 @@ local function buildStreak(): Streak
 	streak.Attachment0 = top
 	streak.Attachment1 = bottom
 	streak.FaceCamera = true
-	streak.LightEmission = 1
+	streak.LightEmission = look.StreakEmission
 	streak.Lifetime = look.StreakSeconds
-	streak.Color = ColorSequence.new(color(look.Head), color(look.Trail[2]))
+	streak.Color = ColorSequence.new(color(look.Trail[1]), color(look.Trail[2]))
 	streak.Transparency = NumberSequence.new(0, 1)
 	streak.WidthScale = NumberSequence.new(1, 0.1)
 	streak.Parent = head
