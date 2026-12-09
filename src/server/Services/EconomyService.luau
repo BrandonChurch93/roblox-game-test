@@ -30,6 +30,9 @@ export type LogEntry = {
 }
 
 local TAG = "EconomyService"
+local VIP_PASS = "vip"
+local PUBLIC_VIP = "Vip"
+local PUBLIC_MEMBER = "Member"
 local transactionTypes = Enum.AnalyticsEconomyTransactionType
 
 EconomyService.Kind = {
@@ -150,6 +153,31 @@ function EconomyService.isMember(actor: Actor): boolean
 	return StateService.get(actor, { "Session", "Member" }) == true
 end
 
+-- Other players see the crown and the key on the nameplate, so the two flags are public.
+local function publishMarks(actor: Actor)
+	if not actor.Data then
+		return
+	end
+	local vip = if EconomyService.hasPass(actor, VIP_PASS) then true else nil
+	local member = if EconomyService.isMember(actor) then true else nil
+	if StateService.getPublic(actor, PUBLIC_VIP) ~= vip then
+		StateService.setPublic(actor, PUBLIC_VIP, vip)
+	end
+	if StateService.getPublic(actor, PUBLIC_MEMBER) ~= member then
+		StateService.setPublic(actor, PUBLIC_MEMBER, member)
+	end
+end
+
+function EconomyService.setPass(actor: Actor, passId: string, on: boolean)
+	StateService.set(actor, { "Session", "Passes", passId }, if on then true else nil)
+	publishMarks(actor)
+end
+
+function EconomyService.setMember(actor: Actor, on: boolean)
+	StateService.set(actor, { "Session", "Member" }, if on then true else nil)
+	publishMarks(actor)
+end
+
 local function serverProduct(id: string): any
 	for _, row in Monetization.Products do
 		if row.Id == id then
@@ -230,6 +258,7 @@ function EconomyService.init() end
 
 function EconomyService.start()
 	ActorService.Removing:Connect(EconomyService.flushIncome)
+	ActorService.Added:Connect(publishMarks)
 end
 
 return EconomyService

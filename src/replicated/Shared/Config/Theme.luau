@@ -866,6 +866,25 @@ return {
 		LiftStuds = 2.4,
 		MaxDistanceStuds = 120,
 	},
+	-- The resident plate's pill, so players and residents read as one family.
+	Nameplate = {
+		WidthPx = 420,
+		NamePx = 26,
+		TitlePx = 18,
+		PadPx = 10,
+		GapPx = 2,
+		RowGapPx = 6,
+		RoleDiscPx = 28,
+		RoleGlyphPx = 18,
+		MarkPx = 22,
+		Fill = "Shade",
+		FillTransparency = 0.15,
+		Name = "TextOnDark",
+		Title = "Sun",
+		Mark = "Sun",
+		LiftStuds = 2.6,
+		MaxDistanceStuds = 130,
+	},
 	Showcase = {
 		Label = {
 			-- At 60 pixels a stud the name stood under a stud tall and could not be read from the street (p10_yard3_day).
