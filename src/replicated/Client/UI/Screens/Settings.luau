@@ -351,9 +351,10 @@ local function build(context: { close: () -> (), args: any })
 	local credits = section(right, T.Sections.Credits, "star", "Sun", 8)
 	-- On a Sand card: as loose muted lines the credits read as a footnote stuck to the panel.
 	local creditCard = card(credits, "Lines", 1, true)
+	-- Grow only: when the right column is the taller one, a shrinking card slid under the Admin button.
 	if twoColumns then
-		Make.flex(credits)
-		Make.flex(creditCard)
+		Make.flex(credits, Enum.UIFlexMode.Grow)
+		Make.flex(creditCard, Enum.UIFlexMode.Grow)
 	end
 	for index, text in Game.Credits do
 		line(text, "InkSoft", CARD, index, creditCard)

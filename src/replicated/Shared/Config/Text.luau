@@ -755,7 +755,7 @@ return {
 			Interact = "Use",
 			Bonk = "Bonk",
 			EnterCar = "Get in or out",
-			Throttle = "Gas and brake",
+			Throttle = "Drive",
 			Steer = "Steer",
 			Nitro = "Nitro",
 			Handbrake = "Handbrake",
