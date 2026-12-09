@@ -1282,7 +1282,7 @@ return {
 			Bonded = false,
 			PaidSource = false,
 			Body = "#C99A62",
-			Accent = "#8A6238",
+			Accent = "#FBF1DE",
 			Belly = "#F7E8CF",
 			Ears = "pointy",
 			Tail = "stub",

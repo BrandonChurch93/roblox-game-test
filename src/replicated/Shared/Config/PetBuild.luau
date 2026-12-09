@@ -487,6 +487,11 @@ return {
 		flame = {
 			{ Shape = "ell", At = { 0, 0.35, 0.35 }, Size = { 0.5, 0.95, 0.5 }, Role = "Accent", Turn = { 20, 0, 0 }, Glow = true },
 		},
+		-- A fox or wolf brush trails back and a little up with a pale tip: an upright bushy tail read as a squirrel.
+		brush = {
+			{ Shape = "ell", At = { 0, 0.22, 0.5 }, Size = { 0.72, 0.72, 1.35 }, Role = "Body", Turn = { -22, 0, 0 } },
+			{ Shape = "ell", At = { 0, 0.5, 1.2 }, Size = { 0.56, 0.56, 0.72 }, Role = "Belly", Turn = { -28, 0, 0 } },
+		},
 	},
 	-- Extras sit at a rig anchor (Top, Neck, Back, Ear, Snout at the front of the muzzle or beak, Core at the body's middle), on each eye (Anchor Eye:
 	-- -z out of the face, x toward the face's middle, written for the eye at -x), or as a patch on a piece at a yaw and pitch.
@@ -753,15 +758,113 @@ return {
 			},
 			Eyes = { Spread = 0.3, Lift = 0.12, Size = { 0.42, 0.5, 0.16 }, Color = "#FF8A2A", Neon = true },
 		},
-		-- A plain bird rig is 13 parts: a crest tuft brings it into the budget and sets it apart from the swift.
+		hills_red_fox = { Tail = "brush" },
+		hills_grey_wolf = { Tail = "brush" },
+		neon_glitch_fox = { Tail = "brush" },
+		ember_obsidian_wolf = { Tail = "brush" },
+		cloud_wind_fox = { Tail = "brush" },
+		-- The gold spike ring read as a bear in a collar: a dark spiny coat over the back and head.
+		hills_hedgehog = {
+			RemoveExtras = { "spikes" },
+			Add = {
+				{ Name = "Coat", Shape = "ell", At = { 0, 1.35, 0.3 }, Size = { 1.75, 1.3, 2.0 }, Color = "#5E4330" },
+				{ Name = "Spine", Shape = "ring", At = { 0, 1.35, 0.35 }, Radius = 0.82, Count = 6, Turn = { 0, 30, 0 }, Tilt = -40, Size = { 0.26, 0.26, 0.7 }, Color = "#5E4330" },
+				{ Name = "Spine", Shape = "ring", At = { 0, 1.85, 0.3 }, Radius = 0.45, Count = 4, Tilt = -65, Size = { 0.24, 0.24, 0.62 }, Color = "#5E4330" },
+			},
+		},
+		-- A white heart of two lobes over the face, an eye on each: the mask extra read as a duckling.
+		hills_barn_owl = {
+			RemoveExtras = { "mask" },
+			Add = {
+				{ Name = "Face", Shape = "ell", At = { -0.3, 2.18, -0.88 }, Size = { 0.72, 0.95, 0.32 }, Turn = { 0, -18, 10 }, Role = "Belly", Mirror = true },
+			},
+			Eyes = { Each = "Face", Spread = 0.05, Lift = 0.12 },
+		},
+		-- Dark birds with a white belly on the bird rig read as penguins: long swept blade wings, a small belly and a forked tail.
+		skyport_swift = {
+			Pieces = {
+				Belly = { Size = { 0.8, 0.7, 0.5 } },
+				Wing = { At = { -0.78, 1.35, 0.55 }, Size = { 0.18, 0.42, 2.1 }, Turn = { -8, 22, -25 } },
+			},
+			Tail = "fin",
+			TailRole = "Body",
+		},
+		-- Raised wings with glowing yellow tips and a blue belly: with the small wings it read as a penguin.
+		skyport_thunderbird = {
+			RemoveExtras = { "wings" },
+			Pieces = {
+				Belly = { Color = "#5B86DE" },
+			},
+			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.95, 0.35 }, Size = { 0.18, 1.6, 1.3 }, Turn = { -12, 0, 42 }, Role = "Body", Mirror = true },
+				{ Name = "Bolt", Shape = "ell", At = { -1.72, 2.55, 0.4 }, Size = { 0.16, 0.7, 0.5 }, Turn = { -12, 0, 42 }, Role = "Accent", Neon = true, Mirror = true },
+			},
+		},
+		skyport_stormchick = {
+			Pieces = {
+				Belly = { Color = "#A9B8EC" },
+			},
+		},
+		-- Bats keep the hover rig's tail lump in the body color: in the glowing accent it read as a bee.
+		skyport_radar_bat = { Pieces = { Glowtail = { Role = "Body", Glow = false } } },
+		ember_inferno_bat = { Pieces = { Glowtail = { Role = "Body", Glow = false } } },
+		cloud_twinkle_bat = { RemoveExtras = { "star" }, Extras = { "starlets" }, Pieces = { Glowtail = { Role = "Body", Glow = false } } },
+		-- White on white read as a blob: a tan face and dark hooves under the cloud wool.
+		cloud_lamb = {
+			Pieces = {
+				Head = { Color = "#F0D9C8" },
+				Muzzle = { Color = "#F7E6DA" },
+				FrontFoot = { Color = "#7A665A" },
+				BackFoot = { Color = "#7A665A" },
+			},
+		},
+		cloud_comet_whale = { RemoveExtras = { "star" }, Extras = { "starlets" }, Tail = "fluke" },
+		-- A peacock's train as a fan of glowing eyes behind the body; the crown read as a king penguin.
+		neon_prism_peacock = {
+			RemoveExtras = { "crown" },
+			Extras = { "tuft" },
+			Tail = "none",
+			Add = {
+				{ Name = "Fan", Shape = "ell", At = { 0, 1.75, 1.15 }, Size = { 2.7, 2.0, 0.18 }, Turn = { -12, 0, 0 }, Role = "Body" },
+				{ Name = "Train", Shape = "arc", At = { 0, 1.35, 1.2 }, Radius = 1.35, From = 15, To = 165, Count = 9, Size = { 0.5, 0.72 }, Role = "Accent", Neon = true },
+			},
+		},
+		-- Black ears and a black shoulder band make the panda.
+		neon_robo_panda = {
+			Pieces = {
+				FrontFoot = { Role = "Accent" },
+				BackFoot = { Role = "Accent" },
+			},
+			Add = {
+				{ Name = "EarDark", Shape = "ball", At = { -0.5, 2.72, -0.38 }, Size = { 0.6 }, Role = "Accent", Mirror = true },
+				{ Name = "Band", Shape = "ell", At = { 0, 1.25, -0.1 }, Size = { 1.56, 0.62, 0.95 }, Role = "Accent" },
+			},
+		},
+		-- A llama stands tall on a long neck; the stripes are its neon.
+		neon_laser_llama = {
+			Extras = { "stripes" },
+			Pieces = {
+				Head = { At = { 0, 2.75, -0.62 }, Size = { 1.2, 1.25, 1.2 } },
+				Muzzle = { At = { 0, 2.5, -1.15 } },
+				Nose = { At = { 0, 2.66, -1.36 } },
+			},
+			Add = {
+				{ Name = "Neck", Shape = "ell", At = { 0, 1.95, -0.55 }, Size = { 0.78, 1.5, 0.72 }, Role = "Body" },
+			},
+			Anchors = { Top = { 0, 3.38, -0.62 }, Ear = { -0.38, 3.22, -0.58 }, Neck = { 0, 1.75, -0.55 }, Snout = { 0, 2.5, -1.35 } },
+		},
+		-- A small cone beak, orange wings and a fan tail: the bird rig in yellow read as a duckling.
 		cloud_sun_finch = {
 			Extras = { "tuft" },
+			Tail = "fan",
+			Pieces = {
+				Beak = { Size = { 0.42, 0.3, 0.42 } },
+				Wing = { Role = "Accent" },
+			},
 		},
 		-- The star extra is a starfish's five arms: on these it read as a body, so they carry star marks instead.
 		cloud_starlight_unicorn = { RemoveExtras = { "star" }, Extras = { "starlets" } },
-		cloud_twinkle_bat = { RemoveExtras = { "star" }, Extras = { "starlets" } },
 		cloud_nebula_cat = { RemoveExtras = { "star" }, Extras = { "starlets" } },
-		cloud_comet_whale = { RemoveExtras = { "star" }, Extras = { "starlets" } },
 		green_duckling = {
 			Pieces = {
 				Head = { Size = { 1.65, 1.55, 1.5 } },
