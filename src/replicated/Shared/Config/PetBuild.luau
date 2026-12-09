@@ -591,17 +591,18 @@ return {
 		},
 		-- Flecks scattered on the back alone were lost from the front: they lie on the body and head all round.
 		confetti = {
-			{ Shape = "patch", Yaw = 30, Pitch = 50, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, 30 }, Color = "#4DA8FF" },
-			{ Shape = "patch", Yaw = 90, Pitch = 20, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, -20 }, Role = "Accent" },
-			{ Shape = "patch", Yaw = -45, Pitch = 40, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, 60 }, Color = "Leaf" },
-			{ Shape = "patch", Yaw = -100, Pitch = 15, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, -45 }, Color = "#9A5CFF" },
-			{ Shape = "patch", Yaw = 150, Pitch = 30, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, 15 }, Color = "Cloud" },
-			{ Shape = "patch", Yaw = -160, Pitch = 45, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, -30 }, Color = "#4DA8FF" },
-			{ Shape = "patch", On = "Head", Yaw = 130, Pitch = 50, Size = { 0.34, 0.17, 0.1 }, Turn = { 0, 0, 40 }, Role = "Accent" },
-			{ Shape = "patch", On = "Head", Yaw = -125, Pitch = 40, Size = { 0.34, 0.17, 0.1 }, Turn = { 0, 0, -25 }, Color = "Leaf" },
-			{ Shape = "patch", On = "Head", Yaw = 75, Pitch = 25, Size = { 0.34, 0.17, 0.1 }, Turn = { 0, 0, 10 }, Color = "#9A5CFF" },
-			{ Shape = "patch", On = "Head", Yaw = -60, Pitch = 60, Size = { 0.34, 0.17, 0.1 }, Turn = { 0, 0, 70 }, Color = "#4DA8FF" },
-			{ Shape = "patch", On = "Head", Yaw = 0, Pitch = 30, Size = { 0.34, 0.17, 0.1 }, Turn = { 0, 0, -50 }, Role = "Accent" },
+			{ Shape = "patch", Yaw = 30, Pitch = 50, Size = { 0.58, 0.28, 0.1 }, Turn = { 0, 0, 30 }, Color = "#4DA8FF" },
+			{ Shape = "patch", Yaw = 90, Pitch = 20, Size = { 0.58, 0.28, 0.1 }, Turn = { 0, 0, -20 }, Role = "Accent" },
+			{ Shape = "patch", Yaw = -45, Pitch = 40, Size = { 0.58, 0.28, 0.1 }, Turn = { 0, 0, 60 }, Color = "Leaf" },
+			{ Shape = "patch", Yaw = -100, Pitch = 15, Size = { 0.58, 0.28, 0.1 }, Turn = { 0, 0, -45 }, Color = "#9A5CFF" },
+			{ Shape = "patch", Yaw = 150, Pitch = 30, Size = { 0.58, 0.28, 0.1 }, Turn = { 0, 0, 15 }, Color = "Cloud" },
+			{ Shape = "patch", Yaw = -160, Pitch = 45, Size = { 0.58, 0.28, 0.1 }, Turn = { 0, 0, -30 }, Color = "#4DA8FF" },
+			{ Shape = "patch", On = "Head", Yaw = 130, Pitch = 50, Size = { 0.46, 0.22, 0.1 }, Turn = { 0, 0, 40 }, Role = "Accent" },
+			{ Shape = "patch", On = "Head", Yaw = -125, Pitch = 40, Size = { 0.46, 0.22, 0.1 }, Turn = { 0, 0, -25 }, Color = "Leaf" },
+			{ Shape = "patch", On = "Head", Yaw = 75, Pitch = 25, Size = { 0.46, 0.22, 0.1 }, Turn = { 0, 0, 10 }, Color = "#9A5CFF" },
+			{ Shape = "patch", On = "Head", Yaw = -60, Pitch = 60, Size = { 0.46, 0.22, 0.1 }, Turn = { 0, 0, 70 }, Color = "#4DA8FF" },
+			{ Shape = "patch", On = "Head", Yaw = 0, Pitch = 30, Size = { 0.46, 0.22, 0.1 }, Turn = { 0, 0, -50 }, Role = "Accent" },
+			{ Shape = "patch", On = "Head", Yaw = 170, Pitch = 62, Size = { 0.46, 0.22, 0.1 }, Turn = { 0, 0, -15 }, Color = "#4DA8FF" },
 		},
 		-- Held crosswise in the mouth: a round bow on one side, the teeth on the other.
 		key = {
@@ -2391,7 +2392,7 @@ return {
 			Tail = "brush",
 			RemoveExtras = { "star" },
 			Add = {
-				{ Name = "Tail", Shape = "ring", Anchor = "Tail", At = { 0, 1.05, 1.55 }, Turn = { 90, 0, 0 }, Radius = 0.55, Count = 7, Size = { 0.17, 0.17, 0.8 }, Role = "Accent", Neon = true },
+				{ Name = "Tail", Shape = "ring", Anchor = "Tail", At = { 0, 1.2, 1.55 }, Turn = { 90, 0, 0 }, Radius = 0.7, Count = 7, Size = { 0.2, 0.2, 1.0 }, Role = "Accent", Neon = true },
 			},
 		},
 		-- With only a crown it read as the downtown corgi: a purple cape over the back with a pale trim at the neck.
@@ -2425,11 +2426,16 @@ return {
 			Eyes = { Spread = 0.34, Lift = 0.08, Size = { 0.24, 0.3, 0.12 } },
 		},
 		-- A pale blue dragon read as plastic: glassy skin, clear crystal wings, cut gems down the spine and one on the chest.
+		-- Glass skin at 0.2 mirrored the sky to white and with pointed ears and clear wings it read as a glass pony: horns alone, and wings of blue crystal shards.
 		royal_diamond_dragon = {
 			Material = "Glass",
-			Reflectance = 0.2,
-			Roles = { Wing = "Glass" },
+			Reflectance = 0.08,
+			Ears = "none",
+			RemoveExtras = { "wings" },
 			Add = {
+				{ Name = "Wing", Shape = "box", Anchor = "Back", At = { -0.95, 0.5, 0.15 }, Size = { 1.6, 0.14, 0.42 }, Turn = { 0, 0, -25 }, Color = "#7FC8FF", Mirror = true },
+				{ Name = "Wing", Shape = "box", Anchor = "Back", At = { -0.85, 0.85, 0.4 }, Size = { 1.45, 0.14, 0.36 }, Turn = { 0, 0, -45 }, Color = "#A8DCFF", Mirror = true },
+				{ Name = "Wing", Shape = "box", Anchor = "Back", At = { -0.6, 1.05, 0.6 }, Size = { 1.15, 0.14, 0.3 }, Turn = { 0, 0, -65 }, Color = "#5BB4F5", Mirror = true },
 				{ Name = "Facet", Shape = "box", At = { 0, 1.68, -0.15 }, Size = { 0.45, 0.45, 0.45 }, Turn = { 0, 45, 45 }, Role = "Glass" },
 				{ Name = "Facet", Shape = "box", At = { 0, 1.75, 0.35 }, Size = { 0.55, 0.55, 0.55 }, Turn = { 0, 45, 45 }, Role = "Glass" },
 				{ Name = "Facet", Shape = "box", At = { 0, 1.62, 0.85 }, Size = { 0.42, 0.42, 0.42 }, Turn = { 0, 45, 45 }, Role = "Glass" },
@@ -2486,10 +2492,14 @@ return {
 			Eyes = { Spread = 0.44, Lift = 0.1, Size = { 0.28, 0.36, 0.13 } },
 		},
 		-- A grey pup in a helmet read as a plain dog: a fox length muzzle, ears out under the helmet, a red plume and a shield.
+		-- The gold helmet with its pale stripe read as a ball cap: a silver helm with a gold crest.
 		guardian_pup = {
 			Kits = { "canine" },
 			Ears = "floppy",
+			RemoveExtras = { "helmet" },
 			Add = {
+				{ Name = "Helm", Shape = "ell", Anchor = "Top", At = { 0, 0.05, 0.05 }, Size = { 1.45, 0.95, 1.45 }, Role = "Silver" },
+				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.38, 0.1 }, Size = { 0.22, 0.6, 1.2 }, Role = "Accent" },
 				{ Name = "Plume", Shape = "ell", Anchor = "Top", At = { 0, 0.62, 0.3 }, Size = { 0.2, 0.7, 0.85 }, Turn = { -25, 0, 0 }, Role = "Bow" },
 				{ Name = "Shield", Shape = "disc", At = { -0.85, 1.0, 0.1 }, Size = { 0.9, 0.1 }, Turn = { 0, 0, 90 }, Role = "Bow" },
 				{ Name = "Shield", Shape = "disc", At = { -0.91, 1.0, 0.1 }, Size = { 0.42, 0.1 }, Turn = { 0, 0, 90 }, Role = "Gold" },
@@ -2516,6 +2526,7 @@ return {
 			Add = {
 				{ Name = "Face", Shape = "ell", At = { -0.32, 2.1, -1.05 }, Size = { 0.75, 0.8, 0.4 }, Turn = { 0, -14, 10 }, Role = "Belly", Mirror = true },
 				{ Name = "Smile", Shape = "ell", At = { 0, 1.62, -1.27 }, Size = { 0.42, 0.07, 0.1 }, Role = "Eye" },
+				{ Name = "Stripe", Shape = "ell", Anchor = "Eye", At = { -0.34, -0.1, 0.03 }, Size = { 0.62, 0.24, 0.1 }, Turn = { 0, 0, -15 }, Color = "Strap" },
 				{ Name = "Hat", Shape = "disc", Anchor = "Top", At = { 0, 0.02, 0.02 }, Size = { 1.95, 0.08 }, Color = "#E6C27A" },
 				{ Name = "Hat", Shape = "ell", Anchor = "Top", At = { 0, 0.24, 0.04 }, Size = { 1.05, 0.5, 1.05 }, Color = "#E6C27A" },
 				{ Name = "Hat", Shape = "disc", Anchor = "Top", At = { 0, 0.1, 0.04 }, Size = { 1.08, 0.14 }, Role = "Bow" },
@@ -2581,24 +2592,27 @@ return {
 				Belly = { At = { 0, 0.95, -0.42 }, Size = { 0.9, 1.2, 0.6 } },
 			},
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -1.43, 1.71, 0.56 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -15 }, Role = "Accent", Neon = true, Mirror = true },
-				{ Name = "Wing", Shape = "ell", At = { -1.28, 2.01, 0.51 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -40 }, Role = "Body", Mirror = true },
-				{ Name = "Wing", Shape = "ell", At = { -1.02, 2.23, 0.42 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -65 }, Color = "#B79CFF", Neon = true, Mirror = true },
-				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, 0.35, 1.25 }, Size = { 0.3, 0.25, 2.6 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
-				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { -0.35, 0.1, 1.1 }, Size = { 0.26, 0.22, 2.2 }, Turn = { -15, -18, 0 }, Color = "#B79CFF", Neon = true, Mirror = true },
-				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { -0.6, -0.05, 0.9 }, Size = { 0.22, 0.2, 1.7 }, Turn = { -8, -35, 0 }, Role = "Body", Mirror = true },
-				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.2, 0.35 }, Size = { 0.16, 0.95, 0.32 }, Turn = { -50, 0, 0 }, Role = "Accent", Neon = true },
+				-- Pale pink and lilac in neon washed out to white: deeper opal tones in plain plastic.
+				{ Name = "Wing", Shape = "ell", At = { -1.43, 1.71, 0.56 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -15 }, Color = "#FF6FA0", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.28, 2.01, 0.51 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -40 }, Color = "#5FD6C0", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.02, 2.23, 0.42 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -65 }, Color = "#9A7CFF", Mirror = true },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, 0.35, 1.25 }, Size = { 0.3, 0.25, 2.6 }, Turn = { -25, 0, 0 }, Color = "#FF6FA0" },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { -0.35, 0.1, 1.1 }, Size = { 0.26, 0.22, 2.2 }, Turn = { -15, -18, 0 }, Color = "#9A7CFF", Mirror = true },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { -0.6, -0.05, 0.9 }, Size = { 0.22, 0.2, 1.7 }, Turn = { -8, -35, 0 }, Color = "#5FD6C0", Mirror = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.2, 0.35 }, Size = { 0.16, 0.95, 0.32 }, Turn = { -50, 0, 0 }, Color = "#FF6FA0" },
 				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { -0.18, 0.1, 0.4 }, Size = { 0.14, 0.8, 0.28 }, Turn = { -55, 0, 15 }, Role = "Body", Mirror = true },
 				{ Name = "Pearl", Shape = "ball", Anchor = "Neck", At = { 0, -0.1, -0.5 }, Size = { 0.36 }, Color = "Pearl", Neon = true },
 			},
 		},
 		-- A star round a mint chick read as a starfish: the top of its eggshell still on its head, with a jagged rim and a four leaf clover.
+		-- With the rig's wide bill it still read as a duckling in a hat: a chick's small pointed beak.
 		starter_lucky_hatchling = {
 			RemoveExtras = { "star", "tuft" },
+			Pieces = { Beak = { Size = { 0.34, 0.3, 0.42 }, Turn = { 18, 0, 0 } } },
 			Add = {
 				{ Name = "Shell", Shape = "ell", Anchor = "Top", At = { 0, -0.05, 0 }, Size = { 1.45, 1.0, 1.4 }, Color = "#FFF6E0" },
 				{ Name = "Shell", Shape = "ring", Anchor = "Top", At = { 0, -0.3, 0 }, Turn = { 0, 25.7, 0 }, Radius = 0.7, Count = 7, Size = { 0.26, 0.32, 0.12 }, Color = "#FFF6E0" },
-				{ Name = "Clover", Shape = "ring", Anchor = "Top", At = { 0.38, 0.2, -0.5 }, Turn = { 90, 0, 0 }, Radius = 0.13, Count = 4, Size = { 0.2, 0.06, 0.28 }, Color = "Leaf" },
+				{ Name = "Clover", Shape = "ring", Anchor = "Top", At = { 0.36, 0.22, -0.52 }, Turn = { 90, 0, 0 }, Radius = 0.17, Count = 4, Size = { 0.26, 0.07, 0.36 }, Color = "Leaf" },
 			},
 		},
 	},
