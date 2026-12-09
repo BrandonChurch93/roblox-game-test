@@ -51,6 +51,7 @@ type Car = {
 	Held: string?,
 	StillSince: number,
 	YieldSince: number?,
+	CrowdSince: number?,
 	Position: Vector2,
 	Forward: Vector2,
 	Yaw: number,
@@ -318,7 +319,8 @@ local function clearAhead(car: Car, obstacles: { LifeCommon.Obstacle }): (number
 	return best, byPlayer
 end
 
--- A player's car close behind or beside a car that is not moving: the car is in its way.
+-- A player's car close behind or beside a car: the car is in its way, moving or not, as a car at cruise speed holds up a
+-- racer behind it as long as a parked one does (H7).
 local function blocking(car: Car, obstacles: { LifeCommon.Obstacle }): boolean
 	for _, obstacle in obstacles do
 		if not obstacle.Vehicle then
@@ -371,8 +373,13 @@ local function stepCar(car: Car, dt: number, now: number, obstacles: { LifeCommo
 		if car.Speed > CONFIG.StillStuds then
 			car.StillSince = now
 		end
-		local yielded = car.YieldSince
-		if (car.Speed < CONFIG.StillStuds and now - car.StillSince > CONFIG.YieldSeconds and blocking(car, obstacles)) or (yielded and now - yielded > CONFIG.YieldSeconds) then
+		if blocking(car, obstacles) then
+			car.CrowdSince = car.CrowdSince or now
+		else
+			car.CrowdSince = nil
+		end
+		local yielded, crowded = car.YieldSince, car.CrowdSince
+		if (crowded and now - crowded > CONFIG.YieldSeconds) or (yielded and now - yielded > CONFIG.YieldSeconds) then
 			leave(car, true)
 		elseif now - car.StillSince > CONFIG.StuckSeconds then
 			leave(car, true)
@@ -459,6 +466,7 @@ local function spawnCar(camera: CFrame, folder: Folder): Car?
 			Held = nil,
 			StillSince = os.clock(),
 			YieldSince = nil,
+			CrowdSince = nil,
 			Position = at,
 			Forward = heading,
 			Yaw = math.atan2(-heading.X, -heading.Y),

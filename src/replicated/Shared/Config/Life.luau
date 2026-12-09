@@ -47,7 +47,8 @@ return {
 		YawSharpness = 14,
 		SpawnMaxStuds = 520,
 		DespawnStuds = 640,
-		-- A car held still with a player close by gives way: it fades and comes back elsewhere, so no path is blocked for long (H7).
+		-- A car held still with a player close by, or with a player's car close behind or beside it this long, gives way:
+		-- it fades and comes back elsewhere, so no path is blocked for long (H7).
 		YieldSeconds = 2,
 		YieldRadiusStuds = 18,
 		StuckSeconds = 8,
