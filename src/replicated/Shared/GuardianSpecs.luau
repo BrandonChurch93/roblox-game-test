@@ -3,6 +3,7 @@
 -- stud lengths of its motion are the base's, scaled; anything else it sets replaces the base's value.
 -- RaiseStuds lifts a scaled variant's joints and pieces: scaled down, a floating guardian sank toward the ground.
 -- JointScales grows the pieces of a joint around its pivot: a straight half size copy read as a small adult, not a baby.
+-- A variant's Colors replace the base's colors of the same name only.
 local GuardianSpecs = {}
 
 local VARIANT_KEYS = { Base = true, Scale = true, RaiseStuds = true, JointScales = true }
@@ -129,7 +130,13 @@ local function build(guardians: { [string]: any }, kind: string): { [string]: an
 		spec.MarkLiftStuds = base.MarkLiftStuds * scale
 	end
 	for key, value in row do
-		if not VARIANT_KEYS[key] then
+		if key == "Colors" then
+			local colors = table.clone(base.Colors)
+			for name, hex in value do
+				colors[name] = hex
+			end
+			spec.Colors = colors
+		elseif not VARIANT_KEYS[key] then
 			spec[key] = value
 		end
 	end
