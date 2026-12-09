@@ -683,7 +683,6 @@ return {
 				{ Joint = "Body", Shape = "ring", At = { 0, 11.6, -1.6 }, Radius = 2.7, Count = 12, Size = { 1.8, 1.2, 1.0 }, Turn = { -15, 0, 0 }, Color = "Head" },
 
 				{ Joint = "Head", Shape = "ell", At = { 0, 13.6, -2.6 }, Size = { 5.4, 5.0, 5.4 }, Color = "Head" },
-				{ Joint = "Head", Shape = "ell", At = { 0, 15.3, -0.6 }, Size = { 1.2, 0.9, 2.6 }, Turn = { -15, 0, 0 }, Color = "Head" },
 				{ Joint = "Head", Shape = "ring", At = { 0, 14.0, -2.6 }, Radius = 2.72, Count = 14, Size = { 1.9, 0.55, 0.35 }, Color = "Strap" },
 				{ Joint = "Head", Shape = "ell", At = { -1.3, 14.0, -5.0 }, Size = { 1.9, 1.9, 0.5 }, Color = "Rim", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.32, 14.0, -5.12 }, Size = { 1.5, 1.5, 0.4 }, Color = "Head", Mirror = true },
@@ -781,12 +780,15 @@ return {
 
 				-- A long low skull and a narrow snout: a round head with top bumps read as a hippo.
 				{ Joint = "Head", Shape = "ell", At = { 0, 12.8, -6.4 }, Size = { 5.2, 4.2, 6.8 }, Color = "Rock" },
-				{ Joint = "Head", Shape = "ell", At = { 0, 12.1, -10.2 }, Size = { 3.8, 2.6, 5.2 }, Color = "Rock" },
-				{ Joint = "Head", Shape = "ell", At = { -1.5, 14.3, -7.4 }, Size = { 1.8, 0.9, 2.6 }, Turn = { 0, 0, -12 }, Color = "RockDark", Mirror = true },
-				{ Joint = "Head", Shape = "ell", At = { -1.9, 13.6, -8.45 }, Size = { 1.3, 1.3, 0.6 }, Turn = { 0, 25, 0 }, Color = "EyeWhite", Mirror = true },
-				{ Joint = "Head", Shape = "ell", At = { -1.98, 13.55, -8.65 }, Size = { 0.8, 0.9, 0.35 }, Turn = { 0, 25, 0 }, Color = "Iris", Mirror = true },
-				{ Joint = "Head", Shape = "ball", At = { -2.05, 13.6, -8.8 }, Size = { 0.4 }, Color = "Shade", Mirror = true },
-				{ Joint = "Head", Shape = "ball", At = { -0.7, 12.75, -12.4 }, Size = { 0.4 }, Color = "RockDark", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { 0, 12.1, -10.6 }, Size = { 3.2, 2.4, 5.6 }, Color = "Rock" },
+				-- Flat brows and slit pupils: raised brows read as a hippo's ears.
+				{ Joint = "Head", Shape = "ell", At = { -1.5, 14.05, -7.6 }, Size = { 1.6, 0.5, 2.2 }, Turn = { 0, 0, -6 }, Color = "RockDark", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -1.9, 13.6, -8.45 }, Size = { 1.2, 1.1, 0.6 }, Turn = { 0, 25, 0 }, Color = "EyeWhite", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -1.98, 13.55, -8.65 }, Size = { 0.85, 0.9, 0.35 }, Turn = { 0, 25, 0 }, Color = "Iris", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -2.05, 13.55, -8.8 }, Size = { 0.22, 0.75, 0.3 }, Turn = { 0, 25, 0 }, Color = "Shade", Mirror = true },
+				{ Joint = "Head", Shape = "ball", At = { -0.55, 12.6, -12.9 }, Size = { 0.35 }, Color = "RockDark", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { 0, 15.4, -4.6 }, Size = { 0.5, 1.5, 1.1 }, Turn = { -20, 0, 0 }, Color = "RockLight" },
+				{ Joint = "Head", Shape = "ell", At = { 0, 13.9, -3.2 }, Size = { 0.5, 1.3, 1.0 }, Turn = { -20, 0, 0 }, Color = "RockLight" },
 				{ Joint = "Head", Shape = "ell", At = { 0, 14.85, -6.4 }, Size = { 0.4, 0.3, 3.4 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Head", Shape = "ell", At = { -0.9, 14.55, -5.0 }, Size = { 0.3, 0.25, 1.6 }, Turn = { 0, 30, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.2, 11.0, -11.2 }, Size = { 0.5, 0.8, 0.5 }, Color = "Tooth", Mirror = true },
