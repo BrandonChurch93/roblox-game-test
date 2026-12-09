@@ -82,6 +82,23 @@ return {
 		CooldownSeconds = 1.5,
 		CameraZoomStuds = 34,
 	},
+	-- Lava never hurts (04-WORLD section 3): the local player's client throws its own character up and out of a pool with a puff and a hiss (LavaFx).
+	-- Pool glow breathes from its own color toward PulseHex, each pool a step out of phase, near the camera only.
+	Lava = {
+		Tag = "Lava",
+		UpSpeed = 55,
+		OutSpeed = 38,
+		CenterStuds = 1,
+		CooldownSeconds = 0.4,
+		PuffAmount = 14,
+		Sound = "steam_hiss",
+		PulseHex = "#FFB347",
+		PulseShare = 0.45,
+		PulseSeconds = 3.2,
+		PhaseStepSeconds = 0.7,
+		RangeStuds = 300,
+		StepSeconds = 0.1,
+	},
 	Sea = {
 		BedMaterial = "Sand",
 		BankMaterial = "Rock",

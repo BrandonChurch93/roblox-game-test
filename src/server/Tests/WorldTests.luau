@@ -1,9 +1,11 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Runner = require(Shared.Tests.Runner)
 local World = require(Shared.Config.World) :: any
+local Audio = require(Shared.Config.Audio) :: any
 local Ground = require(script.Parent.Parent.Build.Ground)
 local RoadLayout = require(game:GetService("ReplicatedStorage").Source.Shared.RoadLayout)
 local Plan = require(game:GetService("ReplicatedStorage").Source.Shared.RoadPlan) :: any
@@ -478,6 +480,33 @@ return function(t: Runner.Context)
 			t.expect(painted.Color:ToHex():upper()).equal(colors.Trim:sub(2):upper())
 			t.expect(plain.Color:ToHex():upper()).equal(HomePalette.Shared.Door:sub(2):upper())
 			model:Destroy()
+		end)
+	end)
+
+	t.describe("Lava", function()
+		local caldera = World.HabitatBuild.Far.ember
+
+		t.test("every pool is one touchable Lava part and the bounce sound exists", function()
+			t.expect(caldera.Pool.Tag).equal(World.Lava.Tag)
+			t.expect(Audio.Tracks[World.Lava.Sound] ~= nil).truthy()
+			local found: { [number]: number } = {}
+			for _, part in CollectionService:GetTagged(World.Lava.Tag) do
+				if part:IsA("BasePart") and part:IsDescendantOf(workspace) then
+					t.expect(part.CanTouch).truthy()
+					local index = part:GetAttribute("Pool") :: number
+					found[index] = (found[index] or 0) + 1
+				end
+			end
+			for index in caldera.Pools do
+				t.expect(found[index]).equal(1)
+			end
+		end)
+
+		t.test("one bounce from a pool's middle lands past its rim", function()
+			local air = 2 * World.Lava.UpSpeed / workspace.Gravity
+			for _, row in caldera.Pools do
+				t.expect(World.Lava.OutSpeed * air > row[3] + caldera.Pool.RimStuds).truthy()
+			end
 		end)
 	end)
 end
