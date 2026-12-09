@@ -46,10 +46,12 @@ function SeasonService.entry(actor: Actor): Types.SeasonEntry
 end
 
 local function set(actor: Actor, key: string, value: any)
+	SeasonService.entry(actor)
 	StateService.set(actor, { "Seasons", Season.Id, key }, value)
 end
 
 local function setClaimed(actor: Actor, track: Track, tier: number, value: boolean?)
+	SeasonService.entry(actor)
 	StateService.set(actor, { "Seasons", Season.Id, "Claimed" .. track, tostring(tier) }, value)
 end
 
