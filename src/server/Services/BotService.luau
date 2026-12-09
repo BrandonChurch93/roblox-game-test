@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Formulas = require(Shared.Formulas)
 local Log = require(Shared.Log)
 local TutorialFlow = require(Shared.TutorialFlow)
 local Types = require(Shared.Types)
@@ -12,6 +13,7 @@ local Balance = require(Shared.Config.Balance) :: any
 local Districts = require(Shared.Config.Districts) :: any
 local Eggs = require(Shared.Config.Eggs) :: any
 local Homes = require(Shared.Config.Homes) :: any
+local JobRules = require(Shared.Config.JobRules) :: any
 local Pets = require(Shared.Config.Pets) :: any
 local Sprint = require(Shared.Config.Sprint) :: any
 local Upgrades = require(Shared.Config.Upgrades) :: any
@@ -19,11 +21,14 @@ local VehiclePhysics = require(Shared.Config.VehiclePhysics) :: any
 local World = require(Shared.Config.World) :: any
 local AdminService = require(script.Parent.AdminService)
 local ClockService = require(script.Parent.ClockService)
+local EconomyService = require(script.Parent.EconomyService)
 local EggService = require(script.Parent.EggService)
 local GuardianService = require(script.Parent.GuardianService)
 local HomeService = require(script.Parent.HomeService)
+local JobService = require(script.Parent.JobService)
 local PetService = require(script.Parent.PetService)
 local PlotService = require(script.Parent.PlotService)
+local RoleService = require(script.Parent.RoleService)
 local SprintService = require(script.Parent.SprintService)
 local UpgradeService = require(script.Parent.UpgradeService)
 local VehicleService = require(script.Parent.VehicleService)
@@ -38,6 +43,7 @@ type Run = {
 	Marks: { [string]: number },
 	Log: { string },
 	Error: string?,
+	Cleanup: { () -> () },
 }
 
 local TAG = "BotService"
@@ -81,6 +87,13 @@ local CHASE_STATES = { chase = true, windup = true, lunge = true }
 local BAY_TAG = "TreadmillBay"
 local SERVICE_TAG = "ServicePoint"
 local GYM_DESK = "gym_desk"
+-- G11.1: three deliveries in a row, one rescue of each challenge kind.
+local JOB_DELIVERIES = 3
+local JOB_CHALLENGES = { "tree", "fence", "roof", "boat", "skittish" }
+local JOB_ARRIVE_MARGIN_STUDS = 2
+local JOB_PARK_STUDS = 30
+local JOB_WALK_SECONDS = 60
+local JOB_PAY_WAIT_SECONDS = 10
 
 local current: Run? = nil
 local scripts: { [string]: (Actor, Run) -> () } = {}
@@ -910,6 +923,175 @@ scripts.drive = function(actor: Actor, run: Run)
 	end
 end
 
+-- The job bots (G11.1). Every task paid is logged with what the formula gives for the same par, seconds and streak.
+local function driving(actor: Actor, run: Run): any
+	if VehicleService.isDriving(actor) then
+		return VehicleService.carOf(actor)
+	end
+	return board(actor, run)
+end
+
+local function driveStay(actor: Actor, run: Run, goal: Vector3, within: number): boolean
+	local car = driving(actor, run)
+	if not car then
+		return false
+	end
+	if flatDistance(car.Chassis.Position, goal) <= within then
+		return true
+	end
+	local points = carRoute(car.Chassis, goal, function(point: Vector3): boolean
+		return flatDistance(point, goal) <= within
+	end)
+	if not points then
+		note(run, "no road there")
+		return false
+	end
+	return glide(actor, run, car, points)
+end
+
+local function watchPay(actor: Actor, run: Run): () -> number
+	local count = 0
+	local connection = JobService.Paid:Connect(function(paid: Actor, jobId: string, cash: number)
+		if paid ~= actor then
+			return
+		end
+		local job = JobService.current(actor)
+		if not job then
+			return
+		end
+		local seconds = ClockService.now() - job.StartedAt
+		local speed = if job.Par > 0 then Formulas.jobSpeedBonus(jobId, job.Par, seconds) else 0
+		local expected = Formulas.jobPay(
+			jobId,
+			(actor.Data :: Types.PlayerData).Reach,
+			speed,
+			Formulas.jobStreakBonus(jobId, job.Streak),
+			Formulas.roleJobBonus(RoleService.get(actor), jobId),
+			EconomyService.multiplier(actor)
+		)
+		count += 1
+		note(run, string.format("paid %s %d, formula %.1f (par %.1f, seconds %.2f, speed %.3f, streak %d)", jobId, cash, expected, job.Par, seconds, speed, job.Streak))
+	end)
+	table.insert(run.Cleanup, function()
+		connection:Disconnect()
+	end)
+	return function(): number
+		return count
+	end
+end
+
+local function startJob(actor: Actor, run: Run, jobId: string): any
+	JobService.quit(actor, true)
+	local ok, reason = JobService.begin(actor, jobId)
+	note(run, "start " .. jobId .. ": " .. reason)
+	if not ok then
+		error("the job did not start: " .. reason, 0)
+	end
+	return JobService.current(actor)
+end
+
+local function untilPaid(paid: () -> number, before: number): boolean
+	return waitFor(function()
+		return paid() > before
+	end, JOB_PAY_WAIT_SECONDS)
+end
+
+scripts.jobs_delivery = function(actor: Actor, run: Run)
+	local paid = watchPay(actor, run)
+	local job = startJob(actor, run, "delivery")
+	driveStay(actor, run, job.Target, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
+	waitFor(function()
+		return job.Phase == "deliver"
+	end, JOB_PAY_WAIT_SECONDS)
+	for delivery = 1, JOB_DELIVERIES do
+		local before = paid()
+		note(run, "delivery " .. delivery .. " to " .. tostring(job.TargetId))
+		driveStay(actor, run, job.Target, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
+		note(run, if untilPaid(paid, before) then "delivered" else "not paid")
+	end
+	JobService.quit(actor, true)
+end
+
+scripts.jobs_taxi = function(actor: Actor, run: Run)
+	local paid = watchPay(actor, run)
+	local job = startJob(actor, run, "taxi")
+	driveStay(actor, run, job.Target, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
+	note(run, if waitFor(function()
+		return job.Phase == "ride"
+	end, JOB_PAY_WAIT_SECONDS) then "fare boarded at " .. tostring(job.From) else "fare did not board")
+	local before = paid()
+	driveStay(actor, run, job.Target, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
+	note(run, if untilPaid(paid, before) then "fare done" else "not paid")
+	JobService.quit(actor, true)
+end
+
+local function rescueOne(actor: Actor, run: Run, job: any, paid: () -> number, challenge: string): boolean
+	local id: string?, at: Vector3? = nil, nil
+	for strayId, stray in JobService.strays() do
+		if stray.Challenge == challenge and not stray.Carrier and not stray.ReturnAt then
+			id, at = strayId, stray.Position
+			break
+		end
+	end
+	if not id or not at then
+		note(run, "no " .. challenge .. " stray out")
+		return false
+	end
+	driveStay(actor, run, at, JOB_PARK_STUDS)
+	VehicleService.exit(actor)
+	local humanoid = humanoidOf(actor)
+	local walkSpeed = humanoid.WalkSpeed
+	local reach = (if challenge == "tree" then JobRules.TreeReachStuds else JobRules.PickupStuds) - JOB_ARRIVE_MARGIN_STUDS
+	if challenge == "skittish" then
+		walk(actor, run, at, JobRules.Skittish.Studs + JOB_PARK_STUDS, nil, JOB_WALK_SECONDS)
+		humanoid.WalkSpeed = JobRules.Skittish.MaxSpeed - JOB_ARRIVE_MARGIN_STUDS
+	end
+	walk(actor, run, at, reach, nil, JOB_WALK_SECONDS)
+	humanoid.WalkSpeed = walkSpeed
+	local ok, reason = JobService.pickStray(actor, id)
+	note(run, string.format("pick %s (%s): %s", id, challenge, reason))
+	if not ok then
+		return false
+	end
+	local before = paid()
+	driveStay(actor, run, job.Target, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
+	local done = untilPaid(paid, before)
+	note(run, if done then "rescued " .. challenge else "not paid")
+	return done
+end
+
+scripts.jobs_rescue = function(actor: Actor, run: Run)
+	local paid = watchPay(actor, run)
+	local job = startJob(actor, run, "rescue")
+	for _, challenge in JOB_CHALLENGES do
+		local done = false
+		for _ = 1, MAX_TRIES do
+			done = rescueOne(actor, run, job, paid, challenge)
+			if done then
+				break
+			end
+		end
+		mark(run, (if done then "Rescued:" else "Missed:") .. challenge)
+	end
+	VehicleService.exit(actor)
+	JobService.quit(actor, true)
+end
+
+scripts.jobs_patrol = function(actor: Actor, run: Run)
+	local paid = watchPay(actor, run)
+	local job = startJob(actor, run, "patrol")
+	local loops = (actor.Data :: any).Stats.patrol_loops or 0
+	local stops = #job.Loop
+	for stop = 1, stops do
+		local before = paid()
+		driveStay(actor, run, job.Target, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
+		note(run, string.format("checkpoint %d of %d %s", stop, stops, if untilPaid(paid, before) then "paid" else "not paid"))
+	end
+	note(run, string.format("patrol_loops %d to %d", loops, (actor.Data :: any).Stats.patrol_loops or 0))
+	VehicleService.exit(actor)
+	JobService.quit(actor, true)
+end
+
 function BotService.run(actor: Actor, name: string): Run
 	local body = scripts[name]
 	if not body then
@@ -918,10 +1100,13 @@ function BotService.run(actor: Actor, name: string): Run
 	if current and current.State == "running" then
 		error("a bot is already running", 0)
 	end
-	local run: Run = { Name = name, State = "running", StartedAt = os.clock(), Marks = {}, Log = {} }
+	local run: Run = { Name = name, State = "running", StartedAt = os.clock(), Marks = {}, Log = {}, Cleanup = {} }
 	current = run
 	task.spawn(function()
 		local ok, why = pcall(body, actor, run)
+		for _, cleanup in run.Cleanup do
+			cleanup()
+		end
 		if ok then
 			run.State = "done"
 		else
