@@ -394,7 +394,8 @@ return {
 		},
 		guardian_egg = {
 			-- A steel blue shell under a gold helm cap and red crest, a riveted gold belt and a shield on front and back.
-			BodyHex = "#5E7FA8",
+			-- Metal darkens its color: #5E7FA8 read navy.
+			BodyHex = "#8EAAD0",
 			Material = "Metal",
 			Reflectance = 0.15,
 			Shine = false,
@@ -404,8 +405,9 @@ return {
 			},
 			Crown = {
 				{ At = { 0, -0.2, 0 }, Size = { 1.1, 0.35, 1.1 }, ColorHex = "#D9A441" },
-				{ At = { 0, 0.25, 0.05 }, Size = { 0.3, 0.7, 0.9 }, ColorHex = "#E5484D" },
-				{ At = { 0, 0.42, -0.38 }, Size = { 0.26, 0.55, 0.7 }, Turn = { -30, 0, 0 }, ColorHex = "#E5484D" },
+				-- Two crest pieces side by side in height read as a heart from the front: one tall crest, its tail lower behind it.
+				{ At = { 0, 0.35, 0 }, Size = { 0.28, 0.95, 1.1 }, ColorHex = "#E5484D" },
+				{ At = { 0, 0.1, -0.6 }, Size = { 0.22, 0.45, 0.7 }, Turn = { -40, 0, 0 }, ColorHex = "#E5484D" },
 				{ At = { 0, -1.15, 1.13 }, Size = { 0.85, 1, 0.16 }, Turn = { -12, 0, 0 }, ColorHex = "#D9A441", Ring = 2 },
 				{ At = { 0, -1.15, 1.18 }, Size = { 0.6, 0.75, 0.16 }, Turn = { -12, 0, 0 }, ColorHex = "#E5484D", Ring = 2 },
 			},
