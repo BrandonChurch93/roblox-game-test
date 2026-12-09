@@ -85,6 +85,7 @@ end
 local bought: { [number]: { [string]: boolean } } = {}
 local recheckThreads: { [number]: thread } = {}
 local funnelRuns: { [number]: number } = {}
+local promptsOpened = 0
 local thanked: { [string]: boolean } = {}
 local connections: { any } = {}
 
@@ -610,6 +611,7 @@ function MonetizationService.buy(actor: Actor, itemId: string, recipientId: numb
 		StateService.set(actor, { "Purchases", "GiftTo", item.Id }, recipient.UserId)
 	end
 	funnel(actor, "prompt", item.Id)
+	promptsOpened += 1
 	local robloxId = ShopRules.robloxId(item)
 	local ok, why = pcall(function()
 		if item.Kind == "pass" then
@@ -803,6 +805,76 @@ local function registerCommands()
 		local other = if arguments.Other then AdminService.target({ Target = arguments.Other }, nil) else nil
 		local ok, reason = MonetizationService.buy(actor, tostring(arguments.Id), if other then other.UserId else nil)
 		return { Ok = ok, Reason = reason }
+	end)
+	-- G15.1: every pass, product and the membership granted through the test path, with what changed for the player.
+	AdminService.register("grantTable", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		local quiet = { "Session.PlaySeconds", "Data.PlaytimeSeconds", "Session.Income", "Data.Stats", "Data.Purchases.ReceiptIds", "Data.Purchases.Funnel", "Data.Quests", "Data.Seasons" }
+		local function flatten(value: any, prefix: string, into: { [string]: any })
+			if type(value) == "table" then
+				for key, child in value do
+					flatten(child, prefix .. "." .. tostring(key), into)
+				end
+			else
+				into[prefix] = value
+			end
+		end
+		local function snapshot(): { [string]: any }
+			local flat = {}
+			flatten(actor.Data, "Data", flat)
+			flatten(StateService.get(actor, { "Session" }), "Session", flat)
+			local free, bought, total = IncubatorService.luck(actor)
+			flat["Probe.Multiplier"] = EconomyService.multiplier(actor)
+			flat["Probe.Luck"] = `{free}/{bought}/{total}`
+			flat["Probe.Followers"] = PetService.followerCap(actor)
+			flat["Probe.Incubators"] = IncubatorService.slotCount(actor)
+			flat["Probe.HatchSeconds"] = IncubatorService.duration(actor, tostring(arguments.Egg or "green_egg"))
+			return flat
+		end
+		local function changes(before: { [string]: any }, after: { [string]: any }): { string }
+			local list = {}
+			local keys: { [string]: boolean } = {}
+			for key in before do
+				keys[key] = true
+			end
+			for key in after do
+				keys[key] = true
+			end
+			for key in keys do
+				local skip = false
+				for _, prefix in quiet do
+					if string.sub(key, 1, #prefix) == prefix then
+						skip = true
+					end
+				end
+				if not skip and before[key] ~= after[key] then
+					table.insert(list, `{key}: {tostring(before[key])} -> {tostring(after[key])}`)
+				end
+			end
+			table.sort(list)
+			return list
+		end
+		local rows = {}
+		for _, row in Monetization.Passes do
+			local before = snapshot()
+			MonetizationService.setPass(actor, row.Id, true)
+			table.insert(rows, { Id = row.Id, Kind = "pass", Changes = changes(before, snapshot()) })
+			if arguments.Keep ~= true then
+				MonetizationService.setPass(actor, row.Id, false)
+			end
+		end
+		for _, row in Monetization.Products do
+			local before = snapshot()
+			local result = MonetizationService.receipt(actor, row.Id, `grant_table_{row.Id}_{os.clock()}`, tonumber(arguments.Wait))
+			table.insert(rows, { Id = row.Id, Kind = row.Kind, Result = result, Changes = changes(before, snapshot()) })
+		end
+		local before = snapshot()
+		MonetizationService.setSubscribed(actor, true)
+		table.insert(rows, { Id = Monetization.Subscription.Id, Kind = "membership", Changes = changes(before, snapshot()) })
+		return rows
+	end)
+	AdminService.register("shopPrompts", function()
+		return promptsOpened
 	end)
 	AdminService.register("printCatalog", function()
 		return MonetizationService.catalog()
