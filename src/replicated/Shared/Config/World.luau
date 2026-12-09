@@ -3065,7 +3065,7 @@ return {
 			-- bearing, length in radial studs down from the rim
 			Seams = { { 8, 230 }, { 36, 150 }, { 64, 220 }, { 94, 180 }, { 122, 235 }, { 150, 160 }, { 178, 225 }, { 250, 170 }, { 276, 230 }, { 302, 190 }, { 330, 225 }, { 352, 150 } },
 			-- The band repaints the cone's own material under each seam, so the flow reads by day where the glowing core dips into the voxel steps.
-			Seam = { StartRadiusStuds = 125, StepStuds = 7, BandStuds = { 16, 8 }, BandDepthStuds = 6, BandMaterial = "CrackedLava", WidthStuds = { 4, 1.4 }, ThickStuds = 1.4, SinkStuds = 0.3, MeanderDeg = 2.5, MaxStepDropStuds = 14, Colors = { "Ember.Hot", "Ember.Glow" }, Seed = 8201 },
+			Seam = { StartRadiusStuds = 125, StepStuds = 7, BandStuds = { 16, 8 }, BandDepthStuds = 6, BandMaterial = "CrackedLava", WidthStuds = { 4, 1.4 }, ThickStuds = 2, SinkStuds = 0.1, MeanderDeg = 2.5, MaxStepDropStuds = 14, Colors = { "Ember.Hot", "Ember.Glow" }, Seed = 8201 },
 			Plume = {
 				BaseY = 172,
 				TopY = 430,
@@ -3073,9 +3073,9 @@ return {
 				PerLevel = 4,
 				LeanBearingDeg = 40,
 				LeanStuds = 110,
-				SizeStuds = { 42, 88 },
+				SizeStuds = { 54, 92 },
 				-- How far each level's puffs sit from its center, as a share of the level's size, bottom to top.
-				Jitter = { 0.25, 0.6 },
+				Jitter = { 0.35, 0.6 },
 				PuffShare = { 0.6, 1 },
 				Transparency = { 0.05, 0.2 },
 				Colors = { "Ember.Stone", "Ember.Ash", "Ember.Smoke" },
