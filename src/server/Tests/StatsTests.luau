@@ -129,7 +129,8 @@ end
 local function raceTo(actor: Types.Actor, routeId: string, seconds: number): string?
 	local course = RaceService.courses()[routeId]
 	local goAt = workspace:GetServerTimeNow()
-	assert(RaceService.begin(actor, routeId, { CarId = Vehicles.StarterVehicle, GoAt = goAt } :: any), "begin")
+	local begun, reason = RaceService.begin(actor, routeId, { CarId = Vehicles.StarterVehicle, GoAt = goAt } :: any)
+	assert(begun, "begin " .. routeId .. " " .. tostring(reason) .. " " .. tostring(RaceService.refusalFor(actor, routeId)))
 	assert(waitFor(2, function()
 		local race = RaceService.current(actor)
 		return race ~= nil and (race :: any).Phase == "racing"
