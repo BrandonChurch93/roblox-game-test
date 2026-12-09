@@ -363,11 +363,12 @@ return function(t: Runner.Context)
 			local actor = richActor()
 			local other = nil
 			for _, row in Titles.List do
-				if row.Unlock.Kind ~= "rank" then
+				if row.Unlock.Kind == "season_reward" then
 					other = row.Id
 					break
 				end
 			end
+			data(actor).Cosmetics.Titles[other] = true
 			data(actor).Cosmetics.ActiveTitle = other
 			t.expect((RankService.rankUp(actor))).equal(true)
 			t.expect(data(actor).Cosmetics.ActiveTitle).equal(other)
