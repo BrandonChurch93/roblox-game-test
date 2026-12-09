@@ -45,11 +45,20 @@ local function minutes(clock: Clocks, key: string, seconds: number): number
 	return whole
 end
 
+-- A personal boost or potion runs on time played, never while the player is away.
+local function countDownBoosts(actor: Actor, seconds: number)
+	for kind, left in (actor.Data :: Types.PlayerData).Boosts do
+		local remaining = left - seconds
+		StateService.set(actor, { "Boosts", kind }, if remaining > 0 then remaining else nil)
+	end
+end
+
 -- Each clock keeps its part minute, so a minute counts only once it is whole under its own condition.
 function PlaytimeService.accrue(actor: Actor, seconds: number)
 	if not actor.Data or seconds <= 0 then
 		return
 	end
+	countDownBoosts(actor, seconds)
 	local clock = clocks[actor]
 	if not clock then
 		clock = { played = 0, friend = 0, showcase = 0 }

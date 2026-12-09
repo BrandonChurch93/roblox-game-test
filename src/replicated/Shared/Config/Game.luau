@@ -25,6 +25,7 @@ return {
 		AdminTargetMin = -1e9,
 		AdminTargetMax = 1e15,
 		AdminAmountMax = 1e30,
+		CodeMaxLength = 24,
 	},
 	Testing = { SimulatedSpawn = { 0, 10, 200 }, SimBodies = "SimBodies", SimGroundProbeStuds = 20, SimLook = { Head = "Sand", Torso = "Violet", Arms = "Sand", Legs = "InkSoft" } },
 	Credits = {

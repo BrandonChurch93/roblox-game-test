@@ -167,10 +167,19 @@ local function registerFirstCommands()
 		return { Pong = true, Time = ClockService.now(), Players = #Players:GetPlayers(), Actors = #ActorService.all() }
 	end)
 
-	AdminService.register("runTests", function()
+	AdminService.register("runTests", function(arguments)
 		local Runner = require(Shared.Tests.Runner)
-		local summary = Runner.runAll({ Shared.Tests, ServerScriptService.Source.Tests })
-		return summary
+		local folders = { Shared.Tests, ServerScriptService.Source.Tests }
+		if arguments and type(arguments.Only) == "string" then
+			local picked = {}
+			for _, module in Runner.collect(folders) do
+				if module.Name == arguments.Only then
+					table.insert(picked, module)
+				end
+			end
+			return Runner.run(picked)
+		end
+		return Runner.runAll(folders)
 	end, true)
 
 	AdminService.register("listActors", function()

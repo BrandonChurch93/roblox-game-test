@@ -38,6 +38,7 @@ local ORDER = {
 	"SkyRideService",
 	"ResidentService",
 	"ShowcaseService",
+	"RankService",
 	"RoleService",
 	"JobService",
 	"CalloutService",

@@ -211,6 +211,55 @@ return {
 	WelcomeBack = {
 		Claimed = "{cash} from your time away.",
 	},
+	Reward = {
+		Gems = "{value} gems",
+		Pet = "{pet}",
+		Tokens = "{value} Festival Tokens",
+		Potion = "Luck Potion ×{value}",
+		Egg = "Free egg ×{value}",
+		GemsAndEgg = "{value} gems and a free egg",
+		CashBonus = "{value}% more cash for good",
+		LuckBonus = "{value}% more luck for good",
+		Vehicle = "{vehicle}",
+		Named = {
+			paint_finish = "{name} paint",
+			rims = "{name} rims",
+			underglow = "{name} underglow",
+			horn = "{name} horn",
+			nitro_trail = "{name} nitro trail",
+			decor_theme = "{name} decor",
+			title = "The {name} title",
+		},
+	},
+	Daily = {
+		Claimed = "Day {day} gift: {reward}.",
+		VipClaimed = "Your VIP gift: {reward}.",
+		Waits = "Your next gift is ready in {time}.",
+	},
+	Playtime = {
+		Claimed = "Playtime gift: {reward}.",
+		Waits = "This gift is ready in {time}.",
+	},
+	Codes = {
+		Redeemed = "Code accepted: {reward}.",
+		Used = "You already used this code.",
+		Unknown = "That code does not work.",
+	},
+	Potion = {
+		Used = "Your Luck Potion adds {luck}% luck for {minutes} minutes.",
+		Bought = "A Luck Potion is in your bag.",
+		None = "You have no Luck Potions.",
+		Gems = "You need {gems} gems.",
+	},
+	Group = {
+		Pet = "{pet} joins you for being in the group.",
+	},
+	Rank = {
+		Up = "You reached Rank {rank}.",
+		UpGems = "You reached Rank {rank}. Released pets gave {gems} gems.",
+		Busy = "Bring your pets home before you rank up.",
+		Top = "You are at the top Rank.",
+	},
 	Pets = {
 		Sold = "{count} pets sold for {price}.",
 		SoldOne = "{pet} sold for {price}.",
@@ -218,6 +267,7 @@ return {
 		Bonded = "A bonded pet stays with you.",
 		FuseMismatch = "Fuse pets with the same name, finish and size.",
 		FuseTop = "This pet already has the top finish.",
+		FavoritesFull = "Your Rank keeps {count} favorites. Unmark one first.",
 	},
 	Vehicle = {
 		Arrived = "Your car is here.",

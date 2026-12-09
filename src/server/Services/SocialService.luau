@@ -18,6 +18,7 @@ local FRIENDS_PATH = { "Session", "FriendsHere" }
 local GROUP_PATH = { "Session", "InGroup" }
 
 SocialService.FriendsChanged = Signal.new() :: Signal.Signal<Actor, number>
+SocialService.GroupChanged = Signal.new() :: Signal.Signal<Actor, boolean>
 
 -- Both directions of a pair, asked once a session: the answer is a web call, and a friendship made mid session is rare.
 local known: { [number]: { [number]: boolean } } = {}
@@ -97,6 +98,7 @@ end
 function SocialService.setInGroup(actor: Actor, value: boolean)
 	groupOf[actor.UserId] = value
 	StateService.set(actor, GROUP_PATH, value)
+	SocialService.GroupChanged:Fire(actor, value)
 end
 
 local function checkGroup(actor: Actor)

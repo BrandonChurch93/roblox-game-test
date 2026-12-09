@@ -191,6 +191,12 @@ for _, row in Upgrades.ById do
 	UPGRADE_LEVEL_MAX = math.max(UPGRADE_LEVEL_MAX, #row.Values)
 end
 
+local Quests = require(Config.Quests) :: any
+local Rewards = require(Config.Rewards) :: any
+local Season = require(Config.Season) :: any
+local QUEST_LISTS = { "Daily", "Weekly" }
+local QUEST_SLOT_MAX = math.max(Quests.DailyCount, Quests.WeeklyCount)
+
 local ADMIN_ARGUMENT_FIELDS = {
 	Target = t.optional(t.integer(Game.Net.AdminTargetMin, Game.Net.AdminTargetMax)),
 	Amount = t.optional(t.number(-Game.Net.AdminAmountMax, Game.Net.AdminAmountMax)),
@@ -297,6 +303,22 @@ Net.Remotes = {
 	BuyItem = { Kind = "Function", To = "Server", Args = { t.integer(1, Outfits.AssetIdMax) }, Rate = SENSITIVE_RATE },
 	ItemOwned = { Kind = "Event", To = "Client" },
 	RideLift = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
+	RankUp = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	ClaimQuest = { Kind = "Function", To = "Server", Args = { t.enum(QUEST_LISTS), t.integer(1, QUEST_SLOT_MAX) }, Rate = SENSITIVE_RATE },
+	ClaimSeason = { Kind = "Function", To = "Server", Args = { t.integer(1, Season.Tiers), t.boolean() }, Rate = SENSITIVE_RATE },
+	ClaimDaily = { Kind = "Function", To = "Server", Args = { t.boolean() }, Rate = SENSITIVE_RATE },
+	ClaimPlaytime = { Kind = "Function", To = "Server", Args = { t.integer(1, #Rewards.Playtime) }, Rate = SENSITIVE_RATE },
+	RedeemCode = { Kind = "Function", To = "Server", Args = { t.string(Game.Net.CodeMaxLength) }, Rate = SENSITIVE_RATE },
+	UsePotion = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	BuyPotion = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	SetTitle = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
+	SeenNews = { Kind = "Event", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	TradeAsk = { Kind = "Function", To = "Server", Args = { t.integer(Game.Net.AdminTargetMin, Game.Net.AdminTargetMax) }, Rate = SENSITIVE_RATE },
+	TradeAnswer = { Kind = "Function", To = "Server", Args = { t.integer(Game.Net.AdminTargetMin, Game.Net.AdminTargetMax), t.boolean() }, Rate = SENSITIVE_RATE },
+	TradeOffer = { Kind = "Function", To = "Server", Args = { t.array(t.id(), Balance.TradeMaxPetsPerSide) } },
+	TradeReady = { Kind = "Function", To = "Server", Args = { t.boolean() } },
+	TradeCancel = { Kind = "Function", To = "Server", Args = {} },
+	TradeDone = { Kind = "Event", To = "Client" },
 } :: { [string]: RemoteSpec }
 
 local instances: { [string]: Instance } = {}

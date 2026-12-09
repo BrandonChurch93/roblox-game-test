@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Formulas = require(Shared.Formulas)
 local Fuse = require(Shared.Fuse)
 local Net = require(Shared.Net)
+local RankRules = require(Shared.RankRules)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local WeatherRules = require(Shared.WeatherRules)
@@ -408,10 +409,26 @@ function PetService.store(actor: Actor, uid: string): (boolean, string)
 	return true, Net.Reason.Ok
 end
 
+function PetService.favoriteCount(actor: Actor): number
+	local count = 0
+	for _, record in data(actor).Pets do
+		if record.Favorite then
+			count += 1
+		end
+	end
+	return count
+end
+
 function PetService.favorite(actor: Actor, uid: string, on: boolean): (boolean, string)
 	local record = PetService.get(actor, uid)
 	if not record then
 		return false, Net.Reason.NotFound
+	end
+	if on and not record.Favorite and PetService.favoriteCount(actor) >= RankRules.favoriteSlots(data(actor).Rank) then
+		if actor.Player then
+			Net.fire("Notice", actor.Player, "Pets.FavoritesFull", { count = RankRules.favoriteSlots(data(actor).Rank) })
+		end
+		return false, Net.Reason.Full
 	end
 	local copy = withSlot(record, record.Slot)
 	copy.Favorite = on

@@ -151,8 +151,13 @@ local function raceTo(actor: Types.Actor, routeId: string, seconds: number): str
 		tick += 0.01
 		local at = if last then goAt + seconds else goAt + tick
 		local center = gate.Frame.Position
-		RaceService.advance(actor, center - gate.Travel * 4, at)
-		RaceService.advance(actor, center + gate.Travel * 4, at)
+		local reach = math.max(gate.Size.X, gate.Size.Y, gate.Size.Z) / 2 + 1
+		RaceService.advance(actor, center - gate.Travel * reach, at)
+		RaceService.advance(actor, center + gate.Travel * reach, at)
+	end
+	if RaceService.current(actor) then
+		RaceService.leave(actor, nil, true)
+		error("the simulated run never finished " .. routeId, 0)
 	end
 	local row = (actor.Data :: any).Races[routeId]
 	return row and row.Medal
