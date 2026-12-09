@@ -589,16 +589,19 @@ return {
 			{ Shape = "ell", Anchor = "Back", At = { 0.6, 2.98, 0.6 }, Size = { 1.2, 1.4, 1.2 }, Role = "Accent" },
 			{ Shape = "ball", Anchor = "Back", At = { 0.38, 3.25, 0.2 }, Size = { 0.24 }, Role = "Paper" },
 		},
+		-- Flecks scattered on the back alone were lost from the front: they lie on the body and head all round.
 		confetti = {
-			{ Shape = "box", Anchor = "Back", At = { -0.35, 0.08, -0.3 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, 25, 10 }, Role = "Glass" },
-			{ Shape = "box", Anchor = "Back", At = { 0.32, 0.1, 0 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, -40, -8 }, Role = "Leaf" },
-			{ Shape = "box", Anchor = "Back", At = { -0.1, 0.12, 0.38 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, 70, 6 }, Role = "Pink" },
-			{ Shape = "box", Anchor = "Back", At = { 0.42, 0.06, 0.55 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, 10, -12 }, Role = "Glass" },
-			{ Shape = "box", Anchor = "Back", At = { -0.46, 0.05, 0.5 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, -60, 12 }, Role = "Navy" },
-			{ Shape = "box", Anchor = "Back", At = { 0.05, 0.13, -0.12 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, 35, 0 }, Role = "Navy" },
-			{ Shape = "box", Anchor = "Top", At = { -0.26, 0.05, 0.1 }, Size = { 0.24, 0.06, 0.15 }, Turn = { 0, -20, 8 }, Role = "Leaf" },
-			{ Shape = "box", Anchor = "Top", At = { 0.3, 0.04, -0.08 }, Size = { 0.24, 0.06, 0.15 }, Turn = { 0, 50, -8 }, Role = "Glass" },
-			{ Shape = "box", Anchor = "Top", At = { 0.02, 0.08, 0.28 }, Size = { 0.24, 0.06, 0.15 }, Turn = { 0, 80, 0 }, Role = "Pink" },
+			{ Shape = "patch", Yaw = 30, Pitch = 50, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, 30 }, Color = "#4DA8FF" },
+			{ Shape = "patch", Yaw = 90, Pitch = 20, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, -20 }, Role = "Accent" },
+			{ Shape = "patch", Yaw = -45, Pitch = 40, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, 60 }, Color = "Leaf" },
+			{ Shape = "patch", Yaw = -100, Pitch = 15, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, -45 }, Color = "#9A5CFF" },
+			{ Shape = "patch", Yaw = 150, Pitch = 30, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, 15 }, Color = "Cloud" },
+			{ Shape = "patch", Yaw = -160, Pitch = 45, Size = { 0.4, 0.2, 0.1 }, Turn = { 0, 0, -30 }, Color = "#4DA8FF" },
+			{ Shape = "patch", On = "Head", Yaw = 130, Pitch = 50, Size = { 0.34, 0.17, 0.1 }, Turn = { 0, 0, 40 }, Role = "Accent" },
+			{ Shape = "patch", On = "Head", Yaw = -125, Pitch = 40, Size = { 0.34, 0.17, 0.1 }, Turn = { 0, 0, -25 }, Color = "Leaf" },
+			{ Shape = "patch", On = "Head", Yaw = 75, Pitch = 25, Size = { 0.34, 0.17, 0.1 }, Turn = { 0, 0, 10 }, Color = "#9A5CFF" },
+			{ Shape = "patch", On = "Head", Yaw = -60, Pitch = 60, Size = { 0.34, 0.17, 0.1 }, Turn = { 0, 0, 70 }, Color = "#4DA8FF" },
+			{ Shape = "patch", On = "Head", Yaw = 0, Pitch = 30, Size = { 0.34, 0.17, 0.1 }, Turn = { 0, 0, -50 }, Role = "Accent" },
 		},
 		-- Held crosswise in the mouth: a round bow on one side, the teeth on the other.
 		key = {
@@ -2382,17 +2385,220 @@ return {
 			},
 		},
 		-- A burst of sparks at the tip of a fox brush: the star round the body read as a starfish.
+		-- Six small balls behind the body read as beads: glowing rays in the face's plane, above the tail.
 		festival_firework_fox = {
 			Kits = { "canine" },
 			Tail = "brush",
 			RemoveExtras = { "star" },
 			Add = {
-				{ Name = "Tail", Shape = "ball", Anchor = "Tail", At = { 0, 0.85, 1.75 }, Size = { 0.36 }, Role = "Paper", Glow = true },
-				{ Name = "Tail", Shape = "ball", Anchor = "Tail", At = { 0, 1.4, 1.75 }, Size = { 0.26 }, Role = "Accent", Glow = true },
-				{ Name = "Tail", Shape = "ball", Anchor = "Tail", At = { 0.52, 1.02, 1.75 }, Size = { 0.26 }, Role = "Pink", Glow = true },
-				{ Name = "Tail", Shape = "ball", Anchor = "Tail", At = { 0.32, 0.41, 1.75 }, Size = { 0.26 }, Role = "Glass", Glow = true },
-				{ Name = "Tail", Shape = "ball", Anchor = "Tail", At = { -0.32, 0.41, 1.75 }, Size = { 0.26 }, Role = "Accent", Glow = true },
-				{ Name = "Tail", Shape = "ball", Anchor = "Tail", At = { -0.52, 1.02, 1.75 }, Size = { 0.26 }, Role = "Pink", Glow = true },
+				{ Name = "Tail", Shape = "ring", Anchor = "Tail", At = { 0, 1.05, 1.55 }, Turn = { 90, 0, 0 }, Radius = 0.55, Count = 7, Size = { 0.17, 0.17, 0.8 }, Role = "Accent", Neon = true },
+			},
+		},
+		-- With only a crown it read as the downtown corgi: a purple cape over the back with a pale trim at the neck.
+		royal_corgi = {
+			EarScale = 1.35,
+			Pieces = { Body = { At = { 0, 0.85, 0.3 }, Size = { 1.55, 1.1, 2.2 } } },
+			Add = {
+				{ Name = "Cape", Shape = "ell", At = { 0, 1.12, 0.45 }, Size = { 1.7, 0.85, 1.95 }, Role = "Accent" },
+				{ Name = "Trim", Shape = "ell", At = { 0, 1.45, -0.45 }, Size = { 1.3, 0.36, 0.42 }, Role = "Paper" },
+			},
+		},
+		-- A crowned duck: a swan's long S neck, a small head and a black knob on an orange bill.
+		royal_crown_swan = {
+			Tail = "stub",
+			Pieces = {
+				Body = { At = { 0, 0.95, 0.3 }, Size = { 1.75, 1.45, 2.2 } },
+				Head = { At = { 0, 3.3, -0.88 }, Size = { 0.86, 0.8, 0.95 } },
+				Beak = { At = { 0, 3.2, -1.43 }, Size = { 0.32, 0.2, 0.52 }, Color = "#FF9A2E" },
+				Wing = { At = { -0.78, 1.2, 0.4 }, Size = { 0.28, 0.9, 1.55 }, Turn = { 8, 0, -4 } },
+				Foot = { Color = "#FF9A2E" },
+			},
+			Add = {
+				{ Name = "Neck", Shape = "rod", From = { 0, 1.35, -0.5 }, To = { 0, 2.0, -0.85 }, Size = { 0.44 }, Role = "Body" },
+				{ Name = "Neck", Shape = "ball", At = { 0, 2.0, -0.85 }, Size = { 0.44 }, Role = "Body" },
+				{ Name = "Neck", Shape = "rod", From = { 0, 2.0, -0.85 }, To = { 0, 2.6, -0.82 }, Size = { 0.41 }, Role = "Body" },
+				{ Name = "Neck", Shape = "ball", At = { 0, 2.6, -0.82 }, Size = { 0.41 }, Role = "Body" },
+				{ Name = "Neck", Shape = "rod", From = { 0, 2.6, -0.82 }, To = { 0, 3.15, -0.8 }, Size = { 0.38 }, Role = "Body" },
+				{ Name = "Knob", Shape = "ball", At = { 0, 3.3, -1.22 }, Size = { 0.2 }, Color = "#2E3140" },
+			},
+			Anchors = { Top = { 0, 3.75, -0.88 }, Neck = { 0, 1.75, -0.6 } },
+			Eyes = { Spread = 0.34, Lift = 0.08, Size = { 0.24, 0.3, 0.12 } },
+		},
+		-- A pale blue dragon read as plastic: glassy skin, clear crystal wings, cut gems down the spine and one on the chest.
+		royal_diamond_dragon = {
+			Material = "Glass",
+			Reflectance = 0.2,
+			Roles = { Wing = "Glass" },
+			Add = {
+				{ Name = "Facet", Shape = "box", At = { 0, 1.68, -0.15 }, Size = { 0.45, 0.45, 0.45 }, Turn = { 0, 45, 45 }, Role = "Glass" },
+				{ Name = "Facet", Shape = "box", At = { 0, 1.75, 0.35 }, Size = { 0.55, 0.55, 0.55 }, Turn = { 0, 45, 45 }, Role = "Glass" },
+				{ Name = "Facet", Shape = "box", At = { 0, 1.62, 0.85 }, Size = { 0.42, 0.42, 0.42 }, Turn = { 0, 45, 45 }, Role = "Glass" },
+				{ Name = "Gem", Shape = "box", Anchor = "Neck", At = { 0, -0.15, -0.42 }, Size = { 0.34, 0.34, 0.34 }, Turn = { 0, 45, 45 }, Color = "#7FD3FF", Neon = true },
+			},
+		},
+		-- Purple on purple hid its face and it read as any cat: velvet fur, cat whiskers, pale rings round the eyes, a gold collar and bell.
+		royal_velvet_cat = {
+			Kits = { "feline" },
+			Material = "Fabric",
+			RemoveExtras = { "collar" },
+			Add = {
+				{ Name = "Collar", Shape = "disc", Anchor = "Neck", At = { 0, 0.05, 0 }, Size = { 1.14, 0.2 }, Role = "Gold" },
+				{ Name = "Bell", Shape = "ball", Anchor = "Neck", At = { 0, -0.18, -0.56 }, Size = { 0.28 }, Role = "Gold" },
+				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.56, 0.66, 0.12 }, Role = "Belly" },
+			},
+		},
+		-- A peacock's fan and train with streamers: a crowned duck did not read as a peacock.
+		festival_parade_peacock = {
+			RemoveExtras = { "crown" },
+			Extras = { "tuft" },
+			Tail = "none",
+			Pieces = { Beak = { Size = { 0.3, 0.28, 0.45 }, Turn = { 18, 0, 0 } } },
+			Add = {
+				{ Name = "Fan", Shape = "ell", At = { 0, 2.1, 1.2 }, Size = { 3.3, 2.7, 0.16 }, Turn = { -12, 0, 0 }, Role = "Body" },
+				{ Name = "Train", Shape = "arc", At = { 0, 1.4, 1.28 }, Radius = 1.72, From = 12, To = 168, Count = 9, Size = { 0.55, 0.82 }, Role = "Accent" },
+				{ Name = "Ribbon", Shape = "ell", At = { -0.75, 0.8, 1.15 }, Size = { 0.26, 1.2, 0.06 }, Turn = { -12, 0, 14 }, Role = "Bow" },
+				{ Name = "Ribbon", Shape = "ell", At = { 0.75, 0.8, 1.15 }, Size = { 0.26, 1.2, 0.06 }, Turn = { -12, 0, -14 }, Color = "#4DA8FF" },
+			},
+		},
+		-- A duck in a cap: a goose's thick neck and orange bill, a red plume, a shield, and shining metal.
+		guardian_honk_knight = {
+			Material = "Metal",
+			Reflectance = 0.2,
+			RemoveExtras = { "badge" },
+			Tail = "stub",
+			Pieces = {
+				Body = { At = { 0, 1.05, 0.35 }, Size = { 2.15, 1.75, 2.6 } },
+				Belly = { At = { 0, 0.88, -0.6 }, Size = { 1.5, 1.15, 1.0 } },
+				Head = { At = { 0, 2.85, -0.95 }, Size = { 1.2, 1.12, 1.2 } },
+				Beak = { At = { 0, 2.65, -1.7 }, Size = { 0.55, 0.3, 0.8 }, Color = "#FF9A2E" },
+				Wing = { At = { -0.86, 1.3, 0.5 }, Size = { 0.42, 1.0, 1.8 }, Turn = { 12, 0, -3 }, Role = "Accent" },
+				Foot = { Color = "#FF9A2E" },
+			},
+			Add = {
+				{ Name = "Neck", Shape = "rod", From = { 0, 1.5, -0.5 }, To = { 0, 2.15, -0.78 }, Size = { 0.74 }, Role = "Body" },
+				{ Name = "Neck", Shape = "ball", At = { 0, 2.15, -0.78 }, Size = { 0.74 }, Role = "Body" },
+				{ Name = "Neck", Shape = "rod", From = { 0, 2.15, -0.78 }, To = { 0, 2.6, -0.9 }, Size = { 0.7 }, Role = "Body" },
+				{ Name = "Plume", Shape = "ell", Anchor = "Top", At = { 0, 0.62, 0.3 }, Size = { 0.22, 0.75, 0.9 }, Turn = { -25, 0, 0 }, Role = "Bow" },
+				{ Name = "Shield", Shape = "disc", At = { -1.2, 1.15, -0.05 }, Size = { 1.05, 0.12 }, Turn = { 0, 0, 90 }, Role = "Bow" },
+				{ Name = "Shield", Shape = "disc", At = { -1.27, 1.15, -0.05 }, Size = { 0.5, 0.1 }, Turn = { 0, 0, 90 }, Role = "Gold" },
+			},
+			Anchors = { Top = { 0, 3.42, -0.95 }, Neck = { 0, 1.85, -0.7 }, Tail = { 0, 1.3, 1.5 } },
+			Eyes = { Spread = 0.44, Lift = 0.1, Size = { 0.28, 0.36, 0.13 } },
+		},
+		-- A grey pup in a helmet read as a plain dog: a fox length muzzle, ears out under the helmet, a red plume and a shield.
+		guardian_pup = {
+			Kits = { "canine" },
+			Ears = "floppy",
+			Add = {
+				{ Name = "Plume", Shape = "ell", Anchor = "Top", At = { 0, 0.62, 0.3 }, Size = { 0.2, 0.7, 0.85 }, Turn = { -25, 0, 0 }, Role = "Bow" },
+				{ Name = "Shield", Shape = "disc", At = { -0.85, 1.0, 0.1 }, Size = { 0.9, 0.1 }, Turn = { 0, 0, 90 }, Role = "Bow" },
+				{ Name = "Shield", Shape = "disc", At = { -0.91, 1.0, 0.1 }, Size = { 0.42, 0.1 }, Turn = { 0, 0, 90 }, Role = "Gold" },
+			},
+		},
+		-- A grey drake in a pale helmet read as unarmored: metal skin, bat wings, a silver helm with a glowing gold visor and plates down the spine.
+		guardian_titan_tamer = {
+			Kits = { "membrane_wings" },
+			Material = "Metal",
+			Reflectance = 0.15,
+			RemoveExtras = { "helmet" },
+			Add = {
+				{ Name = "Helm", Shape = "ell", Anchor = "Top", At = { 0, 0.05, 0.05 }, Size = { 1.5, 0.8, 1.5 }, Role = "Silver" },
+				{ Name = "Visor", Shape = "ell", Anchor = "Top", At = { 0, -0.22, -0.62 }, Size = { 1.25, 0.26, 0.28 }, Role = "Accent", Neon = true },
+				{ Name = "Plate", Shape = "box", Anchor = "Back", At = { 0, 0.05, -0.45 }, Size = { 0.16, 0.45, 0.45 }, Turn = { 45, 0, 0 }, Role = "Accent" },
+				{ Name = "Plate", Shape = "box", Anchor = "Back", At = { 0, 0.12, 0.05 }, Size = { 0.16, 0.52, 0.52 }, Turn = { 45, 0, 0 }, Role = "Accent" },
+				{ Name = "Plate", Shape = "box", Anchor = "Back", At = { 0, 0.05, 0.55 }, Size = { 0.16, 0.45, 0.45 }, Turn = { 45, 0, 0 }, Role = "Accent" },
+			},
+		},
+		-- Dark glasses on a beige bear read as a raccoon: no ears, a pale face, a smile and a straw sun hat.
+		daily_sunny_sloth = {
+			Ears = "none",
+			Pieces = { Muzzle = { At = { 0, 1.75, -1.1 }, Size = { 0.95, 0.6, 0.45 } } },
+			Add = {
+				{ Name = "Face", Shape = "ell", At = { -0.32, 2.1, -1.05 }, Size = { 0.75, 0.8, 0.4 }, Turn = { 0, -14, 10 }, Role = "Belly", Mirror = true },
+				{ Name = "Smile", Shape = "ell", At = { 0, 1.62, -1.27 }, Size = { 0.42, 0.07, 0.1 }, Role = "Eye" },
+				{ Name = "Hat", Shape = "disc", Anchor = "Top", At = { 0, 0.02, 0.02 }, Size = { 1.95, 0.08 }, Color = "#E6C27A" },
+				{ Name = "Hat", Shape = "ell", Anchor = "Top", At = { 0, 0.24, 0.04 }, Size = { 1.05, 0.5, 1.05 }, Color = "#E6C27A" },
+				{ Name = "Hat", Shape = "disc", Anchor = "Top", At = { 0, 0.1, 0.04 }, Size = { 1.08, 0.14 }, Role = "Bow" },
+			},
+			Eyes = { Each = "Face", Spread = 0.05, Lift = 0.05 },
+		},
+		-- A brown duck in sunglasses: the barn owl's face discs and small beak, gold rims round the eyes and a book held to the chest.
+		index_archivist_owl = {
+			RemoveExtras = { "glasses" },
+			Pieces = {
+				Body = { At = { 0, 1.05, 0.1 }, Size = { 1.6, 1.9, 1.45 } },
+				Belly = { At = { 0, 0.95, -0.45 }, Size = { 1.15, 1.4, 0.7 } },
+				Head = { At = { 0, 2.35, -0.15 }, Size = { 1.75, 1.5, 1.5 } },
+				Beak = { At = { 0, 2.18, -0.98 }, Size = { 0.3, 0.42, 0.3 }, Color = "#E8C89A" },
+				Wing = { At = { -0.82, 1.15, 0.2 }, Size = { 0.26, 1.3, 1.1 }, Turn = { 0, 0, -6 }, Color = "#6E5038" },
+			},
+			Add = {
+				{ Name = "Face", Shape = "ell", At = { -0.36, 2.34, -0.86 }, Size = { 0.95, 1.3, 0.3 }, Turn = { 0, -14, 12 }, Role = "Belly", Mirror = true },
+				{ Name = "Rim", Shape = "disc", Anchor = "Eye", At = { 0, 0, -0.025 }, Size = { 0.7, 0.04 }, Turn = { 90, 0, 0 }, Role = "Gold" },
+				{ Name = "Bridge", Shape = "rod", Anchor = "Eye", From = { 0.33, 0.04, -0.03 }, ToMid = true, Size = { 0.06 }, Role = "Gold" },
+				{ Name = "Book", Shape = "box", Anchor = "Neck", At = { 0, -0.5, -0.5 }, Size = { 0.85, 0.65, 0.18 }, Turn = { -12, 0, 0 }, Color = "#8E3B46" },
+				{ Name = "Book", Shape = "box", Anchor = "Neck", At = { 0, -0.5, -0.5 }, Size = { 0.87, 0.1, 0.2 }, Turn = { -12, 0, 0 }, Role = "Gold" },
+			},
+			Eyes = { Each = "Face", Spread = 0.05, Lift = 0.12, Size = { 0.4, 0.48, 0.16 } },
+			Anchors = { Ear = { -0.45, 2.95, -0.15 }, Top = { 0, 3.1, -0.15 }, Neck = { 0, 1.75, -0.4 }, Snout = { 0, 2.2, -0.95 }, Back = { 0, 1.75, 0.35 } },
+		},
+		-- Dark glasses on a dark face hid its eyes: a cat's wide head and small muzzle, pale rings round the eyes and a gold trophy between the paws.
+		index_curator_cat = {
+			RemoveExtras = { "glasses" },
+			Pieces = {
+				Head = { Size = { 1.9, 1.6, 1.5 } },
+				Muzzle = { At = { 0, 1.74, -1.12 }, Size = { 0.7, 0.42, 0.36 } },
+				Nose = { At = { 0, 1.9, -1.27 }, Size = { 0.17 }, Color = "Pink" },
+			},
+			Add = {
+				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.56, 0.66, 0.12 }, Role = "Belly" },
+				{ Name = "Trophy", Shape = "ell", Anchor = "Neck", At = { 0, -0.8, -0.68 }, Size = { 0.56, 0.46, 0.56 }, Role = "Gold" },
+				{ Name = "Trophy", Shape = "ell", Anchor = "Neck", At = { 0, -1.05, -0.68 }, Size = { 0.14, 0.3, 0.14 }, Role = "Gold" },
+				{ Name = "Trophy", Shape = "disc", Anchor = "Neck", At = { 0, -1.2, -0.68 }, Size = { 0.42, 0.1 }, Role = "Gold" },
+			},
+		},
+		-- A round head and ears read as a bear: a long blunt head, eyes and tiny ears set high, a barrel body.
+		season_captain_capybara = {
+			EarScale = 0.6,
+			Pieces = {
+				Body = { At = { 0, 0.95, 0.3 }, Size = { 1.6, 1.35, 2.4 } },
+				Belly = { At = { 0, 0.8, -0.5 }, Size = { 1.05, 0.9, 0.8 } },
+				Head = { At = { 0, 1.95, -0.85 }, Size = { 1.3, 1.2, 1.3 } },
+				Muzzle = { At = { 0, 1.62, -1.5 }, Size = { 1.0, 0.85, 1.0 }, Role = "Body" },
+				Nose = { At = { 0, 1.85, -1.98 }, Size = { 0.24 } },
+			},
+			Anchors = { Ear = { -0.45, 2.45, -0.6 }, Top = { 0, 2.55, -0.85 }, Neck = { 0, 1.35, -0.75 }, Snout = { 0, 1.65, -2.0 } },
+			Eyes = { Spread = 0.55, Lift = 0.25 },
+		},
+		-- A mint chick read as a duck: the phoenix's long plumes, swept wings and crest in opal mint, pink and lilac, and a pearl at the throat.
+		season_opal_phoenix = {
+			RemoveExtras = { "wings", "tuft" },
+			Tail = "none",
+			Pieces = {
+				Beak = { At = { 0, 1.95, -1.0 }, Size = { 0.36, 0.4, 0.4 }, Color = "Gold" },
+				Wing = { Remove = true },
+				Body = { At = { 0, 1.0, 0.2 }, Size = { 1.35, 1.75, 1.7 } },
+				Belly = { At = { 0, 0.95, -0.42 }, Size = { 0.9, 1.2, 0.6 } },
+			},
+			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -1.43, 1.71, 0.56 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -15 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.28, 2.01, 0.51 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -40 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.02, 2.23, 0.42 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -65 }, Color = "#B79CFF", Neon = true, Mirror = true },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, 0.35, 1.25 }, Size = { 0.3, 0.25, 2.6 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { -0.35, 0.1, 1.1 }, Size = { 0.26, 0.22, 2.2 }, Turn = { -15, -18, 0 }, Color = "#B79CFF", Neon = true, Mirror = true },
+				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { -0.6, -0.05, 0.9 }, Size = { 0.22, 0.2, 1.7 }, Turn = { -8, -35, 0 }, Role = "Body", Mirror = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.2, 0.35 }, Size = { 0.16, 0.95, 0.32 }, Turn = { -50, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { -0.18, 0.1, 0.4 }, Size = { 0.14, 0.8, 0.28 }, Turn = { -55, 0, 15 }, Role = "Body", Mirror = true },
+				{ Name = "Pearl", Shape = "ball", Anchor = "Neck", At = { 0, -0.1, -0.5 }, Size = { 0.36 }, Color = "Pearl", Neon = true },
+			},
+		},
+		-- A star round a mint chick read as a starfish: the top of its eggshell still on its head, with a jagged rim and a four leaf clover.
+		starter_lucky_hatchling = {
+			RemoveExtras = { "star", "tuft" },
+			Add = {
+				{ Name = "Shell", Shape = "ell", Anchor = "Top", At = { 0, -0.05, 0 }, Size = { 1.45, 1.0, 1.4 }, Color = "#FFF6E0" },
+				{ Name = "Shell", Shape = "ring", Anchor = "Top", At = { 0, -0.3, 0 }, Turn = { 0, 25.7, 0 }, Radius = 0.7, Count = 7, Size = { 0.26, 0.32, 0.12 }, Color = "#FFF6E0" },
+				{ Name = "Clover", Shape = "ring", Anchor = "Top", At = { 0.38, 0.2, -0.5 }, Turn = { 90, 0, 0 }, Radius = 0.13, Count = 4, Size = { 0.2, 0.06, 0.28 }, Color = "Leaf" },
 			},
 		},
 	},
