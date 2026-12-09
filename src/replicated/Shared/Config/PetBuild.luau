@@ -874,7 +874,8 @@ return {
 			Add = {
 				{ Name = "Hook", Shape = "ell", At = { 0, 1.78, -1.1 }, Size = { 0.2, 0.3, 0.22 }, Turn = { 20, 0, 0 }, Color = "#3B3F4A" },
 				-- With the hooked beak alone the kite read as a robin: a brow sloping down to the middle gives the hunter's stare.
-				{ Name = "Brow", Shape = "ell", Anchor = "Eye", At = { 0.02, 0.27, -0.03 }, Size = { 0.46, 0.13, 0.12 }, Turn = { 0, 0, -15 }, Role = "Eye" },
+				-- Thick and steep on a round body it read as a famous slingshot bird (G12.5 round 5): thin and nearly level.
+			{ Name = "Brow", Shape = "ell", Anchor = "Eye", At = { 0.02, 0.32, -0.03 }, Size = { 0.4, 0.08, 0.1 }, Turn = { 0, 0, -5 }, Role = "Eye" },
 			},
 			Anchors = { Top = { 0, 2.88, -0.25 }, Snout = { 0, 2.0, -1.12 }, Neck = { 0, 1.6, -0.35 } },
 		},
@@ -1313,8 +1314,9 @@ return {
 				{ Name = "Wing", Shape = "ell", At = { -1.02, 2.23, 0.42 }, Size = { 1.6, 0.42, 0.1 }, Turn = { 0, 20, -65 }, Color = "Flame", Neon = true, Mirror = true },
 				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, 0.35, 1.25 }, Size = { 0.3, 0.25, 2.6 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
 				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { -0.35, 0.1, 1.1 }, Size = { 0.26, 0.22, 2.2 }, Turn = { -15, -18, 0 }, Color = "Flame", Neon = true, Mirror = true },
-				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.25, 0.1 }, Size = { 0.18, 0.7, 0.35 }, Turn = { -20, 0, 0 }, Color = "Flame", Neon = true },
-				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { -0.18, 0.15, 0.15 }, Size = { 0.16, 0.55, 0.3 }, Turn = { -20, 0, 15 }, Color = "Flame", Neon = true, Mirror = true },
+				-- A short yellow tuft on a red chick came close to a famous fire chick (G12.5 round 5): long red plumes swept back.
+				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.2, 0.35 }, Size = { 0.16, 0.95, 0.32 }, Turn = { -50, 0, 0 }, Color = "#FF5A3D", Neon = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { -0.18, 0.1, 0.4 }, Size = { 0.14, 0.8, 0.28 }, Turn = { -55, 0, 15 }, Color = "#FF5A3D", Neon = true, Mirror = true },
 			},
 		},
 		-- Upright on the quad it read as an orange bear or a hamster.
@@ -1400,6 +1402,7 @@ return {
 		-- Tiny wings read as a dark dog: bat wings with a glowing lava membrane.
 		-- Charcoal with pointed ears beside its horns it still read as a bat: a red brown drake with the horns alone.
 		-- With a stub face it read as a bug: a long snout.
+		-- Orange red over a pale belly came close to a famous fire lizard (G12.5 round 5): basalt with lava accents (Config/Pets).
 		ember_volcano_drake = {
 			Kits = { "membrane_wings" },
 			Ears = "none",
