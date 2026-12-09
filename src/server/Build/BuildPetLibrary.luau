@@ -391,10 +391,10 @@ local function effects(p: Pet, root: BasePart, top: Vector3)
 		end
 		return part
 	end
-	-- Wings are left out of the reach: a glider's span drew a ring far wider than its body.
+	-- Wings and tails are left out of the reach: a glider's span or a fox's brush drew a ring far wider than its body.
 	local reach = 0
 	for _, part in p.Model:GetDescendants() do
-		if part:IsA("BasePart") and part.Name ~= "Wing" and part ~= root then
+		if part:IsA("BasePart") and part.Name ~= "Wing" and part.Name ~= "Tail" and part ~= root then
 			local cframe = part.CFrame
 			local half = part.Size / 2
 			local right, up, back = cframe.RightVector, cframe.UpVector, cframe.LookVector
