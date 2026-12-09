@@ -70,6 +70,11 @@ return {
 		Grape = "#7B4FA0",
 		Dome = "#EEF1F6",
 		Slit = "#3E4A66",
+		Redwood = "#9A5238",
+		RedwoodDark = "#7A3F2C",
+		Needle = { "#2F7A4E", "#3A8C57", "#2A6B47" },
+		Fern = { "#5DBB63", "#4FA35A", "#7CC96A" },
+		Duff = "#8A6E52",
 	},
 	Neon = {
 		Primary = "#7A3CFF",
@@ -113,5 +118,7 @@ return {
 		MarbleShade = "#DCD6EA",
 		Star = "#FFE08A",
 		Slide = "#B9A6FF",
+		Crystal = { "#BFE6FF", "#F7C6E8", "#D8C8FF" },
+		Bark = "#EADFC8",
 	},
 }

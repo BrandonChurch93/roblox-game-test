@@ -18,6 +18,7 @@ local function modules(ctx: Ctx)
 		Kit = ctx.load(Build.Kit),
 		Layout = ctx.load(Shared.RoadLayout),
 		Props = ctx.load(Build.Props),
+		Far = ctx.load(Build.FarHabitats),
 	}
 end
 
@@ -1115,6 +1116,11 @@ local function district(m: any, id: string)
 	local World, Kit = m.World, m.Kit
 	local habitat = habitatOf(World, id)
 	local build = builders[id]
+	if not build and m.Far.has(id) then
+		build = function(_m: any, kit: any, row: any, folder: Instance)
+			return m.Far.build(id, m, kit, { nest = nest, blocker = blocker, arcBox = arcBox, chord = chord, rounded = rounded }, row, folder)
+		end
+	end
 	assert(build, `BuildHabitats: {id} has no builder yet`)
 	local kit = Kit.new(`{BUILDER}:{id}`)
 	local removed = kit:clear()
@@ -1142,9 +1148,12 @@ local function district(m: any, id: string)
 	return report
 end
 
-local function steps(_ctx: Ctx): { Args }
+local function steps(ctx: Ctx): { Args }
 	local list: { Args } = {}
 	for id in builders do
+		table.insert(list, { Step = "habitat", District = id })
+	end
+	for _, id in ctx.load(game.ServerScriptService.Source.Build.FarHabitats).ids() do
 		table.insert(list, { Step = "habitat", District = id })
 	end
 	table.sort(list, function(a, b)
