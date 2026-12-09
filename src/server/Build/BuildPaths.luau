@@ -493,6 +493,13 @@ local function road(m: any, id: string)
 				gi += 1
 			end
 			lampAt(at, -downhill[gi])
+			if build.HillLampsBothSides and at + every / 2 < railTo then
+				local gj = gi
+				while gj < #list and list[gj].S1 < at + every / 2 do
+					gj += 1
+				end
+				lampAt(at + every / 2, downhill[gj])
+			end
 		elseif kind == "spiral" then
 			local gi = 1
 			while gi < #list and list[gi].S1 < at do

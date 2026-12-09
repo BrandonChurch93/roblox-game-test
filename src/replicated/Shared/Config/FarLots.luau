@@ -274,7 +274,8 @@ return {
 				{ 334, 40, 28, 50, 2, "Neon.Lime" },
 			},
 			Shopfront = { GlassStuds = { 1.2, 10 }, InsetStuds = 3, StripStuds = 1, StripY = 11.2, Door = { 6, 9 } },
-			Windows = { FirstStuds = 16, EveryY = 10, EveryX = 8, Size = { 4, 5.4 }, TopMarginStuds = 6, SideMarginStuds = 5, ProudStuds = 0.2 },
+			-- Smoked glass by day: the city's pale sky blue read near white and lifted the district the mood line keeps darker (round 3).
+			Windows = { FirstStuds = 16, EveryY = 10, EveryX = 8, Size = { 4, 5.4 }, TopMarginStuds = 6, SideMarginStuds = 5, ProudStuds = 0.2, Color = "Neon.WindowDay" },
 			Blade = { WidthStuds = 2.2, ProudStuds = 3, BottomStuds = 16, Share = 0.55, InsetStuds = 4 },
 			Roof = { EdgeStuds = 0.8, Unit = { 10, 4, 8 } },
 			-- Each block takes the pieces whose Offset matches its index modulo Every, so neighbors differ (round 1: ten near copies).
@@ -392,11 +393,13 @@ return {
 			Kind = "temple",
 			FrontDeg = 180,
 			-- radius, height, color, from the island's top up
-			Steps = { { 22, 1.2, "CloudTemple.MarbleShade" }, { 19, 1.2, "CloudTemple.Marble" }, { 16, 1, "CloudTemple.MarbleShade" } },
-			Columns = { Count = 8, RadiusStuds = 13, HeightStuds = 14, Studs = 1.8, Color = "CloudTemple.Marble", Capital = { 2.8, 1, "Gold" } },
-			Ring = { DiameterStuds = 30, HeightStuds = 2.2, Color = "CloudTemple.Marble", Trim = "Gold", TrimStuds = 0.5 },
-			Dome = { { 27, 2.4, "CloudTemple.Marble" }, { 22, 2.6, "CloudTemple.Marble" }, { 16, 2.6, "CloudTemple.MarbleShade" }, { 9, 2.2, "CloudTemple.Marble" } },
-			Finial = { HeightStuds = 5, Studs = 0.6, Ball = 2, Color = "Gold" },
+			-- Warm stone and gold bands: the cool marble read gray, and the old short finial left it a small gazebo from the arrival.
+			Steps = { { 22, 1.2, "CloudTemple.TempleShade" }, { 19, 1.2, "CloudTemple.TempleStone" }, { 16, 1, "CloudTemple.TempleShade" } },
+			Columns = { Count = 8, RadiusStuds = 13, HeightStuds = 18, Studs = 2, Color = "CloudTemple.TempleStone", Capital = { 3, 1.2, "Gold" } },
+			Ring = { DiameterStuds = 30, HeightStuds = 2.6, Color = "CloudTemple.TempleStone", Trim = "Gold", TrimStuds = 0.6 },
+			Dome = { { 27, 2.4, "CloudTemple.TempleStone" }, { 22, 2.6, "Gold" }, { 17, 2.8, "CloudTemple.TempleStone" }, { 12, 2.6, "Gold" }, { 7, 2.4, "CloudTemple.TempleStone" } },
+			Finial = { HeightStuds = 16, Studs = 0.9, Ball = 2.6, Color = "Gold" },
+			Crown = { Studs = 4, Spikes = 6, SpikeStuds = { 0.7, 3.6 }, Color = "CloudTemple.Star", Range = 60, Brightness = 3 },
 			Star = { DropStuds = 4, Studs = 3, Spikes = 6, SpikeStuds = { 0.5, 2.6 }, Color = "CloudTemple.Star", Range = 40, Brightness = 2.4 },
 			Benches = { { -28, 6, 270 }, { 28, 6, 90 } },
 			Lanterns = { { -24, -24 }, { 24, -24 } },

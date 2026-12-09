@@ -88,6 +88,7 @@ return {
 		Pavement = "#3A3D55",
 		PavementLine = "#4E5272",
 		Cabinet = "#2E3150",
+		WindowDay = "#5C6AA6",
 		Pink = "#FF4FB8",
 		Yellow = "#FFE15A",
 		Lime = "#7CFF6B",
@@ -121,6 +122,8 @@ return {
 	CloudTemple = {
 		Marble = "#F2EEF8",
 		MarbleShade = "#DCD6EA",
+		TempleStone = "#F6ECD6",
+		TempleShade = "#E8D5AE",
 		Star = "#FFE08A",
 		Slide = "#B9A6FF",
 		Crystal = { "#BFE6FF", "#F7C6E8", "#D8C8FF" },

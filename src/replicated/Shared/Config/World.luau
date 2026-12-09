@@ -201,6 +201,8 @@ return {
 			Aiming = { FromStuds = 150, LengthStuds = 40, OffsetStuds = 6, WidthStuds = 7 },
 			Touchdown = { FromStuds = 70, Pairs = 3, EveryStuds = 150, Bars = 3, LengthStuds = 24, OffsetStuds = 6, WidthStuds = 2.4, GapStuds = 1.6 },
 			CenterLight = { Studs = { 1.2, 0.14 } },
+			-- Hold short marking where a taxiway meets the runway: two solid lines on the taxiway side, two dashed toward the runway (round 3: no taxi markings seen).
+			Hold = { BackStuds = 14, LineStuds = 0.9, GapStuds = 0.9, DashStuds = 3, DashGapStuds = 2 },
 			-- The east end of the runway is the Sky Launch cradle, so only the west end is marked.
 			ThresholdEnds = { runway = { 1 } },
 		},
@@ -279,6 +281,8 @@ return {
 		GuardRail = { InsetStuds = 1, PostStuds = 0.45, PostEveryStuds = 8, PostHeightStuds = 2.6, BeamStuds = { 0.3, 0.9 }, BeamHeightStuds = 2, Post = "MetalDark", Beam = "Concrete" },
 		Pier = { EveryStuds = 72, DiameterStuds = 6, InsetShare = 0.3, CapStuds = { 2.4, 2 }, MinClearStuds = 3, SinkStuds = 2, Color = "Concrete" },
 		LampEveryStuds = { bridge = 60, hill = 70, link = 60, spiral = 80 },
+		-- A downhill lamp halfway between each pair of uphill ones: with one side lit the hill road's other half read dark at night (G12.4 round 3).
+		HillLampsBothSides = true,
 		LampInsetStuds = 2,
 		-- Walls as wide as the cut band, so the 4 stud voxels of the cut never show between wall and deck.
 		Spiral = { WallThicknessStuds = 6, UphillLipStuds = 1.5, DownhillSinkStuds = 2, CutBandStuds = 6, Wall = "Terrain.Basalt", Cap = "Rock" },
@@ -520,7 +524,7 @@ return {
 				-- x, z, trunk diameter, height
 				Redwoods = { { -40, -38, 11, 80 }, { 36, -52, 9, 70 }, { 58, 30, 12, 86 }, { -12, 48, 10, 74 }, { -70, 8, 8, 64 }, { 8, -26, 13, 92 }, { -48, -80, 9, 66 }, { 74, -56, 8, 62 }, { 20, 80, 9, 68 } },
 				-- Wide flat tiers read as a stack of pancakes, and a trunk to the full height poked out of the top tier (round 1).
-				Redwood = { FlareShare = 1.7, FlareStuds = 3, Roots = 5, RootStuds = { 7, 1.6 }, CrownFromShare = 0.42, TrunkShare = 0.72, Tiers = 7, TierShare = { 2.2, 0.55 }, TierHeightShare = 2.1, Bark = "Hills.Redwood", BarkDark = "Hills.RedwoodDark", Needles = "Hills.Needle" },
+				Redwood = { FlareShare = 1.7, FlareStuds = 3, Roots = 5, RootStuds = { 7, 1.6 }, CrownFromShare = 0.42, TrunkShare = 0.72, Tiers = 7, TierShare = { 2.2, 0.55 }, TierHeightShare = 2.1, Bark = "Hills.Redwood", BarkDark = "Hills.RedwoodDark", Needles = "Hills.Needle", Uplight = { Studs = { 1.6, 0.5, 1 }, OutStuds = 1.2, Color = "WindowLit", Range = 44, Brightness = 2.4, AngleDeg = 40 } },
 				Creek = { Points = { { 112, -32 }, { 60, -12 }, { 24, 4 }, { -8, 10 }, { -44, 30 }, { -80, 50 }, { -112, 40 } }, WidthStuds = 9, LiftStuds = 0.15, BankStuds = 1.6, BankLiftStuds = 0.5, Bank = "Stone", Color = "Water", Deep = "WaterShallow", Transparency = 0.2, Stones = 18, StoneStuds = { 1.4, 3 }, StoneColors = { "Rock", "RockWet", "Stone" }, Seed = 5311 },
 				Log = { From = { -33, 8 }, To = { -19, 32 }, DiameterStuds = 3.6, Color = "Hills.RedwoodDark", Stubs = 3 },
 				Ferns = { Count = 46, Fronds = 6, FrondStuds = { 3.4, 0.25, 1.1 }, LiftDeg = 35, Colors = "Hills.Fern", Seed = 5321, FromCenterStuds = 10 },
@@ -569,9 +573,11 @@ return {
 				Pool = { RimStuds = 2.2, RimLiftStuds = 0.9, Rim = "Ember.Obsidian", Glow = "Ember.Hot", Core = "Ember.Glow", CoreShare = 0.55, LiftStuds = 0.1, Tag = "Lava", SegmentDeg = 24 },
 				-- x, z, columns, tallest
 				Columns = { { -76, -44, 7, 16 }, { 72, 8, 8, 20 }, { 0, -78, 6, 12 }, { -60, 84, 5, 10 }, { 86, -62, 5, 12 } },
-				Column = { DiameterStuds = { 3, 5 }, SpreadStuds = 6, Colors = { "Ember.Obsidian", "Ember.ObsidianLight", "Ember.Stone" }, Cap = "Ember.StoneLight", Seed = 8111 },
+				-- Obsidian tones only: Stone on the Basalt material read pale tan in golden light (round 3 critic: default gray pillars).
+				Column = { DiameterStuds = { 3, 5 }, SpreadStuds = 6, Colors = { "Ember.Obsidian", "Ember.ObsidianLight", "Ember.Obsidian" }, Cap = "Ember.ObsidianLight", Seed = 8111 },
 				Vents = { { 10, -10 }, { -30, 25 }, { 62, 62 }, { -86, 0 }, { 35, -72 } },
-				Vent = { BaseStuds = { 7, 3.4 }, MouthStuds = 2.2, Color = "Ember.Stone", Glow = "Ember.Hot", Rate = 6, LifetimeSeconds = { 1.2, 2.4 }, SpeedStuds = { 3, 6 }, SizeStuds = 0.35 },
+				-- Steam over the embers: the critics saw no steam vents in round 3, though the mood line asks for them.
+				Vent = { BaseStuds = { 7, 3.4 }, MouthStuds = 2.2, Color = "Ember.Stone", Glow = "Ember.Hot", Rate = 6, LifetimeSeconds = { 1.2, 2.4 }, SpeedStuds = { 3, 6 }, SizeStuds = 0.35, Steam = { Rate = 6, LifetimeSeconds = { 3, 5 }, SpeedStuds = { 5, 9 }, SizeStuds = { 3, 11 }, Transparency = { 0.3, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Smoke" } },
 				Nests = { { 0, 15 }, { -10, -42 }, { 40, 0 }, { 15, 62 }, { -46, 8 }, { -52, -72 }, { 82, 38 }, { -30, 86 }, { 20, -46 }, { -84, 22 } },
 				GuardianPosts = { { -4, -22 }, { 6, 40 }, { -40, -58 } },
 			},
@@ -3091,10 +3097,11 @@ return {
 				-- How far each level's puffs sit from its center, as a share of the level's size, bottom to top.
 				Jitter = { 0.35, 0.6 },
 				PuffShare = { 0.6, 1 },
-				Transparency = { 0.05, 0.2 },
+				-- Softer puffs in thicker drift smoke: the round 3 critic read the plume as a stack of hard spheres.
+				Transparency = { 0.15, 0.4 },
 				Colors = { "Ember.Stone", "Ember.Ash", "Ember.Smoke" },
 				Glow = { Count = 3, SizeStuds = { 20, 30 }, Color = "Ember.Glow", Transparency = 0.45, LightRange = 60, LightBrightness = 4 },
-				Drift = { Rate = 1.5, LifetimeSeconds = { 10, 14 }, SpeedStuds = { 6, 9 }, SizeStuds = { 24, 46 }, Transparency = { 0.45, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Smoke" },
+				Drift = { Rate = 4, LifetimeSeconds = { 10, 14 }, SpeedStuds = { 6, 9 }, SizeStuds = { 34, 64 }, Transparency = { 0.45, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Smoke" },
 				Seed = 8211,
 			},
 			-- Glowing cracks up the shelf wall on the inner side of Caldera Road.
@@ -3157,17 +3164,18 @@ return {
 				CellStuds = 3,
 				GroundY = { 649, 660 },
 				ObstacleHeightStuds = 60,
-				GapStuds = 4,
-				MinRadiusStuds = 5,
+				GapStuds = 3,
+				-- Round 3 placed 34 pockets and ran out of room at radius 5, the ring still bare in the foreground (eye3): small drifts take the gaps.
+				MinRadiusStuds = 3,
 				MaxRadiusStuds = 14,
 				-- Round 2 stopped at its cap of 30 with the outer ring still bare (eye3).
-				MaxPockets = 64,
+				MaxPockets = 90,
 				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 12, Circles = { { 2400, -1320, 124 } } },
-				Kinds = { { "grove", 8, 12 }, { "crystal", 6, 8 }, { "rest", 8, 10 }, { "lantern", 5, 6 } },
+				Kinds = { { "grove", 8, 12 }, { "crystal", 6, 8 }, { "rest", 8, 10 }, { "lantern", 5, 6 }, { "drift", 3, 5 } },
 				Seed = 9401,
 			},
 			-- Glass prisms round a lit star: the crystal of the mood line, and light for the outer ring at night (round 2: a bare plain by day, a flat periwinkle field at night).
-			Crystal = { Count = { 4, 6 }, HeightStuds = { 6, 15 }, WidthStuds = { 1.8, 3.4 }, TipShare = 0.72, SpreadStuds = 3, TiltDeg = 20, SinkStuds = 0.6, Transparency = 0.15, Core = { Y = 1.2, Studs = 1.4, Color = "CloudTemple.Star", Range = 16, Brightness = 1.4 } },
+			Crystal = { Count = { 4, 6 }, HeightStuds = { 6, 15 }, WidthStuds = { 1.8, 3.4 }, TipShare = 0.72, SpreadStuds = 3, TiltDeg = 20, SinkStuds = 0.6, Transparency = 0, Core = { Y = 3.5, Studs = 1.4, Color = "CloudTemple.Star", Range = 16, Brightness = 1.4 } },
 			Grove = { HeightStuds = { 14, 20 }, LanternStuds = 4 },
 			Rest = { LanternStuds = 3.6, PuffBackStuds = 3 },
 			Lantern = { Post = "Gold", HeightStuds = 7, PostStuds = 0.5, GlowStuds = 1.4, Glow = "CloudTemple.Star", Light = { Range = 16, Brightness = 1.2 } },

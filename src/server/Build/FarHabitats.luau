@@ -231,6 +231,28 @@ local function hills(s: Site): { [string]: number }
 			local base = foot + UP * (tree.FlareStuds * 0.6)
 			Kit.rod(base + out * d * 0.3, base + out * (d * 0.5 + tree.RootStuds[1]) - UP * (tree.FlareStuds * 0.6), tree.RootStuds[2] * d / 10, { Name = "Root", Color = color(s, tree.BarkDark), Material = Enum.Material.Wood, CastShadow = false, Parent = model })
 		end
+		-- A ground light at the flare, beam up the trunk: the crowns read as one dark mass at night (G12.4 round 3).
+		local up = tree.Uplight
+		local bearing = math.rad(index * 71)
+		local out = Vector3.new(math.sin(bearing), 0, -math.cos(bearing))
+		local spot = foot + out * (d * tree.FlareShare / 2 + up.OutStuds) + UP * (up.Studs[2] / 2 + 1)
+		local holder = Instance.new("Model")
+		holder.Name = "Uplight"
+		local bulb = Kit.part({ Name = "Bulb", Size = Vector3.new(up.Studs[1], up.Studs[2], up.Studs[3]), CFrame = CFrame.lookAt(spot, spot - out), Color = color(s, up.Color), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = holder })
+		bulb:SetAttribute("NightColor", bulb.Color)
+		local beam = Instance.new("SpotLight")
+		beam.Name = "Light"
+		beam.Enabled = false
+		beam.Shadows = false
+		beam.Face = Enum.NormalId.Top
+		beam.Angle = up.AngleDeg
+		beam:SetAttribute("Range", up.Range)
+		beam:SetAttribute("Brightness", up.Brightness)
+		beam:SetAttribute("Pool", false)
+		beam.Parent = bulb
+		holder.PrimaryPart = bulb
+		holder:AddTag("Lamp")
+		holder.Parent = model
 		local crownFrom = foot.Y + height * tree.CrownFromShare
 		local crownTop = foot.Y + height
 		local tierHeight = (crownTop - crownFrom) / tree.Tiers
@@ -672,6 +694,21 @@ local function ember(s: Site): { [string]: number }
 		embers.Color = ColorSequence.new(Kit.color(color(s, vent.Glow)), Kit.color(color(s, "Ember.Ash")))
 		embers.LightEmission = 1
 		embers.Parent = mouth
+		local st = vent.Steam
+		local steam = Instance.new("ParticleEmitter")
+		steam.Name = "Steam"
+		steam.Texture = st.Texture
+		steam.Rate = st.Rate
+		steam.Lifetime = NumberRange.new(st.LifetimeSeconds[1], st.LifetimeSeconds[2])
+		steam.Speed = NumberRange.new(st.SpeedStuds[1], st.SpeedStuds[2])
+		steam.Size = NumberSequence.new(st.SizeStuds[1], st.SizeStuds[2])
+		steam.Transparency = NumberSequence.new(st.Transparency[1], st.Transparency[2])
+		steam.Color = ColorSequence.new(Kit.color(color(s, st.Color)))
+		steam.EmissionDirection = Enum.NormalId.Top
+		steam.SpreadAngle = Vector2.new(10, 10)
+		steam.RotSpeed = NumberRange.new(-20, 20)
+		steam.Rotation = NumberRange.new(0, 360)
+		steam.Parent = mouth
 	end
 
 	local rocks = b.Boulders

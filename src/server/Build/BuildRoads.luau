@@ -184,6 +184,21 @@ local function runwayMarks(m: any, deck: Deck, junctions: { any }, marks: Instan
 				end
 			end
 		end
+		if not wide and stretch[2] < deck.T1 - 1 then
+			local hold = config.Hold
+			local at = stretch[2] - hold.BackStuds
+			local step = hold.LineStuds + hold.GapStuds
+			for k = 0, 3 do
+				local t0 = at + k * step
+				if k < 2 then
+					mark("HoldBar", t0, t0 + hold.LineStuds, -edge, edge)
+				else
+					for _, o in spread(-edge + hold.DashStuds / 2, edge - hold.DashStuds / 2, hold.DashStuds + hold.DashGapStuds) do
+						mark("HoldDash", t0, t0 + hold.LineStuds, o - hold.DashStuds / 2, o + hold.DashStuds / 2)
+					end
+				end
+			end
+		end
 		local lightEvery = config.LightEveryStuds
 		local lightColor = if wide then Palette.RunwayLight else Palette.TaxiLight
 		for index, at in spread(stretch[1] + lightEvery / 2, stretch[2] - lightEvery / 2, lightEvery) do

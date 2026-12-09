@@ -1016,11 +1016,11 @@ function Far.neonBlocks(lot: Lot, _helpers: Helpers)
 				if math.abs(cx - bladeX) < win.EveryX / 2 + blade.WidthStuds then
 					continue
 				end
-				lit(put("Window", Vector3.new(win.Size[1], win.Size[2], win.ProudStuds), Vector3.new(cx, cy, face - win.ProudStuds / 2), lot.color("WindowDay"), { CastShadow = false }))
+				lit(put("Window", Vector3.new(win.Size[1], win.Size[2], win.ProudStuds), Vector3.new(cx, cy, face - win.ProudStuds / 2), lot.color(win.Color or "WindowDay"), { CastShadow = false }))
 			end
-			lit(put("Window", Vector3.new(w - win.SideMarginStuds * 2, win.Size[2], win.ProudStuds), Vector3.new(0, cy, d / 2 + win.ProudStuds / 2), lot.color("WindowDay"), { CastShadow = false }))
+			lit(put("Window", Vector3.new(w - win.SideMarginStuds * 2, win.Size[2], win.ProudStuds), Vector3.new(0, cy, d / 2 + win.ProudStuds / 2), lot.color(win.Color or "WindowDay"), { CastShadow = false }))
 			for _, side in { -1, 1 } do
-				lit(put("Window", Vector3.new(win.ProudStuds, win.Size[2], d - win.SideMarginStuds * 2), Vector3.new(side * (w / 2 + win.ProudStuds / 2), cy, 0), lot.color("WindowDay"), { CastShadow = false }))
+				lit(put("Window", Vector3.new(win.ProudStuds, win.Size[2], d - win.SideMarginStuds * 2), Vector3.new(side * (w / 2 + win.ProudStuds / 2), cy, 0), lot.color(win.Color or "WindowDay"), { CastShadow = false }))
 			end
 			y += win.EveryY
 		end
@@ -1040,7 +1040,7 @@ function Far.neonBlocks(lot: Lot, _helpers: Helpers)
 			put("Setback", Vector3.new(sw, sh, sd), Vector3.new(0, h + sh / 2, d / 2 - sd / 2), lot.color(`Neon.Facade.{row[5] % 4 + 1}`))
 			put("SetbackEdge", Vector3.new(sw + e, e, e), Vector3.new(0, h + sh, d / 2 - sd), lot.color(tiles[blockIndex % #tiles + 1]), { Material = NEON, Decor = true, CastShadow = false })
 			for k = 1, math.floor(sw / win.EveryX) - 1 do
-				lit(put("Window", Vector3.new(win.Size[1], win.Size[2], win.ProudStuds), Vector3.new(-sw / 2 + k * win.EveryX, h + sh / 2, d / 2 - sd - win.ProudStuds / 2), lot.color("WindowDay"), { CastShadow = false }))
+				lit(put("Window", Vector3.new(win.Size[1], win.Size[2], win.ProudStuds), Vector3.new(-sw / 2 + k * win.EveryX, h + sh / 2, d / 2 - sd - win.ProudStuds / 2), lot.color(win.Color or "WindowDay"), { CastShadow = false }))
 			end
 			top = h + sh
 		end
@@ -1488,13 +1488,14 @@ function Far.temple(lot: Lot, _helpers: Helpers)
 		local foot = lot.at(math.sin(a) * c.RadiusStuds, top + floorY, math.cos(a) * c.RadiusStuds)
 		Kit.column(foot, c.HeightStuds, c.Studs, { Name = "Column", Color = lot.color(c.Color), Material = Enum.Material.Marble, Parent = lot.model })
 		Kit.column(foot, 0.8, c.Capital[1], { Name = "ColumnBase", Color = lot.color(c.Capital[3]), Decor = true, Parent = lot.model })
-		Kit.column(foot + Vector3.yAxis * (c.HeightStuds - c.Capital[2]), c.Capital[2], c.Capital[1], { Name = "Capital", Color = lot.color(c.Capital[3]), Decor = true, Parent = lot.model })
+		Kit.column(foot + Vector3.yAxis * (c.HeightStuds - c.Capital[2]), c.Capital[2], c.Capital[1], { Name = "Capital", Color = lot.color(c.Capital[3]), Decor = true, Tag = "NeonSign", Parent = lot.model })
 	end
 	local ring = spec.Ring
 	local ringY = floorY + c.HeightStuds
 	Kit.column(center + Vector3.yAxis * ringY, ring.HeightStuds, ring.DiameterStuds, { Name = "Entablature", Color = lot.color(ring.Color), Material = Enum.Material.Marble, Parent = lot.model })
 	for _, at in { ringY, ringY + ring.HeightStuds - ring.TrimStuds } do
-		Kit.column(center + Vector3.yAxis * at, ring.TrimStuds, ring.DiameterStuds + 0.6, { Name = "GoldTrim", Color = lot.color(ring.Trim), Decor = true, Parent = lot.model })
+		-- Tagged NeonSign: the temple read unlit at night; its gold bands now glow with the signs.
+		Kit.column(center + Vector3.yAxis * at, ring.TrimStuds, ring.DiameterStuds + 0.6, { Name = "GoldTrim", Color = lot.color(ring.Trim), Decor = true, Tag = "NeonSign", Parent = lot.model })
 	end
 	local dy = ringY + ring.HeightStuds
 	for _, tier in spec.Dome do
@@ -1502,31 +1503,36 @@ function Far.temple(lot: Lot, _helpers: Helpers)
 		dy += tier[2]
 	end
 	local fin = spec.Finial
-	Kit.rod(center + Vector3.yAxis * dy, center + Vector3.yAxis * (dy + fin.HeightStuds), fin.Studs, { Name = "Finial", Color = lot.color(fin.Color), Parent = lot.model })
-	Kit.ball(center + Vector3.yAxis * (dy + fin.HeightStuds), fin.Ball, { Name = "FinialBall", Color = lot.color(fin.Color), Parent = lot.model })
+	local finTop = center + Vector3.yAxis * (dy + fin.HeightStuds)
+	Kit.rod(center + Vector3.yAxis * dy, finTop, fin.Studs, { Name = "Finial", Color = lot.color(fin.Color), Parent = lot.model })
+	Kit.ball(center + Vector3.yAxis * (dy + fin.HeightStuds * 0.55), fin.Ball, { Name = "FinialBall", Color = lot.color(fin.Color), Parent = lot.model })
+	local function starLamp(name: string, at: Vector3, star: any)
+		local holder = Instance.new("Model")
+		holder.Name = name
+		local bulb = Kit.ball(at, star.Studs, { Name = "Bulb", Color = lot.color(star.Color), Material = NEON, Decor = true, CastShadow = false, Parent = holder })
+		bulb:SetAttribute("NightColor", Kit.color(lot.color(star.Color)))
+		for k = 1, star.Spikes do
+			local a = math.rad(k * 360 / star.Spikes)
+			local out = lot.frame:VectorToWorldSpace(Vector3.new(math.sin(a), 0, math.cos(a)))
+			local spike = if k % 3 == 0 then Vector3.yAxis * (if k % 2 == 0 then 1 else -1) else out
+			Kit.rod(at, at + spike * (star.Studs / 2 + star.SpikeStuds[2]), star.SpikeStuds[1], { Name = "StarSpike", Color = lot.color(star.Color), Material = NEON, Decor = true, CastShadow = false, Parent = holder })
+		end
+		local light = Instance.new("PointLight")
+		light.Name = "Light"
+		light.Enabled = false
+		light.Shadows = false
+		light:SetAttribute("Range", star.Range)
+		light:SetAttribute("Brightness", star.Brightness)
+		light.Parent = bulb
+		holder.PrimaryPart = bulb
+		holder:AddTag("Lamp")
+		holder.Parent = lot.model
+	end
 	local star = spec.Star
 	local starAt = center + Vector3.yAxis * (ringY - star.DropStuds)
 	Kit.rod(center + Vector3.yAxis * ringY, starAt, 0.15, { Name = "StarChain", Color = lot.color("Gold"), Decor = true, CastShadow = false, Parent = lot.model })
-	local holder = Instance.new("Model")
-	holder.Name = "StarLantern"
-	local bulb = Kit.ball(starAt, star.Studs, { Name = "Bulb", Color = lot.color(star.Color), Material = NEON, Decor = true, CastShadow = false, Parent = holder })
-	bulb:SetAttribute("NightColor", Kit.color(lot.color(star.Color)))
-	for k = 1, star.Spikes do
-		local a = math.rad(k * 360 / star.Spikes)
-		local out = lot.frame:VectorToWorldSpace(Vector3.new(math.sin(a), 0, math.cos(a)))
-		local spike = if k % 3 == 0 then Vector3.yAxis * (if k % 2 == 0 then 1 else -1) else out
-		Kit.rod(starAt, starAt + spike * (star.Studs / 2 + star.SpikeStuds[2]), star.SpikeStuds[1], { Name = "StarSpike", Color = lot.color(star.Color), Material = NEON, Decor = true, CastShadow = false, Parent = holder })
-	end
-	local light = Instance.new("PointLight")
-	light.Name = "Light"
-	light.Enabled = false
-	light.Shadows = false
-	light:SetAttribute("Range", star.Range)
-	light:SetAttribute("Brightness", star.Brightness)
-	light.Parent = bulb
-	holder.PrimaryPart = bulb
-	holder:AddTag("Lamp")
-	holder.Parent = lot.model
+	starLamp("StarLantern", starAt, star)
+	starLamp("CrownStar", finTop + Vector3.yAxis * spec.Crown.Studs / 2, spec.Crown)
 	lanterns(lot, spec.Lanterns, top)
 	signPost(lot, spec.Sign, top)
 end

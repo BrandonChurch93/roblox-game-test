@@ -740,6 +740,8 @@ local function cloud(m: any, kit: any, b: any): { [string]: number }
 			light.Parent = bulb
 			core.PrimaryPart = bulb
 			core:AddTag("Lamp")
+		elseif pocket.Kind == "drift" then
+			puffs(m, b.Puffs, group, f, pocket.R, random)
 		elseif pocket.Kind == "rest" then
 			m.Props.bench(m, group, f)
 			for _, side in { -1, 1 } do
