@@ -199,10 +199,14 @@ return function(t: Runner.Context)
 			-- A jump inside the first short check window reads as speeding: let one window pass first.
 			task.wait(1)
 			local before = stat(actor, "studs_driven")
+			local from = car.Chassis.Position
 			car.Model:PivotTo(car.Model:GetPivot() * CFrame.new(0, 0, -NUDGE_STUDS))
-			t.expect(waitFor(3, function()
+			local counted = waitFor(3, function()
 				return stat(actor, "studs_driven") - before >= NUDGE_STUDS * 0.9
-			end)).truthy()
+			end)
+			if not counted then
+				error(string.format("counted %.2f for a move of %.2f, driving %s, model %s", stat(actor, "studs_driven") - before, (car.Chassis.Position - from).Magnitude, tostring(VehicleService.isDriving(actor)), car.Model:GetFullName()), 0)
+			end
 			VehicleService.exit(actor)
 			task.wait(1)
 			local walked = stat(actor, "studs_driven")
