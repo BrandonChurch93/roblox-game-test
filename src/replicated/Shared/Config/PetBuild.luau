@@ -2428,14 +2428,14 @@ return {
 		-- A pale blue dragon read as plastic: glassy skin, clear crystal wings, cut gems down the spine and one on the chest.
 		-- Glass skin at 0.2 mirrored the sky to white and with pointed ears and clear wings it read as a glass pony: horns alone, and wings of blue crystal shards.
 		royal_diamond_dragon = {
-			Material = "Glass",
-			Reflectance = 0.08,
+			-- Glass material rendered the pale blue as white: ice keeps the blue and a crystal sheen.
+			Material = "Ice",
 			Ears = "none",
 			RemoveExtras = { "wings" },
 			Add = {
-				{ Name = "Wing", Shape = "box", Anchor = "Back", At = { -0.95, 0.5, 0.15 }, Size = { 1.6, 0.14, 0.42 }, Turn = { 0, 0, -25 }, Color = "#7FC8FF", Mirror = true },
-				{ Name = "Wing", Shape = "box", Anchor = "Back", At = { -0.85, 0.85, 0.4 }, Size = { 1.45, 0.14, 0.36 }, Turn = { 0, 0, -45 }, Color = "#A8DCFF", Mirror = true },
-				{ Name = "Wing", Shape = "box", Anchor = "Back", At = { -0.6, 1.05, 0.6 }, Size = { 1.15, 0.14, 0.3 }, Turn = { 0, 0, -65 }, Color = "#5BB4F5", Mirror = true },
+				{ Name = "Wing", Shape = "box", Anchor = "Back", At = { -0.95, 0.5, 0.15 }, Size = { 1.6, 0.46, 0.12 }, Turn = { 0, 0, -25 }, Color = "#4AA8F0", Mirror = true },
+				{ Name = "Wing", Shape = "box", Anchor = "Back", At = { -0.85, 0.85, 0.4 }, Size = { 1.45, 0.42, 0.12 }, Turn = { 0, 0, -45 }, Color = "#7FC8FF", Mirror = true },
+				{ Name = "Wing", Shape = "box", Anchor = "Back", At = { -0.6, 1.05, 0.6 }, Size = { 1.15, 0.38, 0.12 }, Turn = { 0, 0, -65 }, Color = "#2F8BE0", Mirror = true },
 				{ Name = "Facet", Shape = "box", At = { 0, 1.68, -0.15 }, Size = { 0.45, 0.45, 0.45 }, Turn = { 0, 45, 45 }, Role = "Glass" },
 				{ Name = "Facet", Shape = "box", At = { 0, 1.75, 0.35 }, Size = { 0.55, 0.55, 0.55 }, Turn = { 0, 45, 45 }, Role = "Glass" },
 				{ Name = "Facet", Shape = "box", At = { 0, 1.62, 0.85 }, Size = { 0.42, 0.42, 0.42 }, Turn = { 0, 45, 45 }, Role = "Glass" },
@@ -2492,15 +2492,17 @@ return {
 			Eyes = { Spread = 0.44, Lift = 0.1, Size = { 0.28, 0.36, 0.13 } },
 		},
 		-- A grey pup in a helmet read as a plain dog: a fox length muzzle, ears out under the helmet, a red plume and a shield.
-		-- The gold helmet with its pale stripe read as a ball cap: a silver helm with a gold crest.
+		-- The gold helmet with its pale stripe read as a ball cap, and a plain silver dome as a beret: plated metal, a helm with a nose guard and a tall plume.
 		guardian_pup = {
 			Kits = { "canine" },
 			Ears = "floppy",
+			Material = "Metal",
+			Reflectance = 0.15,
 			RemoveExtras = { "helmet" },
 			Add = {
-				{ Name = "Helm", Shape = "ell", Anchor = "Top", At = { 0, 0.05, 0.05 }, Size = { 1.45, 0.95, 1.45 }, Role = "Silver" },
-				{ Name = "Crest", Shape = "ell", Anchor = "Top", At = { 0, 0.38, 0.1 }, Size = { 0.22, 0.6, 1.2 }, Role = "Accent" },
-				{ Name = "Plume", Shape = "ell", Anchor = "Top", At = { 0, 0.62, 0.3 }, Size = { 0.2, 0.7, 0.85 }, Turn = { -25, 0, 0 }, Role = "Bow" },
+				{ Name = "Helm", Shape = "ell", Anchor = "Top", At = { 0, 0.0, 0.05 }, Size = { 1.5, 1.05, 1.5 }, Role = "Accent" },
+				{ Name = "Guard", Shape = "ell", Anchor = "Top", At = { 0, -0.42, -0.74 }, Size = { 0.2, 0.62, 0.16 }, Role = "Accent" },
+				{ Name = "Plume", Shape = "ell", Anchor = "Top", At = { 0, 0.72, 0.3 }, Size = { 0.24, 0.9, 1.05 }, Turn = { -25, 0, 0 }, Role = "Bow" },
 				{ Name = "Shield", Shape = "disc", At = { -0.85, 1.0, 0.1 }, Size = { 0.9, 0.1 }, Turn = { 0, 0, 90 }, Role = "Bow" },
 				{ Name = "Shield", Shape = "disc", At = { -0.91, 1.0, 0.1 }, Size = { 0.42, 0.1 }, Turn = { 0, 0, 90 }, Role = "Gold" },
 			},
@@ -2526,7 +2528,7 @@ return {
 			Add = {
 				{ Name = "Face", Shape = "ell", At = { -0.32, 2.1, -1.05 }, Size = { 0.75, 0.8, 0.4 }, Turn = { 0, -14, 10 }, Role = "Belly", Mirror = true },
 				{ Name = "Smile", Shape = "ell", At = { 0, 1.62, -1.27 }, Size = { 0.42, 0.07, 0.1 }, Role = "Eye" },
-				{ Name = "Stripe", Shape = "ell", Anchor = "Eye", At = { -0.34, -0.1, 0.03 }, Size = { 0.62, 0.24, 0.1 }, Turn = { 0, 0, -15 }, Color = "Strap" },
+				{ Name = "Stripe", Shape = "ell", Anchor = "Eye", At = { -0.4, 0, 0.05 }, Size = { 0.72, 0.22, 0.1 }, Color = "Strap" },
 				{ Name = "Hat", Shape = "disc", Anchor = "Top", At = { 0, 0.02, 0.02 }, Size = { 1.95, 0.08 }, Color = "#E6C27A" },
 				{ Name = "Hat", Shape = "ell", Anchor = "Top", At = { 0, 0.24, 0.04 }, Size = { 1.05, 0.5, 1.05 }, Color = "#E6C27A" },
 				{ Name = "Hat", Shape = "disc", Anchor = "Top", At = { 0, 0.1, 0.04 }, Size = { 1.08, 0.14 }, Role = "Bow" },
