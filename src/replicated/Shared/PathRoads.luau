@@ -290,6 +290,7 @@ local function spiral(world: any, road: any, zone: string): Path
 		return (cursor - 1 + u) / fine
 	end
 	local points: { Point } = {}
+	local fs: { number } = {}
 	local side = if road.Clockwise then 1 else -1
 	for k = 0, pieces do
 		local f = if k == pieces then 1 else share(lengths[fine + 1] * k / pieces)
@@ -298,16 +299,39 @@ local function spiral(world: any, road: any, zone: string): Path
 		local bx, bz = at(math.min(1, f + 0.5 / pieces))
 		local length = math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
 		table.insert(points, { X = x, Z = z, DX = (bx - ax) / length, DZ = (bz - az) / length, Turn = side })
+		table.insert(fs, f)
 	end
-	local total = 0
+	local ss: { number } = { 0 }
 	for index = 2, #points do
-		total += math.sqrt((points[index].X - points[index - 1].X) ^ 2 + (points[index].Z - points[index - 1].Z) ^ 2)
+		ss[index] = ss[index - 1] + math.sqrt((points[index].X - points[index - 1].X) ^ 2 + (points[index].Z - points[index - 1].Z) ^ 2)
 	end
-	-- The notch's channel turns off the road's last stretch into the rim, so that stretch is level with the channel.
-	local level = build.Notch.LevelStuds + build.VerticalCurveStuds / 2
-	local heights = profile(world, { { 0, road.StartY }, { total - level, road.EndY }, { total, road.EndY } }, total)
-	return finish(world, road.Id, road.Kind, zone, road.Width / 2, points, function(s: number): number
-		return heights(s)
+	local function fAt(s: number): number
+		for index = 2, #ss do
+			if ss[index] >= s then
+				local u = (s - ss[index - 1]) / (ss[index] - ss[index - 1])
+				return fs[index - 1] + (fs[index] - fs[index - 1]) * u
+			end
+		end
+		return 1
+	end
+	-- The climb is even in angle, as the map sets it. The notch's channel turns off the road's last stretch into the rim,
+	-- so the climb tops out early and a vertical curve brings the road level for that stretch.
+	local half = build.VerticalCurveStuds / 2
+	local corner = ss[#ss] - build.Notch.LevelStuds - half
+	local fCorner = fAt(corner)
+	local function climb(f: number): number
+		return road.StartY + (road.EndY - road.StartY) * math.min(1, f / fCorner)
+	end
+	local y0 = climb(fAt(corner - half))
+	local grade = (road.EndY - y0) / half
+	return finish(world, road.Id, road.Kind, zone, road.Width / 2, points, function(s: number, index: number): number
+		if s <= corner - half then
+			return climb(fs[index])
+		elseif s >= corner + half then
+			return road.EndY
+		end
+		local u = s - (corner - half)
+		return y0 + grade * u - grade * u * u / (4 * half)
 	end)
 end
 
