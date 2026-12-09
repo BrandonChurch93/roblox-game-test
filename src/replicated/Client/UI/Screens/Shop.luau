@@ -227,7 +227,14 @@ local function build(context: { close: () -> (), args: any })
 		Make.stroke(face, if isFocus then "Heavy" else "Regular", if isFocus then COMPONENT.ShopFocusStroke else LINE)
 		Make.padding(face, Theme.Space.M)
 		Make.list(face, "V", Theme.Space.S)
-		local picture = well(face, item, wellFill, COMPONENT.ShopWellHeight)
+		local sheet = Layers.isSheet()
+		local picture = well(
+			face,
+			item,
+			wellFill,
+			if sheet then COMPONENT.ShopWellHeightSheet else COMPONENT.ShopWellHeight,
+			if sheet then COMPONENT.ShopWellGlyphSheet else nil
+		)
 		if offer.Owned then
 			corner(picture, keep(Chip.new({ Text = T.Owned, Glyph = "check", Fill = OWNED_FILL, Size = "Small", Name = "Owned" })))
 		elseif item.Id == Monetization.FeaturedItem and not starterSeen then
@@ -439,8 +446,9 @@ local function build(context: { close: () -> (), args: any })
 		local gap = Theme.Space.M
 		local columns: number = if Layers.isSheet() then COMPONENT.ShopColumnsSheet else COMPONENT.ShopColumns
 		local cell = math.floor((panel:contentWidth() - (columns - 1) * gap) / columns)
+		local cardHeight: number = if Layers.isSheet() then COMPONENT.ShopCardHeightSheet else COMPONENT.ShopCardHeight
 		Make.new("UIGridLayout", {
-			CellSize = UDim2.fromOffset(cell, COMPONENT.ShopCardHeight),
+			CellSize = UDim2.fromOffset(cell, cardHeight),
 			CellPadding = UDim2.fromOffset(gap, gap),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}, grid)
@@ -456,13 +464,13 @@ local function build(context: { close: () -> (), args: any })
 			end
 		end
 		local rows = math.ceil(shown / columns)
-		local tall = lineHeight + gap + rows * COMPONENT.ShopCardHeight + math.max(0, rows - 1) * gap
+		local tall = lineHeight + gap + rows * cardHeight + math.max(0, rows - 1) * gap
 		if not Layers.isSheet() then
 			panel:fit(tall)
 		end
 		if focusOrder then
 			local row = math.ceil(focusOrder / columns) - 1
-			local y = lineHeight + gap + row * (COMPONENT.ShopCardHeight + gap)
+			local y = lineHeight + gap + row * (cardHeight + gap)
 			task.defer(function()
 				if running then
 					body.CanvasPosition = Vector2.new(0, y * Layers.scale())

@@ -459,6 +459,10 @@ return {
 		ShopCardHeight = 340,
 		ShopWellHeight = 100,
 		ShopWellGlyph = 64,
+		-- Builder, Phase 15: on a phone sheet the two wide columns need less height, so a buy button shows without a scroll.
+		ShopCardHeightSheet = 262,
+		ShopWellHeightSheet = 64,
+		ShopWellGlyphSheet = 44,
 		ShopFocusStroke = "Teal",
 		ShopWells = { Featured = "Sun", Passes = "Sky", Boosts = "Mint", Eggs = "Sand", Cash = "Mint", Membership = "Sun" },
 		-- On the Boosts tab the well says the group: luck, cash, hatching, Sprint, the gate, room.
