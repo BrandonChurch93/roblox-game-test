@@ -166,7 +166,7 @@ local function build(context: { close: () -> (), args: any })
 		end
 		table.clear(owned)
 		for _, child in body:GetChildren() do
-			if not child:IsA("UIListLayout") then
+			if child:IsA("GuiObject") then
 				child:Destroy()
 			end
 		end
@@ -266,17 +266,16 @@ local function build(context: { close: () -> (), args: any })
 			line(releaseCard, releaseOrder, "gem", "VioletDeep", Copy.named(T.Gems, { gems = Format.number(plan.Gems) }), FILL, "TextGood")
 		end
 
-		local action = Make.frame({ Name = "Action", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4 }, body)
-		Make.list(action, "H", Theme.Space.M, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+		-- In the footer, not the body: the action stays in view however long the lists run.
 		local button = keep(Button.new({
 			Text = T.Hold,
 			Glyph = "crown",
 			Variant = "premium",
-			Size = "Large",
+			Size = "Medium",
 			HoldSeconds = COMPONENT.HoldSeconds,
 			Disabled = tag:isShort(),
-			Parent = action,
-			LayoutOrder = 1,
+			Parent = panel.Footer,
+			LayoutOrder = 3,
 			Name = "RankUp",
 			OnActivated = function()
 				task.spawn(rankUp)

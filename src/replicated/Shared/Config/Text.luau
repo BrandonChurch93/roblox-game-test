@@ -761,6 +761,18 @@ return {
 		Hint = "Favorite a pet in Pets to keep it.",
 		Busy = "Bring your pets home before you rank up.",
 	},
+	QuestsScreen = {
+		Title = "Quests",
+		Daily = "Daily",
+		Weekly = "Weekly",
+		Resets = "New quests in {time}",
+		Progress = "{have} of {need}",
+		Xp = "{xp} XP",
+		Claim = "Claim",
+		Claimed = "Claimed",
+		AllDone = "All done. New quests at reset.",
+		Hint = "Quests count what you do anywhere in the city.",
+	},
 	Gallery = {
 		Title = "Gallery",
 		Tabs = { Components = "Components", Glyphs = "Glyphs" },
