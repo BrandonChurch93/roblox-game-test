@@ -428,7 +428,7 @@ return {
 		-- Thread: the player stands on the left while the catalog scrolls on the right, so a pick shows on the body at once.
 		OutfitsPanelWidth = 1100,
 		OutfitsPanelHeight = 800,
-		OutfitStageWidth = 320,
+		OutfitStageWidth = 300,
 		OutfitStageHeight = 420,
 		OutfitViewportFill = 0.86,
 		OutfitColumns = 4,

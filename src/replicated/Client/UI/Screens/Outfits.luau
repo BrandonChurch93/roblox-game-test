@@ -365,7 +365,7 @@ local function build(context: { close: () -> (), args: any })
 
 	local function categoryRow(parent: Instance)
 		local row = instanceOwned(Make.frame({ Name = "Categories", Size = UDim2.new(1, 0, 0, COMPONENT.ButtonHeight.Medium), LayoutOrder = 1 }, parent))
-		Make.list(row, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		Make.list(row, "H", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		-- The chips share the row evenly, so every category shows at every width (a row of natural widths ran past the edge, round 1).
 		for index, categoryId in Outfits.Order do
 			local entry = Outfits.Categories[categoryId]
