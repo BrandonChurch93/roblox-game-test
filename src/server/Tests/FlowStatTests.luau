@@ -19,6 +19,7 @@ local ClockService = require(Services.ClockService)
 local DataService = require(Services.DataService)
 local JobService = require(Services.JobService)
 local PlotService = require(Services.PlotService)
+local ResidentService = require(Services.ResidentService)
 local RoleService = require(Services.RoleService)
 local ShowcaseService = require(Services.ShowcaseService)
 local StateService = require(Services.StateService)
@@ -31,6 +32,7 @@ local PROTECTION_PAST_SECONDS = 1e7
 local HOSE_STAND_STUDS = 7
 local SIDE_STEP_STUDS = 3
 local NUDGE_STUDS = 10
+local GATE_HOLD_KEY = "flow_stat_tests"
 local RACCOON = "raccoon_raid"
 local KINDS = Callouts.Kinds
 
@@ -102,15 +104,30 @@ local function openStand(snatcher: Types.Actor, except: number?): (number?, numb
 	error("no stand may be snatched: " .. table.concat(seen, ", "), 0)
 end
 
+-- Jumping the clock through the hold can carry a resident's gate into its locked part of the cycle, which cancels the
+-- snatch; the gate is held open until the pet is in hand.
 local function carry(snatcher: Types.Actor, plot: number, slot: number): boolean
+	local held = ResidentService.holdGate(plot, GATE_HOLD_KEY)
 	local begun, seconds = ShowcaseService.beginSnatch(snatcher, plot, slot)
 	if not begun then
+		if held then
+			ResidentService.releaseGate(plot, GATE_HOLD_KEY)
+		end
 		error(`the snatch at {plot}/{slot} did not begin: {seconds}`, 0)
 	end
 	ClockService.advance(seconds + WAIT_STEP)
-	return waitFor(3, function()
+	local carrying = waitFor(3, function()
 		return ShowcaseService.isCarrier(snatcher)
 	end)
+	if held then
+		ResidentService.releaseGate(plot, GATE_HOLD_KEY)
+	end
+	if not carrying then
+		local locked = ShowcaseService.isLocked(plot)
+		local pet = ShowcaseService.petAt(plot, slot) ~= nil
+		error(`no carry from {plot}/{slot}: gate held {held}, locked {locked}, pet on the stand {pet}`, 0)
+	end
+	return carrying
 end
 
 local function hitFirst(bonker: Types.Actor, at: Vector3, kind: string): boolean
