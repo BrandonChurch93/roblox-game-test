@@ -26,24 +26,11 @@ local COMPONENT = Theme.Component
 local FILL = "Paper"
 local LINE = "Ink"
 local SOFT = "InkSoft"
-local KINDS = { "Daily", "Weekly" }
 local QUESTS_PATH = { "Quests" }
 local DAY_SECONDS = 86400
 local HOUR_SECONDS = 3600
 
 type Owned = { Destroy: (any) -> () }
-
-local function claimable(quests: any): number
-	local ready = 0
-	for _, kind in KINDS do
-		for _, entry in (quests and quests[kind]) or {} do
-			if not entry.Claimed and entry.Progress >= QuestRules.target(kind :: any, entry.Id, entry.Tier) then
-				ready += 1
-			end
-		end
-	end
-	return ready
-end
 
 local function build(context: { close: () -> (), args: any })
 	local StateController = require(Controllers.StateController) :: any
@@ -263,5 +250,4 @@ end
 return {
 	Name = "Quests",
 	build = build,
-	claimable = claimable,
 }

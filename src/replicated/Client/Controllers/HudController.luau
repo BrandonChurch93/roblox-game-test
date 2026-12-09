@@ -8,7 +8,6 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
-local IndexBook = require(Shared.IndexBook)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Events = require(Shared.Config.Events) :: any
@@ -18,6 +17,7 @@ local UI = script.Parent.Parent:WaitForChild("UI")
 local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Theme = require(UI.Theme)
+local Waiting = require(UI.Waiting)
 local Hud = UI:WaitForChild("Hud")
 local BoostChips = require(Hud.BoostChips)
 local CarryStrip = require(Hud.CarryStrip)
@@ -814,12 +814,22 @@ function HudController.start()
 	end
 	showZone(StateController.get({ "Session", "Zone" }))
 	StateController.observe({ "Session", "Zone" }, showZone)
-	local function refreshMenuBadge()
-		HudController.setBadge("Menu", #IndexBook.claimable(StateController.get("Index") or {}, StateController.get("IndexClaimed") or {}))
+	local shownMenu, shownQuests = -1, -1
+	local function refreshBadges()
+		local menu, quests = Waiting.total(StateController), Waiting.quests(StateController)
+		if menu ~= shownMenu then
+			shownMenu = menu
+			HudController.setBadge("Menu", menu)
+		end
+		if quests ~= shownQuests then
+			shownQuests = quests
+			HudController.setBadge("Quests", quests)
+		end
 	end
-	refreshMenuBadge()
-	StateController.observe("Index", refreshMenuBadge)
-	StateController.observe("IndexClaimed", refreshMenuBadge)
+	refreshBadges()
+	for _, path in Waiting.Paths do
+		StateController.observe(path, refreshBadges)
+	end
 
 	running = true
 	RunService.RenderStepped:Connect(refreshEdges)

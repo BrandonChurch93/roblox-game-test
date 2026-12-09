@@ -2,7 +2,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
-local IndexBook = require(Shared.IndexBook)
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
 local Focus = require(UI.Focus)
@@ -12,6 +11,7 @@ local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local UiSound = require(UI.UiSound)
+local Waiting = require(UI.Waiting)
 local Badge = require(UI.Components.Badge)
 local Panel = require(UI.Components.Panel)
 local Controllers = UI.Parent.Controllers
@@ -42,12 +42,7 @@ local TILES = {
 local function build(context: { close: () -> (), args: any })
 	local UIController = require(Controllers.UIController) :: any
 	local StateController = require(Controllers.StateController) :: any
-	-- A tile's badge mirrors what its screen has waiting.
-	local BADGES: { [string]: () -> number } = {
-		Index = function()
-			return #IndexBook.claimable(StateController.get("Index") or {}, StateController.get("IndexClaimed") or {})
-		end,
-	}
+	local BADGES: { [string]: (any) -> number } = Waiting.ByScreen
 	local size: number = COMPONENT.MenuTileSize
 	local columns: number = COMPONENT.MenuColumns
 	local gap = Theme.Space.M
@@ -91,7 +86,7 @@ local function build(context: { close: () -> (), args: any })
 		if not live then
 			Make.label(Text.Common.ComingSoon, { Size = "Caption", Font = "Body", Text = "TextMuted", On = fill }, { LayoutOrder = 3 }, column)
 		end
-		local count = if live then (BADGES[tile.Id] and BADGES[tile.Id]() or 0) else 0
+		local count = if live then (BADGES[tile.Id] and BADGES[tile.Id](StateController) or 0) else 0
 		if count > 0 then
 			local badge = Badge.new({ Parent = face })
 			badge:set(count)

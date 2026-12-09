@@ -14,6 +14,7 @@ local Glyph = require(UI.Glyph)
 local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
+local RewardView = require(UI.RewardView)
 local Theme = require(UI.Theme)
 local Components = UI.Components
 local Button = require(Components.Button)
@@ -47,18 +48,6 @@ local function skipTiers(): number
 		end
 	end
 	return 0
-end
-
-local function claimable(entry: any): number
-	local ready = 0
-	for tier = 1, Season.Tiers do
-		for _, track in TRACKS do
-			if SeasonRules.state(entry or EMPTY, track :: any, tier) == "claimable" then
-				ready += 1
-			end
-		end
-	end
-	return ready
 end
 
 local function build(context: { close: () -> (), args: any })
@@ -126,12 +115,7 @@ local function build(context: { close: () -> (), args: any })
 	})
 
 	local function view(): RewardText.View
-		return {
-			Income = StateController.get({ "Session", "Income" }) or 0,
-			Reach = StateController.get("Reach") or 1,
-			Restricted = StateController.get({ "Session", "Policy", "PaidRandomRestricted" }) == true,
-			Index = StateController.get("Index") or {},
-		}
+		return RewardView.get(StateController)
 	end
 
 	local function claim(tier: number, premium: boolean)
@@ -366,7 +350,8 @@ local function build(context: { close: () -> (), args: any })
 			end
 		end)
 	end
-	for _, path in { ENTRY_PATH, { "Session", "Income" }, { "Reach" } } do
+	table.insert(unsubscribe, StateController.observe(ENTRY_PATH, later))
+	for _, path in RewardView.Paths do
 		table.insert(unsubscribe, StateController.observe(path, later))
 	end
 
@@ -393,5 +378,4 @@ end
 return {
 	Name = "BayPass",
 	build = build,
-	claimable = claimable,
 }
