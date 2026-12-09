@@ -340,6 +340,8 @@ local function build(context: { close: () -> (), args: any })
 		end
 		firstFocus = nil
 		local entry = StateController.get(ENTRY_PATH) or EMPTY
+		premiumButton.Instance.Visible = not entry.Premium
+		skipButton.Instance.Visible = SeasonRules.canSkip(entry, skipTiers())
 		header(entry, 1)
 		scroller = track(entry, 2)
 		if keepX and scroller then
