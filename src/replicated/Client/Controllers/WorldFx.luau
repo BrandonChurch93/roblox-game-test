@@ -1,6 +1,5 @@
 --!strict
 local CollectionService = game:GetService("CollectionService")
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -54,7 +53,6 @@ local gradeFrom: any = nil
 local gradeTo: any = nil
 local gradeStart = 0
 
-local arrivedGuis: { SurfaceGui } = {}
 local lampState: { [Instance]: boolean } = {}
 local bulbDay: { [BasePart]: Look } = {}
 local signState: { [Instance]: boolean } = {}
@@ -275,35 +273,14 @@ local function setSign(sign: Instance, on: boolean)
 	end
 end
 
-local function redrawArrived()
-	local batch = arrivedGuis
-	arrivedGuis = {}
-	pcall(function()
-		ContentProvider:PreloadAsync(batch)
-	end)
-	local turnedOff: { SurfaceGui } = {}
-	for _, gui in batch do
-		if gui.Parent and gui.Enabled then
-			gui.Enabled = false
-			table.insert(turnedOff, gui)
-		end
-	end
-	RunService.Heartbeat:Wait()
-	for _, gui in turnedOff do
-		if gui.Parent then
-			gui.Enabled = true
-		end
-	end
-end
-
--- Measured: a SurfaceGui that streams in by day stays blank until it changes, and only the night sign switch changed one. A toggle on arrival was too soon, so it waits for the gui's fonts.
+-- Every world sign drawing at any range left some signs blank; a draw limit keeps only the near ones competing.
 local function surfaceGuiArrived(item: Instance)
 	if item.ClassName ~= "SurfaceGui" then
 		return
 	end
-	table.insert(arrivedGuis, item :: SurfaceGui)
-	if #arrivedGuis == 1 then
-		task.defer(redrawArrived)
+	local gui = item :: SurfaceGui
+	if gui.MaxDistance == 0 then
+		gui.MaxDistance = Budgets.SurfaceGuiMaxDistanceStuds
 	end
 end
 

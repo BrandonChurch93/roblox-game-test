@@ -21,6 +21,8 @@ return {
 	Gulls = { High = 16, Low = 5 },
 	Pigeons = { High = 24, Low = 8 },
 	Boats = { High = 6, Low = 2 },
+	-- Measured: 254 world signs with no draw limit held 16.5M gui pixels and random signs came up blank. Downtown has 2.2M within 400.
+	SurfaceGuiMaxDistanceStuds = 400,
 	-- The engine's own level is locked to Roblox scripts; the player's saved choice is read instead, and Automatic counts as AutoShare.
 	Quality = { Levels = 10, AutoShare = 1, AutoShareTouch = 0.45 },
 	ServerScriptMsMax = 4,
