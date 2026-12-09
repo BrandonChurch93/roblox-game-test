@@ -504,11 +504,13 @@ return {
 				-- Heavy lids over the top half make him sleepy: open round eyes read as startled.
 				{ Joint = "Head", Shape = "ell", At = { -1.5, 11.0, -11.35 }, Size = { 1.55, 0.85, 0.7 }, Turn = { 0, 20, -6 }, Color = "FurDark", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { 0, 12.7, -8.6 }, Size = { 8.4, 0.4, 8.0 }, Color = "Hat" },
-				{ Joint = "Head", Shape = "ell", At = { 0, 14.1, -8.6 }, Size = { 4.2, 3.3, 4.2 }, Color = "Hat" },
-				{ Joint = "Head", Shape = "ring", At = { 0, 12.95, -8.6 }, Radius = 2.15, Count = 12, Size = { 1.2, 0.5, 0.25 }, Color = "HatBand" },
-				{ Joint = "Head", Shape = "ell", At = { 0, 13.25, -10.8 }, Size = { 0.9, 1.0, 0.3 }, Color = "Badge" },
-				{ Joint = "Head", Shape = "ell", At = { -0.9, 15.05, -9.4 }, Size = { 0.8, 0.6, 1.2 }, Color = "HatDark", Mirror = true },
-				{ Joint = "Head", Shape = "ell", At = { 0, 15.25, -8.4 }, Size = { 0.5, 0.5, 2.6 }, Color = "HatDark" },
+				-- A tall round crown read as a hair bun: a low wide crown pinched at four sides into a ranger's peak.
+				{ Joint = "Head", Shape = "ell", At = { 0, 13.75, -8.6 }, Size = { 4.8, 2.5, 4.8 }, Color = "Hat" },
+				{ Joint = "Head", Shape = "ring", At = { 0, 12.95, -8.6 }, Radius = 2.35, Count = 12, Size = { 1.3, 0.5, 0.25 }, Color = "HatBand" },
+				{ Joint = "Head", Shape = "ell", At = { 0, 13.25, -11.0 }, Size = { 0.9, 1.0, 0.3 }, Color = "Badge" },
+				{ Joint = "Head", Shape = "ell", At = { -1.15, 14.75, -8.6 }, Size = { 0.7, 0.55, 1.6 }, Color = "HatDark", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { 0, 14.75, -9.75 }, Size = { 1.6, 0.55, 0.7 }, Color = "HatDark" },
+				{ Joint = "Head", Shape = "ell", At = { 0, 14.75, -7.45 }, Size = { 1.6, 0.55, 0.7 }, Color = "HatDark" },
 
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 7.7, -10.9 }, Size = { 2.8, 1.2, 2.6 }, Color = "Muzzle" },
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 8.1, -11.6 }, Size = { 2.0, 0.6, 1.4 }, Color = "Mouth" },
@@ -556,8 +558,12 @@ return {
 				GoldDark = "#D49A2A",
 				Plate = "#FFF1D6",
 				Steel = "#8C97AD",
-				Collar = "#E8475A",
-				Bell = "#FFDD55",
+				-- A red collar, a gold bell and a round white belly panel came close to a famous robot cat (G12.5 round 0):
+				-- a steel collar with a lamp badge, a steel chest panel with a slot lamp, and calico patches.
+				Collar = "#5E6B85",
+				Bell = "#3DF2FF",
+				Patch = "#E8873A",
+				PatchDark = "#5A4038",
 				Coin = "#FFE27A",
 				CoinMark = "#C98A1E",
 				Lamp = "#3DF2FF",
@@ -576,16 +582,19 @@ return {
 			},
 			Pieces = {
 				{ Joint = "Body", Shape = "ell", At = { 0, 6.4, 0.2 }, Size = { 8.2, 7.6, 7.4 }, Color = "Gold" },
-				{ Joint = "Body", Shape = "ell", At = { 0, 6.0, -3.0 }, Size = { 5.6, 5.8, 1.6 }, Color = "Plate" },
-				{ Joint = "Body", Shape = "ell", At = { 0, 6.1, -3.8 }, Size = { 1.5, 1.5, 0.3 }, Color = "Lamp", Material = "Neon" },
+				{ Joint = "Body", Shape = "box", At = { 0, 6.0, -3.2 }, Size = { 4.6, 4.2, 1.2 }, Color = "Steel" },
+				{ Joint = "Body", Shape = "box", At = { 0, 6.3, -3.85 }, Size = { 3.2, 0.6, 0.3 }, Color = "Lamp", Material = "Neon" },
+				{ Joint = "Body", Shape = "box", At = { 0, 5.2, -3.85 }, Size = { 3.2, 0.35, 0.3 }, Color = "Lamp", Material = "Neon" },
 				{ Joint = "Body", Shape = "ring", At = { 0, 9.6, -0.1 }, Radius = 3.4, Count = 14, Size = { 1.6, 0.9, 0.9 }, Color = "Collar" },
-				{ Joint = "Body", Shape = "ball", At = { 0, 8.9, -3.75 }, Size = { 1.7 }, Color = "Bell" },
-				{ Joint = "Body", Shape = "box", At = { 0, 8.5, -4.55 }, Size = { 0.9, 0.18, 0.15 }, Color = "GoldDark" },
+				{ Joint = "Body", Shape = "box", At = { 0, 8.9, -3.75 }, Size = { 1.3, 1.3, 0.5 }, Turn = { 0, 0, 45 }, Color = "Bell", Material = "Neon" },
+				{ Joint = "Body", Shape = "ell", At = { -3.0, 8.0, 1.6 }, Size = { 2.4, 2.8, 3.0 }, Color = "Patch", Mirror = true },
+				{ Joint = "Body", Shape = "ell", At = { 2.2, 5.2, 2.4 }, Size = { 2.6, 2.2, 2.6 }, Color = "PatchDark" },
 				{ Joint = "Body", Shape = "ell", At = { 0, 7.0, 3.6 }, Size = { 4.4, 4.6, 0.8 }, Color = "GoldDark" },
 
 				{ Joint = "Head", Shape = "ell", At = { 0, 12.6, -0.3 }, Size = { 9.4, 7.6, 7.6 }, Color = "Gold" },
 				{ Joint = "Head", Shape = "ell", At = { 0, 12.2, -3.3 }, Size = { 7.0, 5.6, 1.8 }, Color = "Plate" },
 				{ Joint = "Head", Shape = "ell", At = { -3.0, 16.0, -0.4 }, Size = { 2.6, 3.4, 1.6 }, Turn = { 0, 0, 18 }, Color = "Gold", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { 2.6, 14.6, -0.6 }, Size = { 3.4, 3.0, 3.6 }, Color = "Patch" },
 				{ Joint = "Head", Shape = "ell", At = { -3.0, 15.9, -1.2 }, Size = { 1.6, 2.2, 0.4 }, Turn = { 0, 0, 18 }, Color = "Pink", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.75, 12.9, -4.05 }, Size = { 2.0, 1.9, 0.4 }, Color = "Steel", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.75, 12.9, -4.2 }, Size = { 1.5, 1.4, 0.35 }, Color = "Lamp", Material = "Neon", Mirror = true },
@@ -668,6 +677,7 @@ return {
 				Rim = "#C9A36B",
 				Lens = "#9FE3FF",
 				Mouth = "#8E3540",
+				Bolt = "#FFE45C",
 			},
 			Joints = {
 				Body = { Pivot = { 0, 6.5, 0.5 } },
@@ -682,7 +692,9 @@ return {
 				{ Joint = "Body", Shape = "ell", At = { 0, 8.6, -2.6 }, Size = { 5.4, 6.4, 3.2 }, Turn = { -20, 0, 0 }, Color = "Chest" },
 				{ Joint = "Body", Shape = "ring", At = { 0, 11.6, -1.6 }, Radius = 2.7, Count = 12, Size = { 1.8, 1.2, 1.0 }, Turn = { -15, 0, 0 }, Color = "Head" },
 
-				{ Joint = "Head", Shape = "ell", At = { 0, 13.6, -2.6 }, Size = { 5.4, 5.0, 5.4 }, Color = "Head" },
+				-- A small head and a short beak read as a turkey: a larger head, a heavier hook and brows that slope down over the goggles.
+				{ Joint = "Head", Shape = "ell", At = { 0, 13.7, -2.7 }, Size = { 6.0, 5.6, 5.8 }, Color = "Head" },
+				{ Joint = "Head", Shape = "ell", At = { -1.35, 15.35, -4.85 }, Size = { 2.2, 0.55, 0.7 }, Turn = { 0, 0, -18 }, Color = "BodyDark", Mirror = true },
 				{ Joint = "Head", Shape = "ring", At = { 0, 14.0, -2.6 }, Radius = 2.72, Count = 14, Size = { 1.9, 0.55, 0.35 }, Color = "Strap" },
 				{ Joint = "Head", Shape = "ell", At = { -1.3, 14.0, -5.0 }, Size = { 1.9, 1.9, 0.5 }, Color = "Rim", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.32, 14.0, -5.12 }, Size = { 1.5, 1.5, 0.4 }, Color = "Head", Mirror = true },
@@ -692,7 +704,7 @@ return {
 				{ Joint = "Head", Shape = "box", At = { 0, 14.05, -5.25 }, Size = { 0.6, 0.3, 0.3 }, Color = "Rim" },
 				{ Joint = "Head", Shape = "ell", At = { 0, 13.9, -5.0 }, Size = { 1.9, 0.8, 1.4 }, Color = "Beak" },
 				{ Joint = "Head", Shape = "ell", At = { 0, 13.3, -5.9 }, Size = { 1.8, 1.6, 2.6 }, Color = "Beak" },
-				{ Joint = "Head", Shape = "ell", At = { 0, 12.7, -7.0 }, Size = { 1.0, 1.4, 1.0 }, Turn = { 30, 0, 0 }, Color = "BeakDark" },
+				{ Joint = "Head", Shape = "ell", At = { 0, 12.45, -7.15 }, Size = { 1.2, 1.9, 1.2 }, Turn = { 35, 0, 0 }, Color = "BeakDark" },
 
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 12.6, -6.0 }, Size = { 1.3, 0.6, 2.0 }, Color = "Beak" },
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 12.85, -5.9 }, Size = { 1.0, 0.3, 1.6 }, Color = "Mouth" },
@@ -702,6 +714,9 @@ return {
 				{ Joint = "Wing", Shape = "ell", At = { -4.3, 6.8, 4.8 }, Size = { 1.0, 1.6, 5.0 }, Turn = { -35, 0, 8 }, Color = "Tip", Mirror = true },
 				{ Joint = "Wing", Shape = "ell", At = { -4.2, 5.8, 4.2 }, Size = { 1.0, 1.6, 4.6 }, Turn = { -45, 0, 8 }, Color = "Tip", Mirror = true },
 				{ Joint = "Wing", Shape = "ell", At = { -4.1, 7.8, 5.0 }, Size = { 1.0, 1.4, 4.6 }, Turn = { -28, 0, 8 }, Color = "TipLight", Mirror = true },
+				-- Nothing said storm: a lightning bolt on each wing.
+				{ Joint = "Wing", Shape = "box", At = { -4.95, 9.6, 0.6 }, Size = { 0.3, 2.6, 0.55 }, Turn = { -25, 0, 30 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -4.95, 8.2, 1.4 }, Size = { 0.3, 2.0, 0.5 }, Turn = { -25, 0, -30 }, Color = "Bolt", Material = "Neon", Mirror = true },
 
 				{ Joint = "Tail", Shape = "ell", At = { 0, 7.2, 4.4 }, Size = { 3.2, 2.4, 3.0 }, Color = "Body" },
 				{ Joint = "Tail", Shape = "ell", At = { 0, 6.6, 6.4 }, Size = { 1.6, 0.5, 5.2 }, Turn = { 18, 0, 0 }, Color = "Head" },
@@ -720,7 +735,8 @@ return {
 			},
 			MarkLiftStuds = 3.5,
 			Motion = {
-				Idle = { StepHz = 0.7, BobStuds = 0.12, NeckSwayDeg = 0, HeadTiltDeg = 8, NeckForwardDeg = 0, HeadUpDeg = 0, WingOutDeg = 0, JawOpenDeg = 0, StanceDeg = 4 },
+				-- Wings held a little out at rest so it stands like a raptor, not a turkey.
+				Idle = { StepHz = 0.7, BobStuds = 0.12, NeckSwayDeg = 0, HeadTiltDeg = 8, NeckForwardDeg = 0, HeadUpDeg = 0, WingOutDeg = 14, JawOpenDeg = 0, StanceDeg = 4 },
 				Walk = { StepHz = 1.6, LegSwingDeg = 18, WaddleDeg = 6, BobStuds = 0.3 },
 				-- The low glide: wings out, body tipped forward and held up off the ground.
 				Run = { StepHz = 1.2, LegSwingDeg = 6, WaddleDeg = 2, BobStuds = 0.6, NeckForwardDeg = 0, HeadUpDeg = 10, WingOutDeg = 72, WingFlapDeg = 14, LeanDeg = -22, LiftStuds = 2.5 },
@@ -744,10 +760,11 @@ return {
 			Call = "rex_roar",
 			Lunge = "guardian_lunge",
 			Colors = {
-				Rock = "#5E5A66",
-				RockDark = "#45424E",
-				RockLight = "#7A7584",
-				Belly = "#8C8496",
+				-- Mid grey rock flattened the lava and lost him at night: darker rock so the glowing plates and cracks carry.
+				Rock = "#3E3A44",
+				RockDark = "#2B2830",
+				RockLight = "#55505E",
+				Belly = "#6A6272",
 				Lava = "#FF7A2A",
 				Tooth = "#FFF4DC",
 				EyeWhite = "#FFF6E8",
@@ -768,10 +785,10 @@ return {
 			Pieces = {
 				{ Joint = "Body", Shape = "ell", At = { 0, 9.0, 0.6 }, Size = { 7.4, 7.0, 10.4 }, Turn = { 12, 0, 0 }, Color = "Rock" },
 				{ Joint = "Body", Shape = "ell", At = { 0, 7.8, -1.4 }, Size = { 5.4, 5.2, 6.4 }, Turn = { 20, 0, 0 }, Color = "Belly" },
-				{ Joint = "Body", Shape = "ell", At = { 0, 12.5, -1.4 }, Size = { 0.9, 2.2, 1.6 }, Turn = { -20, 0, 0 }, Color = "RockLight" },
-				{ Joint = "Body", Shape = "ell", At = { 0, 12.7, 0.8 }, Size = { 1.0, 2.6, 1.8 }, Turn = { -20, 0, 0 }, Color = "RockLight" },
-				{ Joint = "Body", Shape = "ell", At = { 0, 12.2, 3.0 }, Size = { 0.9, 2.2, 1.6 }, Turn = { -20, 0, 0 }, Color = "RockLight" },
-				{ Joint = "Body", Shape = "ell", At = { 0, 11.2, 5.0 }, Size = { 0.8, 1.8, 1.4 }, Turn = { -20, 0, 0 }, Color = "RockLight" },
+				{ Joint = "Body", Shape = "ell", At = { 0, 12.5, -1.4 }, Size = { 0.9, 2.2, 1.6 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
+				{ Joint = "Body", Shape = "ell", At = { 0, 12.7, 0.8 }, Size = { 1.0, 2.6, 1.8 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
+				{ Joint = "Body", Shape = "ell", At = { 0, 12.2, 3.0 }, Size = { 0.9, 2.2, 1.6 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
+				{ Joint = "Body", Shape = "ell", At = { 0, 11.2, 5.0 }, Size = { 0.8, 1.8, 1.4 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Body", Shape = "ell", At = { -3.6, 9.2, -0.4 }, Size = { 0.3, 2.8, 0.5 }, Turn = { 30, 0, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
 				{ Joint = "Body", Shape = "ell", At = { -3.55, 8.4, 1.8 }, Size = { 0.3, 0.5, 2.6 }, Turn = { 20, 0, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
 				{ Joint = "Body", Shape = "ell", At = { -3.45, 10.4, 1.4 }, Size = { 0.3, 1.6, 0.45 }, Turn = { -25, 0, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
@@ -787,12 +804,13 @@ return {
 				{ Joint = "Head", Shape = "ell", At = { -1.98, 13.55, -8.65 }, Size = { 0.85, 0.9, 0.35 }, Turn = { 0, 25, 0 }, Color = "Iris", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -2.05, 13.55, -8.8 }, Size = { 0.22, 0.75, 0.3 }, Turn = { 0, 25, 0 }, Color = "Shade", Mirror = true },
 				{ Joint = "Head", Shape = "ball", At = { -0.55, 12.6, -12.9 }, Size = { 0.35 }, Color = "RockDark", Mirror = true },
-				{ Joint = "Head", Shape = "ell", At = { 0, 15.4, -4.6 }, Size = { 0.5, 1.5, 1.1 }, Turn = { -20, 0, 0 }, Color = "RockLight" },
-				{ Joint = "Head", Shape = "ell", At = { 0, 13.9, -3.2 }, Size = { 0.5, 1.3, 1.0 }, Turn = { -20, 0, 0 }, Color = "RockLight" },
+				{ Joint = "Head", Shape = "ell", At = { 0, 15.4, -4.6 }, Size = { 0.5, 1.5, 1.1 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
+				{ Joint = "Head", Shape = "ell", At = { 0, 13.9, -3.2 }, Size = { 0.5, 1.3, 1.0 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Head", Shape = "ell", At = { 0, 14.85, -6.4 }, Size = { 0.4, 0.3, 3.4 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Head", Shape = "ell", At = { -0.9, 14.55, -5.0 }, Size = { 0.3, 0.25, 1.6 }, Turn = { 0, 30, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.2, 11.0, -11.2 }, Size = { 0.5, 0.8, 0.5 }, Color = "Tooth", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -0.5, 10.9, -12.0 }, Size = { 0.5, 0.8, 0.5 }, Color = "Tooth", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -1.5, 11.05, -10.2 }, Size = { 0.45, 0.75, 0.45 }, Color = "Tooth", Mirror = true },
 
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 10.9, -9.6 }, Size = { 3.4, 1.4, 6.0 }, Color = "Rock" },
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 11.3, -10.0 }, Size = { 2.8, 0.5, 5.0 }, Color = "Mouth" },
@@ -816,8 +834,8 @@ return {
 				{ Joint = "Tail", Shape = "ell", At = { 0, 8.6, 6.6 }, Size = { 4.6, 4.2, 5.6 }, Turn = { -10, 0, 0 }, Color = "Rock" },
 				{ Joint = "Tail", Shape = "ell", At = { 0, 8.0, 10.0 }, Size = { 3.2, 3.0, 5.0 }, Turn = { -6, 0, 0 }, Color = "Rock" },
 				{ Joint = "Tail", Shape = "ell", At = { 0, 7.6, 13.0 }, Size = { 2.0, 2.0, 4.0 }, Color = "Rock" },
-				{ Joint = "Tail", Shape = "ell", At = { 0, 10.4, 7.4 }, Size = { 0.8, 1.8, 1.4 }, Turn = { -30, 0, 0 }, Color = "RockLight" },
-				{ Joint = "Tail", Shape = "ell", At = { 0, 9.4, 10.6 }, Size = { 0.7, 1.4, 1.2 }, Turn = { -30, 0, 0 }, Color = "RockLight" },
+				{ Joint = "Tail", Shape = "ell", At = { 0, 10.4, 7.4 }, Size = { 0.8, 1.8, 1.4 }, Turn = { -30, 0, 0 }, Color = "Lava", Material = "Neon" },
+				{ Joint = "Tail", Shape = "ell", At = { 0, 9.4, 10.6 }, Size = { 0.7, 1.4, 1.2 }, Turn = { -30, 0, 0 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Tail", Shape = "ell", At = { -2.25, 8.6, 7.0 }, Size = { 0.3, 0.45, 2.8 }, Color = "Lava", Material = "Neon", Mirror = true },
 			},
 			MarkLiftStuds = 3,
@@ -851,10 +869,10 @@ return {
 				Groove = "#B8CCF0",
 				Cloud = "#F4F1FA",
 				CloudShade = "#DCD8EE",
-				Blush = "#FF9FB8",
 				Star = "#FFE27A",
 				EyeWhite = "#FFF6E8",
 				Mouth = "#8E3540",
+				Brow = "#4A6FB0",
 			},
 			Joints = {
 				Body = { Pivot = { 0, 10.5, 0.5 } },
@@ -866,6 +884,8 @@ return {
 			Pieces = {
 				{ Joint = "Body", Shape = "ell", At = { 0, 10.2, 2.0 }, Size = { 11, 9.6, 17 }, Color = "Body" },
 				{ Joint = "Body", Shape = "ell", At = { 0, 8.0, 0.6 }, Size = { 9.0, 5.4, 15 }, Color = "Belly" },
+				-- Fills the crease where head and body meet, seen from the side.
+				{ Joint = "Body", Shape = "ell", At = { 0, 10.2, -0.8 }, Size = { 11.2, 9.8, 7 }, Color = "Body" },
 				{ Joint = "Body", Shape = "ell", At = { -2.6, 5.85, -0.6 }, Size = { 0.35, 0.3, 8.0 }, Color = "Groove", Mirror = true },
 				{ Joint = "Body", Shape = "ell", At = { -1.6, 5.5, -1.0 }, Size = { 0.35, 0.3, 8.0 }, Color = "Groove", Mirror = true },
 				{ Joint = "Body", Shape = "ell", At = { -0.55, 5.35, -1.0 }, Size = { 0.35, 0.3, 8.0 }, Color = "Groove", Mirror = true },
@@ -897,11 +917,12 @@ return {
 				{ Joint = "Head", Shape = "ell", At = { -3.5, 10.8, -8.25 }, Size = { 1.3, 1.5, 0.6 }, Turn = { 0, 35, 0 }, Color = "EyeWhite", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -3.58, 10.75, -8.45 }, Size = { 0.8, 1.0, 0.4 }, Turn = { 0, 35, 0 }, Color = "Shade", Mirror = true },
 				{ Joint = "Head", Shape = "ball", At = { -3.72, 11.1, -8.6 }, Size = { 0.3 }, Color = "Paper", Mirror = true },
-				{ Joint = "Head", Shape = "ell", At = { -3.2, 9.4, -8.45 }, Size = { 1.4, 0.7, 0.4 }, Turn = { 0, 35, 0 }, Color = "Blush", Mirror = true },
+				-- Blush and a small smile read as gentle, not a guard: brows down over the eyes and a wider mouth.
+				{ Joint = "Head", Shape = "ell", At = { -3.35, 12.0, -8.3 }, Size = { 1.9, 0.5, 0.55 }, Turn = { 0, 35, -16 }, Color = "Brow", Mirror = true },
 				{ Joint = "Head", Shape = "ball", At = { -1.2, 14.3, -6.4 }, Size = { 0.4 }, Color = "Star", Material = "Neon", Mirror = true },
 
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 7.9, -8.8 }, Size = { 5.4, 1.6, 2.4 }, Color = "Belly" },
-				{ Joint = "Jaw", Shape = "ell", At = { 0, 8.75, -9.45 }, Size = { 3.6, 0.5, 0.6 }, Color = "Mouth" },
+				{ Joint = "Jaw", Shape = "ell", At = { 0, 8.7, -9.45 }, Size = { 4.8, 0.8, 0.7 }, Color = "Mouth" },
 
 				{ Joint = "Wing", Shape = "ell", At = { -5.8, 7.8, -3.0 }, Size = { 4.4, 0.9, 2.6 }, Turn = { 0, -20, -25 }, Color = "Body", Mirror = true },
 				{ Joint = "Wing", Shape = "ball", At = { -7.6, 7.0, -3.2 }, Size = { 1.8 }, Color = "Cloud", Mirror = true },
