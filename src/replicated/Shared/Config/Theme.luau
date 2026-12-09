@@ -326,7 +326,7 @@ return {
 		HallPanelWidth = 760,
 		-- At 440 and 132 the second offer was cut off and the Chances button clipped under the wrapped From line; at 580 the second card still scrolled.
 		HallPanelHeight = 630,
-		-- At 156 the focus ring on Chances touched a From line that wraps to two lines.
+		-- At 156 the column (name, a From line on two lines, Chances, with M between) had no room to spare.
 		HallRowHeight = 172,
 		HomePanelWidth = 900,
 		HomePanelHeight = 720,

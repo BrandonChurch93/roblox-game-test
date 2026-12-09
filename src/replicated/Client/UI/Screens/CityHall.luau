@@ -130,7 +130,8 @@ local function build(context: { close: () -> (), args: any })
 		keep(Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = true, Parent = well }))
 		local column = Make.frame({ Size = UDim2.fromScale(0, 1), LayoutOrder = 2 }, frame)
 		Make.flex(column)
-		Make.list(column, "V", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		-- The focus ring reaches past Chances: at XS it lay over a From line that wraps.
+		Make.list(column, "V", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		Make.label(Eggs.ById[eggId].Name, { Size = "Title", Font = "Heading", Text = "Ink", On = FILL }, {
 			TextXAlignment = Enum.TextXAlignment.Left,
 			LayoutOrder = 1,
