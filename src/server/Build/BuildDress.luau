@@ -131,12 +131,13 @@ local function seams(m: any, p: RaycastParams, b: any, cone: any, model: Model):
 			local d = Kit.direction(bearing) * (spec.StartRadiusStuds + length * t)
 			local here, normal = terrainAt(m, p, cx + d.X, cz + d.Z)
 			if not here then
-				break
+				last, lastNormal = nil, nil
+				continue
+			end
+			if last and lastNormal and (last.Y - here.Y > spec.MaxStepDropStuds or here.Y > last.Y) then
+				last, lastNormal = nil, nil
 			end
 			if last and lastNormal then
-				if last.Y - here.Y > spec.MaxStepDropStuds or here.Y > last.Y then
-					break
-				end
 				local lift = (lastNormal + (normal :: Vector3)).Unit * (spec.ThickStuds / 2 - spec.SinkStuds)
 				local part = Kit.beam(last + lift, here + lift, lerp(spec.WidthStuds[1], spec.WidthStuds[2], t), spec.ThickStuds, {
 					Name = "LavaSeam",
@@ -182,16 +183,18 @@ local function plume(m: any, spec: any, cone: any, model: Model): number
 		made += 1
 	end
 	local colors = spec.Colors
+	-- Puffs ring each level's center at turning angles, wider toward the top, so the column billows instead of stacking like beads.
 	for level = 1, spec.Levels do
 		local t = (level - 1) / math.max(1, spec.Levels - 1)
 		local size = lerp(spec.SizeStuds[1], spec.SizeStuds[2], t)
+		local spread = lerp(spec.Jitter[1], spec.Jitter[2], t)
 		local center = base + UP * lerp(glow.SizeStuds[2] * 0.6, spec.TopY - spec.BaseY, t) + lean * spec.LeanStuds * t ^ 1.6
 		for each = 1, spec.PerLevel do
-			local side = (if each % 2 == 0 then 1 else -1) * size * spec.Jitter * random:NextNumber(0.5, 1)
-			local spot = center + across * side + lean * size * spec.Jitter * random:NextNumber(-0.5, 0.5) + UP * size * random:NextNumber(-0.1, 0.1)
-			Kit.ball(spot, size * random:NextNumber(0.82, 1.08), {
+			local turn = Kit.direction(level * 47 + each * 360 / spec.PerLevel + random:NextNumber(-25, 25))
+			local spot = center + turn * size * spread * random:NextNumber(0.6, 1) + UP * size * random:NextNumber(-0.15, 0.15)
+			Kit.ball(spot, size * random:NextNumber(spec.PuffShare[1], spec.PuffShare[2]), {
 				Name = "Plume",
-				Color = m.Props.colorOf(m.Palette, colors[if t < 0.4 then 1 else 2]),
+				Color = m.Props.colorOf(m.Palette, colors[math.min(#colors, 1 + math.floor(t * #colors))]),
 				Transparency = lerp(spec.Transparency[1], spec.Transparency[2], t),
 				Decor = true,
 				CastShadow = false,
@@ -203,12 +206,15 @@ local function plume(m: any, spec: any, cone: any, model: Model): number
 	return made
 end
 
-local function cracks(m: any, p: RaycastParams, spec: any, path: any, cone: any, model: Model): number
+local function cracks(m: any, spec: any, path: any, cone: any, model: Model): number
 	local Kit = m.Kit
 	local random = Random.new(spec.Seed)
 	local color = m.Props.colorOf(m.Palette, spec.Color)
 	local center = Vector3.new(cone.Circle[1], 0, cone.Circle[2])
 	local made = 0
+	local wall = RaycastParams.new()
+	wall.FilterType = Enum.RaycastFilterType.Include
+	wall.FilterDescendantsInstances = { workspace.Terrain }
 	local samples = path.Samples
 	local want = path.Length * spec.StartShare
 	for _, sample in samples do
@@ -224,8 +230,8 @@ local function cracks(m: any, p: RaycastParams, spec: any, path: any, cone: any,
 		local last: Vector3? = nil
 		for piece = 0, spec.Pieces do
 			local origin = road + tangent * along
-			local hit = workspace:Raycast(Vector3.new(origin.X, height, origin.Z), inward * spec.ReachStuds, p)
-			if not (hit and hit.Instance == workspace.Terrain) then
+			local hit = workspace:Raycast(Vector3.new(origin.X, height, origin.Z), inward * spec.ReachStuds, wall)
+			if not hit then
 				break
 			end
 			local spot = hit.Position - inward * (spec.DiameterStuds / 2 - spec.SinkStuds)
@@ -294,7 +300,7 @@ local function ember(m: any, kit: any, b: any): { [string]: number }
 		Rim = rim(m, p, b.Rim, cone, model),
 		Seams = seams(m, p, b, cone, model),
 		Plume = plume(m, b.Plume, cone, model),
-		Cracks = cracks(m, p, b.Cracks, path, cone, model),
+		Cracks = cracks(m, b.Cracks, path, cone, model),
 		SteamVents = steamVents(m, p, b.SteamVents, path, cone, model),
 	}
 	model.Parent = folder
