@@ -306,3 +306,29 @@ Critics' changes, in short:
   - A vertical seawall; the tower is small in W32.
 
 Round 5 finals (lower of mine and the critic's): hills 6/6, neon 6/7, skyport 6/6, ember 6/7, cloud 6/6. Neon night and Ember night pass. Round 5 was the last round G12.4 allows. The other eight surfaces and the map (6 from round 2) are carried to the quality loop with the critics' three changes ("Carried to the quality loop" in PROGRESS).
+
+# Phase 12 findings · G12.5
+
+Surfaces: the pet contact sheets of Hills, Neon, Skyport, Ember and Cloud (each two sheets of seven, sorted by rarity then name), and the guardians Old Grizzly, Lucky Cat Mech, Storm Eagle, Magma Rex, Sky Whale and its calf. Captures in `kit/captures/tmp/g12/g125/` (round 0) and `g125/r<N>/`.
+
+Staging (Edit): `shared.PetSheet(district, half)` clones the built pets from `ReplicatedStorage.Assets.Pets` onto a stage (floor `#E9E4DA` 140 by 70 at (0, 1500, 3015), wall `#CFE0E8`), seven abreast, each spaced by its own width (largest of X and Z times 0.86 plus a pad), turned to face the camera and then 30 degrees more (55 for swimmers), camera distance from the row's span (at least 12, span times 0.44). Skyport row 1 used a pad of 1.8 (the swift's tail lobe lined up with the hare's face at 1.0).
+
+## Round 0 · 2026-12-09 (before any G12.5 change)
+
+Critic: many pets were one bear, duck or bunny template recolored; rarity marks faint and the Secret not unmistakable; the vapor shark broke the style; the neon jelly's tentacles lay flat. Guardians: Magma Rex 5 (a hippo and croc head, flat lava ovals, lost at night), Storm Eagle 6 (a turkey: small head, blue tail, no storm cue), Sky Whale 6 and the calf 6 (not threatening, the body crease shows, the calf hangs low), Old Grizzly (the hat crown reads as a bun).
+
+## Round 1 · 2026-12-09, commits 2dae7c1, 51061e3, a566c25, 563cc01, e086554, b9235e3, dd383e0, 5e2dd15, 0502f2b
+
+Fixes: body kits in `PetBuild.Kits` (canine, feline, deer, lizard, raptor, moth, whale, jelly, membrane_wings) merged by `BuildPetLibrary` under each pet's own override; per pet rebuilds across the five districts (see the commit list); Pillar transparency 0.35 and Secret ring bar 3; the lucky kitten recolored from yellow with red ear tips (it read as a famous electric mouse) to a cream calico beckoning cat; the swift's wings straight out in a V; the thunderbird given the raptor beak and a glowing crest; the koi cream with coral blotches, barbels, a forked tail and a lengthwise rainbow; the lamb's sideways ears and wool topknot; the finch's small dark beak; the rexling's belly amber.
+
+My notes: Hills 6.5, Neon 6, Skyport 6.5, Ember 7, Cloud 6.5. Weak: lynx, barn owl, vapor shark, cyber dragon (dark), kite hawk, comet whale.
+
+Critics:
+
+- Hills 6: chipmunk reads as a squirrel (back stripes hidden from the front, tail huge); badger as a skunk with a white crescent sticking out; barn owl a solid yellow chick with no face disc; honey bear and grizzly cub the same bear.
+- Neon 5: cyber dragon a black pony or bat (no horns, snout, tail); vapor shark a caterpillar; holo tiger an orange cat (stripes only on the head); synth cat's ears hidden by the headphones; peacock a blue duck; pixel pup's ears tiny; Neon pets read as pastel Hills pets.
+- Skyport 6: mach cheetah a yellow hamster (few small spots); jet falcon and albatross round chicks; flying squirrel shows no membrane; kite hawk a robin.
+- Ember 7: the rexling close to a famous red starter monster; volcano drake a bat; newt and salamander king's eyes off style; crab legs splay like matchsticks.
+- Cloud 6: whalelet (Secret) and comet whale share one silhouette; celestial dragon a cream quadruped; six near-white pets blur together; pegasus and unicorn too small to read.
+
+Round 1 finals (lower of mine and the critic's): Hills 6, Neon 5, Skyport 6, Ember 7 (passes), Cloud 6.
