@@ -907,6 +907,7 @@ return {
 			PadDeadzone = 0.15,
 			PitchLimitDegrees = 80,
 			WallGapStuds = 1,
+			SeeThroughHits = 4,
 			InFocusStuds = 6,
 			NearShare = 0.4,
 			BlurDefault = 0.5,

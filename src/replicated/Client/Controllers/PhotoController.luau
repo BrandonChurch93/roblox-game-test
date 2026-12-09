@@ -53,22 +53,14 @@ local bar: Frame? = nil
 local blurSlider: Slider.Slider? = nil
 local parts: { { Destroy: (any) -> () } } = {}
 local connections: { RBXScriptConnection } = {}
-local controlsModule: any = nil
 
-local function controls(): any
-	if controlsModule then
-		return controlsModule
+-- PlayerScripts holds no PlayerModule in this engine (measured), so the stick and keys are read back from the humanoid: its MoveDirection is still filled while WalkSpeed is 0, relative to this camera's yaw.
+local function moveInput(): Vector3
+	local body = saved and saved.Humanoid
+	if not body then
+		return Vector3.zero
 	end
-	local scripts = player:FindFirstChild("PlayerScripts")
-	local module = scripts and scripts:FindFirstChild("PlayerModule")
-	if not module then
-		return nil
-	end
-	local ok, result = pcall(function()
-		return (require(module :: any) :: any):GetControls()
-	end)
-	controlsModule = if ok then result else nil
-	return controlsModule
+	return CFrame.fromOrientation(0, yaw, 0):VectorToObjectSpace(body.MoveDirection)
 end
 
 local function rootPart(): BasePart?
@@ -105,9 +97,17 @@ local function place(want: Vector3, root: BasePart)
 	params.RespectCanCollide = true
 	local travel = want - position
 	if travel.Magnitude > 1e-3 then
-		local hit = workspace:Raycast(position, travel, params)
-		if hit then
-			want = hit.Position + hit.Normal * CAMERA.WallGapStuds
+		-- Invisible walls (a plot's ceiling, a habitat barrier) stop people, not the photo camera.
+		for _ = 1, CAMERA.SeeThroughHits do
+			local hit = workspace:Raycast(position, travel, params)
+			if not hit then
+				break
+			end
+			if hit.Instance.Transparency < 1 then
+				want = hit.Position + hit.Normal * CAMERA.WallGapStuds
+				break
+			end
+			params:AddToFilter(hit.Instance)
 		end
 	end
 	position = want
@@ -128,9 +128,7 @@ local function step(dt: number)
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
 	end
 	local turn = CFrame.fromOrientation(pitch, yaw, 0)
-	local found = controls()
-	local move: Vector3 = if found then found:GetMoveVector() else Vector3.zero
-	place(position + turn:VectorToWorldSpace(move) * CAMERA.FlyStudsPerSecond * dt, root)
+	place(position + turn:VectorToWorldSpace(moveInput()) * CAMERA.FlyStudsPerSecond * dt, root)
 	camera.CFrame = CFrame.new(position) * turn
 	-- Read every frame: the slider only reports on release, and the blur should follow the drag.
 	if blurSlider then
@@ -157,7 +155,8 @@ local function buildBar()
 	Make.corner(face, "Large")
 	Make.stroke(face, "Regular", "Ink")
 	Make.shadow(face)
-	Make.padding(face, Theme.Space.L, Theme.Space.M)
+	-- The button's raised edge sits below its box: an even pad left it touching the bar's bottom.
+	Make.padding(face, Theme.Space.L, Theme.Space.M, Theme.Space.L, Theme.Space.L)
 	Make.list(face, "V", Theme.Space.S)
 	Make.label(hint(), { Size = "Body", Font = "Body", Text = "TextMuted", On = FILL }, {
 		Name = "Hint",
@@ -357,6 +356,7 @@ function PhotoController.init()
 			Mode = InputController.mode(),
 			Hud = Layers.gui("Hud").Enabled,
 			Bar = bar ~= nil and bar.Parent ~= nil,
+			Move = tostring(moveInput()),
 		}
 	end)
 	ClientTestBus.register("photoNudge", function(arguments: ClientTestBus.Arguments)
