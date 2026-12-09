@@ -9,7 +9,9 @@ local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
 local IndexBook = require(Shared.IndexBook)
+local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
+local Events = require(Shared.Config.Events) :: any
 local Vehicles = require(Shared.Config.Vehicles) :: any
 local World = require(Shared.Config.World) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
@@ -629,12 +631,34 @@ local function registerCommands()
 			strip:setObjective(data)
 		elseif region == "Notice" then
 			strip:pushNotice(data)
+		elseif region == "Result" then
+			strip:setResult(data)
 		elseif region == "Dots" then
 			HudController.setMapDots(data)
 		else
 			error("hudSet: no region named " .. tostring(region))
 		end
 		return true
+	end)
+	ClientTestBus.register("hudFeed", function()
+		local shown = {}
+		for _, child in strip.Instance:WaitForChild("Feed"):GetChildren() do
+			local label = child:FindFirstChildWhichIsA("TextLabel")
+			if label then
+				table.insert(shown, { Order = (child :: GuiObject).LayoutOrder, Text = label.Text })
+			end
+		end
+		table.sort(shown, function(a, b)
+			return a.Order < b.Order
+		end)
+		local result = strip.Instance:FindFirstChild("Result") :: GuiObject?
+		local resultLabel = result and result:FindFirstChildWhichIsA("TextLabel")
+		return {
+			Queued = strip:queued(),
+			Shown = shown,
+			Result = if result and result.Visible and resultLabel then resultLabel.Text else nil,
+			Clock = os.clock(),
+		}
 	end)
 	ClientTestBus.register("hudLayout", function()
 		local rects: { [string]: any } = {}
@@ -689,7 +713,7 @@ function HudController.init()
 			HudController.GoalActivated:Fire()
 		end,
 	})
-	strip = EventStrip.new({ Parent = root, Now = now })
+	strip = EventStrip.new({ Parent = root, Now = now, Gap = Events.NoticeMinGapSeconds, QueueMax = Events.NoticeFeedMax })
 	strip.Instance.AnchorPoint = Vector2.new(0.5, 0)
 	strip.Instance.Position = UDim2.fromScale(0.5, 0)
 	rail = Rail.new({ Parent = root, OnActivated = InputController.trigger })
@@ -750,6 +774,12 @@ function HudController.start()
 	root:GetPropertyChangedSignal("Visible"):Connect(refreshToasts)
 	strip.Instance:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshBanner)
 	UIController.Changed:Connect(refreshShown)
+	Net.listen("Feed", function(key: string, values: { [string]: any }?)
+		local text = NotificationController.text(key, values)
+		if text then
+			strip:pushNotice(text)
+		end
+	end)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	playerGui.ChildAdded:Connect(function(child: Instance)
 		if child.Name == TOUCH_GUI then

@@ -952,6 +952,11 @@ function VehicleService.checkGates(actor: Actor): { string }
 		StateService.set(actor, { "UnlockedDistricts", district }, true)
 		if actor.Player then
 			Net.fire("GateOpened", actor.Player, district)
+			for _, player in Players:GetPlayers() do
+				if player ~= actor.Player then
+					Net.fire("Feed", player, "Gate.OpenedFeed", { player = actor.Name, district = Districts.ById[district].Name })
+				end
+			end
 		end
 		AnalyticsHub.custom(actor, SERVER.GateOpenedEvent, Districts.ById[district].MinCarSpeed, { district })
 		VehicleService.GateOpened:Fire(actor, district)

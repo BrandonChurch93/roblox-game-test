@@ -290,8 +290,8 @@ local function finish(run: Run, outcome: string)
 	record(run, outcome)
 	local result = run.Result
 	if result and outcome ~= "cancelled" then
+		-- The result line lives in world state for ResultSeconds and the strip draws it; a feed line too would say it twice.
 		results = { Id = run.Id, Key = result.Key, Values = result.Values, Until = ClockService.now() + PLAY.ResultSeconds }
-		feed(result.Key, result.Values)
 	end
 	publish()
 	CityEventService.Ended:Fire(run.Id, outcome)

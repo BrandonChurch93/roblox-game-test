@@ -243,7 +243,7 @@ function EggService.goldenAtDawn()
 			for _, actor in ActorService.all() do
 				local data = actor.Data :: Types.PlayerData?
 				if actor.Player and data and data.UnlockedDistricts[district] then
-					Net.fire("Notice", actor.Player, "Eggs.GoldenNest", { habitat = row.Habitat })
+					Net.fire("Feed", actor.Player, "Eggs.GoldenNest", { habitat = row.Habitat })
 				end
 			end
 		end

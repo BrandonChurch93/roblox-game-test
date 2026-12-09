@@ -9,7 +9,8 @@ local Countdown = require(UI.Components.Countdown)
 local EventStrip = {}
 EventStrip.__index = EventStrip
 
-export type Props = { Parent: Instance?, Now: (() -> number)? }
+-- Gap and QueueMax pace the feed: one line every Gap seconds, at most QueueMax waiting, the oldest dropped.
+export type Props = { Parent: Instance?, Now: (() -> number)?, Gap: number?, QueueMax: number? }
 
 type Notice = { Frame: Frame, Token: number }
 
@@ -17,6 +18,8 @@ local HUD = Theme.Hud
 local COMPONENT = Theme.Component
 local STRIP = "Shade"
 local CHIP = "VioletDeep"
+local RESULT_GLYPH = "trophy"
+local RESULT_GLYPH_ROLE = "Sun"
 
 local function strip(name: string, order: number, textSize: string, font: Theme.FontRole, parent: Instance): (Frame, TextLabel)
 	local frame = Make.fill(STRIP, {
@@ -67,7 +70,14 @@ function EventStrip.new(props: Props)
 	local zone, zoneLabel = strip("Zone", 2, "Title", "Display", root)
 	zone.Size = UDim2.fromOffset(0, HUD.StripHeight + Theme.Space.M)
 	local objective, objectiveLabel = strip("Objective", 3, "Body", "Heading", root)
-	local feed = Make.frame({ Name = "Feed", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 4 }, root)
+	-- The result line is the objective strip's shape with a trophy ahead of the words, so an ended event reads apart from a running one.
+	local result, resultLabel = strip("Result", 4, "Body", "Heading", root)
+	resultLabel.LayoutOrder = 2
+	Make.list(result, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	local trophy = Glyph.new(RESULT_GLYPH, COMPONENT.GlyphSize.Small, Theme.color(RESULT_GLYPH_ROLE))
+	trophy.LayoutOrder = 1
+	trophy.Parent = result
+	local feed = Make.frame({ Name = "Feed", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 5 }, root)
 	Make.list(feed, "V", Theme.Space.XS, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
 	local self = setmetatable({
@@ -81,10 +91,18 @@ function EventStrip.new(props: Props)
 		_zoneToken = 0,
 		_objective = objective,
 		_objectiveLabel = objectiveLabel,
+		_result = result,
+		_resultLabel = resultLabel,
 		_feed = feed,
 		_notices = {} :: { Notice },
 		_noticeToken = 0,
+		_queue = {} :: { string },
+		_gap = props.Gap or 0,
+		_queueMax = props.QueueMax or math.huge,
+		_nextShowAt = 0,
+		_draining = false,
 		_limits = { zoneLabel, objectiveLabel } :: { TextLabel },
+		_resultInset = COMPONENT.GlyphSize.Small + Theme.Space.S,
 		_chipInset = COMPONENT.GlyphSize.Small + Theme.Space.S + Theme.Space.M - Theme.Space.L,
 		_maxWidth = HUD.StripMaxWidth :: number,
 	}, EventStrip)
@@ -111,6 +129,10 @@ function EventStrip.setMaxWidth(self: EventStrip, width: number)
 	local chipLimit = self._chipLabel:FindFirstChild("Limit") :: UISizeConstraint?
 	if chipLimit then
 		chipLimit.MaxSize = Vector2.new(math.max(0, self._maxWidth - self._chipInset), chipLimit.MaxSize.Y)
+	end
+	local resultLimit = self._resultLabel:FindFirstChild("Limit") :: UISizeConstraint?
+	if resultLimit then
+		resultLimit.MaxSize = Vector2.new(math.max(0, self._maxWidth - self._resultInset), resultLimit.MaxSize.Y)
 	end
 end
 
@@ -164,7 +186,14 @@ function EventStrip.setObjective(self: EventStrip, text: string?)
 	end
 end
 
-function EventStrip.pushNotice(self: EventStrip, text: string)
+function EventStrip.setResult(self: EventStrip, text: string?)
+	self._result.Visible = text ~= nil
+	if text then
+		self._resultLabel.Text = text
+	end
+end
+
+local function show(self: EventStrip, text: string)
 	self._noticeToken += 1
 	local token = self._noticeToken
 	local frame, label = strip("Notice", token, "Body", "Heading", self._feed)
@@ -190,10 +219,47 @@ function EventStrip.pushNotice(self: EventStrip, text: string)
 	end)
 end
 
+local function drain(self: EventStrip)
+	if self._draining or self.Instance.Parent == nil then
+		return
+	end
+	local wait = self._nextShowAt - os.clock()
+	if wait > 0 then
+		self._draining = true
+		task.delay(wait, function()
+			self._draining = false
+			drain(self)
+		end)
+		return
+	end
+	local text = table.remove(self._queue, 1)
+	if not text then
+		return
+	end
+	show(self, text)
+	self._nextShowAt = os.clock() + self._gap
+	if #self._queue > 0 then
+		drain(self)
+	end
+end
+
+function EventStrip.pushNotice(self: EventStrip, text: string)
+	table.insert(self._queue, text)
+	while #self._queue > self._queueMax do
+		table.remove(self._queue, 1)
+	end
+	drain(self)
+end
+
+function EventStrip.queued(self: EventStrip): number
+	return #self._queue
+end
+
 function EventStrip.Destroy(self: EventStrip)
 	if self._countdown then
 		self._countdown:Destroy()
 	end
+	table.clear(self._queue)
 	self.Instance:Destroy()
 end
 

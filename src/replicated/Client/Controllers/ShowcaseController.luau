@@ -1416,12 +1416,6 @@ function ShowcaseController.start()
 		end
 		hitAt(userId, target)
 	end))
-	table.insert(connections, Net.listen("Feed", function(key: string, values: { [string]: any }?)
-		local text = NotificationController.text(key, values)
-		if text then
-			HudController.strip():pushNotice(text)
-		end
-	end))
 	table.insert(connections, RunService.RenderStepped:Connect(function()
 		local now = os.clock()
 		local server = serverNow()

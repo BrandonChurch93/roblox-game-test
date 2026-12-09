@@ -1,4 +1,5 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -369,8 +370,13 @@ function IncubatorService.reveal(actor: Actor, index: number, forced: Roll?): (b
 		Net.fire("Hatched", actor.Player, hatch)
 	end
 	if rarityOrder >= ANNOUNCE_ORDER then
+		-- The strip's feed carries server notices; the hatcher has the reveal card and is skipped.
 		local pet = Pets.ById[roll.Pet]
-		Net.fireAll("Notice", "Hatch.Announce", { player = actor.Name, rarity = pet.Rarity, pet = pet.Name })
+		for _, player in Players:GetPlayers() do
+			if player ~= actor.Player then
+				Net.fire("Feed", player, "Hatch.Announce", { player = actor.Name, rarity = pet.Rarity, pet = pet.Name })
+			end
+		end
 	end
 	if rarityOrder >= BEAM_ORDER then
 		Net.fireAll("SkyBeam", actor.UserId, index, Pets.ById[roll.Pet].Rarity)

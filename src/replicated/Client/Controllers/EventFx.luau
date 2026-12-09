@@ -14,6 +14,7 @@ local ClientTestBus = require(script.Parent.ClientTestBus)
 local HudController = require(script.Parent.HudController)
 local JobController = require(script.Parent.JobController)
 local MinimapController = require(script.Parent.MinimapController)
+local NotificationController = require(script.Parent.NotificationController)
 local StateController = require(script.Parent.StateController)
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local CityEventRules = require(Shared.CityEventRules)
@@ -73,6 +74,7 @@ local raccoonSync: { [number]: CFrame } = {}
 local markerIds: { [string]: boolean } = {}
 local stripKey = ""
 local objective = ""
+local resultLine = ""
 local shakeUntil = 0
 local lastRampagePhase: string? = nil
 local chimed: { [string]: boolean } = {}
@@ -261,6 +263,12 @@ local function refreshStrip(current: any)
 	if text ~= objective then
 		objective = text
 		strip:setObjective(if text ~= "" then text else nil)
+	end
+	local result = current and current.Phase == "results" and current.Result
+	local line = if result then NotificationController.text(result.Key, result.Values) or "" else ""
+	if line ~= resultLine then
+		resultLine = line
+		strip:setResult(if line ~= "" then line else nil)
 	end
 end
 

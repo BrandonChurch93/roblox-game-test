@@ -243,6 +243,7 @@ return {
 		TurnedBack = "{district} needs a {speed} MPH car.",
 		TurnedBackRank = "{district} needs a {speed} MPH car and Rank {rank}.",
 		Opened = "The Speed Gate to {district} is open.",
+		OpenedFeed = "{player} opened {district}.",
 		SkyCaught = "The clouds caught you. You are back at {station}.",
 	},
 	Stand = { Taxi = "BayCab" },
