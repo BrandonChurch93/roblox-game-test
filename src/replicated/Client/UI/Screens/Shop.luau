@@ -253,7 +253,9 @@ local function build(context: { close: () -> (), args: any })
 			end
 		end
 		-- A long name ("Hatch Now (15 min or less)") takes a second line and the description gives up the room.
-		Make.label(ShopView.name(item), { Size = "Title", Font = "Display", Text = LINE, On = FILL }, {
+		-- The break goes before the parenthesis, so a card never ends a line on "or".
+		local cardName = string.gsub(ShopView.name(item), " %(", "\n(", 1)
+		Make.label(cardName, { Size = "Title", Font = "Display", Text = LINE, On = FILL }, {
 			Name = "Name",
 			Size = UDim2.fromScale(1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,

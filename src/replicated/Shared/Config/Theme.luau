@@ -391,6 +391,8 @@ return {
 		GarageBarHeight = 8,
 		GarageGateBarWidth = 160,
 		GarageActive = "Teal",
+		-- Builder, Phase 15: the chip on a pass car whose pass has ended.
+		GarageLapsed = "Mist",
 		-- The car stands still on the left while the options scroll on the right: a stage scrolled half out of view drew no car.
 		TunePanelWidth = 1040,
 		-- Eight rows at the touch minimum fill the body with no footer, so the longest list shows whole on a desktop and a tablet (Tune critic, rounds 1 and 2).

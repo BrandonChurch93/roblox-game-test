@@ -455,6 +455,7 @@ return {
 		NextGateRank = "Next Speed Gate: {district} at {speed} MPH and Rank {rank}",
 		AllOpen = "Every Speed Gate is open to you.",
 		Active = "Active",
+		PassNeeded = "Needs its pass",
 		SetActive = "Set active",
 		Valet = "Valet",
 		Customize = "Customize",
@@ -922,6 +923,7 @@ return {
 		GiftTitle = "Gift {pass}",
 		GiftFor = "Gift to {player}",
 		GiftLine = "Pick a player in this server. The pass is theirs for good.",
+		GiftLinePass = "Pick a pass to give. It is theirs for good.",
 		GiftNobody = "Nobody here can take a gift right now.",
 		GiftHas = "Has it",
 		Context = {

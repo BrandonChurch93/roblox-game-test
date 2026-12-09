@@ -314,14 +314,16 @@ local function build(context: { close: () -> (), args: any })
 		Make.padding(inner, Theme.Space.M + Theme.Space.S, Theme.Space.M, Theme.Space.M, Theme.Space.M)
 		Make.list(inner, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		-- The Active chip rides on the stage: beside a long name and its class chip it ran past the stat column (Garage critic, round 1).
+		local pass = passOf(id)
+		local lapsed = not active and pass ~= nil and not ShopView.hasPass(StateController, pass)
 		keep(CarStage.new({
 			Id = id,
 			Size = UDim2.new(0, COMPONENT.GarageStageWidth, 1, 0),
 			Turning = false,
 			Fill = COMPONENT.GarageViewportFill,
-			Label = if active then T.Active else nil,
-			Glyph = "key",
-			ChipFill = COMPONENT.GarageActive,
+			Label = if active then T.Active elseif lapsed then T.PassNeeded else nil,
+			Glyph = if lapsed then "lock" else "key",
+			ChipFill = if lapsed then COMPONENT.GarageLapsed else COMPONENT.GarageActive,
 			ChipInset = Theme.Space.S,
 			ChipName = "Active",
 			Look = StateController.get({ "Vehicles", "Owned", id }),

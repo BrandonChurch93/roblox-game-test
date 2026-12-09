@@ -68,7 +68,7 @@ function GiftSheet.open(props: Props)
 	})
 	local body = panel.Body
 	Make.list(body, "V", Theme.Space.S)
-	Make.label(T.GiftLine, { Size = "Body", Font = "Body", Text = SOFT, On = FILL }, {
+	Make.label(if props.GiftId then T.GiftLine else T.GiftLinePass, { Size = "Body", Font = "Body", Text = SOFT, On = FILL }, {
 		Name = "Line",
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
