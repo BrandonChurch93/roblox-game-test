@@ -959,6 +959,7 @@ return {
 				{ Name = "Blush", Shape = "patch", On = "Head", Yaw = 145, Pitch = -12, Size = { 0.32, 0.18, 0.2 }, Role = "Accent", Mirror = true },
 				{ Name = "Spark", Shape = "ball", At = { -1.2, 2.3, 0.1 }, Size = { 0.2 }, Role = "Accent", Neon = true },
 				{ Name = "Spark", Shape = "ball", At = { 1.1, 1.0, 0.25 }, Size = { 0.16 }, Color = "#FFD166", Neon = true },
+				{ Name = "Spark", Shape = "ball", At = { 0.85, 2.75, 0.3 }, Size = { 0.13 }, Role = "Accent", Neon = true },
 			},
 			Eyes = { Spread = 0.3, Lift = 0.05 },
 		},
@@ -1460,12 +1461,10 @@ return {
 			Add = {
 				{ Name = "Stripe", Shape = "patch", Yaw = 60, Pitch = 20, Size = { 0.16, 0.8, 0.3 }, Role = "Accent", Mirror = true },
 				{ Name = "Stripe", Shape = "patch", Yaw = 95, Pitch = 18, Size = { 0.16, 0.85, 0.3 }, Role = "Accent", Mirror = true },
-				{ Name = "Stripe", Shape = "patch", Yaw = 130, Pitch = 15, Size = { 0.15, 0.7, 0.3 }, Role = "Accent", Mirror = true },
 				{ Name = "Stripe", Shape = "patch", On = "Head", Yaw = 168, Pitch = 50, Size = { 0.1, 0.42, 0.3 }, Role = "Accent", Mirror = true },
 				-- Flank stripes alone hid from the front and it read as a hamster: bands across the back too.
 				{ Name = "Stripe", Shape = "patch", Yaw = 0, Pitch = 72, Size = { 1.1, 0.16, 0.3 }, Role = "Accent" },
 				{ Name = "Stripe", Shape = "patch", Yaw = 0, Pitch = 48, Size = { 1.0, 0.16, 0.3 }, Role = "Accent" },
-				{ Name = "Stripe", Shape = "patch", On = "Head", Yaw = 0, Pitch = 60, Size = { 0.9, 0.14, 0.3 }, Role = "Accent" },
 			},
 		},
 		-- A yellow cat in a collar read as a dog: a beckoning cat with one paw raised, a red collar with a gold bell and a gold coin held to the chest.
