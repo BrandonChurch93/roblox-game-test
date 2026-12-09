@@ -1431,8 +1431,10 @@ return {
 			Anchors = { Top = { 0, 2.12, -1.1 } },
 		},
 		-- Nothing said fish: a long koi body, a veil tail and bands of the rainbow down each side.
+		-- Upright bands on a pink body read as a bee and the veil as a loose egg: a cream koi with coral blotches,
+		-- barbels, a forked tail and the rainbow running lengthwise down each side.
 		cloud_rainbow_koi = {
-			Tail = "veil",
+			Tail = "fin",
 			Pieces = {
 				Body = { At = { 0, 1.52, 0.2 }, Size = { 1.3, 1.4, 2.4 } },
 				Taper = { At = { 0, 1.48, 1.2 }, Size = { 0.75, 0.9, 1.5 } },
@@ -1440,9 +1442,11 @@ return {
 				Belly = { At = { 0, 1.2, -0.1 }, Size = { 0.95, 0.7, 1.9 } },
 			},
 			Add = {
-				{ Name = "Band", Shape = "patch", On = "Body", Yaw = -120, Pitch = 5, Size = { 0.38, 1.1, 0.3 }, Color = "#FFB347", Mirror = true },
-				{ Name = "Band", Shape = "patch", On = "Body", Yaw = -90, Pitch = 5, Size = { 0.38, 1.15, 0.3 }, Color = "#FFE066", Mirror = true },
-				{ Name = "Band", Shape = "patch", On = "Body", Yaw = -60, Pitch = 5, Size = { 0.36, 1.05, 0.3 }, Color = "#7CC8FF", Mirror = true },
+				{ Name = "Band", Shape = "patch", On = "Body", Yaw = -90, Pitch = 12, Size = { 1.7, 0.26, 0.3 }, Color = "#FFE066", Mirror = true },
+				{ Name = "Band", Shape = "patch", On = "Body", Yaw = -90, Pitch = -6, Size = { 1.7, 0.26, 0.3 }, Color = "#7CC8FF", Mirror = true },
+				{ Name = "Blotch", Shape = "patch", On = "Body", Yaw = 15, Pitch = 62, Size = { 0.95, 0.85, 0.3 }, Role = "Accent" },
+				{ Name = "Blotch", Shape = "patch", On = "Face", Yaw = 160, Pitch = 50, Size = { 0.6, 0.55, 0.3 }, Role = "Accent" },
+				{ Name = "Barbel", Shape = "ell", At = { -0.32, 1.3, -1.38 }, Size = { 0.07, 0.07, 0.6 }, Turn = { -25, 25, 0 }, Role = "Accent", Mirror = true },
 			},
 			Anchors = { Tail = { 0, 1.42, 1.95 } },
 		},
