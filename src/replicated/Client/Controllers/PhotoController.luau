@@ -47,6 +47,7 @@ local pitch = 0
 local pad = Vector2.zero
 local mouseLooking = false
 local lookTouch: InputObject? = nil
+local lastPointer = Vector3.zero
 local blur: number = CAMERA.BlurDefault
 local depth: DepthOfFieldEffect? = nil
 local bar: Frame? = nil
@@ -211,12 +212,24 @@ local function onInputBegan(input: InputObject, processed: boolean)
 	end
 	if input.UserInputType == Enum.UserInputType.MouseButton2 then
 		mouseLooking = true
+		lastPointer = input.Position
 	elseif input.UserInputType == Enum.UserInputType.Touch and not lookTouch then
 		local camera = workspace.CurrentCamera
 		if camera and input.Position.X > camera.ViewportSize.X / 2 then
 			lookTouch = input
+			lastPointer = input.Position
 		end
 	end
+end
+
+-- A locked mouse reports Delta and keeps its Position; injected input (the Studio test tools) moves Position with a zero Delta. Either one turns the camera.
+local function pointerDelta(input: InputObject): Vector3
+	local delta = input.Delta
+	if delta.Magnitude < 1e-3 then
+		delta = input.Position - lastPointer
+	end
+	lastPointer = input.Position
+	return delta
 end
 
 local function onInputChanged(input: InputObject)
@@ -224,10 +237,12 @@ local function onInputChanged(input: InputObject)
 		pad = Vector2.new(input.Position.X, input.Position.Y)
 	elseif input.UserInputType == Enum.UserInputType.MouseMovement and mouseLooking then
 		local rate: number = CAMERA.MouseRadiansPerPixel
-		look(input.Delta.X * rate, input.Delta.Y * rate)
+		local delta = pointerDelta(input)
+		look(delta.X * rate, delta.Y * rate)
 	elseif input == lookTouch then
 		local rate: number = CAMERA.TouchRadiansPerPixel
-		look(input.Delta.X * rate, input.Delta.Y * rate)
+		local delta = pointerDelta(input)
+		look(delta.X * rate, delta.Y * rate)
 	end
 end
 
