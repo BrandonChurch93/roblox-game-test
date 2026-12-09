@@ -88,7 +88,8 @@ Survey, 2026-12-09:
 Step 1 done 2026-12-09 (66fded3 to a6f0e72, each pulled by full sha with `cksum` equal): `MoveCheck`, `AntiExploit`, the security and call security suites, the live client hacks. The G16.1 table is under Gate evidence, Phase 16, with GA16.1.
 Step 6 done 2026-12-09 (ea639b7): `AnalyticsEvents`, the `progression` funnel, `LiveConfig` and `LiveConfigService`, `RestartService`, `ServerNoticeController`, Config `Game.Analytics` and `Text.Server`. Evidence under Gate evidence, Phase 16; decisions "Phase 16 decisions" (9) to (12); the Configs click path in `FOR-BRANDON.md` section 3.
 Step 8, source part, done 2026-12-09 (`server/Audit/CodeAuditRun.luau`, fa26746; run in Edit with the kit/12 loader): 388 scripts, 96,451 color instances, 1,696 Config colors, 1,476 lights off; findings Security 0, Deprecated 0, R15 0, Color 0. Five `while true do` loops, each with its owner and its exit: BotService:796 `driveOut` (returns on a full trunk, a failure, or `GROWTH_FAILED_TRIPS` lost trips), GuardianTests:61 (breaks on a bonk, the chase after a lunge, or 3 s), TutorialFlow:85 (breaks at the first step with no fact), Sidewalks:145 (breaks when the line reaches its end), AdminTools:150 (the overlay ticker, `task.cancel` when the overlay closes). The copy audit runs again at the gate, after the last copy change.
-Full suite at a6f0e72: **958 passed, 0 failed, 130 suites**. Next: step 7 (migration test, autosave).
+Full suite at a6f0e72: **958 passed, 0 failed, 130 suites**.
+Step 7 done 2026-12-09 (b0fbb19): the store migration test and `saveStats`; the autosave gaps are measured in the soak. Step 5 done 2026-12-09 (6ce3c3c, 34f895a): the contrast table, the lookup and scrim searches, Reduce Motion live, the flash limit (decision 14). Evidence under Gate evidence, Phase 16. Next: step 8 (copy audit), then 2, 3, 4, 9, the gate.
 
 Phase: 15 (Monetization), started 2026-12-09. Phase 14 closed 2026-12-09 (06f0b54). Read first done from disk: `09-MONETIZATION.md`, `research/B-monetization-policy.md`, `Config/Monetization`, `08-UI-UX.md` sections 6 and 7. Carried lines are under Gate evidence, Phase 15.
 Step 1 done 2026-12-09: the live docs are logged under "Verified at build time" (Monetization APIs).
@@ -1119,6 +1120,7 @@ One line each: the decision, why, the date. Include every fallback taken and eve
   (11) `LiveConfig` is shared: `get(key)` returns the Config default unless the source has a value of the right shape. On the server the source is `LiveConfigService` (a ConfigService snapshot, plus the Studio bus overrides `liveSet` and `liveClear`). On a client it is world state `Live`, which the server fills with every live value except `Codes` (a code stays secret until it is announced). A live table adds to its default: `CityEventWeights` overrides the ids it names; `Codes` adds rows or replaces a row with the same code. A wrong-shaped live value is logged and ignored. `FeaturedItem` must name a catalog item (`ShopRules.featured`).
   (12) A scheduled restart (`RestartService`) writes world state `Restart = { At }`, saves every player at once, and lets Roblox move players. The client shows a standing banner, "This server restarts for an update in {time}. Your progress is saved.", counting down each second. `MaintenanceMessage` shows as a standing info banner while it is not empty. Both sit above the passing banner in the banner column (`ServerNoticeController`).
   (13) The flow stat test held resident gates and let them go, and a release locks a gate for its closed time; after enough runs, every resident gate was locked at once. The test now holds a locked gate open itself, as its `carry` step already did.
+  (14) The flash limit is `Theme.Motion.MaxFlashHz` 3 (08-UI-UX section 10: no flashing faster than three times a second). A test checks every Config key that names a light rate (`Flash`, `Flicker`, `Pulse` or `Blink` ending in `Hz`) and every on and off beat (`BeatSeconds`, `ScanSeconds`, two beats a flash). Steps, flaps, bobs and tick rates also end in `Hz` and are motion, not flashes; `PetBuild.RainbowStepHz` 12 is the update rate of a smooth hue cycle, not a flash. The guardian windup flash went from 6 to 3 and holds still under Reduce Motion; the carry strip danger pulse tops out at 3 instead of 4.
 
 
 ## Kit conflicts found
@@ -1802,6 +1804,34 @@ Evidence, 2026-12-09:
   - Analytics (`analytics` bus command reads `AnalyticsHub.recent`, a ring of `Balance.AnalyticsRecentMax` 200): `egg_grabbed` [green, green_egg], `hatch` [Common, green_egg], `guardian_bonk` [green], `snatch_started` [boardwalk_seagull], `snatch_scored` [harbor_wharf_mouse], `bonk_saved` [boardwalk_seagull], `job_done` [taxi] value 1320, `race_medal` [Silver, downtown_circuit], `district_reached` [downtown] once (a second visit the same session logged nothing), the `progression` funnel steps (first_district seen), plus the events that already existed (quest, season XP, event joined, trade done, rank up, speed gate opened, economy sources and sinks, the shop funnel). `session_length` is logged on a real player's leave, which cannot be read back after Play stops; its buckets are unit tested ("Analytics events", 3 tests).
   - LiveConfig (`liveSet` in Play): `GlobalCashMultiplier` 2 accepted; `WeatherChance` "lots" refused (the value stayed 0.35); `MaintenanceMessage` showed the standing info banner on the client; `CalloutsEnabled` false accepted; `Codes` with a new row HARBOR: redeemed through the real `RedeemCode` remote (gems 0 to 5), a second try `not_allowed`. `Codes` is left out of world state `Live` by `LiveConfigService.publish` (`PRIVATE`), so a client never receives it. ConfigService gave no snapshot in this unpublished place (`liveGet` Snapshot false), so the Config values stand until Brandon publishes and sets keys (`FOR-BRANDON.md`). Unit tests "LiveConfig" (4): defaults, wrong shapes, a code row added and a zero weight taking an event out of the draw, the featured item.
   - Restart: `restartScheduled {Seconds = 300}` saved 1 player and showed "This server restarts for an update in 4:56. Your progress is saved." under the maintenance banner, counting down (capture `ServerBanners_1`: both banners read at a glance, calm fills, 7.5; the two pills touch with no gap, noted for the quality loop). Cleared with Seconds 0.
+
+- Step 7 evidence (b0fbb19, live in Play, 2026-12-09): `DataService.migrationTest` (bus `dataMigration`) saves the sample profile through the real store, reopens it under a test schema one above the shipped one with a step that adds `MigrationProbe`, and reads the stored record back: Stored 2 (from 1), Loaded 2, Field and StoredField "added by the test schema", Differences none. `runTests {Only = "DataTests"}`: 13 passed, 0 failed (Data template 6, Data sessions 2, Data migrations 5, with the new "a profile saved at the shipped schema loads under a test next schema with its new field, and saves at it"). Autosave: `saveStats {Target}` counts each landed save and the gaps between them (last 20); measured in the soak (step 9).
+
+- G16.5 contrast (step 5, live 34f895a, every ratio from `Formulas.contrastRatio`; minimums `ContrastMinSmall` 4.5, `ContrastMinLarge` 3). All 65 rows pass; the lowest of each kind is in bold.
+
+| Text | On | Ratio | Min |
+|---|---|---|---|
+| Ink | Paper, Sand, Mist | 15.09, 12.93, 13.56 | 4.5 |
+| InkSoft | Paper, Sand, Mist | 9.65, 8.27, 8.67 | 4.5 |
+| TextMuted | Paper, Sand, Mist | 5.81, **4.98**, 5.22 | 4.5 |
+| TextGood | Paper, Sand, Mist | 5.87, 5.03, 5.27 | 4.5 |
+| TextBad | Paper, Sand, Mist | 5.69, **4.88**, 5.11 | 4.5 |
+| TextOnDark | Ink, InkSoft, Shade, VioletDeep | 15.09, 9.65, 16.87, 5.83 | 4.5 |
+| Sun | Ink, Shade | 10.94, 12.24 | 4.5 |
+| Mint | Ink, Shade | 8.46, 9.46 | 4.5 |
+| Ink | Teal, Coral, Sun, SunDeep, Mint, MintDeep, Sky, Warn | 6.22, 5.65, 10.94, 7.35, 8.46, **5.51**, 7.33, 7.46 | 4.5 |
+| Ink (large) | TealDeep, CoralDeep | **3.52**, 3.72 | 3 |
+| TextOnDark (large) | Violet | 4.04 | 3 |
+| Rarity TextOn on its color | Common, Uncommon, Rare, Epic, Legendary, Mythic, Secret | 7.87, 8.46, 5.78, **4.52**, 8.52, 4.75, 14.95 | 4.5 |
+| Rarity NameOnDark on Ink | same order | 7.87, 8.46, 5.78, **4.52**, 8.52, 4.75, 15.09 | 4.5 |
+| Rarity NameOnDark on Shade | same order | 8.80, 9.46, 6.47, **5.06**, 9.53, 5.31, 16.87 | 4.5 |
+| Shade texts on the worst case strip (Shade at `TextStripTransparency` over Paper, #373A44) | TextOnDark, Sun, Mint | 10.83, 7.86, **6.07** | 4.5 |
+| Role ink (Ink) on each TagColor, Title size or above | citizen, courier, cabbie, rescuer, racer, patrol, rascal, firefighter | 14.60, 7.46, 10.94, 9.92, **3.79**, 7.33, 6.93, 11.68 | 3 |
+
+  - Text color lookups: every `TextColor3` set in client code goes through `Theme.text` (refuses a pair not in `TextPairs` with an error), `Theme.textOn` (reads `TextOn`, which "every TextOn entry is a listed pair" holds to `TextPairs`), `Theme.rarityTextOn`, `Theme.rarityNameOnDark` (refuses a fill other than Ink or Shade) or `Theme.roleText` (Ink, held by the role test). A search for a label colored with `Theme.color(...)` or a `Color3` literal, or with `TextStrokeColor3`: 0 hits. `Make.label`'s default is `Theme.text`.
+  - Scrim: the three scrims (`Layers` Scrim and OverlayScrim, the modal shade, the reveal scrim) are bare fills; a search for anything parented to a scrim or shade: 0 hits; Scrim is in no `TextPairs` row, so `Theme.text` would refuse it.
+  - Reduce Motion, live through the real `SetSetting` remote: client `uiState.Reduced` false, then true 1.5 s after `ReduceMotion` true, then false after false. 28 client files read `Motion.isReduced`.
+  - Flashing: two rates broke the rule and were fixed (decision 14): the guardian windup flash pulsed at 6 per second (`GuardianBuild.Flash.PulseHz`, now 3, and still under Reduce Motion) and the carry strip's danger pulse reached 4 (`Theme.Hud.CarryDanger.PulseHz`, now 1.2 to 3). New test "nothing in Config pulses or flashes faster than the flash limit" (`Theme.Motion.MaxFlashHz` 3) walks every Config module for light rates and beats; it finds: guardian flash 3, guardian mark 2.4, carry danger 1.2 to 3, showroom alarm 2, fence 1.6, siren 2.5 a lens (`BeatSeconds` 0.2, two phases), fire bell 2.5, fire flicker 2.4 (0.5 reduced), sky beam 0.8, speed gate scan 2.78 (`ScanSeconds` 0.18). The lightning is one flash of 0.18 s, far off, at `FlashBrightness` 0.12. `ThemeTests` 8 passed, 0 failed.
 
 ### Phase 17
 
