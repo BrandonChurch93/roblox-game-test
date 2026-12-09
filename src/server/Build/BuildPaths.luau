@@ -187,10 +187,11 @@ local function road(m: any, id: string)
 	task.wait()
 
 	local railFrom, railTo = padReach[1], path.Length - padReach[2]
-	local function span(group: Group): (number?, number?)
+	local function span(group: Group, from: number?, to: number?): (number?, number?)
+		local a, b = from or railFrom, to or railTo
 		local scale = group.Length / math.max(group.S1 - group.S0, 1e-6)
-		local u0 = math.max(railFrom - group.S0, 0) * scale - (if group.S0 >= railFrom then group.ExtA else 0)
-		local u1 = math.min(railTo - group.S0, group.S1 - group.S0) * scale + (if group.S1 <= railTo then group.ExtB else 0)
+		local u0 = math.max(a - group.S0, 0) * scale - (if group.S0 >= a then group.ExtA else 0)
+		local u1 = math.min(b - group.S0, group.S1 - group.S0) * scale + (if group.S1 <= b then group.ExtB else 0)
 		if u1 <= u0 then
 			return nil, nil
 		end
@@ -396,7 +397,11 @@ local function road(m: any, id: string)
 				highest = math.max(highest, upHere - p.Y)
 				lowest = math.min(lowest, downHere - p.Y)
 			end
-			local u0, u1 = -group.ExtA, group.Length + group.ExtB
+			-- The walls stop at a pad's edge, as they would stand up through the pad; the notch end keeps them.
+			local u0, u1 = span(group, if path.Ends[1] == "pad" then padReach[1] else -math.huge, if path.Ends[2] == "pad" then path.Length - padReach[2] else math.huge)
+			if not (u0 and u1) then
+				continue
+			end
 			local rise = math.max(highest + wall.UphillLipStuds, wall.UphillLipStuds)
 			strip(m, group, up * half, up * outer, u0, u1, rise, rise + thickness, {
 				Name = "CutWall",
