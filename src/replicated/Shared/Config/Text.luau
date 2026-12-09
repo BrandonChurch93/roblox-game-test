@@ -775,7 +775,7 @@ return {
 		Pick = "Tap an item to try it on.",
 		Slot = "Outfit {slot}",
 		Items = "{count} items",
-		OneItem = "1 item",
+		OneItem = "One item",
 		Empty = "Empty",
 		Save = "Save here",
 		Wear = "Wear",

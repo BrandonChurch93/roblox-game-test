@@ -113,6 +113,8 @@ local function build(context: { close: () -> (), args: any })
 	local failed: { [string]: boolean } = {}
 	local busy = false
 	local running = true
+	local shownScroll: ScrollingFrame? = nil
+	local shownView: string? = nil
 	local render: () -> ()
 	local later: () -> ()
 
@@ -178,8 +180,8 @@ local function build(context: { close: () -> (), args: any })
 
 	local detail = Make.frame({ Name = "Detail", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, left)
 	Make.list(detail, "V", Theme.Space.XS)
-	Make.flex(Make.frame({ Name = "Spacer", Size = UDim2.fromScale(1, 0), LayoutOrder = 3 }, left))
-	local resetHolder = Make.frame({ Name = "ResetRow", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4 }, left)
+	-- The way back to the player's own avatar sits beside the tabs: it belongs to both of them, not to one item.
+	local resetHolder = panel.Slot or left
 
 	local rightWidth = panel:contentWidth() - stageWidth - gap
 	local right = Make.frame({ Name = "Right", Size = UDim2.new(0, rightWidth, 1, 0), LayoutOrder = 2 }, columnsFrame)
@@ -354,22 +356,28 @@ local function build(context: { close: () -> (), args: any })
 	local function categoryRow(parent: Instance)
 		local row = instanceOwned(Make.frame({ Name = "Categories", Size = UDim2.new(1, 0, 0, COMPONENT.ButtonHeight.Medium), LayoutOrder = 1 }, parent))
 		Make.list(row, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		-- The chips share the row evenly, so every category shows at every width (a row of natural widths ran past the edge, round 1).
 		for index, categoryId in Outfits.Order do
 			local entry = Outfits.Categories[categoryId]
 			local chosen = categoryId == category
-			local holder = Make.frame({ Name = categoryId, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, COMPONENT.ButtonHeight.Medium), LayoutOrder = index }, row)
+			local holder = Make.frame({ Name = categoryId, Size = UDim2.fromOffset(math.max(TOUCH, COMPONENT.ButtonHeight.Medium), COMPONENT.ButtonHeight.Medium), LayoutOrder = index }, row)
+			Make.flex(holder, Enum.UIFlexMode.Fill)
 			local chip = keep(Chip.new({
 				Text = if sheet then nil else entry.Name,
 				Glyph = entry.Glyph,
 				Fill = if chosen then LINE else FILL,
 				Outline = not chosen,
-				Size = "Action",
+				Size = "Medium",
 				Parent = holder,
 				Name = "Chip",
 			}))
-			if sheet then
-				chip.Instance.AutomaticSize = Enum.AutomaticSize.None
-				chip.Instance.Size = UDim2.fromOffset(math.max(TOUCH, COMPONENT.ButtonHeight.Medium), COMPONENT.ButtonHeight.Medium)
+			chip.Instance.AutomaticSize = Enum.AutomaticSize.None
+			chip.Instance.Size = UDim2.fromScale(1, 1)
+			for _, child in chip.Instance:GetChildren() do
+				if child:IsA("UIPadding") then
+					child.PaddingLeft = UDim.new(0, Theme.Space.XS)
+					child.PaddingRight = UDim.new(0, Theme.Space.XS)
+				end
 			end
 			local scale = Make.scale(chip.Instance)
 			local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 4 }, holder)
@@ -408,6 +416,7 @@ local function build(context: { close: () -> (), args: any })
 		-- The inset keeps a worn card's heavy outline inside the scroll window's clip.
 		Make.padding(list, Theme.Stroke.Heavy)
 		Make.list(list, "V", Theme.Space.M)
+		shownScroll = list
 		return list
 	end
 
@@ -611,8 +620,10 @@ local function build(context: { close: () -> (), args: any })
 			Text = T.Reset,
 			Glyph = "people",
 			Variant = "ghost",
+			Size = "Small",
 			Disabled = not anything,
 			Parent = resetHolder,
+			LayoutOrder = 4,
 			Name = "Reset",
 			OnActivated = function()
 				request("ClearOutfit")
@@ -620,12 +631,16 @@ local function build(context: { close: () -> (), args: any })
 		}))
 	end
 
+	-- A pick or a new page redraws the list where it was; only a new tab or category starts at the top.
 	function render()
+		local view = tab .. "|" .. category
+		local keepY = if shownScroll and shownView == view then (shownScroll :: ScrollingFrame).CanvasPosition.Y else 0
 		for _, object in owners do
 			object:Destroy()
 		end
 		table.clear(owners)
 		firstFocus = nil
+		shownScroll = nil
 		if tab == CATALOG then
 			renderCatalog()
 		else
@@ -633,6 +648,16 @@ local function build(context: { close: () -> (), args: any })
 		end
 		renderDetail()
 		renderReset()
+		shownView = view
+		local list = shownScroll
+		if list and keepY > 0 then
+			list.CanvasPosition = Vector2.new(0, keepY)
+			task.defer(function()
+				if list.Parent then
+					list.CanvasPosition = Vector2.new(0, keepY)
+				end
+			end)
+		end
 	end
 
 	local pending = false
