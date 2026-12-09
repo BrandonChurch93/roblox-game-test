@@ -68,6 +68,14 @@ function Rail.setBadge(self: Rail, name: string, count: number?, dot: boolean?)
 	end
 end
 
+function Rail.setWord(self: Rail, name: string, word: string?)
+	local entry = self._entries[name]
+	if not entry then
+		error("Rail: no button named " .. tostring(name), 2)
+	end
+	entry.Badge:setWord(word)
+end
+
 -- Mirrored, the row runs the other way so the Shop stays at the outer edge on either side.
 function Rail.setMirrored(self: Rail, mirrored: boolean)
 	for index, item in ITEMS do

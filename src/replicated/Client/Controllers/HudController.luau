@@ -405,6 +405,10 @@ function HudController.setGoal(data: NextGoal.Goal?)
 	goal:set(if (driving and Layers.isSheet()) or next(guideHolds) ~= nil then nil else data)
 end
 
+function HudController.setRailWord(name: string, word: string?)
+	rail:setWord(name, word)
+end
+
 function HudController.setBadge(name: string, count: number?, dot: boolean?)
 	rail:setBadge(name, count, dot)
 end
@@ -715,7 +719,7 @@ function HudController.init()
 	wallet = Wallet.new({
 		Parent = left,
 		OnAdd = function()
-			InputController.trigger("Shop")
+			UIController.open("Shop", { Tab = "Cash" })
 		end,
 	})
 	wallet.Instance.LayoutOrder = 1

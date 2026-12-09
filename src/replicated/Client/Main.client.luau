@@ -60,6 +60,7 @@ local ORDER = {
 	"TradeController",
 	"PhotoController",
 	"NewsController",
+	"ShopController",
 	"AdminTools",
 }
 

@@ -123,6 +123,7 @@ export type PlayerData = {
 		-- The player a pending gift goes to, by gift product id, kept until its receipt is granted.
 		GiftTo: { [string]: number },
 		StarterPack: boolean,
+		StarterTagSeen: boolean,
 		MemberGranted: boolean,
 	},
 	BadgesAwarded: { [string]: boolean },

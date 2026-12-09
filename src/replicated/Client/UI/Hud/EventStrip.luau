@@ -251,6 +251,63 @@ function EventStrip.pushNotice(self: EventStrip, text: string)
 	drain(self)
 end
 
+export type BoostLine = { Text: string, Thanks: string?, Sent: string?, OnThanks: (() -> ())? }
+
+-- A server boost's announcement: its own line under the feed, held for `BoostAnnounceSeconds`, with a thank you
+-- button for everyone but the buyer. A newer announcement replaces it.
+function EventStrip.showBoost(self: EventStrip, line: BoostLine)
+	local old = self.Instance:FindFirstChild("Boost")
+	if old then
+		old:Destroy()
+	end
+	local frame, label = strip("Boost", 6, "Body", "Heading", self.Instance)
+	frame.Visible = true
+	label.Text = line.Text
+	label.LayoutOrder = 1
+	local limit = label:FindFirstChild("Limit") :: UISizeConstraint?
+	local extra = 0
+	Make.list(frame, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
+	if line.OnThanks and line.Thanks then
+		local fill = "Sun"
+		local buttonHeight = HUD.StripHeight - Theme.Space.XS * 2
+		local button = Make.hit({
+			Name = "Thanks",
+			Size = UDim2.fromOffset(0, buttonHeight),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Theme.color(fill),
+			LayoutOrder = 2,
+		}, frame)
+		Make.corner(button, "Pill")
+		Make.padding(button, Theme.Space.M, 0)
+		Make.list(button, "H", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		local heart = Glyph.new("heart", COMPONENT.GlyphSize.Small, Theme.textOn(fill))
+		heart.LayoutOrder = 1
+		heart.Parent = button
+		local word = Make.label(line.Thanks, { Size = "Label", Font = "Heading", Color = Theme.textOn(fill) }, { LayoutOrder = 2 }, button)
+		local sent = false
+		local onThanks = line.OnThanks
+		button.Activated:Connect(function()
+			if sent then
+				return
+			end
+			sent = true
+			word.Text = line.Sent or line.Thanks
+			button.BackgroundColor3 = Theme.color("Mint")
+			onThanks()
+		end)
+		extra = Theme.Space.M + 2 * Theme.Space.M + COMPONENT.GlyphSize.Small + Theme.Space.XS + Theme.Size.Label * 4
+	end
+	if limit then
+		limit.MaxSize = Vector2.new(math.max(0, self._maxWidth - extra), limit.MaxSize.Y)
+	end
+	task.delay(HUD.BoostAnnounceSeconds, function()
+		if frame.Parent then
+			frame:Destroy()
+		end
+	end)
+end
+
 function EventStrip.queued(self: EventStrip): number
 	return #self._queue
 end

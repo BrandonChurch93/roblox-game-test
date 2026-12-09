@@ -898,6 +898,10 @@ function MonetizationService.start()
 		local actor = ActorService.get(player)
 		if actor then
 			funnel(actor, step, id)
+			-- The Starter Pack's "New" tag on the Shop button shows once: the first look at the Shop retires it.
+			if step == "view" and actor.Data and not data(actor).Purchases.StarterTagSeen then
+				StateService.set(actor, { "Purchases", "StarterTagSeen" }, true)
+			end
 		end
 	end)
 	Net.on("ThankBoost", function(player: Player, boostId: string)

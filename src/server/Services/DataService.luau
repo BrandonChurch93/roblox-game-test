@@ -181,6 +181,7 @@ function DataService.template(): Types.PlayerData
 			GiftedPasses = {},
 			GiftTo = {},
 			StarterPack = false,
+			StarterTagSeen = false,
 			MemberGranted = false,
 		},
 		BadgesAwarded = {},
@@ -489,6 +490,7 @@ function DataService.sampleData(): Types.PlayerData
 		GiftedPasses = { vip = true },
 		GiftTo = { gift_entourage = 12345 },
 		StarterPack = true,
+		StarterTagSeen = true,
 		MemberGranted = true,
 	}
 	data.BadgesAwarded = { welcome = true }

@@ -332,7 +332,6 @@ Net.Remotes = {
 	WatchAd = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
 	ThankBoost = { Kind = "Event", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
 	ServerBoost = { Kind = "Event", To = "Client" },
-	Purchased = { Kind = "Event", To = "Client" },
 } :: { [string]: RemoteSpec }
 
 local instances: { [string]: Instance } = {}
