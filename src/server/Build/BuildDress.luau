@@ -441,7 +441,7 @@ local function pockets(m: any, fill: any): { Pocket }
 		local x, z = x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell
 		local hit = workspace:Raycast(Vector3.new(x, fill.GroundY[2] + 50, z), Vector3.new(0, -100, 0), ground)
 		local used = room
-		local onGround = hit ~= nil and (if fill.GroundParts then groundNames[hit.Instance.Name] == true else true)
+		local onGround = hit ~= nil and (if fill.GroundParts then groundNames[hit.Instance.Name] == true else table.find(fill.Materials, hit.Material.Name) ~= nil)
 		if hit and onGround and hit.Position.Y >= fill.GroundY[1] and hit.Position.Y <= fill.GroundY[2] then
 			local kinds = {}
 			for _, row in fill.Kinds do
@@ -696,10 +696,128 @@ local function cloud(m: any, kit: any, b: any): { [string]: number }
 	return made
 end
 
+-- A parked light plane, nose to the frame's front: fuselage, low wing, tailplane, fin, propeller, gear.
+local function plane(m: any, p: any, parent: Instance, frame: CFrame, index: number)
+	local Kit = m.Kit
+	local function color(path: string): string
+		return m.Props.colorOf(m.Palette, path)
+	end
+	local model = Kit.group("Plane", parent)
+	local body = p.BodyStuds
+	local lift = p.LiftStuds
+	local nose = frame * Vector3.new(0, lift, -p.LengthStuds / 2)
+	local tail = frame * Vector3.new(0, lift + p.TailRiseStuds, p.LengthStuds / 2)
+	local waist = frame * Vector3.new(0, lift, p.LengthStuds * 0.1)
+	local trim = color(p.Trims[(index - 1) % #p.Trims + 1])
+	Kit.rod(nose, waist, body, { Name = "Fuselage", Color = color(p.Body), Parent = model })
+	Kit.rod(waist, tail, body * 0.55, { Name = "Tailcone", Color = color(p.Body), Parent = model })
+	Kit.ball(nose, body, { Name = "Nose", Color = color(p.Body), Parent = model })
+	Kit.rod(nose + (waist - nose).Unit * body * 0.2 + frame.RightVector * (body / 2 - 0.05), waist + frame.RightVector * (body / 2 - 0.05), p.StripeStuds, { Name = "Stripe", Color = trim, Decor = true, CastShadow = false, Parent = model })
+	Kit.rod(nose + (waist - nose).Unit * body * 0.2 - frame.RightVector * (body / 2 - 0.05), waist - frame.RightVector * (body / 2 - 0.05), p.StripeStuds, { Name = "Stripe", Color = trim, Decor = true, CastShadow = false, Parent = model })
+	local cockpit = frame * CFrame.new(0, lift + body * 0.42, -p.LengthStuds * 0.22)
+	Kit.part({ Name = "Canopy", Size = Vector3.new(body * 0.7, body * 0.45, p.CanopyStuds), CFrame = cockpit, Color = color(p.Glass), Material = Enum.Material.Glass, Transparency = 0.15, Parent = model })
+	local wing = p.WingStuds
+	Kit.part({ Name = "Wing", Size = Vector3.new(wing[1], wing[2], wing[3]), CFrame = frame * CFrame.new(0, lift - body * 0.3, -p.LengthStuds * 0.12), Color = color(p.Body), Parent = model })
+	for _, side in { -1, 1 } do
+		Kit.part({ Name = "WingTip", Size = Vector3.new(p.TipStuds, wing[2] + 0.1, wing[3] + 0.1), CFrame = frame * CFrame.new(side * (wing[1] / 2 - p.TipStuds / 2), lift - body * 0.3, -p.LengthStuds * 0.12), Color = trim, Decor = true, CastShadow = false, Parent = model })
+	end
+	local tp = p.TailplaneStuds
+	Kit.part({ Name = "Tailplane", Size = Vector3.new(tp[1], tp[2], tp[3]), CFrame = frame * CFrame.new(0, lift + p.TailRiseStuds, p.LengthStuds / 2 - tp[3] / 2), Color = color(p.Body), Parent = model })
+	local fin = p.FinStuds
+	Kit.part({ Name = "Fin", Size = Vector3.new(fin[1], fin[2], fin[3]), CFrame = frame * CFrame.new(0, lift + p.TailRiseStuds + fin[2] / 2, p.LengthStuds / 2 - fin[3] / 2), Color = trim, Parent = model })
+	local hub = nose + (nose - waist).Unit * (body / 2)
+	Kit.ball(hub, p.SpinnerStuds, { Name = "Spinner", Color = trim, Decor = true, Parent = model })
+	Kit.part({ Name = "Propeller", Size = Vector3.new(p.PropStuds[1], p.PropStuds[2], p.PropStuds[3]), CFrame = CFrame.lookAt(hub, hub + frame.LookVector) * CFrame.Angles(0, 0, math.rad(index * 37)), Color = color(p.Dark), Decor = true, CastShadow = false, Parent = model })
+	for _, gear in p.Gear do
+		local foot = frame * Vector3.new(gear[1], 0, gear[2])
+		Kit.rod(foot + UP * p.WheelStuds / 2, frame * Vector3.new(gear[1], lift - body * 0.3, gear[2]), p.StrutStuds, { Name = "Strut", Color = color(p.Dark), Decor = true, Parent = model })
+		Kit.rod(foot + UP * p.WheelStuds / 2 - frame.RightVector * 0.4, foot + UP * p.WheelStuds / 2 + frame.RightVector * 0.4, p.WheelStuds, { Name = "Wheel", Color = color(p.Dark), Parent = model })
+	end
+end
+
+local function stand(m: any, s: any, parent: Instance, frame: CFrame, r: number)
+	local Kit = m.Kit
+	local paint = m.Props.colorOf(m.Palette, s.Line)
+	local lift = UP * s.LiftStuds
+	local half = r - s.InsetStuds
+	local corners = { frame * Vector3.new(-half, 0, -half), frame * Vector3.new(half, 0, -half), frame * Vector3.new(half, 0, half), frame * Vector3.new(-half, 0, half) }
+	for k = 1, 4 do
+		if k ~= 1 then
+			Kit.beam(corners[k] + lift, corners[k % 4 + 1] + lift, s.LineStuds, 0.12, { Name = "StandLine", Color = paint, Decor = true, CastShadow = false, Parent = parent })
+		end
+	end
+	Kit.beam(frame * Vector3.new(0, 0, half) + lift, frame * Vector3.new(0, 0, -half - s.LeadStuds) + lift, s.LineStuds, 0.12, { Name = "LeadLine", Color = paint, Decor = true, CastShadow = false, Parent = parent })
+end
+
+local function cones(m: any, c: any, parent: Instance, a: Vector3, b: Vector3)
+	local count = math.max(2, math.floor((b - a).Magnitude / c.EveryStuds))
+	for k = 0, count do
+		local base = a:Lerp(b, k / count)
+		m.Kit.part({ Name = "ConeBase", Size = Vector3.new(c.BaseStuds, 0.3, c.BaseStuds), CFrame = CFrame.new(base + UP * 0.15), Color = m.Props.colorOf(m.Palette, c.Color), Decor = true, CastShadow = false, Parent = parent })
+		m.Kit.column(base + UP * 0.3, c.HeightStuds, c.BaseStuds * 0.55, { Name = "Cone", Color = m.Props.colorOf(m.Palette, c.Color), Decor = true, Parent = parent })
+		m.Kit.column(base + UP * (0.3 + c.HeightStuds * 0.45), c.HeightStuds * 0.2, c.BaseStuds * 0.58, { Name = "ConeBand", Color = m.Props.colorOf(m.Palette, c.Band), Decor = true, CastShadow = false, Parent = parent })
+	end
+end
+
+local function cartTrain(m: any, t: any, parent: Instance, frame: CFrame, index: number)
+	local Kit = m.Kit
+	local function color(path: string): string
+		return m.Props.colorOf(m.Palette, path)
+	end
+	local tug = t.TugStuds
+	Kit.part({ Name = "Tug", Size = Vector3.new(tug[1], tug[2], tug[3]), CFrame = frame * CFrame.new(0, t.WheelStuds / 2 + tug[2] / 2, 0), Color = color(t.Tug), Parent = parent })
+	Kit.part({ Name = "TugSeat", Size = Vector3.new(tug[1] * 0.8, 1.2, 1.4), CFrame = frame * CFrame.new(0, t.WheelStuds / 2 + tug[2] + 0.6, tug[3] * 0.15), Color = color(t.Dark), Decor = true, Parent = parent })
+	local z = tug[3] / 2 + t.GapStuds
+	local cart = t.CartStuds
+	for k = 1, t.Carts do
+		local at = z + cart[3] / 2
+		Kit.part({ Name = "CartBed", Size = Vector3.new(cart[1], 0.5, cart[3]), CFrame = frame * CFrame.new(0, t.WheelStuds / 2 + 0.25, at), Color = color(t.Dark), Parent = parent })
+		Kit.part({ Name = "Bags", Size = Vector3.new(cart[1] - 0.6, cart[2], cart[3] - 0.6), CFrame = frame * CFrame.new(0, t.WheelStuds / 2 + 0.5 + cart[2] / 2, at), Color = color(t.Bags[(index + k) % #t.Bags + 1]), Parent = parent })
+		Kit.rod(frame * Vector3.new(0, t.WheelStuds / 2 + 0.25, z - t.GapStuds), frame * Vector3.new(0, t.WheelStuds / 2 + 0.25, z), 0.25, { Name = "Hitch", Color = color(t.Dark), Decor = true, CastShadow = false, Parent = parent })
+		z += cart[3] + t.GapStuds
+	end
+	local length = z
+	for _, wz in { 0, length * 0.33, length * 0.66, length - t.GapStuds - 1 } do
+		for _, side in { -1, 1 } do
+			local hub = frame * Vector3.new(side * (cart[1] / 2), t.WheelStuds / 2, wz)
+			Kit.rod(hub - frame.RightVector * 0.3, hub + frame.RightVector * 0.3, t.WheelStuds, { Name = "Wheel", Color = color(t.Dark), Decor = true, Parent = parent })
+		end
+	end
+end
+
+local function skyport(m: any, kit: any, b: any): { [string]: number }
+	local Kit = m.Kit
+	local folder = Kit.folder("skyport", "Dress")
+	local model = Kit.static(kit:model("Apron", nil))
+	local list = pockets(m, b.Fill)
+	local lot = fakeLot(m, model)
+	local made: { [string]: number } = { Pockets = #list }
+	for _, pocket in list do
+		local group = Kit.group(`Pocket{pocket.Index}`, model)
+		lot.model = group
+		local f = pocket.Frame
+		if pocket.Kind == "stand" then
+			stand(m, b.Stand, group, f, pocket.R)
+			plane(m, b.Plane, group, f, pocket.Index)
+			cones(m, b.Cones, group, (f * CFrame.new(-pocket.R * 0.8, 0, pocket.R * 0.8)).Position, (f * CFrame.new(pocket.R * 0.8, 0, pocket.R * 0.8)).Position)
+		elseif pocket.Kind == "service" then
+			cartTrain(m, b.Carts, group, f * CFrame.Angles(0, math.rad(90), 0) * CFrame.new(0, 0, -pocket.R * 0.5), pocket.Index)
+			cones(m, b.Cones, group, (f * CFrame.new(-pocket.R * 0.6, 0, -pocket.R * 0.7)).Position, (f * CFrame.new(pocket.R * 0.6, 0, -pocket.R * 0.7)).Position)
+		else
+			m.Props.floodMast(m, group, f.Position, (f * CFrame.new(0, 0, -10)).Position, b.Mast)
+			m.Far.pieces.windSock(lot, f * CFrame.new(b.SockStuds, 0, 0) * CFrame.Angles(0, math.rad(b.SockYawDeg), 0))
+		end
+		made[pocket.Kind] = (made[pocket.Kind] or 0) + 1
+	end
+	model.Parent = folder
+	return made
+end
+
 local builders: { [string]: (m: any, kit: any, b: any) -> { [string]: number } } = {
 	ember = ember,
 	neon = neon,
 	cloud = cloud,
+	skyport = skyport,
 }
 
 local function steps(ctx: Ctx): { Args }
