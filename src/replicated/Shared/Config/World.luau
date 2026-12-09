@@ -280,7 +280,8 @@ return {
 		-- The notch is paved from the road's end to the crater's edge; its pad stops short of the edge so it never overhangs the drop.
 		Notch = { RadiusStuds = 20, WidthStuds = 30, Land = "ember_cone", LevelStuds = 30 },
 		-- The stair runs clockwise down the crater wall from a landing across the notch's mouth.
-		Stair = { WidthStuds = 6, RiseStuds = 1, TreadStuds = 2, SinkStuds = 1, Color = "RockWet", RailInsetStuds = 0.4, RailHeightStuds = 3, RailPostStuds = 0.4, RailBarStuds = 0.3, RailStepDeg = 4 },
+		-- Ember's own dark stone: RockWet read as a default gray ramp against the basalt (G12.4 round 1).
+		Stair = { WidthStuds = 6, RiseStuds = 1, TreadStuds = 2, SinkStuds = 1, Color = "Ember.ObsidianLight", RailInsetStuds = 0.4, RailHeightStuds = 3, RailPostStuds = 0.4, RailBarStuds = 0.3, RailStepDeg = 4 },
 		-- Pads sit just above the markings of the road they cover.
 		PadLiftStuds = 0.12,
 	},
@@ -3069,7 +3070,8 @@ return {
 			-- The band repaints the cone's own material under each seam, so the flow reads by day where the glowing core dips into the voxel steps.
 			Seam = { StartRadiusStuds = 125, StepStuds = 7, BandStuds = { 16, 8 }, BandDepthStuds = 6, BandMaterial = "CrackedLava", WidthStuds = { 4, 1.4 }, ThickStuds = 2, SinkStuds = 0.1, MeanderDeg = 2.5, MaxStepDropStuds = 14, Colors = { "Ember.Hot", "Ember.Glow" }, Seed = 8201 },
 			Plume = {
-				BaseY = 172,
+				-- 55 over the rim (160): from 172 the glow puffs hung at eye level over the caldera floor (129) and hid its nests (G12.4 round 2).
+				BaseY = 215,
 				TopY = 430,
 				Levels = 10,
 				PerLevel = 4,
@@ -3081,7 +3083,7 @@ return {
 				PuffShare = { 0.6, 1 },
 				Transparency = { 0.05, 0.2 },
 				Colors = { "Ember.Stone", "Ember.Ash", "Ember.Smoke" },
-				Glow = { Count = 3, SizeStuds = { 30, 44 }, Color = "Ember.Glow", Transparency = 0.35, LightRange = 60, LightBrightness = 4 },
+				Glow = { Count = 3, SizeStuds = { 20, 30 }, Color = "Ember.Glow", Transparency = 0.45, LightRange = 60, LightBrightness = 4 },
 				Drift = { Rate = 1.5, LifetimeSeconds = { 10, 14 }, SpeedStuds = { 6, 9 }, SizeStuds = { 24, 46 }, Transparency = { 0.45, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Smoke" },
 				Seed = 8211,
 			},

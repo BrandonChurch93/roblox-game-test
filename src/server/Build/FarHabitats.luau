@@ -466,7 +466,7 @@ local function neon(s: Site): { [string]: number }
 	for index, row in b.Vending do
 		local frame, x, z = againstWall(row, v[3])
 		table.insert(s.obstacles, { X = x, Z = z, R = v[1] / 2, What = "a vending machine" })
-		Kit.part({ Name = "Vending", Size = Vector3.new(v[1], v[2], v[3]), CFrame = frame * CFrame.new(0, v[2] / 2, 0), Color = color(s, "BuildingWhite"), Parent = model })
+		Kit.part({ Name = "Vending", Size = Vector3.new(v[1], v[2], v[3]), CFrame = frame * CFrame.new(0, v[2] / 2, 0), Color = color(s, "Neon.Cabinet"), Parent = model })
 		Kit.part({ Name = "VendingFront", Size = Vector3.new(v[1] - 0.8, v[2] - 2.4, 0.2), CFrame = frame * CFrame.new(0, v[2] / 2 + 0.6, -v[3] / 2 - 0.1), Color = signs[index % #signs + 1], Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
 		Kit.part({ Name = "VendingSlot", Size = Vector3.new(v[1] - 1.6, 0.8, 0.25), CFrame = frame * CFrame.new(0, 1, -v[3] / 2 - 0.12), Color = color(s, "Neon.Night"), Decor = true, CastShadow = false, Parent = model })
 	end
