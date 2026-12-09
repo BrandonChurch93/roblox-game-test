@@ -438,7 +438,7 @@ return {
 		PassColumnWidth = 132,
 		PassCardHeight = 176,
 		PassDisc = 40,
-		PassHeaderHeight = 80,
+		PassHeaderHeight = 88,
 		PassRowLabelWidth = 112,
 		PassBarWidth = 360,
 		PassTrackGap = 8,

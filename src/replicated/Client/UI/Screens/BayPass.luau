@@ -215,7 +215,7 @@ local function build(context: { close: () -> (), args: any })
 		local mark = Glyph.new(RewardText.glyph(shown), COMPONENT.GlyphSize.Large, Theme.text(if locked then MUTED else LINE, fill))
 		mark.LayoutOrder = 1
 		mark.Parent = face
-		local words = Make.label(RewardText.label(shown), { Size = "Caption", Font = "Heading", Text = if locked then MUTED else LINE, On = fill }, {
+		local words = Make.label(RewardText.label(shown), { Size = "Body", Font = "Heading", Text = if locked then MUTED else LINE, On = fill }, {
 			Name = "Reward",
 			Size = UDim2.fromScale(1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
@@ -314,8 +314,14 @@ local function build(context: { close: () -> (), args: any })
 		end
 		if not scrolled then
 			scrolled = true
-			local first = math.max(0, current - 1)
-			scroller.CanvasPosition = Vector2.new(first * (columnWidth + gap), 0)
+			local focus = current
+			for tier = 1, current do
+				if SeasonRules.state(entry, "Free", tier) == "claimable" or SeasonRules.state(entry, "Premium", tier) == "claimable" then
+					focus = tier
+					break
+				end
+			end
+			scroller.CanvasPosition = Vector2.new(math.max(0, focus - 1) * (columnWidth + gap), 0)
 		end
 		return scroller
 	end
