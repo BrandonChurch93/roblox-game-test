@@ -209,6 +209,8 @@ return {
 		-- and the deck is thick enough that its side hides the gap. Beside the deck the ground meets the road just under its top.
 		UnderCutStuds = 4,
 		EdgeDropStuds = 1,
+		-- Redwood Road is a plain road on the plateau (04-WORLD section 7): no guard rail where the ground on both sides is this close in height.
+		LevelAcrossStuds = 2,
 		DeckThicknessStuds = { bridge = 2, hill = 3, link = 3, spiral = 3 },
 		-- What a path end meets: "continue" abuts a deck that goes on in its line; "pad" lays a level disc over the meeting and cuts the sidewalks around it.
 		Ends = {
@@ -482,6 +484,27 @@ return {
 			KeepOut = { { -1285, -835, -1055, -665 } },
 			ConiferAboveY = 40,
 			BushShare = 0.2,
+			BushOffsetStuds = { 5, 9 },
+		},
+		-- The plateau: redwood forest with meadow clearings, kept off the villas, the lookout and its station, the observatory knoll and the grove habitat.
+		hills_plateau = {
+			Name = "PlateauGrove",
+			Area = { -1950, -1550, -1360, -640 },
+			CellStuds = 24,
+			JitterStuds = 8,
+			Seed = 6161,
+			NoiseScaleStuds = 110,
+			NoiseKeep = -0.12,
+			ProbeTopStuds = 400,
+			Materials = { "Grass", "Rock" },
+			MinNormalY = 0.6,
+			SinkStuds = 0.6,
+			ClearStuds = 7,
+			KeepOff = { Road = "hill_rd", FromPoint = 1, ToPoint = 1, MarginStuds = 12 },
+			KeepOut = { { -1652, -942, -1478, -758 }, { -1458, -820, -1372, -712 } },
+			KeepOutCircles = { { -1790, -960, 150 }, { -1620, -1300, 132 } },
+			ConiferAboveY = 40,
+			BushShare = 0.25,
 			BushOffsetStuds = { 5, 9 },
 		},
 	},

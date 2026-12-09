@@ -106,7 +106,8 @@ local function strip(m: any, group: Group, a: number, b: number, u0: number, u1:
 	return m.Kit.part(props)
 end
 
-local function sideOfDownhill(m: any, path: any, group: Group): number
+-- The downhill side, and whether the ground is level across the road there (the plateau, where Redwood Road is a plain road).
+local function sideOfDownhill(m: any, path: any, group: Group): (number, boolean)
 	local World = m.World
 	local probe = path.Half + World.RoadCutMarginStuds + 4
 	local mid = onTop(group, 0, group.Length / 2)
@@ -115,7 +116,7 @@ local function sideOfDownhill(m: any, path: any, group: Group): number
 	local p = mid.Position
 	local r = m.Ground.heightAt(World, p.X + flatRight.X * probe, p.Z + flatRight.Z * probe) or World.SeaFloorY
 	local l = m.Ground.heightAt(World, p.X - flatRight.X * probe, p.Z - flatRight.Z * probe) or World.SeaFloorY
-	return if r < l then 1 else -1
+	return if r < l then 1 else -1, math.abs(r - l) < World.PathBuild.LevelAcrossStuds
 end
 
 local function road(m: any, id: string)
@@ -155,6 +156,7 @@ local function road(m: any, id: string)
 	end
 
 	local downhill: { number } = {}
+	local level: { boolean } = {}
 	for k, group in list do
 		strip(m, group, -half, half, -group.ExtA, group.Length + group.ExtB, 0, thickness, {
 			Name = "Deck",
@@ -163,7 +165,7 @@ local function road(m: any, id: string)
 			Parent = deckModel,
 		})
 		if kind == "hill" then
-			downhill[k] = sideOfDownhill(m, path, group)
+			downhill[k], level[k] = sideOfDownhill(m, path, group)
 		elseif kind == "spiral" then
 			downhill[k] = if path.Samples[group.From].Turn > 0 then -1 else 1
 		end
@@ -327,7 +329,7 @@ local function road(m: any, id: string)
 			local u0, u1 = span(group)
 			if u0 and u1 then
 				for _, side in { -1, 1 } do
-					if kind == "link" or downhill[k] == side then
+					if kind == "link" or (downhill[k] == side and not level[k]) then
 						guardRail(group, side, u0, u1)
 						railSides[side] = true
 					end
@@ -350,6 +352,9 @@ local function road(m: any, id: string)
 					gi += 1
 				end
 				local group = list[gi]
+				if level[gi] then
+					continue
+				end
 				local side = downhill[gi]
 				local scale = group.Length / math.max(group.S1 - group.S0, 1e-6)
 				local frame = onTop(group, side * (half - rail.InsetStuds), (at - group.S0) * scale)

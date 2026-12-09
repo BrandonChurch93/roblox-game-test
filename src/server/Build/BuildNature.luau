@@ -176,6 +176,11 @@ local function slopeGroves(m: any, kit: any, zone: string, config: any)
 				return false
 			end
 		end
+		for _, circle in config.KeepOutCircles or {} do
+			if (x - circle[1]) ^ 2 + (z - circle[2]) ^ 2 <= circle[3] ^ 2 then
+				return false
+			end
+		end
 		return true
 	end
 	local area, cell = config.Area, config.CellStuds
@@ -185,7 +190,7 @@ local function slopeGroves(m: any, kit: any, zone: string, config: any)
 		local index = (if x < midX then 1 else 2) + (if z < midZ then 0 else 2)
 		local model = quarters[index]
 		if not model then
-			model = Kit.static(kit:model(`SlopeGrove{index}`, nil))
+			model = Kit.static(kit:model(`{config.Name or "SlopeGrove"}{index}`, nil))
 			model.Parent = folder
 			params:AddToFilter(model)
 			quarters[index] = model
@@ -242,6 +247,7 @@ local builders: { [string]: (m: any, kit: any) -> () } = {
 	end,
 	hills = function(m: any, kit: any)
 		slopeGroves(m, kit, "hills", m.World.SlopeGroves.hills)
+		slopeGroves(m, kit, "hills", m.World.SlopeGroves.hills_plateau)
 	end,
 }
 
