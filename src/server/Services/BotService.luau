@@ -94,6 +94,8 @@ local JOB_ARRIVE_MARGIN_STUDS = 2
 local JOB_PARK_STUDS = 30
 local JOB_WALK_SECONDS = 60
 local JOB_PAY_WAIT_SECONDS = 10
+local JOB_SETTLE_SECONDS = 1
+local JOB_FINAL_STUDS = 60
 
 local current: Run? = nil
 local scripts: { [string]: (Actor, Run) -> () } = {}
@@ -946,7 +948,17 @@ local function driveStay(actor: Actor, run: Run, goal: Vector3, within: number):
 		note(run, "no road there")
 		return false
 	end
-	return glide(actor, run, car, points)
+	glide(actor, run, car, points)
+	local left = flatDistance(car.Chassis.Position, goal)
+	if left > within and left <= JOB_FINAL_STUDS then
+		-- The car route ends where the navmesh does; the last stretch to a stand beside the road is driven straight.
+		local from = car.Chassis.Position
+		local toward = Vector3.new(goal.X - from.X, 0, goal.Z - from.Z).Unit
+		glide(actor, run, car, { from, from + toward * (left - within / 2) })
+		left = flatDistance(car.Chassis.Position, goal)
+	end
+	note(run, string.format("stopped %.1f studs from the goal", left))
+	return left <= within
 end
 
 local function watchPay(actor: Actor, run: Run): () -> number
@@ -1005,8 +1017,17 @@ scripts.jobs_delivery = function(actor: Actor, run: Run)
 	end, JOB_PAY_WAIT_SECONDS)
 	for delivery = 1, JOB_DELIVERIES do
 		local before = paid()
-		note(run, "delivery " .. delivery .. " to " .. tostring(job.TargetId))
-		driveStay(actor, run, job.Target, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
+		local door: Vector3 = job.Target
+		note(run, string.format("delivery %d to %s at (%.0f, %.0f)", delivery, tostring(job.TargetId), door.X, door.Z))
+		driveStay(actor, run, door, JobRules.ArriveDriveStuds - JOB_ARRIVE_MARGIN_STUDS)
+		if not waitFor(function()
+			return paid() > before
+		end, JOB_SETTLE_SECONDS) then
+			local _, root = humanoidOf(actor)
+			note(run, string.format("parked %.1f studs from the door, on foot from here", flatDistance(root.Position, door)))
+			VehicleService.exit(actor)
+			walk(actor, run, door, JobRules.ArriveStuds - JOB_ARRIVE_MARGIN_STUDS, nil, JOB_WALK_SECONDS)
+		end
 		note(run, if untilPaid(paid, before) then "delivered" else "not paid")
 	end
 	JobService.quit(actor, true)
