@@ -72,10 +72,11 @@ function Tracker.new(props: Props)
 	local lines = Make.frame({ Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, top)
 	Make.flex(lines)
 	Make.list(lines, "V", 0)
+	-- The title is the objective and names a pet and a resident, so a long one wraps rather than losing its end.
 	local title = Make.label("", { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.fromScale(1, 0),
-		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextWrapped = true,
 		LayoutOrder = 1,
 	}, lines)
 	local detail = Make.label("", { Size = "Caption", Font = "Body", Text = "InkSoft", On = FILL }, {
