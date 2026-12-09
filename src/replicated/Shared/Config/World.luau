@@ -3136,8 +3136,8 @@ return {
 				GapStuds = 7,
 				MinRadiusStuds = 7,
 				MaxRadiusStuds = 22,
-				-- Round 2 stopped at its cap of 30 with open paving left in front of the tower (eye2).
-				MaxPockets = 64,
+				-- Round 2 stopped at its cap of 30 with open paving left in front of the tower (eye2); round 3 at 64 with the plazas of eye2 and eye3 still bare.
+				MaxPockets = 100,
 				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 16, Circles = { { -1585, 1300, 76 } } },
 				Kinds = { { "court", 17, 22 }, { "arcade", 11, 12 }, { "vending", 7, 8 } },
 				Seed = 9301,
