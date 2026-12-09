@@ -813,6 +813,21 @@ return {
 				Belly = { Color = "#A9B8EC" },
 			},
 		},
+		skyport_aurora_owl = {
+			Pieces = {
+				Beak = { At = { 0, 1.92, -1.02 }, Size = { 0.3, 0.42, 0.3 }, Color = "#E8C89A" },
+			},
+			Add = {
+				{ Name = "Face", Shape = "ell", At = { -0.3, 2.18, -0.88 }, Size = { 0.72, 0.95, 0.32 }, Turn = { 0, -18, 10 }, Role = "Belly", Mirror = true },
+			},
+			Eyes = { Each = "Face", Spread = 0.05, Lift = 0.12 },
+		},
+		-- A small hooked gold beak: the rig's wide bill read as a duck.
+		ember_phoenix = {
+			Pieces = {
+				Beak = { At = { 0, 1.95, -1.0 }, Size = { 0.36, 0.4, 0.4 }, Color = "#FFC23D" },
+			},
+		},
 		-- The hover rig's tail lump read as a bee's or an ant's body: bats drop it and spread wide membrane wings, with two fangs.
 		skyport_radar_bat = {
 			RemoveExtras = { "wings" },

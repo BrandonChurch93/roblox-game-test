@@ -12,6 +12,7 @@ local Balance = require(Shared.Config.Balance) :: any
 local Districts = require(Shared.Config.Districts) :: any
 local Eggs = require(Shared.Config.Eggs) :: any
 local GuardianBuild = require(Shared.Config.GuardianBuild) :: any
+local GuardianSpecs = require(Shared.GuardianSpecs)
 local World = require(Shared.Config.World) :: any
 local ActorService = require(script.Parent.ActorService)
 local AdminService = require(script.Parent.AdminService)
@@ -252,7 +253,7 @@ local function touches(g: Guardian, actor: Actor): boolean
 	if not position then
 		return false
 	end
-	local row = GuardianBuild.Guardians[g.Kind]
+	local row = GuardianSpecs.resolve(GuardianBuild, g.Kind)
 	local reach = if row and row.ReachStuds then row.ReachStuds else 0
 	local look = Vector3.new(-math.sin(g.Facing), 0, -math.cos(g.Facing))
 	local offset = flat(position - g.Position)
@@ -381,7 +382,7 @@ local function newGuardian(id: string, district: string, index: number, center: 
 	local row = Districts.ById[district]
 	return {
 		Id = id,
-		Kind = GuardianBuild.ByDistrict[district],
+		Kind = GuardianSpecs.kindFor(GuardianBuild, district, index) :: string,
 		District = district,
 		Index = index,
 		Center = center,
@@ -435,7 +436,7 @@ local function spawnGuardians()
 		local district = post:GetAttribute("District")
 		local index = post:GetAttribute("Index")
 		local row = type(district) == "string" and Districts.ById[district]
-		local kind = type(district) == "string" and GuardianBuild.ByDistrict[district]
+		local kind = type(district) == "string" and type(index) == "number" and GuardianSpecs.kindFor(GuardianBuild, district, index)
 		local habitat = type(district) == "string" and habitatOf(district)
 		if not (row and kind and habitat and type(index) == "number" and post:IsA("BasePart")) then
 			continue

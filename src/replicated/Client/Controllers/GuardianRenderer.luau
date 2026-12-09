@@ -11,6 +11,7 @@ local Net = require(Shared.Net)
 local Audio = require(Shared.Config.Audio) :: any
 local Districts = require(Shared.Config.Districts) :: any
 local GuardianBuild = require(Shared.Config.GuardianBuild) :: any
+local GuardianSpecs = require(Shared.GuardianSpecs)
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
@@ -124,7 +125,7 @@ end
 local function buildRig(root: BasePart): Rig?
 	local kind = root:GetAttribute("Kind")
 	local district = root:GetAttribute("District")
-	local spec = type(kind) == "string" and GuardianBuild.Guardians[kind]
+	local spec = type(kind) == "string" and GuardianSpecs.resolve(GuardianBuild, kind)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local library = assets and assets:FindFirstChild(GuardianBuild.Folder)
 	local template = library and type(kind) == "string" and library:FindFirstChild(kind)
@@ -201,7 +202,7 @@ local function buildRig(root: BasePart): Rig?
 		Size = UDim2.fromOffset(markRoom, markRoom),
 		-- Grows up from the lift point: a pixel sized mark centred on it covered her whole body at range (G6.1 five minutes round 6).
 		SizeOffset = Vector2.new(0, 0.5),
-		StudsOffsetWorldSpace = Vector3.new(0, GuardianBuild.Mark.HeadLiftStuds, 0),
+		StudsOffsetWorldSpace = Vector3.new(0, spec.MarkLiftStuds or GuardianBuild.Mark.HeadLiftStuds, 0),
 		MaxDistance = GuardianBuild.Mark.MaxDistanceStuds,
 		LightInfluence = 0,
 		Enabled = false,
@@ -357,6 +358,16 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 	local crouch = 0
 	local hips = 0
 	local swat = 0
+	local swatJoint = "LegR"
+	local wave = 0
+	local jawRest = 0
+	local since = now - rig.StateSince
+
+	local function waveOf(row: any)
+		if row.WaveDeg then
+			wave = math.sin(now * TAU * row.WaveHz) * row.WaveDeg
+		end
+	end
 
 	local guarding = state == "idle" or state == "return"
 	if guarding then
@@ -365,19 +376,36 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 		neck = rx(idle.NeckForwardDeg) * ry(math.sin(now * 0.7) * idle.NeckSwayDeg)
 		head = rx(idle.HeadUpDeg + nod) * rz(math.sin(now * 0.9 + 1) * idle.HeadTiltDeg)
 		wingOut = idle.WingOutDeg
+		if idle.WingFlapDeg then
+			flap = math.sin(now * TAU * idle.FlapHz) * idle.WingFlapDeg
+		end
+		waveOf(idle)
+		jawRest = idle.JawOpenDeg
 		if not moving then
 			legSwing = idle.StanceDeg
 		end
 	elseif state == "alert" then
-		neck = rx(motion.Alert.NeckUpDeg)
-		head = rx(motion.Alert.HeadUpDeg)
-		wingOut = motion.Alert.WingOutDeg
+		local alert = motion.Alert
+		neck = rx(alert.NeckUpDeg)
+		head = rx(alert.HeadUpDeg)
+		wingOut = alert.WingOutDeg
+		if alert.WingFlapDeg then
+			flap = math.sin(since * TAU * alert.FlapHz) * alert.WingFlapDeg
+		end
+		waveOf(alert)
+		-- A rear up rises, holds and settles once per alert: held for the whole alert it read as a statue.
+		if alert.RearSeconds then
+			local rear = math.clamp(since / alert.RiseSeconds, 0, 1) * math.clamp((alert.RearSeconds - since) / alert.RiseSeconds, 0, 1)
+			lean = (alert.LeanDeg or 0) * rear
+			jawRest = (alert.JawOpenDeg or 0) * rear
+		end
 	elseif state == "chase" or state == "lunge" then
 		neck = rx(motion.Run.NeckForwardDeg)
 		head = rx(motion.Run.HeadUpDeg)
 		wingOut = motion.Run.WingOutDeg
 		flap = math.sin(rig.Phase * 2) * motion.Run.WingFlapDeg
 		crouch = motion.Run.CrouchStuds or 0
+		lift = motion.Run.LiftStuds or 0
 		local pounce = motion.Pounce
 		if state == "lunge" and pounce then
 			local share = math.clamp((now - rig.StateSince) / pounce.Seconds, 0, 1)
@@ -400,6 +428,7 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 		head = rx(peck.HeadDownDeg)
 		wingOut = peck.WingOutDeg
 		swat = peck.SwatDeg or 0
+		swatJoint = peck.SwatJoint or swatJoint
 	elseif state == "celebrate" then
 		local c = motion.Celebrate
 		lift = math.abs(math.sin((now - rig.StateSince) * math.pi * c.HopHz)) * c.HopStuds
@@ -407,6 +436,7 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 		flap = math.sin(now * TAU * c.FlapHz) * c.WingFlapDeg
 		neck = rx(c.NeckUpDeg)
 		head = rx(c.HeadUpDeg)
+		waveOf(c)
 	end
 
 	local swingLeg = if motion.LegAxis == "z" then rz else rx
@@ -417,14 +447,18 @@ local function poses(rig: Rig, now: number, dt: number): { [string]: CFrame }
 	out.Neck = neck
 	out.Head = head
 	out.WingL = rz(-(wingOut + flap))
-	out.WingR = rz(wingOut + flap)
+	out.WingR = rz(wingOut + flap) * rx(wave)
 	out.LegL = CFrame.new(0, legLift, 0) * swingLeg(legSwing)
-	out.LegR = CFrame.new(0, legLift, 0) * swingLeg(-legSwing) * rx(swat)
+	out.LegR = CFrame.new(0, legLift, 0) * swingLeg(-legSwing)
 	out.HindL = CFrame.new(0, hindLift, 0) * swingLeg(-legSwing)
 	out.HindR = CFrame.new(0, hindLift, 0) * swingLeg(legSwing)
-	out.Tail = ry(swing * (motion.TailSwayDeg or 6))
+	if swat ~= 0 then
+		out[swatJoint] = out[swatJoint] * rx(swat)
+	end
+	local tailSwing = if motion.TailAxis == "x" then rx else ry
+	out.Tail = tailSwing(swing * (motion.TailSwayDeg or 6))
 	local honk = now < rig.HonkUntil
-	local rest = if guarding then motion.Idle.JawOpenDeg else 0
+	local rest = jawRest
 	out.Jaw = rx(-(if honk then math.max(rest, motion.JawOpenDeg * math.abs(math.sin((rig.HonkUntil - now) * TAU * 2))) else rest))
 	return out
 end

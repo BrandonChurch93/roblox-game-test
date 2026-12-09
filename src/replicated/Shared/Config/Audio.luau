@@ -122,6 +122,15 @@ return {
 		-- No licensed walrus or sea lion exists in the store; a short bellowing grunt reads as the bark.
 		walrus_bark = { AssetId = 9113630344, Title = "Bull Breaths 14", Source = "ProSoundEffects", Volume = 4.5 },
 		cat_hiss = { AssetId = 9120042809, Title = "Tiger Hiss 4", Source = "ProSoundEffects", Volume = 2.4 },
+		-- Raw peaks against the honk's 295 at Volume 1: tired roar 197, servo 104, hawk 92, lion blast 266, whale 74 (Phase 12 step 5).
+		-- No licensed bear take exists; a tired, pitched down roar reads as a sleepy old bear.
+		bear_growl = { AssetId = 9116304872, Title = "Lion Roar Tired 12", Source = "ProSoundEffects", Volume = 0.8 },
+		-- No licensed robot voice under four seconds turned up; a servo squeal reads as a toy machine.
+		robot_chirp = { AssetId = 9118340319, Title = "Robot Servo 12", Source = "ProSoundEffects", Volume = 1.5, Region = { 0, 1.4 } },
+		eagle_screech = { AssetId = 9125598512, Title = "Hawk Bird Screeching Calls Long Whining Squeaks 1", Source = "ProSoundEffects", Volume = 1.7 },
+		-- Slowed so a short lion blast sounds big and old.
+		rex_roar = { AssetId = 9116302511, Title = "Lion Roar Short Blast Attack Angry Sharp 4", Source = "ProSoundEffects", Volume = 0.6, Speed = 0.8 },
+		whale_call = { AssetId = 9126210261, Title = "Whale Vocal Underwater Talk With Sea Creature 1", Source = "ProSoundEffects", Volume = 2.1, Region = { 0, 2.6 } },
 		bonk = { AssetId = 3765689841, Title = "Cartoon Bonk", Source = "Creator Store", Volume = 0.42 },
 		chase_tune = { AssetId = 1844630869, Title = "Comedic Chase", Source = "APM", Volume = 0.4 },
 		guardian_lunge = { AssetId = 9126229255, Title = "Whoosh By Fast Airy Swooshing Whipping Thuds", Source = "ProSoundEffects", Volume = 0.5 },
@@ -167,11 +176,6 @@ return {
 		"footstep_sand",
 		"footstep_grass",
 		"engine_loop_sport",
-		"bear_growl",
-		"robot_chirp",
-		"eagle_screech",
-		"rex_roar",
-		"whale_call",
 		"raccoon_chitter",
 		"treadmill_loop",
 		"rank_up_fanfare",

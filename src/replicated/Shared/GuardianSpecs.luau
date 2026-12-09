@@ -1,0 +1,123 @@
+--!strict
+-- Resolves a guardian kind to its full spec. A variant names a Base and a Scale: its joints, pieces and the
+-- stud lengths of its motion are the base's, scaled; anything else it sets replaces the base's value.
+local GuardianSpecs = {}
+
+local MOTION_STUDS = { "BobStuds", "CrouchStuds", "HopStuds", "LiftStuds" }
+
+local cache: { [any]: { [string]: any } } = {}
+
+local function scaled(list: { number }?, scale: number): { number }?
+	if not list then
+		return nil
+	end
+	local out = table.create(#list)
+	for index, value in list do
+		out[index] = value * scale
+	end
+	return out
+end
+
+local function scaleMotion(motion: { [string]: any }, scale: number): { [string]: any }
+	local out = {}
+	for key, value in motion do
+		if type(value) == "table" then
+			local row = table.clone(value)
+			for _, name in MOTION_STUDS do
+				if type(row[name]) == "number" then
+					row[name] *= scale
+				end
+			end
+			out[key] = row
+		else
+			out[key] = value
+		end
+	end
+	return out
+end
+
+local function build(guardians: { [string]: any }, kind: string): { [string]: any }?
+	local row = guardians[kind]
+	if not row then
+		return nil
+	end
+	if not row.Base then
+		return row
+	end
+	local base = build(guardians, row.Base)
+	if not base then
+		return nil
+	end
+	local scale = row.Scale or 1
+	local spec = table.clone(base)
+	local joints = {}
+	for name, joint in base.Joints do
+		local copy = table.clone(joint)
+		copy.Pivot = scaled(joint.Pivot, scale)
+		joints[name] = copy
+	end
+	spec.Joints = joints
+	local pieces = table.create(#base.Pieces)
+	for index, piece in base.Pieces do
+		local copy = table.clone(piece)
+		copy.At = scaled(piece.At, scale)
+		copy.From = scaled(piece.From, scale)
+		copy.To = scaled(piece.To, scale)
+		copy.Size = scaled(piece.Size, scale)
+		if piece.Radius then
+			copy.Radius = piece.Radius * scale
+		end
+		pieces[index] = copy
+	end
+	spec.Pieces = pieces
+	spec.Motion = scaleMotion(base.Motion, scale)
+	if base.MarkLiftStuds then
+		spec.MarkLiftStuds = base.MarkLiftStuds * scale
+	end
+	for key, value in row do
+		if key ~= "Base" and key ~= "Scale" then
+			spec[key] = value
+		end
+	end
+	return spec
+end
+
+function GuardianSpecs.resolve(config: any, kind: string): { [string]: any }?
+	local byKind = cache[config]
+	if not byKind then
+		byKind = {}
+		cache[config] = byKind
+	end
+	local found = byKind[kind]
+	if found == nil then
+		found = build(config.Guardians, kind)
+		byKind[kind] = found
+	end
+	return found
+end
+
+-- Post 1 of a district holds its own guardian; a district with an escort fills its other posts with it.
+function GuardianSpecs.kindFor(config: any, district: string, index: number): string?
+	local escort = config.Escorts and config.Escorts[district]
+	if escort and index > 1 then
+		return escort
+	end
+	return config.ByDistrict[district]
+end
+
+function GuardianSpecs.kinds(config: any): { string }
+	local seen: { [string]: boolean } = {}
+	local list: { string } = {}
+	for _, map in { config.ByDistrict, config.Escorts or {} } do
+		for _, kind in map do
+			if not seen[kind] then
+				seen[kind] = true
+				table.insert(list, kind)
+			end
+		end
+	end
+	table.sort(list)
+	return list
+end
+
+return GuardianSpecs

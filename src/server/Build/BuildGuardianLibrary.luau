@@ -10,6 +10,7 @@ local function modules(ctx: Ctx)
 	local Shared = game.ReplicatedStorage.Source.Shared
 	return {
 		Build = ctx.load(Shared.Config.GuardianBuild),
+		Specs = ctx.load(Shared.GuardianSpecs),
 		Budgets = ctx.load(Shared.Config.Budgets),
 		Theme = ctx.load(Shared.Config.Theme),
 		Kit = ctx.load(game.ServerScriptService.Source.Build.Kit),
@@ -42,7 +43,7 @@ end
 
 local function build(m: any, kit: any, id: string, folder: Instance): { [string]: any }
 	local Kit = m.Kit
-	local spec = m.Build.Guardians[id]
+	local spec = m.Specs.resolve(m.Build, id)
 	assert(spec, `{BUILDER}: no guardian {id}`)
 	local model: Model = kit:model(id, nil)
 	local root = Kit.part({
@@ -89,6 +90,12 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 			Decor = true,
 			Parent = model,
 		}
+		if piece.Material then
+			props.Material = (Enum.Material :: any)[piece.Material]
+		end
+		if piece.Transparency then
+			props.Transparency = piece.Transparency
+		end
 		if shape == "ball" then
 			props.Shape = Enum.PartType.Ball
 		elseif shape == "cyl" then
@@ -176,12 +183,8 @@ end
 
 local function steps(ctx: Ctx): { Args }
 	local list: { Args } = {}
-	local ids = {}
-	for _, id in ctx.load(game.ReplicatedStorage.Source.Shared.Config.GuardianBuild).ByDistrict do
-		table.insert(ids, id)
-	end
-	table.sort(ids)
-	for _, id in ids do
+	local Shared = game.ReplicatedStorage.Source.Shared
+	for _, id in ctx.load(Shared.GuardianSpecs).kinds(ctx.load(Shared.Config.GuardianBuild)) do
 		table.insert(list, { Step = "guardian", Guardian = id })
 	end
 	return list
