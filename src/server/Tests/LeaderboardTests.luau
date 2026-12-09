@@ -81,7 +81,7 @@ return function(t: Runner.Context)
 					local result = LeaderboardService.rows(nil, id, true) :: any
 					local first = result.Rows[1]
 					local gui = (part :: any)[side]
-					t.expect(gui.Row1.Name.Text).equal(if first then first.Name else Text.Leaderboards.Empty)
+					t.expect(gui.Row1.Player.Text).equal(if first then first.Name else Text.Leaderboards.Empty)
 					t.expect(gui.Row1.Rank.Text).equal(if first then Format.number(first.Rank) else "")
 					t.expect(#gui:GetChildren()).equal(lawn.Rows + 1)
 				end

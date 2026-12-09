@@ -319,7 +319,7 @@ local function fillSide(part: Instance, side: string): boolean
 	for index = 1, LAWN.Rows do
 		local frame = gui:FindFirstChild("Row" .. index)
 		local rank = frame and frame:FindFirstChild("Rank") :: TextLabel?
-		local name = frame and frame:FindFirstChild("Name") :: TextLabel?
+		local name = frame and frame:FindFirstChild("Player") :: TextLabel?
 		local value = frame and frame:FindFirstChild("Value") :: TextLabel?
 		if rank and name and value then
 			local row = rows[index]
@@ -400,6 +400,26 @@ local function registerCommands()
 	AdminService.register("leaderboard", function(arguments, caller)
 		local actor = if arguments.Target then AdminService.target(arguments, caller) else nil
 		return LeaderboardService.rows(actor, tostring(arguments.Key), arguments.Global == true)
+	end)
+	-- Staging only, and only on the in memory store: fills the plain boards with the given names so a capture shows a full board.
+	AdminService.register("leaderboardStage", function(arguments)
+		if not useMemory() then
+			return false
+		end
+		local list = arguments.Names or {}
+		for index, name in list do
+			local userId = -(LAWN.StageUserIdBase + index)
+			names[userId] = tostring(name)
+			local share = #list - index + 1
+			for key, board in boards do
+				if not board.Ascending then
+					local value = if board.Kind == "cash" then 2 ^ (share + 12) else share * 7
+					stores[key]:set(tostring(userId), LeaderboardService.encode(board, value))
+				end
+			end
+		end
+		LeaderboardService.refresh()
+		return #list
 	end)
 	AdminService.register("leaderboardRefresh", function()
 		LeaderboardService.refresh()

@@ -90,7 +90,10 @@ local function face(m: any, part: BasePart, side: Enum.NormalId, title: string)
 	for index = 1, c.Rows do
 		local row = Instance.new("Frame")
 		row.Name = "Row" .. index
-		row.BackgroundTransparency = 1
+		row.BorderSizePixel = 0
+		row.BackgroundColor3 = themeColor(m, c.Text.Row)
+		-- Every other row is banded, so a board with few names still reads as a table.
+		row.BackgroundTransparency = if index % 2 == 0 then c.StripeTransparency else 1
 		row.Position = UDim2.fromScale(c.PaddingShare, c.HeaderShare + rowShare * (index - 1))
 		row.Size = UDim2.fromScale(1 - 2 * c.PaddingShare, rowShare)
 		row.Parent = gui
@@ -99,7 +102,7 @@ local function face(m: any, part: BasePart, side: Enum.NormalId, title: string)
 		rank.AnchorPoint = Vector2.new(0, 0.5)
 		rank.Position = UDim2.fromScale(0, 0.5)
 		rank.Size = UDim2.fromScale(c.RankShare, c.RowTextShare)
-		local name = label(m, "Name", "", themeColor(m, c.Text.Row), m.Theme.Font.Heading, Enum.TextXAlignment.Left, row)
+		local name = label(m, "Player", "", themeColor(m, c.Text.Row), m.Theme.Font.Heading, Enum.TextXAlignment.Left, row)
 		name.AnchorPoint = Vector2.new(0, 0.5)
 		name.Position = UDim2.fromScale(c.RankShare, 0.5)
 		name.Size = UDim2.fromScale(nameShare, c.RowTextShare)

@@ -936,6 +936,8 @@ return {
 		ValueShare = 0.3,
 		RowTextShare = 0.7,
 		PaddingShare = 0.04,
+		StripeTransparency = 0.9,
+		StageUserIdBase = 800000,
 		Colors = { Face = "SignBoard", Post = "MetalDark", Cap = "Gold", Header = "Gold" },
 		Text = { Header = "Ink", Row = "Paper", Rank = "Sun", Soft = "Mist" },
 	},
