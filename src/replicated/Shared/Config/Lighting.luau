@@ -162,7 +162,7 @@ return {
 			Glare = -0.6,
 			Day = { Brightness = -0.5 },
 			Night = { AtmosphereColor = "#5E6C84", AtmosphereDecay = "#3E4A62" },
-			Clouds = { Cover = 0.7, Density = 0.75, Color = "#E4E8EC" },
+			Clouds = { Cover = 0.85, Density = 0.8, Color = "#E4E8EC" },
 			Lamps = true,
 		},
 		rain = {

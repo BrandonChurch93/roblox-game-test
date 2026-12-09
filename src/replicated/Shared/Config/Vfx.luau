@@ -493,7 +493,7 @@ return {
 	Auras = {
 		sunkissed = { Texture = "Spark", Colors = { "Sun", "Warn" }, Rate = 12, LifeSeconds = { 1.2, 1.8 }, SizeShare = { 0.3, 0 }, Speed = { 0.9, 1.4 }, Lift = 0.3, Transparency = { 0.1, 1 }, LightEmission = 0.8 },
 		misty = { Texture = "Soft", Colors = { "Mist", "Paper" }, Rate = 6, LifeSeconds = { 2.4, 3.4 }, SizeShare = { 0.5, 0.9 }, Speed = { 0.3, 0.6 }, Lift = 0.05, Transparency = { 0.35, 1 }, LightEmission = 0.2 },
-		stormcharged = { Texture = "Spark", Colors = { "Sky", "Paper" }, Rate = 18, LifeSeconds = { 0.35, 0.7 }, SizeShare = { 0.4, 0.05 }, Speed = { 1.2, 1.8 }, Lift = 0, Transparency = { 0, 1 }, LightEmission = 1 },
+		stormcharged = { Texture = "Spark", Colors = { "Sky", "Violet" }, Rate = 24, LifeSeconds = { 0.5, 0.9 }, SizeShare = { 0.55, 0.15 }, Speed = { 1, 1.5 }, Lift = 0, Transparency = { 0, 1 }, LightEmission = 0.5 },
 		stardust = { Texture = "Spark", Colors = { "Violet", "Paper" }, Rate = 10, LifeSeconds = { 1.4, 2.2 }, SizeShare = { 0.28, 0 }, Speed = { 0.9, 1.3 }, Lift = 0.15, Transparency = { 0.05, 1 }, LightEmission = 1 },
 		aurora = { Texture = "Soft", Colors = { "Mint", "Violet" }, Rate = 7, LifeSeconds = { 2, 3 }, SizeShare = { 0.35, 0.6 }, Speed = { 0.6, 1 }, Lift = 0.25, Transparency = { 0.4, 1 }, LightEmission = 1 },
 		DragSeconds = 0.5,
