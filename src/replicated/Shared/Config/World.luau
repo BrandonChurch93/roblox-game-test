@@ -2629,7 +2629,16 @@ return {
 	-- The Bay Eye turns once per period. A slow start keeps riders in their seats.
 	Wheel = { PeriodSeconds = 150, AccelerationRadPerSec2 = 0.02 },
 	-- Lift pads carry a player to the LiftArrival whose Id is the pad's To. The cooldown stops a pad bouncing a player who lands near another pad.
-	Lifts = { CooldownSeconds = 2, LiftStuds = 3 },
+	-- A ride starts at its From point (a ServicePoint or a LiftCall, by Id) and ends at the LiftArrival named To; Pass makes it a pass holder's ride.
+	Lifts = {
+		CooldownSeconds = 2,
+		LiftStuds = 3,
+		CallStuds = 14,
+		Rides = {
+			bay_up = { From = "vip_lift", To = "bay_lounge", Pass = "vip", Direction = "up" },
+			bay_down = { From = "bay_roof_lift", To = "bay_lobby", Direction = "down" },
+		},
+	},
 	Proxies = {
 		{ Id = "proxy_bay_tower", For = "bay_tower", MaxParts = 24 },
 		{ Id = "proxy_skyline_a", For = "skyline_a", At = { -169, -1030 }, MaxParts = 28 },

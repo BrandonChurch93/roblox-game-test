@@ -287,6 +287,7 @@ Net.Remotes = {
 	WearOutfit = { Kind = "Function", To = "Server", Args = { t.integer(1, Outfits.Slots) }, Rate = SENSITIVE_RATE },
 	BuyItem = { Kind = "Function", To = "Server", Args = { t.integer(1, Outfits.AssetIdMax) }, Rate = SENSITIVE_RATE },
 	ItemOwned = { Kind = "Event", To = "Client" },
+	RideLift = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
 } :: { [string]: RemoteSpec }
 
 local instances: { [string]: Instance } = {}

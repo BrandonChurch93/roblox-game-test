@@ -233,8 +233,19 @@ function Custom.bay(lot: Lot, helpers: Helpers)
 	for index, spot in lounge.Umbrellas do
 		m.Props.umbrella(m, lot.model, lot.at(cx + spot[1], deck, cz + spot[2]), lot.color(if index % 2 == 1 then "Awning.2" else "Awning.4"))
 	end
+	-- The pavilion is the lift's top: doors on its front face, the way back down to the lobby.
+	local lift = lounge.Lift
+	local door, head = lift.DoorStuds, lift.HeadStuds
+	local face = cz - pav[3] / 2
+	for _, side in { -1, 1 } do
+		local x = cx + side * (door[1] / 2 + 0.1)
+		lot.box(x - door[1] / 2, face - door[3], x + door[1] / 2, face, deck, deck + door[2], { Name = "LiftDoor", Color = lot.color("MetalDark") })
+	end
+	lot.box(cx - head[1] / 2, face - head[3], cx + head[1] / 2, face, deck + door[2], deck + door[2] + head[2], { Name = "LiftHead", Color = lot.color(spec.Trim) })
 	local size = m.City.Shell.ServicePointStuds
+	lot.tagPoint("LiftCall", "LiftCall", lot.at(cx, deck + size / 2, face - lift.CallStuds), lot.frame.LookVector, { Id = lift.Id })
 	lot.tagPoint("LiftArrival", "LiftArrival", lot.at(cx + lounge.Arrive[1], deck + size / 2, cz + lounge.Arrive[2]), lot.frame.LookVector, { Id = lounge.Id })
+	lot.tagPoint("LiftArrival", "LiftArrival", lot.at(spec.LobbyArrive[1], lot.top + size / 2, spec.LobbyArrive[2]), lot.frame.LookVector, { Id = spec.LobbyId })
 end
 
 local function kiosk(lot: Lot, frame: CFrame, color: string, service: boolean)

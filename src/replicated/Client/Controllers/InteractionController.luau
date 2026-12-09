@@ -11,6 +11,7 @@ local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance) :: any
 local Text = require(Shared.Config.Text) :: any
 local Vehicles = require(Shared.Config.Vehicles) :: any
+local World = require(Shared.Config.World) :: any
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Preview = require(UI.Preview)
 local Theme = require(UI.Theme)
@@ -36,6 +37,7 @@ type Target =
 	| { Kind: "ride" }
 	| { Kind: "rider" }
 	| { Kind: "service", Service: string }
+	| { Kind: "lift", Ride: string }
 	| { Kind: "turntable", Car: string }
 	| { Kind: "stand", Plot: number, Slot: number }
 	| { Kind: "stray", Id: string }
@@ -47,6 +49,7 @@ local HOLD_SECONDS: number = Balance.NestGrabHoldSeconds
 local INCUBATOR_RANGE: number = Balance.IncubatorPromptStuds
 local SERVICE_RANGE: number = Balance.ServicePromptStuds
 local SERVICE_TAG = "ServicePoint"
+local LIFT_CALL_TAGS = { SERVICE_TAG, "LiftCall" }
 local HOME_SIGN = "home_sign"
 local SERVICE_SCREENS: { [string]: string } = { treadmill_shop = "Gym", upgrades_and_egg_sell = "EggLab", dealership = "Dealership", vehicle_customize = "Tune", jobs_and_roles = "Jobs", roles = "Roles", rescue_drop = "Jobs", patrol_beat = "Jobs", outfits = "Outfits", [HOME_SIGN] = "Home" }
 local TURNTABLE_SCREEN = "Dealership"
@@ -161,6 +164,25 @@ local function nearService(position: Vector3): string?
 	return best
 end
 
+local function nearLift(position: Vector3): string?
+	local best: string? = nil
+	local bestDistance = SERVICE_RANGE
+	for _, tag in LIFT_CALL_TAGS do
+		for _, point in CollectionService:GetTagged(tag) do
+			local id = point:GetAttribute("Id")
+			if point:IsA("BasePart") and type(id) == "string" then
+				for rideId, ride in World.Lifts.Rides do
+					local distance = (point.Position - position).Magnitude
+					if ride.From == id and distance <= bestDistance then
+						best, bestDistance = rideId, distance
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
 local function choose(): Target?
 	local position = rootPosition()
 	if not position or UIController.isBlocking() or VehicleController.isDriving() or downed() then
@@ -204,6 +226,10 @@ local function choose(): Target?
 	if service then
 		return { Kind = "service", Service = service }
 	end
+	local ride = nearLift(position)
+	if ride then
+		return { Kind = "lift", Ride = ride }
+	end
 	local car = ShowroomController.nearest(position)
 	if car then
 		return { Kind = "turntable", Car = car }
@@ -220,6 +246,8 @@ local function targetKey(value: Target?): string?
 		return "hatch:" .. tostring((value :: any).Index)
 	elseif value.Kind == "service" then
 		return "service:" .. (value :: any).Service
+	elseif value.Kind == "lift" then
+		return "lift:" .. (value :: any).Ride
 	elseif value.Kind == "turntable" then
 		return "turntable:" .. (value :: any).Car
 	elseif value.Kind == "stand" then
@@ -317,6 +345,8 @@ local function refresh(force: boolean?)
 		HudController.setPrompt({ Text = Text.Prompt.GetOut, Action = "EnterCar" })
 	elseif wanted.Kind == "service" then
 		HudController.setPrompt({ Text = Text.Prompt.Services[(wanted :: any).Service], Action = "Interact" })
+	elseif wanted.Kind == "lift" then
+		HudController.setPrompt({ Text = Text.Prompt.Lift[World.Lifts.Rides[(wanted :: any).Ride].Direction], Action = "Interact" })
 	elseif wanted.Kind == "turntable" then
 		local row = Vehicles.ById[(wanted :: any).Car]
 		HudController.setPrompt({ Text = Copy.named(Text.Prompt.Turntable, { car = row.Name }), Action = "Interact" })
@@ -435,6 +465,20 @@ local function pickStray(id: string)
 	refresh(true)
 end
 
+local function rideLift(rideId: string)
+	if busy then
+		return
+	end
+	busy = true
+	local ok, reason = Net.request("RideLift", rideId)
+	busy = false
+	-- A refusal the server explains sends its own notice.
+	if not ok and reason ~= Net.Reason.NotAllowed then
+		fail(reason)
+	end
+	refresh(true)
+end
+
 local function pressed()
 	local current = target
 	if not current or UIController.isBlocking() then
@@ -450,6 +494,8 @@ local function pressed()
 		InputController.trigger("EnterCar")
 	elseif current.Kind == "service" then
 		UIController.open(SERVICE_SCREENS[(current :: any).Service])
+	elseif current.Kind == "lift" then
+		task.spawn(rideLift, (current :: any).Ride)
 	elseif current.Kind == "turntable" then
 		UIController.open(TURNTABLE_SCREEN, { Car = (current :: any).Car })
 	elseif current.Kind == "stray" then

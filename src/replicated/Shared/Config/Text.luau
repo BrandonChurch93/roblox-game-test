@@ -283,6 +283,8 @@ return {
 			patrol_beat = "Bay Patrol HQ",
 			outfits = "Thread",
 		},
+		-- A lift prompt names where it goes, by the ride's Direction.
+		Lift = { up = "Rooftop lounge", down = "Lobby" },
 		Turntable = "See the {car}",
 	},
 	DealershipScreen = {
@@ -758,6 +760,10 @@ return {
 		Bought = "{item} is yours.",
 		Saved = "Outfit {slot} saved.",
 		NothingOn = "Try something on first.",
+	},
+	Lift = {
+		VipOnly = "This lift goes up for VIP players.",
+		Carrying = "Take what you carry home first.",
 	},
 	OutfitsScreen = {
 		Title = "Thread",
