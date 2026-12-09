@@ -349,6 +349,71 @@ return {
 		},
 	},
 
+	-- The eggs that come from no district (the Royal Egg, and the token eggs at City Hall's desk): each is a whole look of its own, in fixed colors.
+	-- Crown pieces with Ring copy round the top, so a piece placed at z faces outward on every copy.
+	Premium = {
+		royal_egg = {
+			-- A violet shell under a gold crown with a velvet cushion, and a gold belt set with ruby gems.
+			BodyHex = "#7A4FD8",
+			Material = "SmoothPlastic",
+			Reflectance = 0.05,
+			Shine = false,
+			Belt = { Studs = 0.42, OverhangStuds = 0.04, ColorHex = "#E8B53A" },
+			Bands = {
+				{ Pitch = 0, Count = 6, Studs = 0.3, ColorHex = "#FF4F7E", Glow = true },
+			},
+			Crown = {
+				{ At = { 0, -0.1, 0 }, Size = { 0.95, 0.5, 0.95 }, ColorHex = "#C0305A" },
+				{ At = { 0, -0.2, 0.53 }, Size = { 0.64, 0.24, 0.1 }, ColorHex = "#F2C14E", Block = true, Ring = 6 },
+				{ At = { 0, 0.08, 0.53 }, Size = { 0.34, 0.34, 0.1 }, Turn = { 0, 0, 45 }, ColorHex = "#F2C14E", Block = true, Ring = 6 },
+				{ At = { 0, 0.2, 0 }, Size = { 0.3, 0.3, 0.3 }, ColorHex = "#FF4F7E", Glow = true },
+			},
+			Light = { Range = 8, Brightness = 1.2, ColorHex = "#D2B4FF", LiftStuds = 1 },
+			Sparkle = { Rate = 3, Lifetime = { 1, 1.8 }, Speed = { 0.3, 0.8 }, Size = { 0.28, 0 } },
+		},
+		festival_egg = {
+			-- A party pink shell with sprinkles in four colors, a yellow belt and a bow on top.
+			BodyHex = "#FF7AA8",
+			Material = "SmoothPlastic",
+			Reflectance = 0,
+			Shine = false,
+			Belt = { Studs = 0.36, OverhangStuds = 0.04, ColorHex = "#FFD23F" },
+			Bands = {
+				{ Pitch = 52, Count = 4, Studs = 0.26, ColorHex = "#4DA8FF" },
+				{ Pitch = 30, Count = 5, Studs = 0.26, ColorHex = "#FFD23F", YawOffset = 36 },
+				{ Pitch = 12, Count = 5, Studs = 0.26, ColorHex = "#5FD6C0", YawOffset = 10 },
+				{ Pitch = -20, Count = 5, Studs = 0.26, ColorHex = "#9A5CFF", YawOffset = 50 },
+			},
+			Crown = {
+				{ At = { -0.4, 0.1, 0 }, Size = { 0.75, 0.46, 0.32 }, Turn = { 0, 0, -25 }, ColorHex = "#FFD23F" },
+				{ At = { 0.4, 0.1, 0 }, Size = { 0.75, 0.46, 0.32 }, Turn = { 0, 0, 25 }, ColorHex = "#FFD23F" },
+				{ At = { 0, 0.05, 0 }, Size = { 0.32, 0.32, 0.32 }, ColorHex = "#F0B020" },
+			},
+			Light = { Range = 8, Brightness = 1.1, ColorHex = "#FFD6E6", LiftStuds = 1 },
+			Sparkle = { Rate = 4, Lifetime = { 0.8, 1.4 }, Speed = { 0.4, 1 }, Size = { 0.26, 0 } },
+		},
+		guardian_egg = {
+			-- A steel blue shell under a gold helm cap and red crest, a riveted gold belt and a shield on front and back.
+			BodyHex = "#5E7FA8",
+			Material = "Metal",
+			Reflectance = 0.15,
+			Shine = false,
+			Belt = { Studs = 0.4, OverhangStuds = 0.04, ColorHex = "#D9A441" },
+			Bands = {
+				{ Pitch = 0, Count = 8, Studs = 0.2, ColorHex = "#E6EBF2" },
+			},
+			Crown = {
+				{ At = { 0, -0.2, 0 }, Size = { 1.1, 0.35, 1.1 }, ColorHex = "#D9A441" },
+				{ At = { 0, 0.25, 0.05 }, Size = { 0.3, 0.7, 0.9 }, ColorHex = "#E5484D" },
+				{ At = { 0, 0.42, -0.38 }, Size = { 0.26, 0.55, 0.7 }, Turn = { -30, 0, 0 }, ColorHex = "#E5484D" },
+				{ At = { 0, -1.15, 1.13 }, Size = { 0.85, 1, 0.16 }, Turn = { -12, 0, 0 }, ColorHex = "#D9A441", Ring = 2 },
+				{ At = { 0, -1.15, 1.18 }, Size = { 0.6, 0.75, 0.16 }, Turn = { -12, 0, 0 }, ColorHex = "#E5484D", Ring = 2 },
+			},
+			Light = { Range = 8, Brightness = 1.2, ColorHex = "#BFD8FF", LiftStuds = 1 },
+			Sparkle = { Rate = 2, Lifetime = { 1, 1.8 }, Speed = { 0.3, 0.7 }, Size = { 0.24, 0 } },
+		},
+	},
+
 	-- Glowing cracks walk the shell in short straight steps from a start point, turning by Zig each step (sign alternating) around a Heading (0 up the shell, 90 toward rising yaw), and thin out by CrackTaper along the way.
 	Cracks = {
 		{ Yaw = 180, Pitch = 66, Heading = 170, Steps = 5, Zig = 28 },

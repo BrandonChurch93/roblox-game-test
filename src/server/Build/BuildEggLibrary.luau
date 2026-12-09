@@ -58,9 +58,8 @@ local function lookOf(config: any, district: string, kind: string): any
 	return look
 end
 
-local function build(m: any, kit: any, id: string, kind: string, district: string, palette: { [string]: string }, folder: Instance): { [string]: any }
+local function build(m: any, kit: any, id: string, kind: string, look: any, palette: { [string]: string }, folder: Instance): { [string]: any }
 	local Kit, config = m.Kit, m.Build
-	local look = lookOf(config, district, kind)
 	local shell = config.Shell
 	if look.Shape then
 		shell = { Width = look.Shape.Width, Height = look.Shape.Height, SinkStuds = config.Shell.SinkStuds }
@@ -355,11 +354,27 @@ local function district(m: any, id: string)
 	for _, kind in m.Build.Kinds do
 		local eggId = row.Eggs[kind]
 		assert(eggId and m.Eggs.ById[eggId], `BuildEggLibrary: {id} has no {kind} egg`)
-		each[eggId] = build(m, kit, eggId, kind, id, row.Palette, folder)
+		each[eggId] = build(m, kit, eggId, kind, lookOf(m.Build, id, kind), row.Palette, folder)
 	end
 	local report = kit:report({ folder })
 	report.Step = "district"
 	report.District = id
+	report.Removed = removed
+	report.Each = each
+	return report
+end
+
+local function premium(m: any)
+	local folder = folderOf(m)
+	local kit = m.Kit.new(`{BUILDER}:premium`)
+	local removed = kit:clear({ folder })
+	local each: { [string]: any } = {}
+	for eggId, look in m.Build.Premium do
+		assert(m.Eggs.ById[eggId], `BuildEggLibrary: no egg {eggId}`)
+		each[eggId] = build(m, kit, eggId, m.Eggs.ById[eggId].Kind, look, {}, folder)
+	end
+	local report = kit:report({ folder })
+	report.Step = "premium"
 	report.Removed = removed
 	report.Each = each
 	return report
@@ -370,11 +385,16 @@ local function steps(ctx: Ctx): { Args }
 	for _, id in ctx.load(game.ReplicatedStorage.Source.Shared.Config.EggBuild).Districts do
 		table.insert(list, { Step = "district", District = id })
 	end
+	table.insert(list, { Step = "premium" })
 	return list
 end
 
 local function run(ctx: Ctx, args: Args?)
-	assert(args and args.District, "BuildEggLibrary: give a district")
+	assert(args, "BuildEggLibrary: give a step")
+	if args.Step == "premium" then
+		return premium(modules(ctx))
+	end
+	assert(args.District, "BuildEggLibrary: give a district")
 	return district(modules(ctx), args.District)
 end
 
