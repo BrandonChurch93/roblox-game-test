@@ -134,6 +134,10 @@ local function seams(m: any, p: RaycastParams, b: any, cone: any, model: Model):
 				last, lastNormal = nil, nil
 				continue
 			end
+			local band = lerp(spec.BandStuds[1], spec.BandStuds[2], t) / 2
+			local low = Vector3.new(here.X - band, here.Y - spec.BandDepthStuds, here.Z - band)
+			local high = Vector3.new(here.X + band, here.Y + spec.BandDepthStuds, here.Z + band)
+			workspace.Terrain:ReplaceMaterial(Region3.new(low, high):ExpandToGrid(4), 4, Enum.Material[cone.Material], Enum.Material[spec.BandMaterial])
 			if last and lastNormal and (last.Y - here.Y > spec.MaxStepDropStuds or here.Y > last.Y) then
 				last, lastNormal = nil, nil
 			end
