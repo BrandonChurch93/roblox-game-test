@@ -929,8 +929,7 @@ return {
 		PostDiameterStuds = 0.9,
 		CapStuds = { 20.4, 1.2, 1.4 },
 		CrownDiameterStuds = 2.4,
-		-- Measured at 40: one side of each board went blank, past the engine's SurfaceGui texture budget. 20 drew both and stays crisp.
-		PixelsPerStud = 20,
+		PixelsPerStud = 40,
 		Rows = 10,
 		HeaderShare = 0.16,
 		RankShare = 0.12,

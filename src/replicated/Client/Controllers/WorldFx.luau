@@ -53,6 +53,7 @@ local gradeFrom: any = nil
 local gradeTo: any = nil
 local gradeStart = 0
 
+local arrivedGuis: { SurfaceGui } = {}
 local lampState: { [Instance]: boolean } = {}
 local bulbDay: { [BasePart]: Look } = {}
 local signState: { [Instance]: boolean } = {}
@@ -273,6 +274,35 @@ local function setSign(sign: Instance, on: boolean)
 	end
 end
 
+local function redrawArrived()
+	local batch = arrivedGuis
+	arrivedGuis = {}
+	local turnedOff: { SurfaceGui } = {}
+	for _, gui in batch do
+		if gui.Parent and gui.Enabled then
+			gui.Enabled = false
+			table.insert(turnedOff, gui)
+		end
+	end
+	RunService.Heartbeat:Wait()
+	for _, gui in turnedOff do
+		if gui.Parent then
+			gui.Enabled = true
+		end
+	end
+end
+
+-- Measured: a SurfaceGui that streams in by day stays blank until some SurfaceGui changes, and only the night sign switch changed one.
+local function surfaceGuiArrived(item: Instance)
+	if item.ClassName ~= "SurfaceGui" then
+		return
+	end
+	table.insert(arrivedGuis, item :: SurfaceGui)
+	if #arrivedGuis == 1 then
+		task.defer(redrawArrived)
+	end
+end
+
 local function switchAll()
 	switchedAt = os.clock()
 	for _, lamp in CollectionService:GetTagged(LAMP_TAG) do
@@ -481,6 +511,10 @@ function WorldFx.start()
 		signState[sign] = nil
 		signDay[sign] = nil
 	end))
+	table.insert(tagConnections, workspace.DescendantAdded:Connect(surfaceGuiArrived))
+	for _, item in workspace:GetDescendants() do
+		surfaceGuiArrived(item)
+	end
 	refresh()
 	connection = RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
