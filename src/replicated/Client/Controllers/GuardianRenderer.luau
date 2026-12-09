@@ -526,7 +526,7 @@ local function render(rig: Rig, dt: number)
 	end
 	local flashConfig = GuardianBuild.Flash
 	if state == "windup" then
-		local pulse = math.sin((now - rig.StateSince) * TAU * flashConfig.PulseHz) * 0.5 + 0.5
+		local pulse = if Motion.isReduced() then 0 else math.sin((now - rig.StateSince) * TAU * flashConfig.PulseHz) * 0.5 + 0.5
 		rig.Flash.Transparency = flashConfig.Transparency[1] + (flashConfig.Transparency[2] - flashConfig.Transparency[1]) * pulse
 		rig.Flash.CFrame = base * CFrame.new(0, 0.05, -flashConfig.AheadStuds) * CFrame.Angles(0, 0, math.pi / 2)
 	else

@@ -12,6 +12,40 @@ local STRIP_FILL = "Shade"
 local STRIP_UNDER = "Paper"
 local PURE_BLACK = "#000000"
 local PURE_WHITE = "#FFFFFF"
+local RATE_SUFFIX = "Hz$"
+local BEAT_KEYS = { BeatSeconds = true, ScanSeconds = true }
+
+local function flashRates(): { { where: string, hz: number } }
+	local found: { { where: string, hz: number } } = {}
+	local seen: { [any]: boolean } = {}
+	local function walk(value: any, where: string)
+		if type(value) ~= "table" or seen[value] then
+			return
+		end
+		seen[value] = true
+		for key, inner in value do
+			local name = tostring(key)
+			local path = where .. "." .. name
+			if type(key) == "string" and string.find(key, RATE_SUFFIX) then
+				for _, hz in (if type(inner) == "table" then inner else { inner }) :: { any } do
+					if type(hz) == "number" then
+						table.insert(found, { where = path, hz = hz })
+					end
+				end
+			elseif BEAT_KEYS[name] and type(inner) == "number" and inner > 0 then
+				table.insert(found, { where = path, hz = 1 / (2 * inner) })
+			else
+				walk(inner, path)
+			end
+		end
+	end
+	for _, item in Config:GetChildren() do
+		if item:IsA("ModuleScript") then
+			walk(require(item) :: any, item.Name)
+		end
+	end
+	return found
+end
 
 local function color(name: string): string
 	local hex = Theme.Color[name]
@@ -94,6 +128,16 @@ return function(t: Runner.Context)
 				end
 				local upper = string.upper(Roles.ById[roleId].TagColor)
 				t.expect(upper ~= PURE_BLACK and upper ~= PURE_WHITE).truthy()
+			end
+		end)
+
+		t.test("nothing in Config pulses or flashes faster than the flash limit", function()
+			local rates = flashRates()
+			t.expect(#rates > 0).truthy()
+			for _, rate in rates do
+				if rate.hz > Theme.Motion.MaxFlashHz then
+					error(string.format("%s: %.2f per second is over %s", rate.where, rate.hz, tostring(Theme.Motion.MaxFlashHz)), 0)
+				end
 			end
 		end)
 

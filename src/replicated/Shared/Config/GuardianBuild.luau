@@ -34,7 +34,7 @@ return {
 	-- A solid disc in the state's color under a Paper glyph: a Paper disc was lost against her white feathers.
 	-- While she chases the mark grows and beats: at range a 68 px disc behind the tree was all the threat the getaway showed (G6.1 grab round 6).
 	Mark = { Glyph = "alert", SizePx = 44, PadPx = 12, HeadLiftStuds = 2.5, MaxDistanceStuds = 220, ChaseColor = "Coral", AlertColor = "SunDeep", GlyphColor = "Paper", ChaseScale = 1.5, PulseHz = 2.4, PulseShare = 0.14 },
-	Flash = { ColorHex = "#FF7A59", DiameterStuds = 7, AheadStuds = 6, Transparency = { 0.3, 0.8 }, PulseHz = 6 },
+	Flash = { ColorHex = "#FF7A59", DiameterStuds = 7, AheadStuds = 6, Transparency = { 0.3, 0.8 }, PulseHz = 3 },
 	-- A Coral outline while she chases, seen through trees: at night only her alert disc read (G6.1 grab round 5).
 	ChaseOutline = { Color = "Coral", Transparency = 0.1 },
 	InterpSeconds = 0.15,

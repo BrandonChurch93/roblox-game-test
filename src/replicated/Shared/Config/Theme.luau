@@ -150,6 +150,7 @@ return {
 		ShakeSeconds = 0.24,
 		ShineSeconds = 0.6,
 		PulseSeconds = 0.9,
+		MaxFlashHz = 3,
 		TurnDegreesPerSecond = 30,
 	},
 	Component = {
@@ -720,7 +721,7 @@ return {
 		-- While a guardian chases the player the carry strip shows an alert disc, its outline going from Ink to Coral as she closes in.
 		-- Measured from a point ahead of her root, where her head is: from the root, the warning lagged what the player saw.
 		-- The disc beats faster and wider as she closes, so the gap reads without looking back.
-		CarryDanger = { FarStuds = 30, NearStuds = 8, AheadStuds = 9, Fill = "Coral", MaxStroke = 8, PulseHz = { 1.2, 4 }, PulseShare = { 0.06, 0.22 } },
+		CarryDanger = { FarStuds = 30, NearStuds = 8, AheadStuds = 9, Fill = "Coral", MaxStroke = 8, PulseHz = { 1.2, 3 }, PulseShare = { 0.06, 0.22 } },
 		-- An outline on the nest egg the prompt is about. Teal, the action color: a Paper outline vanished on a pale egg.
 		TargetOutline = { Outline = "Teal", Fill = "Paper", FillTransparency = 0.75 },
 		-- A disc at the screen edge toward a target behind the camera: the guide's next stop, or a guardian chasing the player.
