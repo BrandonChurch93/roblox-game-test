@@ -643,7 +643,7 @@ return {
 				Umbrellas = { { -20, 4 }, { 20, 4 } },
 				Arrive = { 0, -18 },
 				Id = "bay_lounge",
-				Lift = { DoorStuds = { 3.8, 8, 0.4 }, HeadStuds = { 10, 1, 0.6 }, CallStuds = 2.5, Id = "bay_roof_lift" },
+				Lift = { DoorStuds = { 3.8, 7, 0.4 }, HeadStuds = { 10, 1, 0.6 }, CallStuds = 2.5, Id = "bay_roof_lift" },
 			},
 			LobbyArrive = { 0, 32 },
 			LobbyId = "bay_lobby",
