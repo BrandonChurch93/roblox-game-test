@@ -9,7 +9,8 @@ local CodeAuditRun = {}
 local SKIPPED_FOLDERS = { Packages = true, Audit = true }
 
 local SECURITY_PATTERNS = {
-	{ Pattern = "%f[%w_]loadstring%f[^%w_]", What = "loadstring" },
+	{ Pattern = "%f[%w_]loadstring%s*[%(\"'{]", What = "loadstring call" },
+	{ Pattern = "[=,%(%[]%s*loadstring%f[^%w_]", What = "loadstring reference" },
 	{ Pattern = "require%s*%(%s*%d", What = "require by asset id" },
 	{ Pattern = "HttpService:GetAsync", What = "an HTTP GET" },
 	{ Pattern = "HttpService:PostAsync", What = "an HTTP POST" },
@@ -112,8 +113,8 @@ local function textured(part: Instance): boolean
 		or part:FindFirstChildWhichIsA("SurfaceAppearance") ~= nil
 end
 
-local function colorFindings(findings: { Finding }): number
-	local checked = 0
+local function colorFindings(findings: { Finding }): (number, number)
+	local checked, offLights = 0, 0
 	local roots = {
 		workspace,
 		game:GetService("ReplicatedStorage"),
@@ -136,6 +137,11 @@ local function colorFindings(findings: { Finding }): number
 					note(item, pure)
 				end
 			elseif item:IsA("Light") then
+				-- A light that is off shows no color; WorldFx and Vfx set the Config color when they turn it on.
+				if not item.Enabled or item.Brightness <= 0 then
+					offLights += 1
+					continue
+				end
 				checked += 1
 				local pure = isPure(item.Color)
 				if pure then
@@ -159,7 +165,7 @@ local function colorFindings(findings: { Finding }): number
 			end
 		end
 	end
-	return checked
+	return checked, offLights
 end
 
 local function hexFindings(ctx: Ctx, findings: { Finding }): number
@@ -248,7 +254,7 @@ function CodeAuditRun.run(ctx: Ctx): any
 		table.insert(findings, { Audit = "R15", Where = "StarterPlayer.GameSettingsAvatar", What = tostring(avatar) })
 	end
 
-	local colorChecked = colorFindings(findings)
+	local colorChecked, offLights = colorFindings(findings)
 	local hexChecked = hexFindings(ctx, findings)
 
 	local byAudit = { Security = 0, Deprecated = 0, R15 = 0, Color = 0 }
@@ -258,6 +264,7 @@ function CodeAuditRun.run(ctx: Ctx): any
 	return {
 		Scripts = #list,
 		ColorInstances = colorChecked,
+		OffLights = offLights,
 		ConfigColors = hexChecked,
 		Avatar = if avatarOk then tostring(avatar) else "not readable",
 		LoadStringReadable = readOk,
