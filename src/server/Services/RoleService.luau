@@ -228,7 +228,7 @@ local function swapCars(actor: Actor, oldRole: string, newRole: string)
 		before[actor.UserId] = active
 	end
 	if newCar ~= "" and Vehicles.ById[newCar] then
-		VehicleService.grant(actor, newCar)
+		VehicleService.grant(actor, newCar, true)
 		VehicleService.setActive(actor, newCar)
 		return
 	end

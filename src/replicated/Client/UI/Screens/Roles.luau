@@ -201,7 +201,8 @@ local function build(context: { close: () -> (), args: any })
 		local call = callFor(roleId)
 		if call or mine then
 			local chips = Make.frame({ Name = "Chips", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, bottom)
-			Make.list(chips, "H", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
+			-- Your role and the call chip together outrun a narrow card, so the second drops to its own line.
+			Make.list(chips, "H", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center, Wraps = true })
 			Make.padding(chips, 0, 0, 0, Theme.Space.XS)
 			if mine then
 				keep(Chip.new({ Text = T.Current, Glyph = "check", Fill = CURRENT, Size = "Small", Parent = chips, LayoutOrder = 1, Name = "Current" }))

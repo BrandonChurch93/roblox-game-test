@@ -876,13 +876,16 @@ function VehicleService.buy(actor: Actor, id: string): (boolean, string)
 end
 
 -- Role, pass, membership and Bay Pass cars arrive here from their owners' services; until those exist, the test bus.
-function VehicleService.grant(actor: Actor, id: string): boolean
+-- Quiet when the caller drives the car out at once and says so itself: "find it in your garage" would be wrong.
+function VehicleService.grant(actor: Actor, id: string, quiet: boolean?): boolean
 	local row = Vehicles.ById[id]
 	if not row or not actor.Data or VehicleService.owns(actor, id) then
 		return false
 	end
 	StateService.set(actor, { "Vehicles", "Owned", id }, DataService.defaultLook(id))
-	notify(actor, "Vehicle.Bought", { car = row.Name })
+	if not quiet then
+		notify(actor, "Vehicle.Bought", { car = row.Name })
+	end
 	VehicleService.Granted:Fire(actor, id)
 	return true
 end
