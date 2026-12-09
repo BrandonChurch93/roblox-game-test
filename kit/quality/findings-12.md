@@ -413,3 +413,19 @@ Fixes: Lucky Cat Mech a saturated gold coat, a dark visor face plate and jaw, an
 Critic: Old Grizzly 7, Lucky Cat Mech 7, Storm Eagle 6 (wants half open wide flat wings ending in three or four stepped feather fingers), Magma Rex 6 (chocolate brown reads soft; wants charcoal and a row of chunky rock plates down the spine), Sky Whale 6 (wants a saturated sky blue and a cloud bed flatter and wider than the whale), the calf 6.
 
 Round 3 finals: Grizzly 7 and Mech 7 (pass), the other four 6.
+
+## Guardian round 4 · 2026-12-09, commit cd30a27
+
+Fixes: Storm Eagle's wings spread half open, flat and swept back, ending in three stepped feather fingers with a zigzag neon bolt; Magma Rex charcoal rock with three dark plates down the spine between the glowing ones; Sky Whale a saturated sky blue, a flat bed of eight cloud ells wider than the whale, bigger stars and wider flukes; the calf's head grown to 1.45 with a paler coat. Captures `g125/g4/row1.jpg`, `row2.jpg`.
+
+Critic: Old Grizzly 7, Lucky Cat Mech 7 (draws on the beckoning cat folk figure, no known character), Storm Eagle 6 (pear body and upright stance read as a chicken; only one wing shows, as a streak; a thin grey rod behind it), Magma Rex 6 (near black with back plates leans toward a famous film monster; the cracks are smooth loops that read as a harness), Sky Whale 6 (worried, not dangerous; the flukes hang off a thin stalk; the bed sits on the floor), the calf 6 (a scaled copy with the same thin tail).
+
+My read: Eagle 7, Rex 7, Whale 6, calf 6. The row turned every guardian to the same yaw, so the eagle at the right end stood about 56 degrees off the camera, nearly in profile: a staging fault, not only a model fault. Round 4 finals: Grizzly 7 and Mech 7 (pass), the other four 6.
+
+## Guardian round 5 · 2026-12-09, commits 9cecae4, 64c55e9
+
+Staging: each guardian now turns to face the camera, then 12 degrees aside; the two whales 45 degrees aside so their length shows. Fixes: Storm Eagle's wings raised into a V, broader, longer fingers, bigger bolts, thighs narrower than the body; Magma Rex a neutral basalt grey, uneven rock lumps off the spine in place of the plate row, one jagged off center chest crack in place of the mirrored V and bar, cracks on the head sides and snout, a glowing mouth; Sky Whale heavy dark steep brows, two blunt underbite teeth, a thick tail stock tapering into the flukes, round puffs on the bed's rim, and lifted 2.5 studs so the bed floats clear of the ground (`RaiseStuds` now works on a guardian with no base; the first build copied the row's own joints back over the lifted ones, caught by a capture showing the bed still on the floor and fixed in 64c55e9); the calf's head 1.6 and tail 0.75. A test now covers a raised guardian with no base; `runTests` 799 passed, 0 failed. Captures `g125/g5/row1.jpg`, `row2.jpg`.
+
+Critic: Old Grizzly 8, Lucky Cat Mech 7 (a gold animatronic with glowing eyes leans a little toward a famous horror game's look; the pastel legs and soft trim keep it clear for now), Storm Eagle 7 (wings thin, bolts read as glow strips), Magma Rex 7 (cracks read as scattered dashes; a faint hint of the film monster, acceptable), Sky Whale 6 (the tail reads as a thin rod ending in a ball; the teeth under a dark line read as a walrus or a catfish), the calf 6 (reads as a catfish or blobfish; no visible cloud under it).
+
+My read: Grizzly 7, Mech 7, Eagle 7, Rex 7, Whale 7, calf 6. Round 5 finals (lower of the two): Grizzly 7, Mech 7, Eagle 7, Rex 7 (pass); Sky Whale 6 and the calf 6, carried to the quality loop with the critic's changes. Round 5 was the last round.

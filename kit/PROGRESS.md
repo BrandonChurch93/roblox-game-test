@@ -96,6 +96,7 @@ Step 8 done 2026-12-09 (f205671, pulled by full sha, `World.luau` 1859964510 113
 Gate: G12.1 and GA12.1 pass 2026-12-09 (Gate evidence). G12.2 passes (Gate evidence) after the road fixes (decisions "Phase 12 gate"); the world was rebuilt by every step of `BuildAll` twice on the way (0 errors), the last full run at b580f89; f987583 then rebuilt only `BuildPaths` ember_spiral. `RaceLines` re-recorded (0cfe1f5, 23 hill_climb lines moved by 0.01, recorder text equal). `runTests` 797 passed, 0 failed. G12.3 passes (Gate evidence; fixes: decisions "Phase 12 gate" 7 and 8). Next: G12.4 (shots and district captures), G12.5, G12.6; G12.7's final full rebuild runs last, on the gate's final code.
 G12.4 round 1 captured 2026-12-09 (all shots, 30 eye level captures, W33 in Edit; staging and my scores in `kit/quality/findings-12.md`). Critics running. My round 1 scores: hills 6.5/6.5, neon 5.5/6, skyport 6.5/6.5, ember 5.5/4.5, cloud 5.5/5 (day/night), map 7.5. Critics in: finals hills 6/5, neon 5/6, skyport 6/5, ember 5/4.5, cloud 5.5/5, map 6 (shore edges, Ember hole, two strays). Fix rounds next, worst first: Ember from outside, Neon and Cloud empty ground. Edit terrain has test colors Basalt 1E1D26 and Asphalt 2B2A35 left from the rock color test: reset by the next BuildTerrain prepare or made real in Config.
 G12.4 closed 2026-12-09 after round 5: Neon night and Ember night pass, eight district surfaces and the map are carried (Gate evidence; "Carried to the quality loop"). Next: G12.5 (pet sheets and guardians 5 to 9, fresh captures and a critic), then G12.6 budgets (neon dress grew to 4039 parts), then G12.7's full rebuild.
+G12.5 closed 2026-12-09 after round 5 (commits up to 64c55e9): Old Grizzly, Lucky Cat Mech, Storm Eagle and Magma Rex pass at 7. The five pet sheets, the Sky Whale and its calf are carried (Gate evidence; "Carried to the quality loop"). `runTests` 799 passed, 0 failed. Next: G12.6 budgets (neon dress 4039 parts), then G12.7's full rebuild.
 
 Phase 11 notes:
 
@@ -826,7 +827,8 @@ One line each: the decision, why, the date. Include every fallback taken and eve
   (2) Rarity effects: `Pillar.BaseFadeShare` 0.2 (the full strength foot read as a glass box) and `RainbowSegments` 12 (Mythic and Secret pillars were the same pink); `Ring.ReachSkips` leaves wings, tails, spades, spines, tufts, comets, coils and bands out of the ring's reach (a glider's span drew a huge ring); `Motes` 5 of 0.38 at `HeightShare` 1.1 and `RadiusShare` 0.9 (at head height they read as pink cheeks), on Legendary too (it read as having no effect); `Sparkles` rate 8, size 0.45.
   (3) Resemblance changes to keep every pet and guardian original: the lucky kitten cream calico (yellow with red ear tips read as a famous electric mouse); the rexling obsidian with lava plates (red with a pale belly read as a famous fire lizard); the volcano drake basalt; the mach cheetah golden tan (yellow with pink cheeks); the phoenix crimson with long red plumes (a red chick with a yellow tuft); the raptor kit's brows thin and level (a famous slingshot bird); the honey bear amber with honey on its head and the grizzly cub cocoa with a green scarf (a famous storybook bear); the soot sprite a coal spirit with glowing cracks, renamed Coal Sprite (the id `ember_soot_sprite` stays; "soot sprite" and a dark fuzz ball are a famous film's); the Lucky Cat Mech's collar steel, its bell a cyan lamp, its face a dark visor (a famous robot cat and its sister); Old Grizzly's campaign hat a knit beanie (a famous fire safety bear).
   (4) `GuardianSpecs` variants: `RaiseStuds` lifts a scaled variant (the half size calf sank toward the grass); `JointScales` grows a joint's pieces and its child joints around its pivot (the calf's head 1.32, fins 0.7: a straight half size copy read as a small adult); a variant's `Colors` replace the base's colors by name only (the calf's paler coat).
-  (5) Staging for the critics: `shared.PetSheet(district, half)` and `shared.GuardRow(kinds, z)` on the stage at (0, 1500, 3015), as in findings-12.
+  (5) Staging for the critics: `shared.PetSheet(district, half)` and `shared.GuardRow(kinds, z)` on the stage at (0, 1500, 3015), as in findings-12. From guardian round 5, `shared.FaceCam(camera, 12)` turns each guardian to the camera and 12 degrees aside; the whales are turned 45 degrees aside.
+  (6) Rounds 4 and 5 (cd30a27, 9cecae4, 64c55e9): `RaiseStuds` works on any guardian, and a variant inherits its base's lift, scaled. The Sky Whale sets 2.5: its cloud bed sat on the ground and did not read as floating. The calf sets 1.25, so it still floats 2.5 over its unscaled height. The calf's `JointScales` are now Head 1.6, Wing 0.65, Tail 0.75. Magma Rex is basalt `#5C5957`: near black charcoal with a row of back plates leaned toward a famous film monster.
 
 
 ## Kit conflicts found
@@ -1264,6 +1266,12 @@ Gate run (2026-12-09):
     - Round 5: hills 6/6, neon 6/7, skyport 6/6, ember 6/7, cloud 6/6.
   - Neon night and Ember night pass at 7.
   - The map's other part passes: W33 matches `reference/world-map.jpg` for every district, road, landmark and habitat (rounds 1 and 2).
+  - Each carried surface is under "Carried to the quality loop".
+- G12.5 Pass, carried: the pet sheets of Hills, Neon, Skyport, Ember and Cloud, the Sky Whale and its calf. Five rounds each for the pets and the guardians, logged in `kit/quality/findings-12.md` with fixes, my scores, a fresh Opus critic per round and the finals.
+  - Guardian finals by round (lower of mine and the critic's), Grizzly, Mech, Eagle, Rex, Whale, calf: round 1: 7, 7, 6, 6, 6, 6. Round 2: 7, 6, 6, 6, 6, 6. Round 3: 7, 7, 6, 6, 6, 6. Round 4: 7, 7, 6, 6, 6, 6. Round 5: 7, 7, 7, 7, 6, 6 (the critic gave Grizzly 8).
+  - Old Grizzly, Lucky Cat Mech, Storm Eagle and Magma Rex pass at 7. Captures `kit/captures/tmp/g12/g125/g5/row1.jpg`, `row2.jpg`.
+  - Staging from round 5: each guardian faces the camera, turned 12 degrees aside, the whales 45 so their length shows. Before, the row gave all three one yaw, and the end guardian stood about 56 degrees off the camera.
+  - Part counts: grizzly 77, mech 75, eagle 77, rex 96, whale 80, calf 80, inside `GuardianParts`. `runTests` 799 passed, 0 failed (a new test for a raised guardian with no base).
   - Each carried surface is under "Carried to the quality loop".
 
 ### Phase 13
@@ -1886,6 +1894,17 @@ Where to start in the loop: the empty foregrounds and land edges (Skyport, Ember
 
 - Final scores by round: 1: 6. 2: 5. 3: 6. 4: 6. 5: 6. Captures `r5/cloud_1.jpg`, `cloud_2.jpg`.
 - The round 5 critic's changes: (1) comet whale: one teardrop body tapering to a two lobed fluke, a pale belly, the spout on the head, lifted 1.5 studs; (2) celestial dragon: a hovering S curve of four or five tapering segments with a pink and gold ridge, the antlers kept; (3) rainbow koi upright, floating a stud, two thin barbels; halo kitten on the feline face with bigger triangle ears. Also: pegasus legs too long for the set, sky bunny and moon rabbit near twins.
+
+### Sky Whale · gate G12.5 (Phase 12) · score 6 after round 5 · carried 2026-12-09
+
+- Final scores by round: 1: 6. 2: 6. 3: 6. 4: 6. 5: 6. Captures `g125/g5/row2.jpg`. Rounds in `kit/quality/findings-12.md`.
+- The round 5 critic's changes: (1) taper the body into a wide, flat, two lobed fluke and drop the rod tail; (2) in place of the teeth under a dark line (read as a walrus or a catfish), one wide grumpy whale mouth line over a pale grooved belly. Also: a whiter, fuller cloud bed (the shade reads lavender).
+
+### Sky Whale Calf · gate G12.5 (Phase 12) · score 6 after round 5 · carried 2026-12-09
+
+- Final scores by round: 1: 6. 2: 6. 3: 6. 4: 6. 5: 6. Captures `g125/g5/row2.jpg`.
+- The round 5 critic's changes: (1) the adult's fluke and mouth fixes, so it reads as a whale, not a catfish or blobfish; (2) a small cloud puff that shows under it and a visible spout, so it clearly floats.
+- Note for the loop: the Lucky Cat Mech passed at 7, but the critic saw a gold animatronic with glowing eyes leaning a little toward a famous horror game's look. Keep the pastel legs and soft trim.
 
 ## Capture verdicts
 
