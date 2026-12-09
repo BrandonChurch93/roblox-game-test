@@ -137,6 +137,9 @@ local function build(guardians: { [string]: any }, kind: string): { [string]: an
 	if base.MarkLiftStuds then
 		spec.MarkLiftStuds = base.MarkLiftStuds * scale
 	end
+	if base == row then
+		return spec
+	end
 	for key, value in row do
 		if key == "Colors" then
 			local colors = table.clone(base.Colors)
