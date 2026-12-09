@@ -11,6 +11,7 @@ local Types = require(Shared.Types)
 local Districts = require(Shared.Config.Districts) :: any
 local World = require(Shared.Config.World) :: any
 local ActorService = require(script.Parent.ActorService)
+local AdminService = require(script.Parent.AdminService)
 local EconomyService = require(script.Parent.EconomyService)
 local StateService = require(script.Parent.StateService)
 local VehicleService = require(script.Parent.VehicleService)
@@ -106,7 +107,13 @@ function TravelService.travel(actor: Actor, zone: string): (boolean, string)
 	return true, Net.Reason.Ok
 end
 
-function TravelService.init() end
+function TravelService.init()
+	AdminService.register("fastTravel", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		local ok, reason = TravelService.travel(actor, tostring(arguments.Zone))
+		return { Ok = ok, Reason = reason }
+	end)
+end
 
 function TravelService.start()
 	Net.on("FastTravel", function(player: Player, zone: string)
