@@ -269,7 +269,7 @@ return {
 			Blade = { WidthStuds = 2.2, ProudStuds = 3, BottomStuds = 16, Share = 0.55, InsetStuds = 4 },
 			Roof = { EdgeStuds = 0.8, Unit = { 10, 4, 8 } },
 			-- Each block takes the pieces whose Offset matches its index modulo Every, so neighbors differ (round 1: ten near copies).
-			Extras = {
+			Variety = {
 				Tiles = "Neon.Tile",
 				Corners = { Studs = 0.8 },
 				Setback = { Every = 3, Offset = 0, Share = { 0.62, 0.2, 0.7 } },

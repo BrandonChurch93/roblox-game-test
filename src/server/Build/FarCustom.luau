@@ -899,7 +899,7 @@ function Far.neonBlocks(lot: Lot, _helpers: Helpers)
 	local center = lot.at(0, top, 0)
 	local sf, win, blade, roof = spec.Shopfront, spec.Windows, spec.Blade, spec.Roof
 	local doorSize = m.City.Shell.DoorPointStuds
-	local extra = spec.Extras
+	local extra = spec.Variety
 	local tiles = paletteList(lot, extra.Tiles)
 	for blockIndex, row in spec.Blocks do
 		local w, d, h = row[2], row[3], row[4]
