@@ -133,6 +133,11 @@ local function buildRig(root: BasePart): Rig?
 		return nil
 	end
 	local model = template:Clone()
+	local scaleValue = root:GetAttribute("Scale")
+	local scale = if type(scaleValue) == "number" and scaleValue > 0 then scaleValue else 1
+	if scale ~= 1 then
+		model:ScaleTo(model:GetScale() * scale)
+	end
 	local templateRoot = model.PrimaryPart :: BasePart
 	local joints: { [string]: Joint } = {}
 	for _, item in templateRoot:GetChildren() do
@@ -253,7 +258,7 @@ local function buildRig(root: BasePart): Rig?
 		Root = root,
 		Model = model,
 		Spec = spec,
-		RunSpeed = if type(district) == "string" and Districts.ById[district] then Districts.ById[district].GuardianSpeed else 1,
+		RunSpeed = (if type(district) == "string" and Districts.ById[district] then Districts.ById[district].GuardianSpeed else 1) * scale,
 		Joints = joints,
 		Order = order,
 		Parts = parts,
@@ -268,7 +273,7 @@ local function buildRig(root: BasePart): Rig?
 		State = tostring(root:GetAttribute("State") or "idle"),
 		StateSince = os.clock(),
 		HonkUntil = 0,
-		Height = if type(height) == "number" then height else 0,
+		Height = if type(height) == "number" then height * scale else 0,
 		Mark = mark,
 		MarkBacking = backing,
 		MarkScale = markScale,

@@ -1,0 +1,133 @@
+--!strict
+local Config = script.Parent:WaitForChild("Config")
+local Districts = require(Config.Districts) :: any
+local Vfx = require(Config.Vfx) :: any
+
+local EventProps = {}
+
+local LOOK = Vfx.Events
+
+local function part(name: string, size: Vector3, color: string, parent: Instance, props: { [string]: any }?): Part
+	local made = Instance.new("Part")
+	made.Name = name
+	made.Size = size
+	made.Color = Color3.fromHex(color)
+	made.Material = Enum.Material.SmoothPlastic
+	made.Anchored = true
+	made.CanCollide = false
+	made.CanTouch = false
+	made.CastShadow = true
+	made.TopSurface = Enum.SurfaceType.Smooth
+	made.BottomSurface = Enum.SurfaceType.Smooth
+	for key, value in props or {} do
+		(made :: any)[key] = value
+	end
+	made.Parent = parent
+	return made
+end
+
+-- A wooden crate with dark bands and a pale stamp; its pivot is the middle of its base.
+function EventProps.crate(district: string?, smoke: boolean): Model
+	local c = LOOK.Crate
+	local model = Instance.new("Model")
+	model.Name = "Crate"
+	local s = c.SizeStuds
+	local body = part("Body", Vector3.new(s, s, s), c.Wood, model, { Material = Enum.Material.WoodPlanks, CanQuery = true })
+	model.PrimaryPart = body
+	for _, y in { -s * 0.32, s * 0.32 } do
+		part("Band", Vector3.new(s + 0.06, c.BandStuds, s + 0.06), c.Band, model, { CFrame = CFrame.new(0, y, 0), Material = Enum.Material.Wood })
+	end
+	for _, side in { 1, -1 } do
+		part("Stamp", Vector3.new(c.StampStuds, c.StampStuds, 0.06), c.Stamp, model, { CFrame = CFrame.new(0, 0, side * (s / 2 + 0.03)), CastShadow = false })
+	end
+	if smoke and district then
+		local row = Districts.ById[district]
+		local attachment = Instance.new("Attachment")
+		attachment.Name = "Smoke"
+		attachment.Position = Vector3.new(0, s / 2, 0)
+		attachment.Parent = body
+		local emitter = Instance.new("ParticleEmitter")
+		local look = c.Smoke
+		emitter.Texture = LOOK.SmokeTexture
+		emitter.Color = ColorSequence.new(Color3.fromHex(if row then row.Palette.Primary else c.Stamp))
+		emitter.Rate = look.Rate
+		emitter.Size = NumberSequence.new(look.SizeStuds[1], look.SizeStuds[2])
+		emitter.Lifetime = NumberRange.new(look.LifeSeconds[1], look.LifeSeconds[2])
+		emitter.Speed = NumberRange.new(look.Speed[1], look.Speed[2])
+		emitter.SpreadAngle = Vector2.new(look.Spread, look.Spread)
+		emitter.Transparency = NumberSequence.new(look.Transparency[1], look.Transparency[2])
+		emitter.LightInfluence = 0.6
+		emitter.Parent = attachment
+	end
+	model:PivotTo(CFrame.new(0, s / 2, 0))
+	model.WorldPivot = CFrame.new()
+	return model
+end
+
+-- A striped canopy of panels round a top, with cords down to where the crate hangs; pivot is the hang point.
+function EventProps.parachute(): Model
+	local p = LOOK.Parachute
+	local model = Instance.new("Model")
+	model.Name = "Parachute"
+	local hang = part("Hang", Vector3.new(0.3, 0.3, 0.3), p.Cord, model, { Transparency = 1, CastShadow = false })
+	model.PrimaryPart = hang
+	local top = Vector3.new(0, p.CordStuds + p.DropStuds, 0)
+	local panelWidth = 2 * math.pi * p.RadiusStuds / p.Panels * 1.08
+	local slope = math.atan2(p.DropStuds, p.RadiusStuds)
+	for index = 1, p.Panels do
+		local angle = (index - 0.5) / p.Panels * 2 * math.pi
+		local along = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local middle = top + along * (p.RadiusStuds / 2) - Vector3.new(0, p.DropStuds / 2, 0)
+		local length = math.sqrt(p.RadiusStuds ^ 2 + p.DropStuds ^ 2)
+		local frame = CFrame.lookAt(middle, middle + along) * CFrame.Angles(-slope, 0, 0)
+		part("Panel", Vector3.new(panelWidth, p.PanelThickStuds, length), p.Colors[(index - 1) % #p.Colors + 1], model, { CFrame = frame, CastShadow = false })
+		local rim = top + along * p.RadiusStuds - Vector3.new(0, p.DropStuds, 0)
+		local cordMiddle = rim / 2
+		part("Cord", Vector3.new(0.08, 0.08, rim.Magnitude), p.Cord, model, { CFrame = CFrame.lookAt(cordMiddle, rim), CastShadow = false })
+	end
+	part("Cap", Vector3.new(1.2, 0.4, 1.2), p.Colors[1], model, { CFrame = CFrame.new(top + Vector3.new(0, 0.1, 0)), Shape = Enum.PartType.Cylinder, CastShadow = false })
+	model.WorldPivot = CFrame.new()
+	return model
+end
+
+-- The Stork Express: a white blimp shaped like a stork with a beak at the front and a basket under it; faces -Z.
+function EventProps.stork(): Model
+	local k = LOOK.Stork
+	local model = Instance.new("Model")
+	model.Name = "StorkExpress"
+	local body = part("Body", Vector3.new(k.Body[1], k.Body[2], k.Body[3]), k.Plumage, model, { Shape = Enum.PartType.Ball })
+	-- A ball part is round whatever its size: a mesh stretches it into the blimp's long body.
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = body
+	model.PrimaryPart = body
+	local front = -k.Body[3] / 2
+	local headAt = Vector3.new(0, k.NeckLift, front - k.Head * 0.15)
+	part("Neck", Vector3.new(k.Head * 0.55, k.NeckLift + 2, k.Head * 0.55), k.Plumage, model, { CFrame = CFrame.new(0, k.NeckLift / 2, front + 1) })
+	part("Head", Vector3.new(k.Head, k.Head, k.Head), k.Plumage, model, { Shape = Enum.PartType.Ball, CFrame = CFrame.new(headAt) })
+	local beakLength = k.Head * 1.6
+	part("Beak", Vector3.new(1.2, 1.2, beakLength), k.Beak, model, { CFrame = CFrame.new(headAt + Vector3.new(0, -0.6, -k.Head / 2 - beakLength / 2 + 0.4)) * CFrame.Angles(math.rad(-8), 0, 0) })
+	for _, side in { 1, -1 } do
+		part("Eye", Vector3.new(0.9, 0.9, 0.9), k.WingTip, model, { Shape = Enum.PartType.Ball, CFrame = CFrame.new(headAt + Vector3.new(side * k.Head * 0.42, 0.8, -k.Head * 0.2)) })
+		local wing = part("Wing", Vector3.new(k.WingSpan / 2, 0.6, k.Body[3] * 0.42), k.Plumage, model, { CFrame = CFrame.new(side * (k.Body[1] / 2 + k.WingSpan / 4 - 1), 1.5, 0) })
+		wing:SetAttribute("Side", side)
+		part("WingTip", Vector3.new(k.WingSpan / 6, 0.62, k.Body[3] * 0.42), k.WingTip, model, { CFrame = CFrame.new(side * (k.Body[1] / 2 + k.WingSpan / 2 - k.WingSpan / 12 - 1), 1.5, 0) })
+		part("Leg", Vector3.new(0.6, 7, 0.6), k.Legs, model, { CFrame = CFrame.new(side * 1.6, -k.Body[2] / 2 - 2.5, 4) })
+		part("Fin", Vector3.new(0.5, 5, 5), k.Plumage, model, { CFrame = CFrame.new(side * 2.5, 2, k.Body[3] / 2 - 2) * CFrame.Angles(0, 0, math.rad(side * 35)) })
+	end
+	part("Tail", Vector3.new(0.5, 6, 6), k.WingTip, model, { CFrame = CFrame.new(0, 3, k.Body[3] / 2 - 1.5) })
+	local basketTop = -k.Body[2] / 2 - 5.5
+	part("Basket", Vector3.new(6, 3.2, 6), k.Basket, model, { Material = Enum.Material.Wood, CFrame = CFrame.new(0, basketTop - 1.6, 2) })
+	for _, x in { -1.4, 1.4 } do
+		part("Crate", Vector3.new(2, 2, 2), LOOK.Crate.Wood, model, { Material = Enum.Material.WoodPlanks, CFrame = CFrame.new(x, basketTop + 0.4, 2) })
+	end
+	local lamp = Instance.new("PointLight")
+	lamp.Range = k.Light.Range
+	lamp.Brightness = k.Light.Brightness
+	lamp.Color = Color3.fromHex(k.Light.Color)
+	lamp.Parent = body
+	model.WorldPivot = body.CFrame
+	return model
+end
+
+return EventProps

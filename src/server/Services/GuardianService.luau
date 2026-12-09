@@ -47,6 +47,7 @@ type Guardian = {
 	NextLunge: number,
 	LungeDirection: Vector3,
 	Root: BasePart,
+	Driven: boolean?,
 }
 
 local TAG = "GuardianService"
@@ -370,7 +371,9 @@ local function tick(dt: number)
 	elapsed = 0
 	local actors = ActorService.all()
 	for _, g in guardians do
-		step(g, actors, stepSeconds)
+		if not g.Driven then
+			step(g, actors, stepSeconds)
+		end
 		g.Root.CFrame = CFrame.new(g.Position) * CFrame.Angles(0, g.Facing, 0)
 	end
 	if #guardians > 0 then
@@ -462,6 +465,50 @@ local function spawnGuardians()
 		root.Parent = folder
 		local center = Vector3.new(habitat.Center[1], start.Y, habitat.Center[2])
 		table.insert(guardians, newGuardian(id, districtId, index :: number, center, habitat.Radius, start, root))
+	end
+end
+
+-- A guardian another system moves (the Guardian Rampage): the same root, sync and look, none of the habitat rules.
+function GuardianService.addDriven(id: string, kind: string, district: string, position: Vector3, scale: number): any
+	local root = Instance.new("Part")
+	root.Name = id
+	root.Size = ROOT_SIZE
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.Transparency = 1
+	root.CastShadow = false
+	root.CFrame = CFrame.new(position)
+	root:SetAttribute("Kind", kind)
+	root:SetAttribute("District", district)
+	root:SetAttribute("State", "idle")
+	root:SetAttribute("Target", 0)
+	root:SetAttribute("Scale", scale)
+	root:AddTag(ROOT_TAG)
+	root.Parent = runtimeFolder()
+	local g = newGuardian(id, district, 1, position, 0, position, root)
+	g.Kind = kind
+	g.Driven = true
+	table.insert(guardians, g)
+	return g
+end
+
+function GuardianService.drive(g: any, position: Vector3, facing: number, state: State?)
+	g.Position = groundAt(position)
+	g.Facing = facing
+	if state then
+		setState(g, state)
+	end
+end
+
+function GuardianService.removeDriven(id: string)
+	for index, g in guardians do
+		if g.Id == id and g.Driven then
+			table.remove(guardians, index)
+			g.Root:Destroy()
+			return
+		end
 	end
 end
 

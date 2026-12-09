@@ -38,9 +38,12 @@ type Nest = {
 	EmptyAt: number,
 	Timer: thread?,
 	Drop: Drop?,
+	Crate: Crate?,
 }
 -- A hot egg knocked out of a carrier's arms lies where they fell until someone takes it or it goes back.
 type Drop = { By: number, LockUntil: number, Origin: string? }
+-- An Egg Rush crate: its egg is rolled when it is first opened, so what it holds is never seen before.
+type Crate = { District: string, Hold: number, Model: Model, Rolled: string? }
 type Hold = { Key: string, At: number }
 export type Result = { Delivered: number, Sold: number, Cash: number }
 
@@ -94,6 +97,14 @@ local function clockEgg(district: string): string
 	return if ClockService.isNight() then set.Night else set.Day
 end
 
+local function rollCrate(district: string): string
+	local set = Districts.ById[district].Eggs
+	if set.Golden and rng:NextNumber() < Balance.GoldenEggCrateChance then
+		return set.Golden
+	end
+	return clockEgg(district)
+end
+
 local function eggFolder(): Instance
 	local root = workspace:FindFirstChild(World.Runtime.Root)
 	if not root then
@@ -145,9 +156,9 @@ local function setEgg(nest: Nest, eggId: string?)
 			task.cancel(nest.Timer)
 			nest.Timer = nil
 		end
-		local source = template(eggId)
+		local source: Model? = if nest.Crate then nest.Crate.Model else template(eggId)
 		if source then
-			local model = source:Clone()
+			local model = if nest.Crate then source else source:Clone()
 			model.Name = nest.Key
 			model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 			model:SetAttribute("Nest", nest.Key)
@@ -377,9 +388,13 @@ function EggService.grab(actor: Actor, key: string, skipHold: boolean?): (boolea
 	if not nest then
 		return false, Net.Reason.NotFound
 	end
-	local eggId = nest.EggId
-	if not eggId then
+	if not nest.EggId then
 		return false, Net.Reason.Empty
+	end
+	local eggId = nest.EggId :: string
+	if nest.Crate then
+		nest.Crate.Rolled = nest.Crate.Rolled or rollCrate(nest.Crate.District)
+		eggId = nest.Crate.Rolled :: string
 	end
 	local stunned = StateService.get(actor, STUN_PATH)
 	if type(stunned) == "number" and stunned > ClockService.now() then
@@ -408,9 +423,11 @@ function EggService.grab(actor: Actor, key: string, skipHold: boolean?): (boolea
 		notify(actor, "Eggs.DropLocked")
 		return false, Net.Reason.Busy
 	end
+	local crate = nest.Crate
 	if not skipHold then
 		local hold = holds[actor.UserId]
-		if not hold or hold.Key ~= key or os.clock() - hold.At < HOLD_NEEDED then
+		local needed = if crate then crate.Hold - Events.Play.EggRush.CrateHoldSecondsSlack else HOLD_NEEDED
+		if not hold or hold.Key ~= key or os.clock() - hold.At < needed then
 			return false, Net.Reason.NotReady
 		end
 	end
@@ -542,6 +559,44 @@ function EggService.dropHot(actor: Actor): string?
 		EggService.returnDrop(key)
 	end)
 	return key
+end
+
+-- An event's egg or crate on the ground: a drop nest of no one, gone once taken or removed.
+function EggService.addLoose(eggId: string, point: Vector3, crate: { District: string, Hold: number, Model: Model }?): string
+	dropCount += 1
+	local key = `event_{dropCount}`
+	local nest: Nest = {
+		Key = key,
+		District = if crate then crate.District else Eggs.ById[eggId].District,
+		Index = 0,
+		Point = point,
+		Yaw = rng:NextNumber(0, 360),
+		EggId = nil,
+		Model = nil,
+		EmptyAt = ClockService.now(),
+		Timer = nil,
+		Drop = { By = 0, LockUntil = 0, Origin = nil },
+		Crate = if crate then { District = crate.District, Hold = crate.Hold, Model = crate.Model, Rolled = nil } else nil,
+	}
+	if crate then
+		crate.Model:SetAttribute("Crate", true)
+		crate.Model:SetAttribute("HoldSeconds", crate.Hold)
+	end
+	nests[key] = nest
+	setEgg(nest, eggId)
+	return key
+end
+
+function EggService.removeLoose(key: string)
+	local nest = nests[key]
+	if nest and nest.Drop and nest.EggId then
+		setEgg(nest, nil)
+	end
+end
+
+function EggService.hasLoose(key: string): boolean
+	local nest = nests[key]
+	return nest ~= nil and nest.EggId ~= nil
 end
 
 function EggService.drops(): { { [string]: any } }

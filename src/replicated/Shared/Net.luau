@@ -273,6 +273,7 @@ Net.Remotes = {
 	RaceResult = { Kind = "Event", To = "Client" },
 	Leaderboard = { Kind = "Function", To = "Server", Args = { t.id(), t.boolean() }, Rate = SENSITIVE_RATE },
 	CallSync = { Kind = "Unreliable", To = "Client" },
+	EventSync = { Kind = "Unreliable", To = "Client" },
 	SnatchAlarm = { Kind = "Event", To = "Client" },
 	Feed = { Kind = "Event", To = "Client" },
 	BonkSwing = { Kind = "Event", To = "Client" },

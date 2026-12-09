@@ -329,6 +329,31 @@ function ShowcaseService.check(actor: Actor, plot: number, slot: number): (strin
 	return nil, nil
 end
 
+-- A raccoon takes only what a snatcher who is no player could: never a paid, bonded, safe, locked or protected pet.
+function ShowcaseService.raccoonMay(plot: number, slot: number): boolean
+	local pet = ShowcaseService.petAt(plot, slot)
+	if not pet then
+		return false
+	end
+	local owner = PlotService.ownerOf(plot)
+	local resident = if owner then nil else ResidentService.at(plot)
+	if not owner and not resident then
+		return false
+	end
+	local ownerParty: Snatch.Party = if owner then party(owner) else { Resident = true }
+	local raccoon: Snatch.Party = { Resident = false, UserId = 0, Role = nil, TradingAllowed = false }
+	return Snatch.refusal({ Bonded = pet.Bonded, Paid = pet.Paid, SafeUntil = safeUntil(plot, slot) }, ownerParty, raccoon, ClockService.now(), ShowcaseService.isLocked(plot)) == nil
+end
+
+function ShowcaseService.standCount(plot: number): number
+	local owner = PlotService.ownerOf(plot)
+	if owner then
+		return PetService.slotCount(owner, SHOWCASE)
+	end
+	local resident = ResidentService.at(plot)
+	return if resident then resident.Stands else 0
+end
+
 local function refusalValues(actor: Actor, plot: number, key: string): { [string]: any }?
 	local now = ClockService.now()
 	if key == "Showcase.Cooldown" then

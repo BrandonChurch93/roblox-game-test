@@ -47,6 +47,11 @@ local function rootPosition(): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
+local function eventRunning(): boolean
+	local row = StateController.getWorld({ "CityEvent" })
+	return type(row) == "table" and row.Phase == "running"
+end
+
 local function place(): SoundMix.Place
 	local at = rootPosition()
 	local screen = UIController.current()
@@ -54,7 +59,7 @@ local function place(): SoundMix.Place
 		Night = WorldFx.isNight(),
 		InHome = forced.InHome or (at ~= nil and SoundMix.inHouse(at.X, at.Z)),
 		Shop = forced.Shop or (screen ~= nil and table.find(Audio.ShopScreens, screen) ~= nil),
-		Event = forced.Event == true,
+		Event = forced.Event == true or eventRunning(),
 	}
 end
 

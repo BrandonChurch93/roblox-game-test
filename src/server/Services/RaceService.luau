@@ -52,7 +52,9 @@ export type Race = {
 	Last: Vector3?,
 	LastAt: number,
 	Splits: { number },
+	Event: string?,
 }
+export type BeginOptions = { GoAt: number?, Ground: Vector3?, Facing: Vector3?, Event: string?, CarId: string? }
 
 local RACE_PATH = { "Session", "Race" }
 local BUSY_PATH = { "Session", "Busy" }
@@ -63,6 +65,7 @@ RaceService.Finished = Signal.new() :: Signal.Signal<Actor, string, number, stri
 
 local courses: { [string]: Course } = {}
 local races: { [number]: Race } = {}
+local held: { [string]: boolean } = {}
 local zonesIn: { [number]: { [string]: boolean } } = {}
 local rearm: { [number]: string } = {}
 local connections: { RBXScriptConnection } = {}
@@ -231,10 +234,15 @@ function RaceService.leave(actor: Actor, reason: string?, quiet: boolean?): bool
 end
 
 -- The cash a first medal pays: CashIncomeSeconds of the player's income, never less than their Reach's base income, so a player with no pets placed still earns it.
-function RaceService.prizeCash(actor: Actor): number
+function RaceService.prizeCash(actor: Actor, seconds: number?): number
 	local income = PetService.incomePerSecond(actor)
 	local floor = Formulas.districtByOrder(data(actor).Reach).BaseIncome * EconomyService.multiplier(actor)
-	return Formulas.racePrize(Races.Rewards.CashIncomeSeconds * math.max(income, floor), RoleService.get(actor))
+	return Formulas.racePrize((seconds or Races.Rewards.CashIncomeSeconds) * math.max(income, floor), RoleService.get(actor))
+end
+
+-- While a Grand Prix holds a route, driving into its start zone starts nothing: the event starts everyone together.
+function RaceService.setHeld(routeId: string, on: boolean)
+	held[routeId] = if on then true else nil
 end
 
 local function finish(actor: Actor, race: Race, seconds: number)
@@ -251,7 +259,7 @@ local function finish(actor: Actor, race: Race, seconds: number)
 	StateService.set(actor, { "Races", id }, { BestTime = best, Medal = kept or "" })
 	local prizes: { { Medal: string, Gems: number, Cash: number } } = {}
 	for _, earned in RaceCourse.medalsEarned(medal) do
-		if RaceCourse.isBetter(earned, had) then
+		if not race.Event and RaceCourse.isBetter(earned, had) then
 			local gems: number = Races.Rewards[earned .. "Gems"] or 0
 			local cash = math.floor(RaceService.prizeCash(actor) + 0.5)
 			EconomyService.add(actor, "Gems", gems, "race", id)
@@ -277,6 +285,7 @@ local function finish(actor: Actor, race: Race, seconds: number)
 			Prizes = prizes,
 			Medals = race.Medals,
 			Splits = race.Splits,
+			Event = race.Event,
 		})
 	end
 	RaceService.Finished:Fire(actor, id, seconds, medal)
@@ -294,7 +303,8 @@ local function refusal(actor: Actor, course: Course): (string?, { [string]: any 
 	return nil, nil
 end
 
-function RaceService.begin(actor: Actor, routeId: string): (boolean, string)
+-- A simulated racer has no car: it names one, and whoever drives it calls advance.
+function RaceService.begin(actor: Actor, routeId: string, options: BeginOptions?): (boolean, string)
 	local course = courses[routeId]
 	if not course then
 		return false, Net.Reason.NotFound
@@ -303,7 +313,8 @@ function RaceService.begin(actor: Actor, routeId: string): (boolean, string)
 		return false, Net.Reason.Busy
 	end
 	local car = VehicleService.carOf(actor)
-	if not car or not VehicleService.isDriving(actor) then
+	local carId = if actor.Simulated and options and options.CarId then options.CarId elseif car then car.Id else nil
+	if not carId or (not actor.Simulated and not VehicleService.isDriving(actor)) then
 		return false, Net.Reason.NotAllowed
 	end
 	local notice, values = refusal(actor, course)
@@ -311,28 +322,47 @@ function RaceService.begin(actor: Actor, routeId: string): (boolean, string)
 		notify(actor, notice, values)
 		return false, Net.Reason.NotAllowed
 	end
-	local row = Vehicles.ById[car.Id]
+	local row = Vehicles.ById[carId]
 	if not row then
 		return false, Net.Reason.NotFound
 	end
 	local route = course.Route
 	local now = serverNow()
+	local goAt = if options and options.GoAt then options.GoAt else now + Races.CountdownSeconds
 	races[actor.UserId] = {
 		Course = course,
 		Run = { Expected = 1, Lap = 1, Laps = route.Laps, Count = course.Count, Closed = course.Closed },
 		Phase = "countdown",
-		GoAt = now + Races.CountdownSeconds,
-		CarId = car.Id,
-		Medals = Formulas.raceParSeconds(route.Id, car.Id),
+		GoAt = goAt,
+		CarId = carId,
+		Medals = Formulas.raceParSeconds(route.Id, carId),
 		Limit = route.LengthStuds / (Races.TimeLimitPace * row.TopSpeed),
 		Last = nil,
 		LastAt = now,
 		Splits = {},
+		Event = if options then options.Event else nil,
 	}
-	VehicleService.holdAt(actor, course.Ground, course.Facing, Races.CountdownSeconds)
+	if not actor.Simulated then
+		local ground = if options and options.Ground then options.Ground else course.Ground
+		local facing = if options and options.Facing then options.Facing else course.Facing
+		VehicleService.holdAt(actor, ground, facing, math.max(goAt - now, 0))
+	end
 	StateService.set(actor, BUSY_PATH, BUSY_MARK)
 	publish(actor)
 	return true, Net.Reason.Ok
+end
+
+-- A car that cannot start this route now, and why, for the Grand Prix's sign up.
+function RaceService.refusalFor(actor: Actor, routeId: string): string?
+	local course = courses[routeId]
+	if not course then
+		return Net.Reason.NotFound
+	end
+	if races[actor.UserId] then
+		return Net.Reason.Busy
+	end
+	local notice = refusal(actor, course)
+	return notice
 end
 
 local function insideZone(course: Course, position: Vector3): boolean
@@ -358,7 +388,7 @@ local function watchStarts(actor: Actor, chassis: BasePart, canStart: boolean)
 	for id, course in courses do
 		if insideZone(course, chassis.Position) then
 			now[id] = true
-			if canStart and id ~= waiting and not was[id] and not races[actor.UserId] and flatUnit(chassis.CFrame.LookVector):Dot(course.Facing) >= Races.HeadingDot then
+			if canStart and not held[id] and id ~= waiting and not was[id] and not races[actor.UserId] and flatUnit(chassis.CFrame.LookVector):Dot(course.Facing) >= Races.HeadingDot then
 				RaceService.begin(actor, id)
 			end
 		end
@@ -397,9 +427,19 @@ local function step()
 		if not actor.Data then
 			continue
 		end
+		local race = races[actor.UserId]
+		if actor.Simulated then
+			if race and race.Phase == "countdown" and now >= race.GoAt then
+				race.Phase = "racing"
+				race.LastAt = now
+				publish(actor)
+			elseif race and race.Phase == "racing" and now - race.GoAt > race.Limit then
+				RaceService.leave(actor, "time")
+			end
+			continue
+		end
 		local car = VehicleService.carOf(actor)
 		local driving = car ~= nil and VehicleService.isDriving(actor)
-		local race = races[actor.UserId]
 		if race then
 			if not driving or (car :: any).Id ~= race.CarId then
 				RaceService.leave(actor, "left")

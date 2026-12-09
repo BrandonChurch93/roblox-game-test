@@ -30,7 +30,7 @@ local VehicleController = require(script.Parent.VehicleController)
 local InteractionController = {}
 
 type Target =
-	{ Kind: "nest", Key: string }
+	{ Kind: "nest", Key: string, Crate: boolean, Hold: number }
 	| { Kind: "hatch", Index: number }
 	| { Kind: "eggs" }
 	| { Kind: "car" }
@@ -62,7 +62,7 @@ local NEST_REASONS: { [string]: string } = {
 
 local target: Target? = nil
 local shownKey: string? = nil
-local holding: { Key: string, StartedAt: number }? = nil
+local holding: { Key: string, StartedAt: number, Seconds: number }? = nil
 local holdConnection: RBXScriptConnection? = nil
 local snatch: { Held: boolean, Started: boolean, Seen: boolean, LocalStart: number, Seconds: number }? = nil
 local snatchConnection: RBXScriptConnection? = nil
@@ -84,24 +84,25 @@ local function downed(): boolean
 	return humanoid ~= nil and (humanoid.PlatformStand or humanoid:GetState() == Enum.HumanoidStateType.GettingUp)
 end
 
-local function nearestNest(position: Vector3): (string?, number)
+local function nearestNest(position: Vector3): (string?, Model?)
 	local runtime = workspace:FindFirstChild("Runtime")
 	local folder = runtime and runtime:FindFirstChild("Eggs")
 	local bestKey: string? = nil
+	local bestModel: Model? = nil
 	local bestDistance = GRAB_RANGE
 	if not folder then
-		return nil, bestDistance
+		return nil, nil
 	end
 	for _, model in folder:GetChildren() do
 		local key = model:GetAttribute("Nest")
 		if model:IsA("Model") and type(key) == "string" then
 			local distance = (model:GetPivot().Position - position).Magnitude
 			if distance <= bestDistance then
-				bestKey, bestDistance = key, distance
+				bestKey, bestModel, bestDistance = key, model, distance
 			end
 		end
 	end
-	return bestKey, bestDistance
+	return bestKey, bestModel
 end
 
 local function handsFull(): boolean
@@ -195,9 +196,13 @@ local function choose(): Target?
 	if hose then
 		return { Kind = "hose", Mode = hose }
 	end
-	local key = if handsFull() then nil else nearestNest(position)
-	if key then
-		return { Kind = "nest", Key = key }
+	if not handsFull() then
+		local key, model = nearestNest(position)
+		if key and model then
+			local crate = model:GetAttribute("Crate") == true
+			local hold = model:GetAttribute("HoldSeconds")
+			return { Kind = "nest", Key = key, Crate = crate, Hold = if crate and type(hold) == "number" then hold else HOLD_SECONDS }
+		end
 	end
 	if not ShowcaseController.isCarrying() then
 		local stand = ShowcaseController.nearestStand(position)
@@ -334,7 +339,7 @@ local function refresh(force: boolean?)
 	if not wanted then
 		HudController.setPrompt(nil)
 	elseif wanted.Kind == "nest" then
-		HudController.setPrompt({ Text = Text.Prompt.GrabEgg, Action = "Interact", Hold = true })
+		HudController.setPrompt({ Text = if (wanted :: any).Crate then Text.Events.Prompt.OpenCrate else Text.Prompt.GrabEgg, Action = "Interact", Hold = true })
 	elseif wanted.Kind == "hatch" then
 		HudController.setPrompt({ Text = Text.Prompt.Hatch, Action = "Interact" })
 	elseif wanted.Kind == "car" then
@@ -379,18 +384,18 @@ local function finishGrab(key: string)
 	refresh(true)
 end
 
-local function beginHold(key: string)
+local function beginHold(key: string, seconds: number)
 	if holding or busy then
 		return
 	end
 	Net.send("NestHold", key)
-	holding = { Key = key, StartedAt = os.clock() }
+	holding = { Key = key, StartedAt = os.clock(), Seconds = seconds }
 	holdConnection = RunService.RenderStepped:Connect(function()
 		local hold = holding
 		if not hold then
 			return
 		end
-		local share = math.min(1, (os.clock() - hold.StartedAt) / HOLD_SECONDS)
+		local share = math.min(1, (os.clock() - hold.StartedAt) / hold.Seconds)
 		HudController.setHold(share)
 		if share >= 1 then
 			task.spawn(finishGrab, hold.Key)
@@ -485,7 +490,7 @@ local function pressed()
 		return
 	end
 	if current.Kind == "nest" then
-		beginHold((current :: any).Key)
+		beginHold((current :: any).Key, (current :: any).Hold)
 	elseif current.Kind == "stand" then
 		task.spawn(beginSnatch, (current :: any).Plot, (current :: any).Slot)
 	elseif current.Kind == "hatch" then

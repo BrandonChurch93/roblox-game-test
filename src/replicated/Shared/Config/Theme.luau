@@ -757,6 +757,12 @@ return {
 		-- How long the rivals wait for the result after the race ends: without one the player left, and they go.
 		ResultGraceSeconds = 0.5,
 	},
+	-- City events on the map and as a column of light in the world (Phase 13).
+	EventFx = {
+		Glyph = { egg_rush = "parcel", meteor_shower = "sparkle", grand_prix = "flag", raccoon_raid = "paw", guardian_rampage = "shield", stash = "lock" },
+		Fill = { egg_rush = "Coral", meteor_shower = "Violet", grand_prix = "Sun", raccoon_raid = "Sky", guardian_rampage = "Warn", stash = "Sky" },
+		RaccoonDotFill = "Sky",
+	},
 	CallFx = {
 		MapFill = { sneak = "Sky", fire = "Warn", lost_pet = "Mint" },
 		BeaconWidthStuds = 2,

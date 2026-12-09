@@ -45,6 +45,7 @@ local ORDER = {
 	"ShowcaseController",
 	"JobController",
 	"CalloutFx",
+	"EventFx",
 	"RivalRenderer",
 	"RaceController",
 	"ReactionController",

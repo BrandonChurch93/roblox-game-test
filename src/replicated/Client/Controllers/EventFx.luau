@@ -1,0 +1,871 @@
+--!strict
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local UI = script.Parent.Parent:WaitForChild("UI")
+local Make = require(UI.Make)
+local Motion = require(UI.Motion)
+local Sfx = require(UI.Sfx)
+local Theme = require(UI.Theme)
+local Vfx = require(UI.Vfx)
+local ClientTestBus = require(script.Parent.ClientTestBus)
+local HudController = require(script.Parent.HudController)
+local JobController = require(script.Parent.JobController)
+local MinimapController = require(script.Parent.MinimapController)
+local StateController = require(script.Parent.StateController)
+local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local CityEventRules = require(Shared.CityEventRules)
+local Copy = require(Shared.Copy)
+local EventProps = require(Shared.EventProps)
+local Net = require(Shared.Net)
+local Config = Shared:WaitForChild("Config")
+local Events = require(Config.Events) :: any
+local Pets = require(Config.Pets) :: any
+local Text = require(Config.Text) :: any
+local ThemeConfig = require(Config.Theme) :: any
+local VfxConfig = require(Config.Vfx) :: any
+local World = require(Config.World) :: any
+
+local EventFx = {}
+
+type Faller = { Model: Model, Chute: Model?, Landed: boolean, Gone: boolean }
+type Streak = { Head: Part, Landed: boolean }
+type RaccoonView = {
+	Id: number,
+	Model: Model,
+	Foot: number,
+	Sack: Part,
+	SackAt: CFrame,
+	Dust: ParticleEmitter?,
+	DustPart: Part,
+	Pet: Model?,
+	PetId: string?,
+	Phase: string?,
+	PhaseSince: number,
+	Base: CFrame?,
+	Starred: boolean,
+}
+type StorkView = { Model: Model, Wings: { { Part: BasePart, Rest: CFrame, Side: number } }, Rest: { [BasePart]: CFrame }, Honked: boolean }
+
+local WORLD_PATH = { "CityEvent" }
+local STASH_PATH = { "RaccoonStash" }
+local STASH_TAG = "RaccoonStash"
+local MARKER = "event:"
+local LOOK = VfxConfig.Events
+local THEME = ThemeConfig.EventFx
+local PLAY = Events.Play
+local T = Text.Events
+local TAU = 2 * math.pi
+local PATROL = "patrol"
+
+local connections: { any } = {}
+local folder: Folder? = nil
+local beacon: Part? = nil
+local runKey = ""
+local stork: StorkView? = nil
+local crates: { [number]: Faller } = {}
+local meteors: { [number]: Streak } = {}
+local grid: Model? = nil
+local raccoons: { [number]: RaccoonView } = {}
+local raccoonSync: { [number]: CFrame } = {}
+local markerIds: { [string]: boolean } = {}
+local stripKey = ""
+local objective = ""
+local shakeUntil = 0
+local lastRampagePhase: string? = nil
+local chimed: { [string]: boolean } = {}
+
+local function row(): any
+	local value = StateController.getWorld(WORLD_PATH)
+	return if type(value) == "table" then value else nil
+end
+
+local function vector(list: any): Vector3?
+	return if type(list) == "table" and type(list[1]) == "number" then Vector3.new(list[1], list[2], list[3]) else nil
+end
+
+local function rootPosition(): Vector3?
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
+local function flat(a: Vector3, b: Vector3): number
+	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
+end
+
+local function eventName(id: string): string
+	local found = CityEventRules.rowOf(id)
+	return if found then found.Name else id
+end
+
+local function petName(id: string?): string
+	local found = id and Pets.ById[id]
+	return if found then found.Name else ""
+end
+
+local function number(value: any): string
+	return Copy.fillNumber(tonumber(value) or 0)
+end
+
+local function color(hex: string): Color3
+	return Color3.fromHex(hex)
+end
+
+local function piece(name: string, size: Vector3, tint: Color3, parent: Instance, props: { [string]: any }?): Part
+	local made = Make.new("Part", {
+		Name = name,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+		Material = Enum.Material.SmoothPlastic,
+		Color = tint,
+		Size = size,
+	}, parent)
+	for key, value in props or {} do
+		(made :: any)[key] = value
+	end
+	return made
+end
+
+local function shakeFrom(at: Vector3?)
+	local here = rootPosition()
+	if at and here and flat(at, here) <= LOOK.Shake.RangeStuds and not Motion.isReduced() then
+		shakeUntil = os.clock() + LOOK.Shake.Seconds
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Markers, beacon and the strip
+--------------------------------------------------------------------------------
+
+local function setMarker(id: string, marker: MinimapController.Marker?)
+	MinimapController.setMarker(MARKER .. id, marker)
+	markerIds[id] = if marker then true else nil
+end
+
+local function clearMarkers(keep: { [string]: boolean })
+	for id in markerIds do
+		if not keep[id] then
+			setMarker(id, nil)
+		end
+	end
+end
+
+local function setBeacon(at: Vector3?, fill: string?)
+	if not at or not fill then
+		if beacon then
+			beacon:Destroy()
+			beacon = nil
+		end
+		return
+	end
+	local look = LOOK.Marker
+	if not beacon then
+		local made = piece("EventBeacon", Vector3.new(look.BeaconHeightStuds, look.BeaconWidthStuds, look.BeaconWidthStuds), Theme.color(fill), folder :: Folder, {
+			Shape = Enum.PartType.Cylinder,
+			Material = Enum.Material.Neon,
+		})
+		beacon = made
+	end
+	local column = beacon :: Part
+	column.Color = Theme.color(fill)
+	local here = rootPosition()
+	column.Transparency = if here and flat(here, at) <= look.HideWithinStuds then 1 else look.BeaconTransparency
+	column.CFrame = CFrame.new(at + Vector3.new(0, look.BeaconHeightStuds / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+end
+
+local function myHolds(): { any }
+	local list = {}
+	local patrol = StateController.get("Role") == PATROL
+	for _, hold in StateController.getWorld(STASH_PATH) or {} do
+		if hold.Owner == Players.LocalPlayer.UserId or patrol then
+			table.insert(list, hold)
+		end
+	end
+	return list
+end
+
+local function stashPoint(): Vector3?
+	for _, part in CollectionService:GetTagged(STASH_TAG) do
+		if part:IsA("BasePart") then
+			return part.Position
+		end
+	end
+	return nil
+end
+
+local function isRacer(info: any): boolean
+	for _, racer in info.Racers or {} do
+		if racer.UserId == Players.LocalPlayer.UserId then
+			return true
+		end
+	end
+	return false
+end
+
+local function objectiveFor(current: any): string
+	if current and current.Phase == "running" then
+		local info = current.Info or {}
+		local lines = T.Objective
+		if current.Id == "egg_rush" then
+			return Copy.named(lines.egg_rush, { district = info.Name or "", opened = number(info.Opened), total = number(info.Total) })
+		elseif current.Id == "meteor_shower" then
+			return Copy.named(lines.meteor_shower, { taken = number(info.Taken), total = number(info.Total) })
+		elseif current.Id == "grand_prix" then
+			if info.Phase == "racing" then
+				return if isRacer(info) then Copy.named(lines.grand_prix_racing, { route = info.Name or "" }) else ""
+			end
+			return Copy.named(lines.grand_prix, { route = info.Name or "" })
+		elseif current.Id == "raccoon_raid" then
+			return lines.raccoon_raid
+		elseif current.Id == "guardian_rampage" then
+			return Copy.named(lines.guardian_rampage, { guardian = info.Guardian or "", bonks = number(info.Bonks), need = number(info.Need) })
+		end
+	end
+	for _, hold in myHolds() do
+		if hold.Owner == Players.LocalPlayer.UserId then
+			return Copy.named(T.Objective.raccoon_stash, { pet = petName(hold.Pet), left = number(math.max(0, hold.Need - hold.Bonks)) })
+		end
+	end
+	return ""
+end
+
+local function refreshStrip(current: any)
+	local strip = HudController.strip()
+	local key = ""
+	local endsAt: number? = nil
+	local template: string? = nil
+	if current and current.Phase == "warning" then
+		key, endsAt, template = `w{current.Id}{current.StartsAt}`, current.StartsAt, T.Strip.Warning
+	elseif current and current.Phase == "running" then
+		key, endsAt, template = `r{current.Id}{current.EndsAt}`, current.EndsAt, T.Strip.Running
+	end
+	if key ~= stripKey then
+		stripKey = key
+		if endsAt and template then
+			local name = eventName(current.Id)
+			local line = template
+			strip:setWarning(endsAt, function(clock: string): string
+				return Copy.named(line, { event = name, time = clock })
+			end)
+		else
+			strip:setWarning(nil)
+		end
+	end
+	local text = objectiveFor(current)
+	if text ~= objective then
+		objective = text
+		strip:setObjective(if text ~= "" then text else nil)
+	end
+end
+
+local function refreshMarkers(current: any)
+	local keep: { [string]: boolean } = {}
+	local live = current and (current.Phase == "warning" or current.Phase == "running")
+	local at = if live then vector(current.Marker) else nil
+	local id = if live then current.Id else nil
+	local showMain = at ~= nil and not (id == "raccoon_raid" and current.Phase == "running")
+	if showMain and at and id then
+		keep.main = true
+		setMarker("main", { Glyph = THEME.Glyph[id], Fill = THEME.Fill[id], At = Vector2.new(at.X, at.Z), RadiusStuds = current.Radius, Name = eventName(id) })
+	end
+	setBeacon(if showMain then at else nil, if id then THEME.Fill[id] else nil)
+	if live and id == "raccoon_raid" and current.Phase == "running" then
+		for raccoonId, view in raccoons do
+			local frame = raccoonSync[raccoonId]
+			if frame and view.Model.Parent then
+				local key = `raccoon{raccoonId}`
+				keep[key] = true
+				setMarker(key, { Glyph = THEME.Glyph.raccoon_raid, Fill = THEME.RaccoonDotFill, At = Vector2.new(frame.X, frame.Z), Name = T.Map.raccoon_raid })
+			end
+		end
+	end
+	if live and id == "meteor_shower" and current.Phase == "running" then
+		local now = StateController.serverNow()
+		for index, meteor in (current.Info or {}).Meteors or {} do
+			local to = vector(meteor.To)
+			if to and not meteor.Taken and now >= meteor.FallAt then
+				local key = `meteor{index}`
+				keep[key] = true
+				setMarker(key, { Glyph = THEME.Glyph.meteor_shower, Fill = THEME.Fill.meteor_shower, At = Vector2.new(to.X, to.Z), Name = T.Map.meteor_shower })
+			end
+		end
+	end
+	if #myHolds() > 0 then
+		local stash = stashPoint()
+		if stash then
+			keep.stash = true
+			setMarker("stash", { Glyph = THEME.Glyph.stash, Fill = THEME.Fill.stash, At = Vector2.new(stash.X, stash.Z), Name = T.Map.stash })
+		end
+	end
+	clearMarkers(keep)
+end
+
+--------------------------------------------------------------------------------
+-- Egg Rush: the Stork Express and its crates
+--------------------------------------------------------------------------------
+
+local function buildStork(): StorkView
+	local model = EventProps.stork()
+	local pivot = model:GetPivot()
+	local rest: { [BasePart]: CFrame } = {}
+	local wings = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanQuery = false
+			rest[part] = pivot:ToObjectSpace(part.CFrame)
+			local side = part:GetAttribute("Side")
+			if part.Name == "Wing" or part.Name == "WingTip" then
+				local sign = if type(side) == "number" then side else (if rest[part].X > 0 then 1 else -1)
+				table.insert(wings, { Part = part, Rest = rest[part], Side = sign })
+			end
+		end
+	end
+	model.Parent = folder
+	return { Model = model, Wings = wings, Rest = rest, Honked = false }
+end
+
+local function renderStork(info: any, now: number, clock: number)
+	local center = vector(info.Center)
+	local heading = if type(info.Heading) == "table" then Vector3.new(info.Heading[1], 0, info.Heading[2]) else nil
+	local flying = center and heading and type(info.StartedAt) == "number" and now >= info.StartedAt and now <= info.StartedAt + info.StorkSeconds
+	if not flying or not center or not heading then
+		if stork then
+			stork.Model:Destroy()
+			stork = nil
+		end
+		return
+	end
+	local view = stork or buildStork()
+	stork = view
+	local look = LOOK.Stork
+	local at = CityEventRules.storkAt(center, heading, info.StartedAt, now)
+	local still = Motion.isReduced()
+	local bob = if still then 0 else math.sin(clock * look.BobHz * TAU) * look.BobStuds
+	local frame = CFrame.lookAt(at, at + heading) + Vector3.new(0, bob, 0)
+	for part, offset in view.Rest do
+		part.CFrame = frame * offset
+	end
+	local flap = if still then 0 else math.sin(clock * look.WingFlapHz * TAU) * math.rad(look.WingFlapDeg)
+	local hingeX = look.Body[1] / 2 - 1
+	for _, wing in view.Wings do
+		local hinge = CFrame.new(wing.Side * hingeX, wing.Rest.Y, 0)
+		wing.Part.CFrame = frame * hinge * CFrame.Angles(0, 0, wing.Side * flap) * hinge:Inverse() * wing.Rest
+	end
+	if not view.Honked then
+		view.Honked = true
+		Sfx.play("goose_honk", view.Model.PrimaryPart)
+	end
+end
+
+local function buildFaller(): Faller
+	local model = EventProps.crate(nil, false)
+	model.Parent = folder
+	local chute = EventProps.parachute()
+	chute.Parent = folder
+	return { Model = model, Chute = chute, Landed = false, Gone = false }
+end
+
+local function foldChute(chute: Model)
+	local parts = {}
+	for _, part in chute:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			table.insert(parts, part)
+		end
+	end
+	if Motion.isReduced() then
+		chute:Destroy()
+		return
+	end
+	for _, part in parts do
+		Motion.tween(part, LOOK.Parachute.FoldSeconds, { Transparency = 1 })
+	end
+	task.delay(LOOK.Parachute.FoldSeconds, function()
+		chute:Destroy()
+	end)
+end
+
+local function renderCrates(info: any, now: number)
+	local look = LOOK.Parachute
+	local size = LOOK.Crate.SizeStuds
+	for index, crate in info.Crates or {} do
+		local view = crates[index]
+		local from, to = vector(crate.From), vector(crate.To)
+		if not (from and to) or now < crate.DropAt then
+			continue
+		end
+		if now >= crate.LandAt + look.LandHoldSeconds then
+			if view and not view.Gone then
+				view.Gone = true
+				view.Model:Destroy()
+			end
+			continue
+		end
+		if not view then
+			view = buildFaller()
+			crates[index] = view
+		end
+		local faller = view :: Faller
+		if faller.Gone then
+			continue
+		end
+		local share = math.clamp((now - crate.DropAt) / math.max(crate.LandAt - crate.DropAt, 1e-3), 0, 1)
+		local at = from:Lerp(to, share)
+		local sway = CFrame.new()
+		if share < 1 and not Motion.isReduced() then
+			local phase = (now - crate.DropAt) * look.SwayHz * TAU
+			sway = CFrame.Angles(math.sin(phase) * math.rad(look.SwayDeg), 0, math.cos(phase) * math.rad(look.SwayDeg) * 0.6)
+		end
+		local hang = CFrame.new(at + Vector3.new(0, size, 0)) * sway
+		faller.Model:PivotTo(hang * CFrame.new(0, -size, 0))
+		if faller.Chute then
+			faller.Chute:PivotTo(hang)
+		end
+		if share >= 1 and not faller.Landed then
+			faller.Landed = true
+			Vfx.puff(to, 6)
+			Sfx.play("car_bump", faller.Model.PrimaryPart)
+			shakeFrom(to)
+			if faller.Chute then
+				foldChute(faller.Chute)
+				faller.Chute = nil
+			end
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Meteor Shower
+--------------------------------------------------------------------------------
+
+local function buildStreak(): Streak
+	local look = LOOK.Meteor
+	local head = piece("Meteor", Vector3.one * look.HeadStuds, color(look.Head), folder :: Folder, { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon })
+	local attachment = Instance.new("Attachment")
+	attachment.Parent = head
+	local trail = Instance.new("ParticleEmitter")
+	trail.Texture = LOOK.SmokeTexture
+	trail.Color = ColorSequence.new(color(look.Trail[1]), color(look.Trail[2]))
+	trail.LightEmission = 1
+	trail.Size = NumberSequence.new(look.TrailSize[1], look.TrailSize[2])
+	trail.Lifetime = NumberRange.new(look.TrailLife[1], look.TrailLife[2])
+	trail.Rate = if Motion.isReduced() then look.TrailRate / 4 else look.TrailRate
+	trail.Speed = NumberRange.new(0)
+	trail.Transparency = NumberSequence.new(0.1, 1)
+	trail.Parent = attachment
+	return { Head = head, Landed = false }
+end
+
+local function ring(at: Vector3)
+	local look = LOOK.Meteor
+	local seconds = PLAY.Meteors.RingSeconds
+	local made = piece("Ring", Vector3.new(0.2, look.RingStuds[1], look.RingStuds[1]), color(look.Ring), folder :: Folder, {
+		Shape = Enum.PartType.Cylinder,
+		Material = Enum.Material.Neon,
+		Transparency = look.RingTransparency[1],
+		CFrame = CFrame.new(at + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+	})
+	Motion.tween(made, seconds, { Size = Vector3.new(0.2, look.RingStuds[2], look.RingStuds[2]), Transparency = look.RingTransparency[2] })
+	task.delay(seconds, function()
+		made:Destroy()
+	end)
+end
+
+local function renderMeteors(info: any, now: number)
+	for index, meteor in info.Meteors or {} do
+		local from, to = vector(meteor.From), vector(meteor.To)
+		local view = meteors[index]
+		if not (from and to) or now < meteor.FallAt or (view and view.Landed) then
+			continue
+		end
+		if not view then
+			view = buildStreak()
+			meteors[index] = view
+		end
+		local streak = view :: Streak
+		local share = math.clamp((now - meteor.FallAt) / math.max(meteor.LandAt - meteor.FallAt, 1e-3), 0, 1)
+		streak.Head.CFrame = CFrame.new(from:Lerp(to, share * share))
+		if share >= 1 then
+			streak.Landed = true
+			streak.Head.Transparency = 1
+			local emitter = streak.Head:FindFirstChildWhichIsA("ParticleEmitter", true)
+			if emitter then
+				emitter.Enabled = false
+			end
+			task.delay(LOOK.Meteor.TrailLife[2], function()
+				streak.Head:Destroy()
+			end)
+			ring(to)
+			Vfx.puff(to, 10)
+			Sfx.play("car_land", streak.Head)
+			shakeFrom(to)
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Grand Prix: the start grid
+--------------------------------------------------------------------------------
+
+local function buildGrid(info: any): Model?
+	local data = info.Grid
+	if type(data) ~= "table" then
+		return nil
+	end
+	local look = LOOK.Grid
+	local play = PLAY.GrandPrix
+	local ground = Vector3.new(data[1], data[2], data[3])
+	local facing = Vector3.new(data[4], 0, data[5]).Unit
+	local right = facing:Cross(Vector3.yAxis).Unit
+	local model = Instance.new("Model")
+	model.Name = "StartGrid"
+	local line = color(look.Line)
+	local width = play.GridAcrossStuds * look.SlotShare[1]
+	local length = play.GridRowStuds * look.SlotShare[2]
+	for index = 1, play.MaxRacers do
+		local slot = CityEventRules.gridSlot(ground, facing, index)
+		local frame = CFrame.lookAt(slot, slot + facing) + Vector3.new(0, look.Lift, 0)
+		for _, side in { -1, 1 } do
+			piece("Side", Vector3.new(look.LineStuds, 0.1, length), line, model, { CFrame = frame * CFrame.new(side * width / 2, 0, 0) })
+		end
+		piece("Front", Vector3.new(width, 0.1, look.LineStuds), line, model, { CFrame = frame * CFrame.new(0, 0, -length / 2) })
+	end
+	local span = play.JoinAcrossStuds
+	for _, side in { -1, 1 } do
+		local base = ground + right * side * span / 2
+		piece("Post", Vector3.new(look.PostWidthStuds, look.PostStuds, look.PostWidthStuds), color(look.Banner[1]), model, { CFrame = CFrame.new(base + Vector3.new(0, look.PostStuds / 2, 0)), CastShadow = true })
+	end
+	local checks = look.BannerChecks
+	local cell = span / checks
+	for row = 0, 1 do
+		for index = 0, checks - 1 do
+			local along = -span / 2 + cell * (index + 0.5)
+			local at = ground + right * along + Vector3.new(0, look.PostStuds - look.BannerHeightStuds / 4 - row * look.BannerHeightStuds / 2, 0)
+			piece("Check", Vector3.new(cell, look.BannerHeightStuds / 2, 0.2), color(look.Banner[(index + row) % 2 + 1]), model, { CFrame = CFrame.lookAt(at, at + facing) })
+		end
+	end
+	model.Parent = folder
+	return model
+end
+
+local function renderGrid(info: any, now: number)
+	local keep = info.Phase == "signup" or (info.Phase == "racing" and type(info.GoAt) == "number" and now < info.GoAt + LOOK.Grid.KeepAfterGoSeconds)
+	if keep and not grid then
+		grid = buildGrid(info)
+	elseif not keep and grid then
+		grid:Destroy()
+		grid = nil
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Raccoon Raid
+--------------------------------------------------------------------------------
+
+local function buildRaccoon(id: number): RaccoonView?
+	local look = LOOK.Raccoon
+	local model = JobController.petModel(look.Pet)
+	if not model then
+		return nil
+	end
+	model:ScaleTo(model:GetScale() * look.Scale)
+	local pivot = model:GetPivot()
+	local box, size = model:GetBoundingBox()
+	local foot = pivot.Y - (box.Y - size.Y / 2)
+	local backAt = pivot:ToObjectSpace(box * CFrame.new(0, size.Y * 0.15, size.Z * 0.42))
+	local sackSize = look.SackStuds * look.Scale
+	local sack = piece("Sack", Vector3.one * sackSize, color(look.Sack), model, { Shape = Enum.PartType.Ball, Material = Enum.Material.Fabric, CastShadow = true })
+	local dustPart = piece("Dust", Vector3.one * 0.2, color(look.Sack), model, { Transparency = 1 })
+	local dust = Vfx.dust(dustPart)
+	if dust then
+		Vfx.setDust(dust, false)
+	end
+	model.Name = `Raccoon{id}`
+	model.Parent = folder
+	return { Id = id, Model = model, Foot = foot, Sack = sack, SackAt = backAt, Dust = dust, DustPart = dustPart, Pet = nil, PetId = nil, Phase = nil, PhaseSince = 0, Base = nil, Starred = false }
+end
+
+local function renderRaccoon(view: RaccoonView, data: any, dt: number, clock: number)
+	local look = LOOK.Raccoon
+	local target = raccoonSync[view.Id]
+	if not target then
+		view.Model.Parent = nil
+		return
+	end
+	view.Model.Parent = folder
+	if data.Phase ~= view.Phase then
+		if data.Phase == "flee" then
+			Sfx.play("sneak_alert", view.Sack)
+		end
+		view.Phase = data.Phase
+		view.PhaseSince = clock
+	end
+	local base = if view.Base then view.Base:Lerp(target, 1 - math.exp(-dt * look.FollowSharpness)) else target
+	view.Base = base
+	local since = clock - view.PhaseSince
+	local still = Motion.isReduced()
+	local body = base
+	local running = data.Phase == "flee" or data.Phase == "leave"
+	if data.Phase == "out" then
+		local share = math.clamp(since / look.OutSeconds, 0, 1)
+		body = base * CFrame.new(0, -look.OutDepthStuds * (1 - share), 0)
+	elseif data.Phase == "bonked" then
+		local share = math.clamp(since / look.FlopSeconds, 0, 1)
+		body = base * CFrame.Angles(0, 0, math.rad(90) * share)
+		if not view.Starred then
+			view.Starred = true
+			Vfx.stars(view.Sack, PLAY.Raccoons.FlopSeconds)
+		end
+	elseif not still then
+		local hz = if running then look.RunHz else look.TiptoeHz
+		local bob = math.abs(math.sin(clock * hz * math.pi)) * look.BobStuds
+		local lean = if running then math.rad(look.LeanDeg) else 0
+		local wiggle = if data.Phase == "grab" then math.sin(clock * look.WiggleHz * TAU) * math.rad(look.WiggleDeg) else 0
+		body = base * CFrame.new(0, bob, 0) * CFrame.Angles(-lean, wiggle, 0)
+	end
+	local frame = body * CFrame.new(0, view.Foot, 0)
+	view.Model:PivotTo(frame)
+	view.Sack.CFrame = frame * view.SackAt
+	view.DustPart.CFrame = base
+	if view.Dust then
+		Vfx.setDust(view.Dust, running)
+	end
+	local wantPet: string? = if data.Phase == "flee" and data.Pet then data.Pet else nil
+	if wantPet ~= view.PetId then
+		if view.Pet then
+			view.Pet:Destroy()
+			view.Pet = nil
+		end
+		view.PetId = wantPet
+		if wantPet then
+			local pet = JobController.petModel(wantPet)
+			if pet then
+				pet:ScaleTo(pet:GetScale() * look.PetScale)
+				pet.Parent = view.Model
+				view.Pet = pet
+			end
+		end
+	end
+	if view.Pet then
+		local top = view.Sack.CFrame * CFrame.new(0, view.Sack.Size.Y / 2, 0)
+		local _, petSize = view.Pet:GetBoundingBox()
+		view.Pet:PivotTo(CFrame.new(top.Position + Vector3.new(0, petSize.Y / 2, 0)) * body.Rotation)
+	end
+end
+
+local function renderRaccoons(info: any, dt: number, clock: number)
+	local seen: { [number]: boolean } = {}
+	for _, data in info.Raccoons or {} do
+		seen[data.Id] = true
+		local view = raccoons[data.Id]
+		if not view then
+			view = buildRaccoon(data.Id)
+			if not view then
+				continue
+			end
+			raccoons[data.Id] = view
+		end
+		renderRaccoon(view :: RaccoonView, data, dt, clock)
+	end
+	for id, view in raccoons do
+		if not seen[id] then
+			view.Model:Destroy()
+			raccoons[id] = nil
+			raccoonSync[id] = nil
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Guardian Rampage
+--------------------------------------------------------------------------------
+
+local function rampageAt(current: any): Vector3?
+	local runtime = workspace:FindFirstChild(World.Runtime.Root)
+	local guardians = runtime and runtime:FindFirstChild("Guardians")
+	local root = guardians and guardians:FindFirstChild("rampage")
+	if root and root:IsA("BasePart") then
+		return root.Position
+	end
+	return vector(current.Marker)
+end
+
+local function renderRampage(current: any)
+	local phase = (current.Info or {}).Phase
+	if phase ~= lastRampagePhase then
+		lastRampagePhase = phase
+		if phase == "swat" then
+			shakeFrom(rampageAt(current))
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Frame
+--------------------------------------------------------------------------------
+
+local function clearViews()
+	if stork then
+		stork.Model:Destroy()
+		stork = nil
+	end
+	for _, view in crates do
+		if not view.Gone then
+			view.Model:Destroy()
+		end
+		if view.Chute then
+			view.Chute:Destroy()
+		end
+	end
+	table.clear(crates)
+	for _, streak in meteors do
+		streak.Head:Destroy()
+	end
+	table.clear(meteors)
+	if grid then
+		grid:Destroy()
+		grid = nil
+	end
+	for _, view in raccoons do
+		view.Model:Destroy()
+	end
+	table.clear(raccoons)
+	table.clear(raccoonSync)
+	lastRampagePhase = nil
+end
+
+local function chime(current: any)
+	local key = `{current.Id}{current.StartsAt}{current.Phase}`
+	if chimed[key] then
+		return
+	end
+	chimed[key] = true
+	local fresh = if current.Phase == "warning" then StateController.serverNow() - current.WarnAt else StateController.serverNow() - current.StartsAt
+	if fresh <= 3 then
+		Sfx.play(if current.Phase == "warning" then "call_chirp" else "chime")
+	end
+end
+
+local function frame(dt: number)
+	local current = row()
+	local key = if current and current.Phase ~= "results" then `{current.Id}{current.StartsAt}` else ""
+	if key ~= runKey then
+		runKey = key
+		clearViews()
+	end
+	local now = StateController.serverNow()
+	local clock = os.clock()
+	if current and current.Phase == "running" then
+		local info = current.Info or {}
+		if current.Id == "egg_rush" then
+			renderStork(info, now, clock)
+			renderCrates(info, now)
+		elseif current.Id == "meteor_shower" then
+			renderMeteors(info, now)
+		elseif current.Id == "grand_prix" then
+			renderGrid(info, now)
+		elseif current.Id == "raccoon_raid" then
+			renderRaccoons(info, dt, clock)
+		elseif current.Id == "guardian_rampage" then
+			renderRampage(current)
+		end
+	end
+	if current and (current.Phase == "warning" or current.Phase == "running") then
+		chime(current)
+	end
+	refreshMarkers(current)
+	refreshStrip(current)
+end
+
+local function shake()
+	local left = shakeUntil - os.clock()
+	if left <= 0 or Motion.isReduced() then
+		return
+	end
+	local look = LOOK.Shake
+	local camera = workspace.CurrentCamera
+	local t = os.clock() * look.Hz * TAU
+	local fade = left / look.Seconds
+	camera.CFrame *= CFrame.new(math.sin(t) * look.Amplitude * fade, math.cos(t * 1.3) * look.Amplitude * fade, 0)
+end
+
+function EventFx.init()
+	ClientTestBus.register("eventView", function()
+		local raccoonList = {}
+		for id, view in raccoons do
+			raccoonList[tostring(id)] = { Shown = view.Model.Parent ~= nil, Phase = view.Phase, At = tostring(view.Model:GetPivot().Position), Pet = view.PetId }
+		end
+		local crateList = {}
+		for index, view in crates do
+			crateList[tostring(index)] = { Landed = view.Landed, Gone = view.Gone, At = if view.Gone then nil else tostring(view.Model:GetPivot().Position) }
+		end
+		local meteorList = {}
+		for index, streak in meteors do
+			meteorList[tostring(index)] = { Landed = streak.Landed }
+		end
+		local markerList = {}
+		for id, value in MinimapController.markers() do
+			if string.sub(id, 1, #MARKER) == MARKER then
+				markerList[id] = { Glyph = value.Glyph, Radius = value.RadiusStuds }
+			end
+		end
+		return {
+			Row = row(),
+			Stork = if stork then tostring(stork.Model:GetPivot().Position) else nil,
+			Crates = crateList,
+			Meteors = meteorList,
+			Grid = if grid then #grid:GetChildren() else 0,
+			Raccoons = raccoonList,
+			Markers = markerList,
+			Beacon = if beacon then tostring(beacon.Position) else nil,
+			Strip = stripKey,
+			Objective = objective,
+			Holds = StateController.getWorld(STASH_PATH),
+		}
+	end)
+end
+
+function EventFx.start()
+	local made = Instance.new("Folder")
+	made.Name = "EventView"
+	made.Parent = workspace
+	folder = made
+	table.insert(
+		connections,
+		Net.listen("EventSync", function(_at: number, rows: { any })
+			for _, entry in rows do
+				if entry[1] == "raccoon" then
+					raccoonSync[entry[2]] = CFrame.new(entry[3], entry[4], entry[5]) * CFrame.Angles(0, entry[6], 0)
+				end
+			end
+		end)
+	)
+	table.insert(connections, RunService.RenderStepped:Connect(frame))
+	RunService:BindToRenderStep("EventShake", Enum.RenderPriority.Camera.Value + 1, shake)
+end
+
+function EventFx.stop()
+	for _, connection in connections do
+		if typeof(connection) == "RBXScriptConnection" then
+			connection:Disconnect()
+		else
+			connection()
+		end
+	end
+	table.clear(connections)
+	RunService:UnbindFromRenderStep("EventShake")
+	clearViews()
+	clearMarkers({})
+	setBeacon(nil, nil)
+	if folder then
+		folder:Destroy()
+		folder = nil
+	end
+end
+
+return EventFx
