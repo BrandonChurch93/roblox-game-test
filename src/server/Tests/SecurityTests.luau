@@ -1,4 +1,5 @@
 --!strict
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,14 +10,27 @@ local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Net = require(Shared.Net)
 local Runner = require(Shared.Tests.Runner)
 local Types = require(Shared.Types)
+local Formulas = require(Shared.Formulas)
 local Game = require(Shared.Config.Game) :: any
+local Callouts = require(Shared.Config.Callouts) :: any
 local Services = script.Parent.Parent.Services
 local ActorService = require(Services.ActorService)
 local AdminService = require(Services.AdminService)
+local AnalyticsHub = require(Services.AnalyticsHub)
 local AntiExploit = require(Services.AntiExploit)
+local CalloutService = require(Services.CalloutService)
 local DataService = require(Services.DataService)
+local EconomyService = require(Services.EconomyService)
 local EggService = require(Services.EggService)
+local RoleService = require(Services.RoleService)
 local SprintService = require(Services.SprintService)
+
+local FIRE = Callouts.Kinds.fire
+-- Far past the flames' own spread, so no lit flame is in hose range.
+local OUT_OF_RANGE_STUDS = FIRE.HoseRangeStuds * 10
+local PRESSES = 30
+-- Heartbeat steps land a little before or after a flame's last bit of heat.
+local TIMING_SHARE = 0.9
 
 local FAKE_USER_ID = -930000
 local nextFake = FAKE_USER_ID
@@ -68,6 +82,42 @@ end
 local function readable(read: () -> any): any
 	local ok, value = pcall(read)
 	return if ok then value else nil
+end
+
+local function firePoint(): (string, Vector3)
+	for _, part in CollectionService:GetTagged("FirePoint") do
+		local id = part:GetAttribute("Id")
+		if part:IsA("BasePart") and type(id) == "string" then
+			return id, part.Position
+		end
+	end
+	error("no fire point", 0)
+end
+
+local function startFire(): Vector3
+	CalloutService.endAll()
+	local id, at = firePoint()
+	local ok, why = CalloutService.startCall("fire", { Kind = "fire", PointId = id } :: any)
+	assert(ok, why)
+	return at
+end
+
+local function analyticsMark(): { [any]: boolean }
+	local seen = {}
+	for _, entry in AnalyticsHub.recent() do
+		seen[entry] = true
+	end
+	return seen
+end
+
+local function analyticsSince(mark: { [any]: boolean }, name: string): number
+	local count = 0
+	for _, entry in AnalyticsHub.recent() do
+		if not mark[entry] and entry.Name == name then
+			count += 1
+		end
+	end
+	return count
 end
 
 return function(t: Runner.Context)
@@ -183,6 +233,89 @@ return function(t: Runner.Context)
 			if http ~= nil then
 				t.expect(http).equal(false)
 			end
+		end)
+	end)
+
+	t.describe("Call security", function()
+		t.test("the hose remote takes one boolean and nothing else", function()
+			t.expect((Net.accepts("CalloutSpray", true))).equal(true)
+			t.expect((Net.accepts("CalloutSpray", false))).equal(true)
+			t.expect((Net.accepts("CalloutSpray", 1))).equal(false)
+			t.expect((Net.accepts("CalloutSpray", "true"))).equal(false)
+			t.expect((Net.accepts("CalloutSpray", { On = true, Heat = 0 }))).equal(false)
+			t.expect((Net.accepts("CalloutSpray", true, 1e9))).equal(false)
+			t.expect((Net.accepts("CalloutSpray", true, Vector3.zero))).equal(false)
+			t.expect(Net.Remotes.CalloutSpray.Rate ~= nil).equal(true)
+		end)
+
+		t.test("the hose is refused by role, then busy, then distance, with each reason", function()
+			local at = startFire()
+			local stranger = fakeActor(at)
+			local ok, reason = CalloutService.spray(stranger, true)
+			t.expect(ok).equal(false)
+			t.expect(reason).equal(Net.Reason.NotAllowed)
+
+			local busy = fakeActor(at)
+			RoleService.switch(busy, FIRE.Role, true)
+			local busyId = busy.UserId
+			CalloutService.addBusyCheck(function(actor)
+				return actor.UserId == busyId
+			end)
+			ok, reason = CalloutService.spray(busy, true)
+			t.expect(ok).equal(false)
+			t.expect(reason).equal(Net.Reason.Busy)
+
+			local far = fakeActor(at + Vector3.new(OUT_OF_RANGE_STUDS, 0, 0))
+			RoleService.switch(far, FIRE.Role, true)
+			ok, reason = CalloutService.spray(far, true)
+			t.expect(ok).equal(false)
+			t.expect(reason).equal(Net.Reason.TooFar)
+
+			CalloutService.endAll()
+			local near = fakeActor(at)
+			RoleService.switch(near, FIRE.Role, true)
+			ok, reason = CalloutService.spray(near, true)
+			t.expect(ok).equal(false)
+			t.expect(reason).equal(Net.Reason.TooFar)
+		end)
+
+		t.test("pressing the hose over and over puts a fire out no faster, and the pay is the server's own", function()
+			CalloutService.endAll()
+			local _, at = firePoint()
+			local actor = ActorService.addSimulated("CallSecurity", { Data = DataService.template() }, at)
+			RoleService.switch(actor, FIRE.Role, true)
+			local mark = analyticsMark()
+			startFire()
+			local flames = 0
+			for _ in CalloutService.calls().Calls.fire.Heat do
+				flames += 1
+			end
+			local cashBefore = EconomyService.balance(actor, "Cash")
+			local started = os.clock()
+			local outAt: number? = nil
+			local limit = started + flames * FIRE.FlameSeconds * 3 + FIRE.OutSeconds
+			while CalloutService.running("fire") and os.clock() < limit do
+				for _ = 1, PRESSES do
+					CalloutService.spray(actor, true)
+				end
+				local row = CalloutService.calls().Calls.fire
+				if not outAt and row and row.Phase == "out" then
+					outAt = os.clock()
+				end
+				RunService.Heartbeat:Wait()
+			end
+			local seconds = (outAt or os.clock()) - started
+			local gained = EconomyService.balance(actor, "Cash") - cashBefore
+			local fastest = Formulas.callPay("fire", (actor.Data :: any).Reach, Formulas.callSpeedBonus("fire", 0), Formulas.callStreakBonus(0), EconomyService.multiplier(actor))
+			ActorService.remove(actor)
+			CalloutService.endAll()
+
+			t.expect(outAt ~= nil).equal(true)
+			t.expect(seconds >= flames * FIRE.FlameSeconds * TIMING_SHARE).equal(true)
+			t.expect(gained > 0).equal(true)
+			t.expect(gained <= math.floor(fastest + 0.5)).equal(true)
+			t.expect(analyticsSince(mark, "call_started")).equal(1)
+			t.expect(analyticsSince(mark, "call_done")).equal(1)
 		end)
 	end)
 end
