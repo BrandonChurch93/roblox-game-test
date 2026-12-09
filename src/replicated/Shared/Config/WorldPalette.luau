@@ -54,4 +54,6 @@ return {
 	Court = "#5AA9E0",
 	Cloud = "#F4F1FA",
 	CloudShade = "#D6D2EC",
+	Rainbow = { "#FF6B5B", "#FF9F45", "#FFD23F", "#7ED957", "#1FB5AC", "#5BB8FF", "#9B7BFF" },
+	Gold = "#E8B64C",
 }

@@ -241,6 +241,31 @@ return {
 		-- Pads sit just above the markings of the road they cover.
 		PadLiftStuds = 0.12,
 	},
+	-- Cloud Garden's floating ground (BuildClouds): a walkable top disc at each entry's Y, a rim of puffs, a belly of shaded puffs,
+	-- rainbow bridges from the main island to each islet, and the invisible net that returns a faller to Temple Station.
+	CloudBuild = {
+		Zone = "cloud",
+		Main = "cloud_main",
+		Seed = 909,
+		TopThicknessStuds = 6,
+		Top = "Cloud",
+		Shade = "CloudShade",
+		Rim = { SpacingStuds = 18, DiameterStuds = { 24, 34 }, AboveStuds = 5, InsetStuds = 3 },
+		-- Rings of shaded puffs under the top: radius share, drop below the top, diameter share of the entry's radius.
+		Belly = {
+			{ RadiusShare = 0.78, DropStuds = 16, DiameterShare = 0.36 },
+			{ RadiusShare = 0.42, DropStuds = 34, DiameterShare = 0.5 },
+			{ RadiusShare = 0, DropStuds = 52, DiameterShare = 0.7 },
+		},
+		-- Low mounds on the main island's top, outside the nursery.
+		Mounds = { Count = 7, DiameterStuds = { 26, 44 }, AboveStuds = 3, FromShare = 0.7, ToShare = 0.88 },
+		-- Rim gaps: where the Sky Launch rail lands on the west edge, and where each bridge meets an island.
+		Gaps = { cloud_main = { { BearingDeg = 270, HalfStuds = 22 } } },
+		BridgeGapStuds = 10,
+		Bridge = { WidthStuds = 10, ArchStuds = 6, Pieces = 6, ThicknessStuds = 0.8, OverlapStuds = 6, Colors = { "Rainbow.1", "Rainbow.2", "Rainbow.3", "Rainbow.4", "Rainbow.5", "Rainbow.6", "Rainbow.7" } },
+		BridgeRail = { HeightStuds = 2.6, BarStuds = 0.5, PostStuds = 0.6, Color = "Gold" },
+		Net = { DropStuds = 140, ThicknessStuds = 12, MarginStuds = 120, Tag = "CloudNet" },
+	},
 	StreetLamp = {
 		-- At street level a taller, thicker lamp outweighed the homes beside it.
 		HeightStuds = 18,
