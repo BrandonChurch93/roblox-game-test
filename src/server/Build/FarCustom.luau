@@ -435,40 +435,67 @@ function Far.lookout(lot: Lot, _helpers: Helpers)
 	signPost(lot, spec.Sign, top)
 end
 
--- One villa in its own frame (front -z): a stone plinth, two floors, a terracotta gable roof, shuttered windows, a door, a garage, a balcony and a chimney.
-local function villa(lot: Lot, frame: CFrame, v: any, wall: string, random: Random)
+-- One villa in its own frame (front -z): a stone plinth, one to three floors, a terracotta gable or a flat roof terrace, shuttered windows,
+-- a door with a porch lamp, a garage, a balcony on each upper floor and a chimney. `kind` is one of the spec's Variants.
+local function villa(lot: Lot, frame: CFrame, v: any, kind: any, wall: string, random: Random)
 	local Kit = lot.m.Kit
 	local model = Kit.group("Villa", lot.model)
-	local bx, bz = v.BodyStuds[1], v.BodyStuds[2]
-	local height = v.FloorStuds * v.Floors
+	local bx, bz = kind.BodyStuds[1], kind.BodyStuds[2]
+	local floors = kind.Floors
+	local height = v.FloorStuds * floors
 	local function box(name: string, size: Vector3, at: Vector3, color: string, props: { [string]: any }?): Part
 		local p: { [string]: any } = props or {}
 		p.Name = name
 		p.Size = size
 		p.CFrame = frame * CFrame.new(at)
 		p.Color = lot.color(color)
-		p.Parent = model
+		if p.Parent == nil then
+			p.Parent = model
+		end
 		return Kit.part(p)
 	end
 	box("Plinth", Vector3.new(bx + 0.8, v.BaseStuds, bz + 0.8), Vector3.new(0, v.BaseStuds / 2 - 0.4, 0), v.Base)
 	box("Body", Vector3.new(bx, height, bz), Vector3.new(0, height / 2, 0), wall)
 	local roof = v.Roof
 	local over = roof.OverhangStuds
-	box("Eave", Vector3.new(bx + over * 2, roof.ThicknessStuds, bz + over * 2), Vector3.new(0, height + roof.ThicknessStuds / 2, 0), "Hills.TerracottaDark")
-	for _, side in { -1, 1 } do
-		local depth = bz / 2 + over
-		Kit.wedge({
-			Name = "Roof",
-			Size = Vector3.new(bx + over * 2, roof.RiseStuds, depth),
-			CFrame = frame * CFrame.new(0, height + roof.ThicknessStuds + roof.RiseStuds / 2, side * depth / 2) * CFrame.Angles(0, if side < 0 then 0 else math.pi, 0),
-			Color = lot.color("Hills.Terracotta"),
-			Parent = model,
-		})
+	if kind.RoofKind == "flat" then
+		local t = v.Terrace
+		local thick, high = t.ParapetStuds[1], t.ParapetStuds[2]
+		local deckY = height + roof.ThicknessStuds
+		box("RoofSlab", Vector3.new(bx + 0.4, roof.ThicknessStuds, bz + 0.4), Vector3.new(0, height + roof.ThicknessStuds / 2, 0), t.Floor)
+		for layer, rise in { { high, 0, t.Parapet }, { t.CopingStuds, high, t.Coping } } do
+			local y = deckY + rise[2] + rise[1] / 2
+			local coping = layer == 2
+			local grow = if coping then 0.3 else 0
+			local name = if coping then "Coping" else "Parapet"
+			for _, side in { -1, 1 } do
+				box(name, Vector3.new(bx + 0.4 + grow, rise[1], thick + grow), Vector3.new(0, y, side * (bz / 2 + 0.2 - thick / 2)), rise[3], { CastShadow = not coping })
+				box(name, Vector3.new(thick + grow, rise[1], bz + 0.4 - thick * 2), Vector3.new(side * (bx / 2 + 0.2 - thick / 2), y, 0), rise[3], { CastShadow = not coping })
+			end
+		end
+		lot.m.Props.umbrella(lot.m, model, frame * Vector3.new(-bx * t.UmbrellaAt[1], deckY, bz * t.UmbrellaAt[2]), lot.color(t.Umbrella))
+		local l = t.LoungerStuds
+		for _, side in { -1, 1 } do
+			box("Lounger", Vector3.new(l[1], l[2], l[3]), Vector3.new(-bx * t.UmbrellaAt[1] + side * (l[1] + 0.8) / 2, deckY + l[2] / 2, bz * t.UmbrellaAt[2]), t.Lounger, { Decor = true })
+		end
+	else
+		box("Eave", Vector3.new(bx + over * 2, roof.ThicknessStuds, bz + over * 2), Vector3.new(0, height + roof.ThicknessStuds / 2, 0), "Hills.TerracottaDark")
+		for _, side in { -1, 1 } do
+			local depth = bz / 2 + over
+			Kit.wedge({
+				Name = "Roof",
+				Size = Vector3.new(bx + over * 2, roof.RiseStuds, depth),
+				CFrame = frame * CFrame.new(0, height + roof.ThicknessStuds + roof.RiseStuds / 2, side * depth / 2) * CFrame.Angles(0, if side < 0 then 0 else math.pi, 0),
+				Color = lot.color("Hills.Terracotta"),
+				Parent = model,
+			})
+		end
+		local ch = v.Chimney
+		box("Chimney", Vector3.new(ch.Studs[1], ch.Studs[2], ch.Studs[3]), Vector3.new(bx * 0.28, height + ch.Studs[2] / 2 + roof.RiseStuds * 0.4, bz * 0.18), ch.Color)
 	end
-	local ch = v.Chimney
-	box("Chimney", Vector3.new(ch.Studs[1], ch.Studs[2], ch.Studs[3]), Vector3.new(bx * 0.28, height + ch.Studs[2] / 2 + roof.RiseStuds * 0.4, bz * 0.18), ch.Color)
 
-	local w = v.Windows
+	local w = table.clone(v.Windows)
+	w.Shutter = kind.Shutter
 	local function window(face: string, along: number, sill: number)
 		local out = w.ProudStuds / 2
 		local at, size, shutterAxis
@@ -493,37 +520,79 @@ local function villa(lot: Lot, frame: CFrame, v: any, wall: string, random: Rand
 			box("Shutter", shutterSize, at + offset, w.Shutter, { Decor = true, CastShadow = false })
 		end
 	end
-	local upper = v.FloorStuds + w.SillStuds
-	for _, x in { -w.EveryStuds, 0, w.EveryStuds } do
-		window("front", x, upper)
-		window("back", x, upper)
-	end
-	window("back", -w.EveryStuds * 0.6, w.SillStuds)
-	window("back", w.EveryStuds * 0.6, w.SillStuds)
-	for _, face in { "left", "right" } do
-		for _, z in { -w.EveryStuds * 0.7, w.EveryStuds * 0.7 } do
-			window(face, z, upper)
+	-- Windows spaced EveryStuds apart, as many as the span holds, centred on it.
+	local function spread(span: number): { number }
+		local count = math.max(1, math.floor(span / w.EveryStuds))
+		local list = {}
+		for index = 1, count do
+			table.insert(list, (index - (count + 1) / 2) * w.EveryStuds)
 		end
+		return list
+	end
+	for floor = 2, floors do
+		local sill = (floor - 1) * v.FloorStuds + w.SillStuds
+		for _, x in spread(bx) do
+			window("front", x, sill)
+			window("back", x, sill)
+		end
+		for _, face in { "left", "right" } do
+			for _, z in spread(bz - w.EveryStuds) do
+				window(face, z, sill)
+			end
+		end
+	end
+	for _, x in spread(bx - w.EveryStuds) do
+		window("back", x, w.SillStuds)
+	end
+	for _, face in { "left", "right" } do
 		window(face, 0, w.SillStuds)
 	end
 
 	local door = v.Door
-	local doorX = -bx * 0.22
+	local doorX = -bx * kind.DoorShare
 	box("DoorFrame", Vector3.new(door.WidthStuds + 1, door.HeightStuds + 0.6, 0.5), Vector3.new(doorX, (door.HeightStuds + 0.6) / 2, -bz / 2 - 0.2), door.Frame)
 	box("Door", Vector3.new(door.WidthStuds, door.HeightStuds, 0.5), Vector3.new(doorX, door.HeightStuds / 2, -bz / 2 - 0.35), door.Color)
 	local pointSize = lot.m.City.Shell.DoorPointStuds
 	lot.tagPoint("DoorPoint", "DoorPoint", frame * Vector3.new(doorX, pointSize / 2, -bz / 2 - pointSize * 2), frame.LookVector, { Zone = lot.row.Zone })
+	-- A front window fits beside the door only where the door sits near the middle (the wide one floor villa).
+	local frontRoom = (doorX - door.WidthStuds / 2 - 1) - (-bx / 2 + 1)
+	if frontRoom >= w.WidthStuds + w.ShutterStuds * 2 then
+		window("front", -bx / 2 + 1 + frontRoom / 2, w.SillStuds)
+	end
+
+	-- A wall lantern beside the door on the side away from the garage (G12.4 round 1: the villas went dark at night).
+	local porch = v.Porch
+	local lamp = Kit.group("PorchLamp", model)
+	local lampX = doorX - door.WidthStuds / 2 - porch.GapStuds
+	local lampY = door.HeightStuds * porch.HeightShare
+	local lampZ = -bz / 2 - porch.ArmStuds
+	local bulbSize = porch.BoxStuds
+	box("LampArm", Vector3.new(0.3, 0.3, porch.ArmStuds), Vector3.new(lampX, lampY + bulbSize[2] / 2 + 0.15, -bz / 2 - porch.ArmStuds / 2), "MetalDark", { Decor = true, CastShadow = false, Parent = lamp })
+	box("LampCap", Vector3.new(bulbSize[1] + 0.3, 0.3, bulbSize[1] + 0.3), Vector3.new(lampX, lampY + bulbSize[2] / 2 + 0.15, lampZ), "MetalDark", { Decor = true, CastShadow = false, Parent = lamp })
+	local bulb = box("Bulb", Vector3.new(bulbSize[1], bulbSize[2], bulbSize[1]), Vector3.new(lampX, lampY, lampZ), porch.Color, { Decor = true, CastShadow = false, Parent = lamp })
+	local light = Instance.new("PointLight")
+	light.Name = "Light"
+	light.Enabled = false
+	light.Shadows = false
+	light:SetAttribute("Range", porch.Range)
+	light:SetAttribute("Brightness", porch.Brightness)
+	light.Parent = bulb
+	lamp.PrimaryPart = bulb
+	lamp:AddTag("Lamp")
+
 	local garage = v.Garage
 	local garageX = bx / 2 - garage.WidthStuds / 2 - 1.2
 	box("GarageDoor", Vector3.new(garage.WidthStuds, garage.HeightStuds, 0.5), Vector3.new(garageX, garage.HeightStuds / 2, -bz / 2 - 0.3), garage.Color)
 	box("GarageLintel", Vector3.new(garage.WidthStuds + 1, 0.8, 0.7), Vector3.new(garageX, garage.HeightStuds + 0.4, -bz / 2 - 0.3), "Hills.Terracotta", { Decor = true })
 	local balcony = v.Balcony
-	local by = v.FloorStuds
-	box("Balcony", Vector3.new(balcony.WidthStuds, 0.6, balcony.DepthStuds), Vector3.new(0, by, -bz / 2 - balcony.DepthStuds / 2), balcony.Color)
-	box("BalconyRail", Vector3.new(balcony.WidthStuds, 0.4, 0.4), Vector3.new(0, by + balcony.RailStuds, -bz / 2 - balcony.DepthStuds + 0.2), balcony.Color, { Decor = true })
-	for index = 0, 4 do
-		local x = -balcony.WidthStuds / 2 + 0.2 + index * (balcony.WidthStuds - 0.4) / 4
-		box("BalconyPost", Vector3.new(0.3, balcony.RailStuds, 0.3), Vector3.new(x, by + balcony.RailStuds / 2, -bz / 2 - balcony.DepthStuds + 0.2), balcony.Color, { Decor = true })
+	for floor = 2, floors do
+		local by = (floor - 1) * v.FloorStuds
+		box("Balcony", Vector3.new(balcony.WidthStuds, 0.6, balcony.DepthStuds), Vector3.new(0, by, -bz / 2 - balcony.DepthStuds / 2), balcony.Color)
+		box("BalconyRail", Vector3.new(balcony.WidthStuds, 0.4, 0.4), Vector3.new(0, by + balcony.RailStuds, -bz / 2 - balcony.DepthStuds + 0.2), balcony.Color, { Decor = true })
+		for index = 0, 4 do
+			local x = -balcony.WidthStuds / 2 + 0.2 + index * (balcony.WidthStuds - 0.4) / 4
+			box("BalconyPost", Vector3.new(0.3, balcony.RailStuds, 0.3), Vector3.new(x, by + balcony.RailStuds / 2, -bz / 2 - balcony.DepthStuds + 0.2), balcony.Color, { Decor = true })
+		end
 	end
 	if random:NextNumber() < 0.6 then
 		for _, side in { -1, 1 } do
@@ -549,13 +618,16 @@ function Far.villas(lot: Lot, _helpers: Helpers)
 
 	local v = spec.Villa
 	local hedge = v.Hedge
-	for _, row in spec.Rows do
+	local kinds = v.Variants
+	for rowIndex, row in spec.Rows do
 		for index, x in spec.X do
 			local frame = turned(lot, x, top, row.Z, row.Deg)
-			villa(lot, frame, v, m.Palette.Hills.Villa[(index + row.Z) % #m.Palette.Hills.Villa + 1], random)
+			-- The rows start two variants apart, so no villa faces its twin across the lane.
+			local kind = kinds[(index + (rowIndex - 1) * 2 - 1) % #kinds + 1]
+			villa(lot, frame, v, kind, m.Palette.Hills.Villa[(index + row.Z) % #m.Palette.Hills.Villa + 1], random)
 			-- The driveway runs from the garage to the lane's edge.
-			local garageX = v.BodyStuds[1] / 2 - v.Garage.WidthStuds / 2 - 1.2
-			local doorFront = frame * Vector3.new(garageX, 0, -v.BodyStuds[2] / 2)
+			local garageX = kind.BodyStuds[1] / 2 - v.Garage.WidthStuds / 2 - 1.2
+			local doorFront = frame * Vector3.new(garageX, 0, -kind.BodyStuds[2] / 2)
 			local edgeZ = lane.Z + (if row.Z < lane.Z then -half else half)
 			local laneSide = lot.frame:PointToObjectSpace(doorFront)
 			local a = lot.at(laneSide.X, top, laneSide.Z)
@@ -564,8 +636,8 @@ function Far.villas(lot: Lot, _helpers: Helpers)
 			-- Hedges along the yard's two sides, short of the lane.
 			for _, side in { -1, 1 } do
 				local hx = x + side * 18
-				local z0 = if row.Z < lane.Z then row.Z - v.BodyStuds[2] / 2 else edgeZ + 2
-				local z1 = if row.Z < lane.Z then edgeZ - 2 else row.Z + v.BodyStuds[2] / 2
+				local z0 = if row.Z < lane.Z then row.Z - kind.BodyStuds[2] / 2 else edgeZ + 2
+				local z1 = if row.Z < lane.Z then edgeZ - 2 else row.Z + kind.BodyStuds[2] / 2
 				lot.box(hx - hedge.WidthStuds / 2, z0, hx + hedge.WidthStuds / 2, z1, top, top + hedge.HeightStuds, { Name = "Hedge", Color = lot.color(hedge.Color) })
 			end
 		end

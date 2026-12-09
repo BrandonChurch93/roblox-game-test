@@ -506,7 +506,7 @@ return {
 			-- A wall runs round the habitat's Radius except across its gaps (bearing, width in studs), or only along Arcs (from, to bearings).
 			hills = {
 				Gaps = { { 188, 18 }, { 300, 14 } },
-				Fence = { PostEveryStuds = 9, PostStuds = { 1.2, 4.2 }, Rails = { 1.6, 3.4 }, RailStuds = 0.8, Color = "Hills.RedwoodDark", Rail = "Wood" },
+				Fence = { PostEveryStuds = 9, PostStuds = { 1.2, 4.2 }, Rails = { 1.6, 3.4 }, RailStuds = 0.8, Color = "Hills.RedwoodDark", Rail = "Wood", Lantern = { Every = 3, BoxStuds = { 1.1, 1.4 }, Color = "LampOff", Range = 18, Brightness = 1.4 } },
 				-- x, z, trunk diameter, height
 				Redwoods = { { -40, -38, 11, 80 }, { 36, -52, 9, 70 }, { 58, 30, 12, 86 }, { -12, 48, 10, 74 }, { -70, 8, 8, 64 }, { 8, -26, 13, 92 }, { -48, -80, 9, 66 }, { 74, -56, 8, 62 }, { 20, 80, 9, 68 } },
 				-- Wide flat tiers read as a stack of pancakes, and a trunk to the full height poked out of the top tier (round 1).
@@ -3112,7 +3112,7 @@ return {
 				MinRadiusStuds = 7,
 				MaxRadiusStuds = 22,
 				MaxPockets = 30,
-				KeepOff = { Tags = { "DoorPoint" }, Studs = 16, Circles = { { -1585, 1300, 76 } } },
+				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 16, Circles = { { -1585, 1300, 76 } } },
 				Kinds = { { "court", 17, 22 }, { "arcade", 11, 12 }, { "vending", 7, 8 } },
 				Seed = 9301,
 			},
@@ -3146,7 +3146,7 @@ return {
 				MinRadiusStuds = 5,
 				MaxRadiusStuds = 14,
 				MaxPockets = 30,
-				KeepOff = { Tags = { "DoorPoint" }, Studs = 12, Circles = { { 2400, -1320, 124 } } },
+				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 12, Circles = { { 2400, -1320, 124 } } },
 				Kinds = { { "grove", 10, 14 }, { "rest", 8, 10 }, { "lantern", 5, 6 } },
 				Seed = 9401,
 			},
@@ -3154,6 +3154,27 @@ return {
 			Rest = { LanternStuds = 3.6, PuffBackStuds = 3 },
 			Lantern = { Post = "Gold", HeightStuds = 7, PostStuds = 0.5, GlowStuds = 1.4, Glow = "CloudTemple.Star", Light = { Range = 16, Brightness = 1.2 } },
 			Puffs = { Count = { 3, 5 }, SizeStuds = { 2.5, 6 }, SinkShare = 0.4, Colors = { "Cloud", "CloudShade", "CloudTemple.Marble" } },
+		},
+		hills = {
+			-- The plateau between the villas, the grove and the observatory read as bare lawn (G12.4 round 1).
+			Fill = {
+				Center = { -1655, -1095 },
+				RadiusStuds = 545,
+				Materials = { "Grass" },
+				CellStuds = 4,
+				GroundY = { 136, 146 },
+				ObstacleHeightStuds = 80,
+				GapStuds = 8,
+				MinRadiusStuds = 6,
+				MaxRadiusStuds = 14,
+				MaxPockets = 28,
+				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 14, Circles = { { -1620, -1300, 128 } } },
+				Kinds = { { "picnic", 11, 14 }, { "rest", 8, 10 }, { "bed", 6, 7 } },
+				Seed = 9601,
+			},
+			-- Offsets clear the table and bench by a stud: a flower bed is RadiusStuds 6.
+			Picnic = { Umbrella = "Hills.Terracotta", BedStuds = 10.5 },
+			Rest = { LanternStuds = 4.4, BedBackStuds = 8 },
 		},
 		skyport = {
 			-- The field round the runway read as bare paving by day and a dark field at night (G12.4 round 1).
@@ -3168,8 +3189,10 @@ return {
 				MinRadiusStuds = 7,
 				MaxRadiusStuds = 26,
 				MaxPockets = 26,
-				KeepOff = { Tags = { "DoorPoint" }, Studs = 18, Circles = { { 1785, -1030, 86 } } },
+				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 18, Circles = { { 1785, -1030, 86 } } },
 				Kinds = { { "stand", 20, 26 }, { "service", 12, 14 }, { "mast", 7, 8 } },
+				-- Stands square to the runway, as on a real apron; facing the island's middle set them at loose angles.
+				SnapDeg = 90,
 				Seed = 9501,
 			},
 			Stand = { Line = "Sky.Line", LineStuds = 0.8, LiftStuds = 0.08, InsetStuds = 2, LeadStuds = 10 },

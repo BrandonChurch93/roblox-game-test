@@ -458,6 +458,10 @@ local function pockets(m: any, fill: any): { Pocket }
 					toward = -toward
 				end
 			end
+			if fill.SnapDeg then
+				local bearing = math.deg(math.atan2(toward.X, -toward.Z))
+				toward = m.Kit.direction(math.round(bearing / fill.SnapDeg) * fill.SnapDeg)
+			end
 			local at = Vector3.new(x, hit.Position.Y, z)
 			table.insert(list, { X = x, Z = z, R = used, Kind = pick[1], Frame = CFrame.lookAt(at, at + toward.Unit), Index = #list + 1 })
 		end
@@ -813,8 +817,38 @@ local function skyport(m: any, kit: any, b: any): { [string]: number }
 	return made
 end
 
+-- Garden pockets on the plateau lawn: a picnic table under an umbrella, a bench under a lantern, or a flower bed.
+local function hills(m: any, kit: any, b: any): { [string]: number }
+	local Kit = m.Kit
+	local folder = Kit.folder("hills", "Dress")
+	local model = Kit.static(kit:model("Gardens", nil))
+	local list = pockets(m, b.Fill)
+	local made: { [string]: number } = { Pockets = #list }
+	local umbrella = m.Props.colorOf(m.Palette, b.Picnic.Umbrella)
+	for _, pocket in list do
+		local group = Kit.group(`Pocket{pocket.Index}`, model)
+		local f = pocket.Frame
+		local seed = b.Fill.Seed + pocket.Index
+		if pocket.Kind == "picnic" then
+			m.Props.picnicTable(m, group, f)
+			m.Props.umbrella(m, group, f.Position, umbrella)
+			m.Props.flowerBed(m, group, (f * CFrame.new(b.Picnic.BedStuds, 0, 0)).Position, seed)
+		elseif pocket.Kind == "rest" then
+			m.Props.bench(m, group, f)
+			m.Props.lantern(m, group, (f * CFrame.new(b.Rest.LanternStuds, 0, 0.5)).Position)
+			m.Props.flowerBed(m, group, (f * CFrame.new(0, 0, b.Rest.BedBackStuds)).Position, seed)
+		else
+			m.Props.flowerBed(m, group, f.Position, seed)
+		end
+		made[pocket.Kind] = (made[pocket.Kind] or 0) + 1
+	end
+	model.Parent = folder
+	return made
+end
+
 local builders: { [string]: (m: any, kit: any, b: any) -> { [string]: number } } = {
 	ember = ember,
+	hills = hills,
 	neon = neon,
 	cloud = cloud,
 	skyport = skyport,

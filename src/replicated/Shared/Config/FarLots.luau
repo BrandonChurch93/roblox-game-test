@@ -76,9 +76,17 @@ return {
 			Rows = { { Z = -42, Deg = 180 }, { Z = 48, Deg = 0 } },
 			X = { -57, -19, 19, 57 },
 			Villa = {
-				BodyStuds = { 22, 26 },
 				FloorStuds = 11,
-				Floors = 2,
+				-- Eight copies of one villa read as a tract (G12.4 round 1): four builds in turn, each with its own shutters.
+				-- DoorShare places the door left of centre as a share of the width; a front window fits only when the door sits near the middle.
+				Variants = {
+					{ Floors = 2, BodyStuds = { 22, 26 }, RoofKind = "gable", DoorShare = 0.22, Shutter = "Hills.Shutter.1" },
+					{ Floors = 1, BodyStuds = { 30, 24 }, RoofKind = "gable", DoorShare = 0.02, Shutter = "Hills.Shutter.2" },
+					{ Floors = 2, BodyStuds = { 26, 24 }, RoofKind = "flat", DoorShare = 0.22, Shutter = "Hills.Shutter.3" },
+					{ Floors = 3, BodyStuds = { 20, 22 }, RoofKind = "gable", DoorShare = 0.2, Shutter = "Hills.Shutter.4" },
+				},
+				Terrace = { ParapetStuds = { 0.8, 2.6 }, CopingStuds = 0.3, Parapet = "Hills.Cream", Coping = "Hills.TerracottaDark", Floor = "Hills.StoneDark", Umbrella = "Hills.Terracotta", UmbrellaAt = { 0.18, 0.12 }, LoungerStuds = { 2.4, 0.9, 6 }, Lounger = "BuildingWhite" },
+				Porch = { BoxStuds = { 0.9, 1.3 }, ArmStuds = 0.9, GapStuds = 1.2, HeightShare = 0.85, Color = "LampOff", Range = 16, Brightness = 1.2 },
 				Roof = { RiseStuds = 7, OverhangStuds = 1.6, ThicknessStuds = 0.6 },
 				Base = "Hills.StoneDark",
 				BaseStuds = 1.2,

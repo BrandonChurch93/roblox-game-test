@@ -66,6 +66,7 @@ return {
 		Stone = "#D8C7A4",
 		StoneDark = "#B9A584",
 		Villa = { "#F4E3C1", "#F5F1E8", "#F2D7B6", "#EBD9C6" },
+		Shutter = { "#2E8B57", "#3E6E8E", "#A8452F", "#6E7F4E" },
 		Vine = "#4E9A4A",
 		VineDark = "#3B7D3A",
 		Grape = "#7B4FA0",

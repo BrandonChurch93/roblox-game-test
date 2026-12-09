@@ -292,6 +292,26 @@ local function hills(s: Site): { [string]: number }
 	local fence = b.Fence
 	local radius = s.habitat.Radius
 	local arcs = arcsOf(b, radius)
+	-- Lanterns on the fence posts: the grove read as a dark silhouette at night (G12.4 round 1).
+	local lamp = fence.Lantern
+	local function postLantern(top: Vector3)
+		local holder = Instance.new("Model")
+		holder.Name = "PostLantern"
+		Kit.column(top, 0.3, lamp.BoxStuds[1] + 0.5, { Name = "LanternCap", Color = color(s, fence.Color), Material = Enum.Material.Wood, Decor = true, CastShadow = false, Parent = holder })
+		local bulb = Kit.part({ Name = "Bulb", Size = Vector3.new(lamp.BoxStuds[1], lamp.BoxStuds[2], lamp.BoxStuds[1]), CFrame = CFrame.new(top + UP * (0.3 + lamp.BoxStuds[2] / 2)), Color = color(s, lamp.Color), Decor = true, CastShadow = false, Parent = holder })
+		Kit.column(top + UP * (0.3 + lamp.BoxStuds[2]), 0.3, lamp.BoxStuds[1] + 0.5, { Name = "LanternCap", Color = color(s, fence.Color), Material = Enum.Material.Wood, Decor = true, CastShadow = false, Parent = holder })
+		local light = Instance.new("PointLight")
+		light.Name = "Light"
+		light.Enabled = false
+		light.Shadows = false
+		light:SetAttribute("Range", lamp.Range)
+		light:SetAttribute("Brightness", lamp.Brightness)
+		light.Parent = bulb
+		holder.PrimaryPart = bulb
+		holder:AddTag("Lamp")
+		holder.Parent = model
+	end
+	local postCount = 0
 	for _, arc in arcs do
 		local bearings = along({ arc }, radius, fence.PostEveryStuds)
 		local previous: Vector3? = nil
@@ -299,6 +319,10 @@ local function hills(s: Site): { [string]: number }
 			local x, z = polar(bearing, radius)
 			local base = at(s, x, z, -0.5)
 			Kit.column(base, fence.PostStuds[2] + 0.5, fence.PostStuds[1], { Name = "FencePost", Color = color(s, fence.Color), Material = Enum.Material.Wood, Parent = model })
+			postCount += 1
+			if postCount % lamp.Every == 0 then
+				postLantern(base + UP * (fence.PostStuds[2] + 0.5))
+			end
 			if previous then
 				for _, y in fence.Rails do
 					Kit.rod(previous + UP * (y + 0.5), base + UP * (y + 0.5), fence.RailStuds, { Name = "FenceRail", Color = color(s, fence.Rail), Material = Enum.Material.Wood, Parent = model })
@@ -316,6 +340,7 @@ local function hills(s: Site): { [string]: number }
 		local x, z = polar(bearing, radius)
 		local base = at(s, x, z, -0.5)
 		Kit.column(base, sign.PostStuds[2] + 0.5, sign.PostStuds[1], { Name = "SignPost", Color = color(s, sign.Board), Material = Enum.Material.Wood, Parent = model })
+		postLantern(base + UP * (sign.PostStuds[2] + 0.5))
 		table.insert(posts, base)
 	end
 	local top = math.max(posts[1].Y, posts[2].Y) + sign.PostStuds[2] - sign.BoardStuds[2] / 2
