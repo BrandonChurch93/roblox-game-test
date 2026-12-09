@@ -407,6 +407,7 @@ function RaceService.advance(actor: Actor, to: Vector3, at: number)
 	local fromAt = race.LastAt
 	race.Last = to
 	race.LastAt = at
+	local passed = false
 	for _, event in RaceCourse.step(race.Run, race.Course.Gates, from, to) do
 		local when = fromAt + (at - fromAt) * event.Share
 		if event.Kind == "finish" then
@@ -417,9 +418,13 @@ function RaceService.advance(actor: Actor, to: Vector3, at: number)
 			return
 		else
 			table.insert(race.Splits, when - race.GoAt)
+			passed = true
 		end
 	end
-	publish(actor)
+	-- Called every heartbeat while racing: the whole race table goes to the client only when a gate is passed.
+	if passed then
+		publish(actor)
+	end
 end
 
 local function step()
@@ -456,14 +461,10 @@ local function step()
 					publish(actor)
 				end
 			else
-				local before = race.Run.Expected
-				local lap = race.Run.Lap
 				RaceService.advance(actor, chassis.Position, now)
 				local still = races[actor.UserId]
 				if still and now - still.GoAt > still.Limit then
 					RaceService.leave(actor, "time")
-				elseif still and (still.Run.Expected ~= before or still.Run.Lap ~= lap) then
-					publish(actor)
 				end
 			end
 		elseif driving then

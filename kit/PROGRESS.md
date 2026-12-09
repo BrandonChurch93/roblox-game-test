@@ -1833,6 +1833,8 @@ Evidence, 2026-12-09:
   - Reduce Motion, live through the real `SetSetting` remote: client `uiState.Reduced` false, then true 1.5 s after `ReduceMotion` true, then false after false. 28 client files read `Motion.isReduced`.
   - Flashing: two rates broke the rule and were fixed (decision 14): the guardian windup flash pulsed at 6 per second (`GuardianBuild.Flash.PulseHz`, now 3, and still under Reduce Motion) and the carry strip's danger pulse reached 4 (`Theme.Hud.CarryDanger.PulseHz`, now 1.2 to 3). New test "nothing in Config pulses or flashes faster than the flash limit" (`Theme.Motion.MaxFlashHz` 3) walks every Config module for light rates and beats; it finds: guardian flash 3, guardian mark 2.4, carry danger 1.2 to 3, showroom alarm 2, fence 1.6, siren 2.5 a lens (`BeatSeconds` 0.2, two phases), fire bell 2.5, fire flicker 2.4 (0.5 reduced), sky beam 0.8, speed gate scan 2.78 (`ScanSeconds` 0.18). The lightning is one flash of 0.18 s, far off, at `FlashBrightness` 0.12. `ThemeTests` 8 passed, 0 failed.
 
+- Step 8 copy audit (GA16.3), 93fbebb, Edit through the kit/12 loader, `CopyAuditRun`: modules 54, config strings 17,207 (6 more than G15.7: `Text.Server` and the Phase 16 Config), skipped 455 (`Game.Analytics` is in `NotPlayerFacing`), client scripts 143 (`ServerNoticeController` new), literals 166, **findings 0**. `Config/Callouts` and every Text line are in the run. The color audit over every part (source step, 0 findings) runs again at the gate after the last code change.
+
 ### Phase 17
 
 Read first: kit/addenda/01-solo-calls.md

@@ -1355,6 +1355,7 @@ local function registerCommands()
 		return granted
 	end)
 	AdminService.register("setUnlocked", function(arguments, caller)
+		assert(Districts.ById[arguments.District], "District must be a district id")
 		local actor = AdminService.target(arguments, caller)
 		StateService.set(actor, { "UnlockedDistricts", arguments.District }, if arguments.On then true else nil)
 		return (actor.Data :: Types.PlayerData).UnlockedDistricts
