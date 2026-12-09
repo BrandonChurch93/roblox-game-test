@@ -665,8 +665,8 @@ return {
 				BeakDark = "#E09A1A",
 				Iris = "#FFD24A",
 				Wing = "#6B4428",
-				Tip = "#3E5C9A",
-				TipLight = "#5B86DE",
+				Tip = "#2E3A5C",
+				TipLight = "#3E5C9A",
 				Leg = "#FFC23D",
 				Talon = "#3A3340",
 				Strap = "#6B4A33",
@@ -708,14 +708,15 @@ return {
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 12.85, -5.9 }, Size = { 1.0, 0.3, 1.6 }, Color = "Mouth" },
 
 				-- Hung at its sides the wings closed the silhouette into a ball: they stand off the body and flare out.
-				{ Joint = "Wing", Shape = "ell", At = { -4.6, 9.0, 0.8 }, Size = { 1.8, 7.4, 9.4 }, Turn = { -25, 0, 26 }, Color = "Wing", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -4.4, 10.4, -0.6 }, Size = { 1.6, 3.6, 5.4 }, Turn = { -25, 0, 26 }, Color = "Body", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -5.4, 7.2, 4.8 }, Size = { 1.0, 1.6, 5.0 }, Turn = { -35, 0, 26 }, Color = "Tip", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -5.6, 6.2, 4.2 }, Size = { 1.0, 1.6, 4.6 }, Turn = { -45, 0, 26 }, Color = "Tip", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -5.2, 8.2, 5.0 }, Size = { 1.0, 1.4, 4.6 }, Turn = { -28, 0, 26 }, Color = "TipLight", Mirror = true },
+				-- At 7.4 tall and flared the wing showed as a round shield from the side: long, low and pointed back.
+				{ Joint = "Wing", Shape = "ell", At = { -4.3, 9.0, 1.2 }, Size = { 1.6, 5.6, 10.8 }, Turn = { -18, 0, 16 }, Color = "Wing", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -4.2, 10.2, -0.6 }, Size = { 1.5, 3.2, 5.4 }, Turn = { -18, 0, 16 }, Color = "Body", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -4.6, 7.4, 5.4 }, Size = { 0.9, 1.3, 3.6 }, Turn = { -28, 0, 16 }, Color = "Tip", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -4.5, 6.6, 4.8 }, Size = { 0.9, 1.3, 3.2 }, Turn = { -36, 0, 16 }, Color = "Tip", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -4.5, 8.2, 5.6 }, Size = { 0.9, 1.2, 3.4 }, Turn = { -22, 0, 16 }, Color = "TipLight", Mirror = true },
 				-- Nothing said storm: a lightning bolt on each wing.
-				{ Joint = "Wing", Shape = "box", At = { -5.75, 10.0, 0.6 }, Size = { 0.3, 2.6, 0.55 }, Turn = { -25, 0, 48 }, Color = "Bolt", Material = "Neon", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -5.75, 8.6, 1.4 }, Size = { 0.3, 2.0, 0.5 }, Turn = { -25, 0, -12 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -5.2, 9.8, 0.8 }, Size = { 0.3, 2.4, 0.55 }, Turn = { -18, 0, 40 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -5.2, 8.5, 1.6 }, Size = { 0.3, 1.9, 0.5 }, Turn = { -18, 0, -20 }, Color = "Bolt", Material = "Neon", Mirror = true },
 
 				{ Joint = "Tail", Shape = "ell", At = { 0, 7.2, 4.4 }, Size = { 3.2, 2.4, 3.0 }, Color = "Body" },
 				{ Joint = "Tail", Shape = "ell", At = { 0, 6.6, 6.4 }, Size = { 1.6, 0.5, 5.2 }, Turn = { 18, 0, 0 }, Color = "Head" },
@@ -907,10 +908,11 @@ return {
 				{ Joint = "Body", Shape = "ball", At = { -1.8, 12.5, 9.0 }, Size = { 0.35 }, Color = "Star", Material = "Neon" },
 				{ Joint = "Body", Shape = "ball", At = { 0, 14.9, -1.8 }, Size = { 1.6 }, Color = "Cloud" },
 				-- A low puff on its back read as a cloud, not a blow: a tall spout that bursts at the top.
-				{ Joint = "Body", Shape = "ell", At = { 0, 16.8, -1.7 }, Size = { 0.9, 3.2, 0.9 }, Color = "Cloud" },
-				{ Joint = "Body", Shape = "ball", At = { 0, 18.6, -1.7 }, Size = { 1.5 }, Color = "Cloud" },
-				{ Joint = "Body", Shape = "ball", At = { -1.0, 18.2, -1.7 }, Size = { 1.1 }, Color = "Cloud" },
-				{ Joint = "Body", Shape = "ball", At = { 1.0, 18.2, -1.7 }, Size = { 1.1 }, Color = "CloudShade" },
+				-- A thin stem under a small ball read as a bone: a thick stem that fans out into a wide burst.
+				{ Joint = "Body", Shape = "ell", At = { 0, 16.4, -1.7 }, Size = { 1.3, 2.6, 1.3 }, Color = "Cloud" },
+				{ Joint = "Body", Shape = "ball", At = { 0, 18.1, -1.7 }, Size = { 1.8 }, Color = "Cloud" },
+				{ Joint = "Body", Shape = "ball", At = { -1.5, 17.5, -1.7 }, Size = { 1.35 }, Color = "Cloud" },
+				{ Joint = "Body", Shape = "ball", At = { 1.5, 17.5, -1.7 }, Size = { 1.35 }, Color = "CloudShade" },
 				{ Joint = "Body", Shape = "ball", At = { 0, 4.6, 0.0 }, Size = { 2.6 }, Color = "Cloud" },
 				{ Joint = "Body", Shape = "ball", At = { -2.0, 4.9, 1.6 }, Size = { 2.2 }, Color = "Cloud" },
 				{ Joint = "Body", Shape = "ball", At = { 2.0, 4.9, -1.0 }, Size = { 2.0 }, Color = "CloudShade" },
