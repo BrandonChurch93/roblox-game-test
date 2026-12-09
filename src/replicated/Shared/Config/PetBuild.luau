@@ -766,15 +766,23 @@ return {
 		-- The gold spike ring read as a bear in a collar: a dark spiny coat over the back and head.
 		hills_hedgehog = {
 			RemoveExtras = { "spikes" },
+			Pieces = {
+				Head = { Color = "#E8CFA8" },
+				Muzzle = { At = { 0, 1.82, -1.18 }, Size = { 0.62, 0.5, 0.62 } },
+			},
 			Add = {
-				{ Name = "Coat", Shape = "ell", At = { 0, 1.35, 0.3 }, Size = { 1.75, 1.3, 2.0 }, Color = "#5E4330" },
-				{ Name = "Spine", Shape = "ring", At = { 0, 1.35, 0.35 }, Radius = 0.82, Count = 6, Turn = { 0, 30, 0 }, Tilt = -40, Size = { 0.26, 0.26, 0.7 }, Color = "#5E4330" },
-				{ Name = "Spine", Shape = "ring", At = { 0, 1.85, 0.3 }, Radius = 0.45, Count = 4, Tilt = -65, Size = { 0.24, 0.24, 0.62 }, Color = "#5E4330" },
+				{ Name = "Coat", Shape = "ell", At = { 0, 1.55, 0.25 }, Size = { 1.9, 1.8, 2.1 }, Color = "#5E4330" },
+				{ Name = "Spine", Shape = "ring", At = { 0, 1.5, 0.35 }, Radius = 0.9, Count = 6, Turn = { 0, 30, 0 }, Tilt = -40, Size = { 0.32, 0.32, 0.95 }, Color = "#5E4330" },
+				{ Name = "Spine", Shape = "ring", At = { 0, 2.15, 0.3 }, Radius = 0.5, Count = 4, Tilt = -65, Size = { 0.3, 0.3, 0.85 }, Color = "#5E4330" },
 			},
 		},
 		-- A white heart of two lobes over the face, an eye on each: the mask extra read as a duckling.
 		hills_barn_owl = {
 			RemoveExtras = { "mask" },
+			-- A small pale hooked beak: the rig's wide bill read as a duck.
+			Pieces = {
+				Beak = { At = { 0, 1.92, -1.02 }, Size = { 0.3, 0.42, 0.3 }, Color = "#E8C89A" },
+			},
 			Add = {
 				{ Name = "Face", Shape = "ell", At = { -0.3, 2.18, -0.88 }, Size = { 0.72, 0.95, 0.32 }, Turn = { 0, -18, 10 }, Role = "Belly", Mirror = true },
 			},
@@ -805,10 +813,33 @@ return {
 				Belly = { Color = "#A9B8EC" },
 			},
 		},
-		-- Bats keep the hover rig's tail lump in the body color: in the glowing accent it read as a bee.
-		skyport_radar_bat = { Pieces = { Glowtail = { Role = "Body", Glow = false } } },
-		ember_inferno_bat = { Pieces = { Glowtail = { Role = "Body", Glow = false } } },
-		cloud_twinkle_bat = { RemoveExtras = { "star" }, Extras = { "starlets" }, Pieces = { Glowtail = { Role = "Body", Glow = false } } },
+		-- The hover rig's tail lump read as a bee's or an ant's body: bats drop it and spread wide membrane wings, with two fangs.
+		skyport_radar_bat = {
+			RemoveExtras = { "wings" },
+			Pieces = { Glowtail = { Remove = true } },
+			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.7, 0.25 }, Size = { 1.7, 0.12, 1.15 }, Turn = { 0, -10, -22 }, Role = "Body", Mirror = true },
+				{ Name = "Fang", Shape = "ell", At = { -0.14, 1.55, -1.0 }, Size = { 0.1, 0.22, 0.1 }, Role = "Paper", Mirror = true },
+			},
+		},
+		ember_inferno_bat = {
+			RemoveExtras = { "wings" },
+			Pieces = { Glowtail = { Remove = true } },
+			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.7, 0.25 }, Size = { 1.7, 0.12, 1.15 }, Turn = { 0, -10, -22 }, Role = "Body", Mirror = true },
+				{ Name = "Edge", Shape = "ell", At = { -1.45, 1.82, 0.55 }, Size = { 1.2, 0.14, 0.5 }, Turn = { 0, -10, -22 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Fang", Shape = "ell", At = { -0.14, 1.55, -1.0 }, Size = { 0.1, 0.22, 0.1 }, Role = "Paper", Mirror = true },
+			},
+		},
+		cloud_twinkle_bat = {
+			RemoveExtras = { "wings", "star" },
+			Extras = { "starlets" },
+			Pieces = { Glowtail = { Remove = true } },
+			Add = {
+				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.7, 0.25 }, Size = { 1.7, 0.12, 1.15 }, Turn = { 0, -10, -22 }, Role = "Body", Mirror = true },
+				{ Name = "Fang", Shape = "ell", At = { -0.14, 1.55, -1.0 }, Size = { 0.1, 0.22, 0.1 }, Role = "Paper", Mirror = true },
+			},
+		},
 		-- White on white read as a blob: a tan face and dark hooves under the cloud wool.
 		cloud_lamb = {
 			Pieces = {
@@ -825,8 +856,8 @@ return {
 			Extras = { "tuft" },
 			Tail = "none",
 			Add = {
-				{ Name = "Fan", Shape = "ell", At = { 0, 1.75, 1.15 }, Size = { 2.7, 2.0, 0.18 }, Turn = { -12, 0, 0 }, Role = "Body" },
-				{ Name = "Train", Shape = "arc", At = { 0, 1.35, 1.2 }, Radius = 1.35, From = 15, To = 165, Count = 9, Size = { 0.5, 0.72 }, Role = "Accent", Neon = true },
+				{ Name = "Fan", Shape = "ell", At = { 0, 2.1, 1.2 }, Size = { 3.3, 2.7, 0.16 }, Turn = { -12, 0, 0 }, Role = "Body" },
+				{ Name = "Train", Shape = "arc", At = { 0, 1.4, 1.28 }, Radius = 1.72, From = 12, To = 168, Count = 9, Size = { 0.55, 0.82 }, Role = "Accent", Neon = true },
 			},
 		},
 		-- Black ears and a black shoulder band make the panda.
