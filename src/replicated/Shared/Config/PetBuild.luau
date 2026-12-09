@@ -977,10 +977,8 @@ return {
 			},
 			Add = {
 				{ Name = "Pouch", Shape = "ball", At = { -0.45, 1.7, -0.95 }, Size = { 0.55 }, Role = "Belly", Mirror = true },
-				{ Name = "Stripe", Shape = "patch", Yaw = 0, Pitch = 62, Size = { 0.16, 1.2, 0.3 }, Role = "Accent" },
-				{ Name = "Stripe", Shape = "patch", Yaw = -90, Pitch = 38, Size = { 1.25, 0.13, 0.3 }, Role = "Accent", Mirror = true },
-				{ Name = "Stripe", Shape = "patch", Yaw = -90, Pitch = 26, Size = { 1.2, 0.12, 0.3 }, Role = "Belly", Mirror = true },
-				{ Name = "Stripe", Shape = "patch", Yaw = -90, Pitch = 14, Size = { 1.1, 0.13, 0.3 }, Role = "Accent", Mirror = true },
+				{ Name = "Stripe", Shape = "patch", Yaw = -90, Pitch = 36, Size = { 1.25, 0.14, 0.3 }, Role = "Accent", Mirror = true },
+				{ Name = "Stripe", Shape = "patch", Yaw = -90, Pitch = 16, Size = { 1.15, 0.14, 0.3 }, Role = "Accent", Mirror = true },
 				{ Name = "Stripe", Shape = "patch", On = "Head", Yaw = -128, Pitch = 18, Size = { 0.55, 0.1, 0.3 }, Role = "Accent", Mirror = true },
 			},
 		},
@@ -1156,6 +1154,7 @@ return {
 			Add = {
 				{ Name = "Wing", Shape = "ell", At = { -2.1, 1.3, 0.25 }, Size = { 2.9, 0.14, 0.62 }, Turn = { 0, 6, -8 }, Role = "Accent", Mirror = true },
 				{ Name = "Hook", Shape = "ell", At = { 0, 1.82, -1.55 }, Size = { 0.2, 0.3, 0.2 }, Turn = { 30, 0, 0 }, Color = "#D9A86B" },
+				{ Name = "Brow", Shape = "patch", On = "Head", Yaw = 150, Pitch = 24, Size = { 0.34, 0.14, 0.3 }, Color = "Silver", Mirror = true },
 			},
 		},
 		-- A yellow quad with round ears and a few small spots read as a hamster: a cat's face, a long lean body, bold spots
