@@ -488,14 +488,16 @@ return {
 			LightEmission = 1,
 		},
 	},
-	-- An aura's loop on a pet that holds it: soft motes around the body, one emitter per aura held.
+	-- An aura's loop on a pet that holds it: motes thrown out from the body's center, slowed by Drag so they hang just past its surface, one emitter per aura held.
+	-- Shares are of the pet's longest side. Motes that only drifted stayed inside the body and could not be seen (G13.1 round 1).
 	Auras = {
-		sunkissed = { Texture = "Spark", Colors = { "Sun", "Warn" }, Rate = 5, LifeSeconds = { 1.4, 2.2 }, SizeShare = { 0.22, 0 }, Rise = { 0.6, 1.4 }, Transparency = { 0.2, 1 }, LightEmission = 0.8 },
-		misty = { Texture = "Soft", Colors = { "Mist", "Paper" }, Rate = 3, LifeSeconds = { 2.4, 3.4 }, SizeShare = { 0.5, 0.9 }, Rise = { 0.1, 0.4 }, Transparency = { 0.6, 1 }, LightEmission = 0.2 },
-		stormcharged = { Texture = "Spark", Colors = { "Sky", "Paper" }, Rate = 7, LifeSeconds = { 0.25, 0.5 }, SizeShare = { 0.25, 0.05 }, Rise = { 0, 0.6 }, Transparency = { 0, 1 }, LightEmission = 1 },
-		stardust = { Texture = "Spark", Colors = { "Violet", "Paper" }, Rate = 4, LifeSeconds = { 1.6, 2.6 }, SizeShare = { 0.18, 0 }, Rise = { 0.2, 0.6 }, Transparency = { 0.1, 1 }, LightEmission = 1 },
-		aurora = { Texture = "Soft", Colors = { "Mint", "Violet" }, Rate = 4, LifeSeconds = { 2, 3 }, SizeShare = { 0.3, 0.55 }, Rise = { 0.3, 0.8 }, Transparency = { 0.55, 1 }, LightEmission = 1 },
-		Spread = 0.6,
+		sunkissed = { Texture = "Spark", Colors = { "Sun", "Warn" }, Rate = 12, LifeSeconds = { 1.2, 1.8 }, SizeShare = { 0.3, 0 }, Speed = { 0.9, 1.4 }, Lift = 0.3, Transparency = { 0.1, 1 }, LightEmission = 0.8 },
+		misty = { Texture = "Soft", Colors = { "Mist", "Paper" }, Rate = 6, LifeSeconds = { 2.4, 3.4 }, SizeShare = { 0.5, 0.9 }, Speed = { 0.3, 0.6 }, Lift = 0.05, Transparency = { 0.35, 1 }, LightEmission = 0.2 },
+		stormcharged = { Texture = "Spark", Colors = { "Sky", "Paper" }, Rate = 18, LifeSeconds = { 0.35, 0.7 }, SizeShare = { 0.4, 0.05 }, Speed = { 1.2, 1.8 }, Lift = 0, Transparency = { 0, 1 }, LightEmission = 1 },
+		stardust = { Texture = "Spark", Colors = { "Violet", "Paper" }, Rate = 10, LifeSeconds = { 1.4, 2.2 }, SizeShare = { 0.28, 0 }, Speed = { 0.9, 1.3 }, Lift = 0.15, Transparency = { 0.05, 1 }, LightEmission = 1 },
+		aurora = { Texture = "Soft", Colors = { "Mint", "Violet" }, Rate = 7, LifeSeconds = { 2, 3 }, SizeShare = { 0.35, 0.6 }, Speed = { 0.6, 1 }, Lift = 0.25, Transparency = { 0.4, 1 }, LightEmission = 1 },
+		DragSeconds = 0.5,
+		SpinDeg = 40,
 		SoftTexture = "rbxasset://textures/particles/smoke_main.dds",
 	},
 }

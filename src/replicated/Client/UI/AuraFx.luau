@@ -50,14 +50,14 @@ function AuraFx.attach(model: Model, auras: any): Attachment?
 		emitter.Size = NumberSequence.new(look.SizeShare[1] * reach, look.SizeShare[2] * reach)
 		emitter.Transparency = NumberSequence.new(look.Transparency[1], look.Transparency[2])
 		emitter.Lifetime = NumberRange.new(look.LifeSeconds[1], look.LifeSeconds[2])
-		emitter.Speed = NumberRange.new(look.Rise[1] * reach * CONFIG.Spread, look.Rise[2] * reach * CONFIG.Spread)
+		emitter.Speed = NumberRange.new(look.Speed[1] * reach, look.Speed[2] * reach)
 		emitter.SpreadAngle = Vector2.new(180, 180)
-		emitter.Acceleration = Vector3.yAxis * look.Rise[2] * reach
-		emitter.Drag = 1
+		emitter.Acceleration = Vector3.yAxis * look.Lift * reach
+		emitter.Drag = CONFIG.DragSeconds
 		emitter.LightEmission = look.LightEmission
 		emitter.LightInfluence = 0
 		emitter.Rotation = NumberRange.new(0, 360)
-		emitter.RotSpeed = NumberRange.new(-40, 40)
+		emitter.RotSpeed = NumberRange.new(-CONFIG.SpinDeg, CONFIG.SpinDeg)
 		emitter.Rate = look.Rate * share
 		emitter.Parent = holder
 	end
