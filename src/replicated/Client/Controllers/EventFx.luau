@@ -209,6 +209,11 @@ local function isRacer(info: any): boolean
 end
 
 local function objectiveFor(current: any): string
+	for _, hold in myHolds() do
+		if hold.Owner == Players.LocalPlayer.UserId then
+			return Copy.named(T.Objective.raccoon_stash, { pet = petName(hold.Pet), left = number(math.max(0, hold.Need - hold.Bonks)) })
+		end
+	end
 	if current and current.Phase == "running" then
 		local info = current.Info or {}
 		local lines = T.Objective
@@ -225,11 +230,6 @@ local function objectiveFor(current: any): string
 			return lines.raccoon_raid
 		elseif current.Id == "guardian_rampage" then
 			return Copy.named(lines.guardian_rampage, { guardian = info.Guardian or "", bonks = number(info.Bonks), need = number(info.Need) })
-		end
-	end
-	for _, hold in myHolds() do
-		if hold.Owner == Players.LocalPlayer.UserId then
-			return Copy.named(T.Objective.raccoon_stash, { pet = petName(hold.Pet), left = number(math.max(0, hold.Need - hold.Bonks)) })
 		end
 	end
 	return ""

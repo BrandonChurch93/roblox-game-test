@@ -200,10 +200,10 @@ local function freeHold(hold: Hold, by: Actor?)
 	setPetAway({ OwnerId = hold.OwnerId, Uid = hold.Uid, PetId = hold.PetId, Plot = hold.Plot, Slot = hold.Slot }, false)
 	local owner = if hold.OwnerId ~= 0 then ActorService.byUserId(hold.OwnerId) else nil
 	if owner and context then
-		if by and by ~= owner then
-			context.notify(owner, "Events.You.PetFreedBy", { player = context.nameOf(by), pet = petName(hold.PetId) })
-		else
+		if not by then
 			context.notify(owner, "Events.You.PetBack", { pet = petName(hold.PetId) })
+		elseif by ~= owner then
+			context.notify(owner, "Events.You.PetFreedBy", { player = context.nameOf(by), pet = petName(hold.PetId) })
 		end
 	end
 	if by and by.Data then
