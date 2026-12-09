@@ -112,6 +112,7 @@ return {
 		Glow = "#FF8A3D",
 		Hot = "#FF5A1F",
 		Ash = "#8E8A86",
+		Smoke = "#D6CFC7",
 	},
 	CloudTemple = {
 		Marble = "#F2EEF8",

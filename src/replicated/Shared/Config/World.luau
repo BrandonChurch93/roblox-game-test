@@ -3053,6 +3053,47 @@ return {
 		{ Name = "beach middle", At = { 0, 675 }, Y = -3 },
 		{ Name = "volcano rim", At = { 1830, 1150 }, Y = 156.528 },
 	},
+	-- District dressing built after every lot, so it can find the ground, the roads and the buildings by raycast.
+	Dress = {
+		ProbeTopY = 900,
+		ember = {
+			Cone = "ember_cone",
+			Road = "ember_spiral",
+			-- Persistent: the volcano reads from the city only if its glow and plume never stream out.
+			Persistent = true,
+			Rim = { RadiusStuds = 122, EveryDeg = 6, WidthStuds = 3, ThickStuds = 1, SinkStuds = 0.4, Color = "Ember.Glow" },
+			-- bearing, length in radial studs down from the rim
+			Seams = { { 18, 150 }, { 58, 105 }, { 98, 170 }, { 138, 120 }, { 172, 160 }, { 262, 135 }, { 296, 175 }, { 334, 120 } },
+			Seam = { StartRadiusStuds = 125, StepStuds = 13, WidthStuds = { 5, 1.6 }, ThickStuds = 1, SinkStuds = 0.45, MeanderDeg = 2.5, MaxStepDropStuds = 14, Colors = { "Ember.Hot", "Ember.Glow" }, Seed = 8201 },
+			Plume = {
+				BaseY = 172,
+				TopY = 430,
+				Levels = 9,
+				PerLevel = 2,
+				LeanBearingDeg = 40,
+				LeanStuds = 110,
+				SizeStuds = { 44, 110 },
+				Jitter = 0.22,
+				Transparency = { 0.1, 0.3 },
+				Colors = { "Ember.Ash", "Ember.Smoke" },
+				Glow = { Count = 3, SizeStuds = { 30, 44 }, Color = "Ember.Glow", Transparency = 0.35, LightRange = 60, LightBrightness = 4 },
+				Drift = { Rate = 1.5, LifetimeSeconds = { 10, 14 }, SpeedStuds = { 6, 9 }, SizeStuds = { 24, 46 }, Transparency = { 0.45, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Smoke" },
+				Seed = 8211,
+			},
+			-- Glowing cracks up the shelf wall on the inner side of Caldera Road.
+			Cracks = { EveryStuds = 95, StartShare = 0.04, Pieces = 4, RiseStuds = { 2.5, 5 }, SwayStuds = 2.5, ReachStuds = 40, LiftStuds = 2, DiameterStuds = 0.9, SinkStuds = 0.2, Color = "Ember.Hot", Seed = 8221 },
+			-- Shares of the way up Caldera Road, on its outer side.
+			SteamVents = {
+				At = { 0.1, 0.26, 0.42, 0.58, 0.74, 0.9 },
+				OutsetStuds = 10,
+				BaseStuds = { 7, 2.4 },
+				MouthStuds = 2.6,
+				Color = "Ember.Stone",
+				Mouth = "Ember.Glow",
+				Steam = { Rate = 5, LifetimeSeconds = { 3, 5 }, SpeedStuds = { 5, 8 }, SizeStuds = { 2.5, 9 }, Transparency = { 0.35, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Smoke" },
+			},
+		},
+	},
 	Callouts = {
 		SneakPoints = {
 			{ Id = "nw", Near = { -428, -428 } },

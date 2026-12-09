@@ -28,6 +28,7 @@ local ORDER = {
 	"BuildGates",
 	"BuildRaces",
 	"BuildFun",
+	"BuildDress",
 	"BuildNature",
 	"BuildJobPoints",
 	"BuildProxies",
