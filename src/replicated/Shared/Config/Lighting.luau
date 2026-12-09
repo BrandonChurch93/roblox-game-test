@@ -130,7 +130,8 @@ return {
 		neon = {
 			Saturation = 0.08,
 			Tint = "#F2E9FF",
-			Day = { Brightness = -1, OutdoorAmbient = "#4C4A78", BloomThreshold = -0.35, Tint = "#D9D0F2" },
+			-- At Brightness -1 with a #D9D0F2 tint the noon sky still read as the city's bright blue (G12.4 round 5): the air and the horizon carry the violet too.
+			Day = { Brightness = -1.4, OutdoorAmbient = "#4C4A78", BloomThreshold = -0.35, Tint = "#CCC1EC", AtmosphereColor = "#9C90D0", AtmosphereDecay = "#6E5FA8", Density = 0.08, Haze = 0.6 },
 		},
 		ember = { Tint = "#FFE6D2" },
 		cloud = { Brightness = 0.3, BloomIntensity = 0.15 },
