@@ -2373,6 +2373,14 @@ return {
 				{ Name = "EyeRing", Shape = "ell", Anchor = "Eye", At = { 0, 0, 0.05 }, Size = { 0.6, 0.68, 0.12 }, Role = "Belly" },
 			},
 		},
+		-- A lion's mane rings the face: the horse ridge down the neck did not. One wide disc behind the head keeps it in the part budget.
+		royal_king_lion = {
+			RemoveExtras = { "mane" },
+			Add = {
+				{ Name = "Mane", Shape = "ell", At = { 0, 2.05, -0.05 }, Size = { 2.6, 2.5, 0.75 }, Color = "#D9822B", Role = "Mane" },
+				{ Name = "Cape", Shape = "ell", At = { 0, 1.58, 0.4 }, Size = { 1.62, 0.32, 1.5 }, Turn = { -8, 0, 0 }, Role = "Accent" },
+			},
+		},
 		-- A burst of sparks at the tip of a fox brush: the star round the body read as a starfish.
 		festival_firework_fox = {
 			Kits = { "canine" },
