@@ -220,6 +220,7 @@ function TitleService.start()
 		end
 	end)
 	RankService.RankedUp:Connect(TitleService.check)
+	EconomyService.PerksChanged:Connect(TitleService.check)
 	PetService.IndexChanged:Connect(TitleService.check)
 	PetService.Added:Connect(TitleService.check)
 	HomeService.Upgraded:Connect(TitleService.check)

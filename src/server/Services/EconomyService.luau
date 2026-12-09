@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Formulas = require(Shared.Formulas)
 local IndexBook = require(Shared.IndexBook)
 local Log = require(Shared.Log)
+local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
 local Monetization = require(Shared.Config.Monetization) :: any
@@ -18,6 +19,8 @@ local StateService = require(script.Parent.StateService)
 local EconomyService = {}
 
 type Actor = Types.Actor
+
+EconomyService.PerksChanged = Signal.new() :: Signal.Signal<Actor>
 export type Currency = "Cash" | "Gems" | "BossTokens" | "FestivalTokens"
 export type LogEntry = {
 	UserId: number,
@@ -171,11 +174,13 @@ end
 function EconomyService.setPass(actor: Actor, passId: string, on: boolean)
 	StateService.set(actor, { "Session", "Passes", passId }, if on then true else nil)
 	publishMarks(actor)
+	EconomyService.PerksChanged:Fire(actor)
 end
 
 function EconomyService.setMember(actor: Actor, on: boolean)
 	StateService.set(actor, { "Session", "Member" }, if on then true else nil)
 	publishMarks(actor)
+	EconomyService.PerksChanged:Fire(actor)
 end
 
 local function serverProduct(id: string): any
