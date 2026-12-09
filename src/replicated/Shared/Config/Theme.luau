@@ -437,7 +437,7 @@ return {
 		OutfitSlotHeight = 112,
 		OutfitSlotThumb = 64,
 		OutfitSlotThumbs = 6,
-		OutfitsSheet = { StageWidth = 220, StageHeight = 250, Columns = 4, WellHeight = 64, SlotThumbs = 3 },
+		OutfitsSheet = { StageWidth = 220, StageHeight = 250, Columns = 4, WellHeight = 64, DetailHeight = 120, SlotThumbs = 3 },
 		IndexPanelWidth = 1040,
 		IndexPanelHeight = 860,
 		IndexCardWidth = 150,

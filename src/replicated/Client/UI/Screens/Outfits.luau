@@ -151,6 +151,10 @@ local function build(context: { close: () -> (), args: any })
 
 	local gap = Theme.Space.L
 	local height = panel:contentHeight()
+	if sheet then
+		-- A phone's short panel must keep the item's name, price and buttons under the stage.
+		stageHeight = math.min(stageHeight, height - COMPONENT.OutfitsSheet.DetailHeight - Theme.Space.M)
+	end
 	local columnsFrame = Make.frame({ Name = "Columns", Size = UDim2.new(1, 0, 0, height) }, body)
 	Make.list(columnsFrame, "H", gap)
 	local left = Make.frame({ Name = "Look", Size = UDim2.new(0, stageWidth, 1, 0), LayoutOrder = 1 }, columnsFrame)
@@ -333,7 +337,7 @@ local function build(context: { close: () -> (), args: any })
 		local thumb = cell - 2 * Theme.Space.S
 		local picture = well(face, item.Id, thumb, 1, wellHeight(cell))
 		if worn then
-			local chip = keep(Chip.new({ Text = T.Wearing, Glyph = "check", Fill = MARK, Size = "Small", Parent = picture, Name = "Wearing" }))
+			local chip = keep(Chip.new({ Text = if sheet then nil else T.Wearing, Glyph = "check", Fill = MARK, Size = "Small", Parent = picture, Name = "Wearing" }))
 			chip.Instance.Position = UDim2.fromOffset(Theme.Space.XS, Theme.Space.XS)
 			chip.Instance.ZIndex = 2
 		end
@@ -578,9 +582,10 @@ local function build(context: { close: () -> (), args: any })
 		local item = shown :: Item
 		instanceOwned(Make.label(item.Name, { Size = if sheet then "Label" else "Title", Font = "Heading", Text = LINE, On = FILL }, {
 			Name = "Item",
-			Size = UDim2.fromScale(1, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			TextWrapped = true,
+			Size = if sheet then UDim2.new(1, 0, 0, Theme.Size.Label) else UDim2.fromScale(1, 0),
+			AutomaticSize = if sheet then Enum.AutomaticSize.None else Enum.AutomaticSize.Y,
+			TextWrapped = not sheet,
+			TextTruncate = if sheet then Enum.TextTruncate.AtEnd else Enum.TextTruncate.None,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			LayoutOrder = 1,
 		}, detail))
