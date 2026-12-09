@@ -97,8 +97,10 @@ local JOB_PAY_WAIT_SECONDS = 10
 local JOB_SETTLE_SECONDS = 1
 local JOB_FINAL_STUDS = 60
 local JOB_ROAD_STEP_STUDS = 10
-local JOB_ROAD_SEARCH_STUDS = 120
+local JOB_ROAD_SEARCH_STUDS = 200
 local JOB_RESCUE_ATTEMPTS = 14
+local JOB_LADDER_FOOT_STUDS = 3
+local JOB_CLIMB_SECONDS = 15
 
 local current: Run? = nil
 local scripts: { [string]: (Actor, Run) -> () } = {}
@@ -1083,10 +1085,44 @@ scripts.jobs_taxi = function(actor: Actor, run: Run)
 	JobService.quit(actor, true)
 end
 
+local function ladderOf(id: string): BasePart?
+	for _, holder in workspace:GetDescendants() do
+		if holder.Name == id .. "Ladder" then
+			local truss = holder:FindFirstChild("Ladder", true)
+			if truss and truss:IsA("BasePart") then
+				return truss
+			end
+		end
+	end
+	return nil
+end
+
+-- A roof stray is up a ladder: walk to its foot, then press into the truss toward the roof so the character climbs.
+local function climb(actor: Actor, run: Run, id: string, at: Vector3)
+	local truss = ladderOf(id)
+	if not truss then
+		note(run, "no ladder found")
+		return
+	end
+	local humanoid, root = humanoidOf(actor)
+	local out = Vector3.new(truss.Position.X - at.X, 0, truss.Position.Z - at.Z).Unit
+	local foot = truss.Position + out * (truss.Size.X / 2 + JOB_LADDER_FOOT_STUDS)
+	walk(actor, run, foot, JOB_LADDER_FOOT_STUDS, nil, JOB_WALK_SECONDS)
+	local top = truss.Position.Y + truss.Size.Y / 2
+	humanoid:MoveTo(truss.Position - out * (truss.Size.X / 2 + JOB_LADDER_FOOT_STUDS))
+	local up = waitFor(function()
+		return root.Position.Y >= top - humanoid.HipHeight
+	end, JOB_CLIMB_SECONDS)
+	note(run, string.format("climbed %s, at height %.1f of %.1f", if up then "up" else "short", root.Position.Y, top))
+end
+
 local function rescueOne(actor: Actor, run: Run, job: any, paid: () -> number, id: string, at: Vector3, challenge: string): boolean
 	note(run, string.format("going for %s (%s) at (%.0f, %.0f, %.0f)", id, challenge, at.X, at.Y, at.Z))
 	driveStay(actor, run, at, JOB_PARK_STUDS)
 	VehicleService.exit(actor)
+	if challenge == "roof" then
+		climb(actor, run, id, at)
+	end
 	local humanoid = humanoidOf(actor)
 	local walkSpeed = humanoid.WalkSpeed
 	local reach = (if challenge == "tree" then JobRules.TreeReachStuds else JobRules.PickupStuds) - JOB_ARRIVE_MARGIN_STUDS
