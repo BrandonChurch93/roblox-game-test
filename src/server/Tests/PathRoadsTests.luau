@@ -91,10 +91,16 @@ return function(t: Runner.Context)
 			t.expect(most <= World.PathBuild.BankDeg + 1e-6).truthy()
 		end)
 
-		t.test("every path meets its ends level across, as the decks and pads it joins are level", function()
+		t.test("no path is banked where it meets a deck or under a pad or the notch, as those are level", function()
+			local build = World.PathBuild
 			for id, path in paths do
-				for _, sample in { path.Samples[1], path.Samples[#path.Samples] } do
-					if math.abs(sample.Bank) > 1e-6 then
+				local reach: { number } = {}
+				for index, ending in path.Ends do
+					reach[index] = if ending == "pad" then path.Half + build.PadExtraStuds elseif ending == "notch" then build.Notch.RadiusStuds else 0
+				end
+				for _, sample in path.Samples do
+					local under = sample.S <= reach[1] or sample.S >= path.Length - reach[2]
+					if under and math.abs(sample.Bank) > 1e-6 then
 						error(`{id}: bank {sample.Bank} at s {sample.S}`, 0)
 					end
 				end

@@ -2009,9 +2009,10 @@ return {
 			Kind = "bridge",
 			Width = 40,
 			Points = {
+				-- Ramps of 130 studs: at 86 the level stubs left a 22 percent grade with a crest a fast car leaves the deck over.
 				{ 1100, 504, 0 },
-				{ 1157, 569, 14 },
-				{ 1360, 802, 14 },
+				{ 1186, 602, 14 },
+				{ 1331, 769, 14 },
 				{ 1417, 867, 0 },
 			},
 		},

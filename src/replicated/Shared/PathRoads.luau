@@ -210,6 +210,11 @@ local function finish(world: any, id: string, kind: string, zone: string, half: 
 	for index, sample in samples do
 		sample.Y = heights(sample.S, index)
 	end
+	local ends = build.Ends[id] or { "pad", "pad" }
+	local function under(ending: string): number
+		return if ending == "pad" then half + build.PadExtraStuds elseif ending == "notch" then build.Notch.RadiusStuds else 0
+	end
+	local level0, level1 = under(ends[1]), s - under(ends[2])
 	if kind == "hill" then
 		local window = math.max(1, math.floor(build.BankRampStuds / build.SampleStuds / 2))
 		local raw: { number } = {}
@@ -222,8 +227,8 @@ local function finish(world: any, id: string, kind: string, zone: string, half: 
 				total += raw[k]
 				n += 1
 			end
-			-- Every path end meets level ground or a level deck, so the bank eases in from zero there.
-			sample.Bank = total / n * math.clamp(math.min(sample.S, s - sample.S) / build.BankRampStuds, 0, 1)
+			-- Every path end meets a level deck, pad or notch, so the bank eases in from zero at that surface's edge.
+			sample.Bank = total / n * math.clamp(math.min(sample.S - level0, level1 - sample.S) / build.BankRampStuds, 0, 1)
 		end
 	end
 	local grid, reach = build.GridStuds, build.ReachStuds
@@ -253,7 +258,7 @@ local function finish(world: any, id: string, kind: string, zone: string, half: 
 		Half = half,
 		Samples = samples,
 		Length = s,
-		Ends = build.Ends[id] or { "pad", "pad" },
+		Ends = ends,
 		Cells = cells,
 		Bounds = { x0, z0, x1, z1 },
 		Grid = grid,
