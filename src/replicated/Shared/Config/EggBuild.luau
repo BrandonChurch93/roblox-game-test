@@ -262,7 +262,7 @@ return {
 					{ At = { 0, 0.0, 0 }, Size = { 0.9, 0.3, 0.9 }, ColorHex = "#2A2440", Block = true },
 					{ At = { 0, 0.45, 0 }, Size = { 0.16, 0.8, 0.16 }, ColorHex = "#3A3550" },
 					{ At = { 0, 0.9, 0 }, Size = { 0.52, 0.52, 0.52 }, ColorHex = "#FF3B5C" },
-					{ At = { 0.28, 0.2, -0.28 }, Size = { 0.18, 0.12, 0.18 }, ColorHex = "#00E5FF", Glow = true },
+					{ At = { 0.24, 0.18, -0.24 }, Size = { 0.24, 0.1, 0.24 }, ColorHex = "#00E5FF", Glow = true },
 				},
 			},
 			Night = {
@@ -304,10 +304,14 @@ return {
 					{ Pitch = 26, Count = 7, Studs = 0.22, ColorHex = "#FF6A2B", Glow = true },
 					{ Pitch = 6, Count = 7, Studs = 0.2, ColorHex = "#FFD23F", Glow = true, YawOffset = 25 },
 				},
+				-- One round cone piece read as a bun: three stacked tiers taper to a glowing crater with a lava blob rising from it.
 				Crown = {
-					{ At = { 0, 0.12, 0 }, Size = { 1.15, 0.75, 1.15 }, ColorHex = "#7A5A4E" },
-					{ At = { 0, 0.46, 0 }, Size = { 0.62, 0.24, 0.62 }, ColorHex = "#FF6A2B", Glow = true },
-					{ At = { 0, 0.24, 0.36 }, Size = { 0.18, 0.5, 0.18 }, Turn = { 28, 0, 0 }, ColorHex = "#FF8A2A", Glow = true, Ring = 3 },
+					{ At = { 0, 0.06, 0 }, Size = { 1.3, 0.5, 1.3 }, ColorHex = "#7A5A4E" },
+					{ At = { 0, 0.3, 0 }, Size = { 0.95, 0.5, 0.95 }, ColorHex = "#6E5046" },
+					{ At = { 0, 0.52, 0 }, Size = { 0.64, 0.38, 0.64 }, ColorHex = "#634840" },
+					{ At = { 0, 0.69, 0 }, Size = { 0.46, 0.1, 0.46 }, ColorHex = "#FF6A2B", Glow = true },
+					{ At = { 0, 0.84, 0 }, Size = { 0.3, 0.3, 0.3 }, ColorHex = "#FFB03A", Glow = true },
+					{ At = { 0, 0.42, 0.3 }, Size = { 0.14, 0.42, 0.14 }, Turn = { 34, 0, 0 }, ColorHex = "#FF8A2A", Glow = true, Ring = 3 },
 				},
 			},
 			Night = {
@@ -322,19 +326,20 @@ return {
 				BodyHex = "#AFC6FF",
 				Skin = false,
 				Light = { Range = 6, Brightness = 1.1, ColorHex = "#FFF4D0", LiftStuds = 1.6 },
+				-- Two rings of even puffs read as pearls: three overlapping rings low on the shell make one cloud collar.
 				Bands = {
-					{ Pitch = 12, Count = 5, Studs = 0.7, ColorHex = "#FDFBF6" },
-					{ Pitch = 18, Count = 5, Studs = 0.5, ColorHex = "#FDFBF6", YawOffset = 30 },
+					{ Pitch = -6, Count = 6, Studs = 0.8, ColorHex = "#FDFBF6" },
+					{ Pitch = 4, Count = 6, Studs = 0.66, ColorHex = "#FDFBF6", YawOffset = 30 },
+					{ Pitch = -14, Count = 6, Studs = 0.6, ColorHex = "#F2F4FB", YawOffset = 15 },
 				},
-				-- Five points turned in the face plane so the star stands up and reads from the side.
+				-- Five points turned in the face plane so the star stands up and reads from the side. On a stem, with wide points, it read as a flower: thin points, the lower two resting on the shell.
 				Crown = {
-					{ At = { 0, 0.15, 0 }, Size = { 0.1, 0.5, 0.1 }, ColorHex = "#E0B040" },
-					{ At = { 0, 0.6, 0 }, Size = { 0.38, 0.38, 0.2 }, ColorHex = "#FFD86B", Glow = true },
-					{ At = { 0, 0.9, 0 }, Size = { 0.22, 0.42, 0.14 }, ColorHex = "#FFD86B", Glow = true },
-					{ At = { 0.285, 0.693, 0 }, Size = { 0.22, 0.42, 0.14 }, Turn = { 0, 0, -72 }, ColorHex = "#FFD86B", Glow = true },
-					{ At = { 0.176, 0.357, 0 }, Size = { 0.22, 0.42, 0.14 }, Turn = { 0, 0, -144 }, ColorHex = "#FFD86B", Glow = true },
-					{ At = { -0.176, 0.357, 0 }, Size = { 0.22, 0.42, 0.14 }, Turn = { 0, 0, 144 }, ColorHex = "#FFD86B", Glow = true },
-					{ At = { -0.285, 0.693, 0 }, Size = { 0.22, 0.42, 0.14 }, Turn = { 0, 0, 72 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { 0, 0.5, 0 }, Size = { 0.3, 0.3, 0.18 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { 0, 0.82, 0 }, Size = { 0.15, 0.5, 0.12 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { 0.304, 0.599, 0 }, Size = { 0.15, 0.5, 0.12 }, Turn = { 0, 0, -72 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { 0.188, 0.241, 0 }, Size = { 0.15, 0.5, 0.12 }, Turn = { 0, 0, -144 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { -0.188, 0.241, 0 }, Size = { 0.15, 0.5, 0.12 }, Turn = { 0, 0, 144 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { -0.304, 0.599, 0 }, Size = { 0.15, 0.5, 0.12 }, Turn = { 0, 0, 72 }, ColorHex = "#FFD86B", Glow = true },
 				},
 			},
 			Night = {
