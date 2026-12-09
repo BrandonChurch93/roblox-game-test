@@ -91,6 +91,26 @@ return function(t: Runner.Context)
 			t.expect(most <= World.PathBuild.BankDeg + 1e-6).truthy()
 		end)
 
+		t.test("every path meets its ends level across, as the decks and pads it joins are level", function()
+			for id, path in paths do
+				for _, sample in { path.Samples[1], path.Samples[#path.Samples] } do
+					if math.abs(sample.Bank) > 1e-6 then
+						error(`{id}: bank {sample.Bank} at s {sample.S}`, 0)
+					end
+				end
+			end
+		end)
+
+		t.test("Caldera Road is level along the stretch the notch's channel turns off", function()
+			local path = paths.ember_spiral
+			local last = path.Samples[#path.Samples]
+			for _, sample in path.Samples do
+				if last.S - sample.S <= World.PathBuild.Notch.LevelStuds and math.abs(sample.Y - last.Y) > 1e-6 then
+					error(`ember_spiral: {sample.Y} at s {sample.S}, the end is {last.Y}`, 0)
+				end
+			end
+		end)
+
 		t.test("Redwood Road's deck stops where its path starts", function()
 			local ids: { string } = {}
 			for _, row in Plan.Roads do

@@ -222,7 +222,8 @@ local function finish(world: any, id: string, kind: string, zone: string, half: 
 				total += raw[k]
 				n += 1
 			end
-			sample.Bank = total / n
+			-- Every path end meets level ground or a level deck, so the bank eases in from zero there.
+			sample.Bank = total / n * math.clamp(math.min(sample.S, s - sample.S) / build.BankRampStuds, 0, 1)
 		end
 	end
 	local grid, reach = build.GridStuds, build.ReachStuds
@@ -289,7 +290,6 @@ local function spiral(world: any, road: any, zone: string): Path
 		return (cursor - 1 + u) / fine
 	end
 	local points: { Point } = {}
-	local fs: { number } = {}
 	local side = if road.Clockwise then 1 else -1
 	for k = 0, pieces do
 		local f = if k == pieces then 1 else share(lengths[fine + 1] * k / pieces)
@@ -298,10 +298,16 @@ local function spiral(world: any, road: any, zone: string): Path
 		local bx, bz = at(math.min(1, f + 0.5 / pieces))
 		local length = math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
 		table.insert(points, { X = x, Z = z, DX = (bx - ax) / length, DZ = (bz - az) / length, Turn = side })
-		table.insert(fs, f)
 	end
-	return finish(world, road.Id, road.Kind, zone, road.Width / 2, points, function(_s: number, index: number): number
-		return road.StartY + (road.EndY - road.StartY) * fs[index]
+	local total = 0
+	for index = 2, #points do
+		total += math.sqrt((points[index].X - points[index - 1].X) ^ 2 + (points[index].Z - points[index - 1].Z) ^ 2)
+	end
+	-- The notch's channel turns off the road's last stretch into the rim, so that stretch is level with the channel.
+	local level = build.Notch.LevelStuds + build.VerticalCurveStuds / 2
+	local heights = profile(world, { { 0, road.StartY }, { total - level, road.EndY }, { total, road.EndY } }, total)
+	return finish(world, road.Id, road.Kind, zone, road.Width / 2, points, function(s: number): number
+		return heights(s)
 	end)
 end
 

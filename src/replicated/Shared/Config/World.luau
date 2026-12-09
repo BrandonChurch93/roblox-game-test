@@ -277,7 +277,7 @@ return {
 		-- Walls as wide as the cut band, so the 4 stud voxels of the cut never show between wall and deck.
 		Spiral = { WallThicknessStuds = 6, UphillLipStuds = 1.5, DownhillSinkStuds = 2, CutBandStuds = 6, Wall = "Terrain.Basalt", Cap = "Rock" },
 		-- The notch is paved from the road's end to the crater's edge; its pad stops short of the edge so it never overhangs the drop.
-		Notch = { RadiusStuds = 20, WidthStuds = 30, Land = "ember_cone" },
+		Notch = { RadiusStuds = 20, WidthStuds = 30, Land = "ember_cone", LevelStuds = 30 },
 		-- The stair runs clockwise down the crater wall from a landing across the notch's mouth.
 		Stair = { WidthStuds = 6, RiseStuds = 1, TreadStuds = 2, SinkStuds = 1, Color = "RockWet", RailInsetStuds = 0.4, RailHeightStuds = 3, RailPostStuds = 0.4, RailBarStuds = 0.3, RailStepDeg = 4 },
 		-- Pads sit just above the markings of the road they cover.

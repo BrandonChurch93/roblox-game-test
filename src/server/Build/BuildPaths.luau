@@ -89,6 +89,17 @@ local function groups(m: any, path: any, top: (number) -> number): { Group }
 		list[k].ExtB = ext
 		list[k + 1].ExtA = ext
 	end
+	-- A box's end face is square to its chord, so where a path ends on a bend the face leaves a wedge open against the deck it meets.
+	local function endExt(group: Group, sample: any): number
+		local look = group.Frame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z).Unit
+		local angle = math.acos(math.clamp(flat:Dot(Vector3.new(sample.DX, 0, sample.DZ).Unit), -1, 1))
+		return if angle > 1e-4 then path.Half * math.tan(angle) + 0.05 else 0
+	end
+	if #list > 0 then
+		list[1].ExtA = endExt(list[1], samples[1])
+		list[#list].ExtB = endExt(list[#list], samples[count])
+	end
 	return list
 end
 
