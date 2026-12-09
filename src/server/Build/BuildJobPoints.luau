@@ -95,7 +95,7 @@ type Spot = { Position: Vector3, Ground: Instance }
 -- A spot is good when it stands on open ground in its zone, off roads and walks, outside every habitat, and nothing near it rises over the flat height.
 local function goodSpot(m: any, x: number, z: number, zone: string, clear: number, flat: number, on: Instance?): Spot?
 	local c = m.World.JobPoints
-	local hit = down(m, x, z, if on then (on :: BasePart).Position.Y + 20 else nil)
+	local hit = down(m, x, z, if on then (on :: BasePart).Position.Y + 20 else c.ZoneProbeTopStuds[zone])
 	if not hit then
 		return nil
 	end

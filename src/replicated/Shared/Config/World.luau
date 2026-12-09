@@ -1099,6 +1099,7 @@ return {
 	JobPoints = {
 		AnchorStuds = 2,
 		ProbeTopStuds = 120,
+		ZoneProbeTopStuds = { hills = 300 },
 		SearchStuds = 40,
 		HabitatMarginStuds = 12,
 		MaxLiftStuds = 1.5,
