@@ -16,6 +16,9 @@ local function modules(ctx: Ctx)
 		Props = ctx.load(Build.Props),
 		PathRoads = ctx.load(Shared.PathRoads),
 		Plan = ctx.load(Shared.RoadPlan),
+		FarLots = ctx.load(Shared.Config.FarLots),
+		Lighting = ctx.load(Shared.Config.Lighting),
+		Far = ctx.load(Build.FarCustom),
 	}
 end
 
@@ -311,8 +314,282 @@ local function ember(m: any, kit: any, b: any): { [string]: number }
 	return report
 end
 
+type Pocket = { X: number, Z: number, R: number, Kind: string, Frame: CFrame, Index: number }
+
+-- Open ground: the island's parts are laid on a grid as obstacles, a chamfer pass gives each cell its distance to the nearest one,
+-- then the widest open spot takes a pocket again and again, so the emptiest ground fills first and nothing lands on a lot, road or door.
+local function pockets(m: any, fill: any): { Pocket }
+	local cx, cz, radius = fill.Center[1], fill.Center[2], fill.RadiusStuds
+	local cell = fill.CellStuds
+	local n = math.ceil(radius * 2 / cell)
+	local x0, z0 = cx - radius, cz - radius
+	local far = 1e6
+	local dist: { number } = table.create(n * n, far)
+	local function index(i: number, j: number): number
+		return j * n + i + 1
+	end
+	local function block(ax: number, az: number, bx: number, bz: number)
+		local i0, i1 = math.max(0, math.floor((ax - x0) / cell)), math.min(n - 1, math.floor((bx - x0) / cell))
+		local j0, j1 = math.max(0, math.floor((az - z0) / cell)), math.min(n - 1, math.floor((bz - z0) / cell))
+		for j = j0, j1 do
+			for i = i0, i1 do
+				dist[index(i, j)] = 0
+			end
+		end
+	end
+	for j = 0, n - 1 do
+		for i = 0, n - 1 do
+			local x, z = x0 + (i + 0.5) * cell - cx, z0 + (j + 0.5) * cell - cz
+			local r = math.sqrt(x * x + z * z)
+			local off = r > radius
+			for _, band in fill.SkipRings or {} do
+				off = off or math.abs(r - band[1]) < band[2]
+			end
+			if off then
+				dist[index(i, j)] = 0
+			end
+		end
+	end
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = { workspace.Terrain }
+	local box = CFrame.new(cx, fill.GroundY[1] + fill.ObstacleHeightStuds / 2, cz)
+	for _, part in workspace:GetPartBoundsInBox(box, Vector3.new(radius * 2, fill.ObstacleHeightStuds, radius * 2), overlap) do
+		local half = part.Size / 2
+		local ex = math.abs(part.CFrame.RightVector.X) * half.X + math.abs(part.CFrame.UpVector.X) * half.Y + math.abs(part.CFrame.LookVector.X) * half.Z
+		local ez = math.abs(part.CFrame.RightVector.Z) * half.X + math.abs(part.CFrame.UpVector.Z) * half.Y + math.abs(part.CFrame.LookVector.Z) * half.Z
+		local p = part.Position
+		block(p.X - ex, p.Z - ez, p.X + ex, p.Z + ez)
+	end
+	local CollectionService = game:GetService("CollectionService")
+	local keep: { { number } } = {}
+	for _, tag in fill.KeepOff.Tags do
+		for _, item in CollectionService:GetTagged(tag) do
+			if item:IsA("BasePart") then
+				table.insert(keep, { item.Position.X, item.Position.Z, fill.KeepOff.Studs })
+			end
+		end
+	end
+	for _, circle in fill.KeepOff.Circles or {} do
+		table.insert(keep, circle)
+	end
+	for _, circle in keep do
+		block(circle[1] - circle[3], circle[2] - circle[3], circle[1] + circle[3], circle[2] + circle[3])
+	end
+	local diagonal = math.sqrt(2)
+	for j = 0, n - 1 do
+		for i = 0, n - 1 do
+			local k = index(i, j)
+			local d = dist[k]
+			if i > 0 then d = math.min(d, dist[index(i - 1, j)] + 1) end
+			if j > 0 then
+				d = math.min(d, dist[index(i, j - 1)] + 1)
+				if i > 0 then d = math.min(d, dist[index(i - 1, j - 1)] + diagonal) end
+				if i < n - 1 then d = math.min(d, dist[index(i + 1, j - 1)] + diagonal) end
+			end
+			dist[k] = d
+		end
+	end
+	for j = n - 1, 0, -1 do
+		for i = n - 1, 0, -1 do
+			local k = index(i, j)
+			local d = dist[k]
+			if i < n - 1 then d = math.min(d, dist[index(i + 1, j)] + 1) end
+			if j < n - 1 then
+				d = math.min(d, dist[index(i, j + 1)] + 1)
+				if i < n - 1 then d = math.min(d, dist[index(i + 1, j + 1)] + diagonal) end
+				if i > 0 then d = math.min(d, dist[index(i - 1, j + 1)] + diagonal) end
+			end
+			dist[k] = d
+		end
+	end
+	local random = Random.new(fill.Seed)
+	local ground = RaycastParams.new()
+	ground.FilterType = Enum.RaycastFilterType.Include
+	ground.FilterDescendantsInstances = { workspace.Terrain }
+	local list: { Pocket } = {}
+	local tries = 0
+	while #list < fill.MaxPockets and tries < fill.MaxPockets * 6 do
+		tries += 1
+		local best, bestK = 0, 0
+		for k = 1, n * n do
+			if dist[k] > best then
+				best, bestK = dist[k], k
+			end
+		end
+		local room = math.min(best * cell - fill.GapStuds, fill.MaxRadiusStuds)
+		if room < fill.MinRadiusStuds then
+			break
+		end
+		local i, j = (bestK - 1) % n, (bestK - 1) // n
+		local x, z = x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell
+		local hit = workspace:Raycast(Vector3.new(x, fill.GroundY[2] + 50, z), Vector3.new(0, -100, 0), ground)
+		local used = room
+		if hit and hit.Position.Y >= fill.GroundY[1] and hit.Position.Y <= fill.GroundY[2] then
+			local kinds = {}
+			for _, row in fill.Kinds do
+				if room >= row[2] then
+					table.insert(kinds, row)
+				end
+			end
+			local pick = kinds[random:NextInteger(1, #kinds)]
+			used = math.min(room, pick[3])
+			local toward = Vector3.new(cx - x, 0, cz - z)
+			local r = toward.Magnitude
+			for _, band in fill.SkipRings or {} do
+				if r < band[1] then
+					toward = -toward
+				end
+			end
+			local at = Vector3.new(x, hit.Position.Y, z)
+			table.insert(list, { X = x, Z = z, R = used, Kind = pick[1], Frame = CFrame.lookAt(at, at + toward.Unit), Index = #list + 1 })
+		end
+		local grow = (used + fill.GapStuds) / cell
+		local span = math.ceil(grow + fill.MaxRadiusStuds / cell + 2)
+		for jj = math.max(0, j - span), math.min(n - 1, j + span) do
+			for ii = math.max(0, i - span), math.min(n - 1, i + span) do
+				local k = index(ii, jj)
+				local d = math.sqrt((ii - i) ^ 2 + (jj - j) ^ 2) - grow
+				if d < dist[k] then
+					dist[k] = math.max(0, d)
+				end
+			end
+		end
+	end
+	return list
+end
+
+local function fakeLot(m: any, model: Instance): any
+	return {
+		m = m,
+		model = model,
+		color = function(path: string): string
+			return m.Props.colorOf(m.Palette, path)
+		end,
+	}
+end
+
+local function neonPole(m: any, spec: any, parent: Instance, base: Vector3, index: number): Model
+	local Kit = m.Kit
+	local model = Kit.group("NeonPole", parent)
+	Kit.column(base, spec.HeightStuds, spec.DiameterStuds, { Name = "Post", Color = m.Props.colorOf(m.Palette, spec.Color), Parent = model })
+	local color = m.Props.colorOf(m.Palette, spec.Tops[(index - 1) % #spec.Tops + 1])
+	Kit.column(base + UP * spec.HeightStuds * spec.TubeFrom, spec.HeightStuds * (1 - spec.TubeFrom), spec.DiameterStuds + 0.2, { Name = "Tube", Color = color, Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
+	local bulb = Kit.ball(base + UP * (spec.HeightStuds + spec.TopStuds * 0.4), spec.TopStuds, { Name = "Bulb", Color = color, Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
+	bulb:SetAttribute("NightColor", bulb.Color)
+	local light = Instance.new("PointLight")
+	light.Name = "Light"
+	light.Enabled = false
+	light.Shadows = false
+	light.Color = bulb.Color
+	light:SetAttribute("Range", spec.Light.Range)
+	light:SetAttribute("Brightness", spec.Light.Brightness)
+	light.Parent = bulb
+	model.PrimaryPart = bulb
+	model:AddTag("Lamp")
+	return model
+end
+
+local function vending(m: any, spec: any, parent: Instance, frame: CFrame, index: number)
+	local Kit = m.Kit
+	local b, panel, slot = spec.Body, spec.Panel, spec.Slot
+	local model = Kit.group("Vending", parent)
+	Kit.part({ Name = "Body", Size = Vector3.new(b[1], b[2], b[3]), CFrame = frame * CFrame.new(0, b[2] / 2, 0), Color = m.Props.colorOf(m.Palette, spec.Color), Parent = model })
+	local front = -b[3] / 2 - panel[3] / 2 + 0.05
+	Kit.part({ Name = "Panel", Size = Vector3.new(panel[1], panel[2], panel[3]), CFrame = frame * CFrame.new(0, spec.PanelY + panel[2] / 2, front), Color = m.Props.colorOf(m.Palette, spec.Fronts[(index - 1) % #spec.Fronts + 1]), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
+	Kit.part({ Name = "Slot", Size = Vector3.new(slot[1], slot[2], slot[3]), CFrame = frame * CFrame.new(0, spec.SlotY, front), Color = m.Props.colorOf(m.Palette, spec.SlotColor), Decor = true, CastShadow = false, Parent = model })
+	Kit.part({ Name = "Cap", Size = Vector3.new(b[1] + 0.3, 0.5, b[3] + 0.3), CFrame = frame * CFrame.new(0, b[2] + 0.25, 0), Color = m.Props.colorOf(m.Palette, spec.Fronts[index % #spec.Fronts + 1]), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
+end
+
+local function planter(m: any, spec: any, parent: Instance, frame: CFrame, seed: number)
+	local s = spec.Size
+	m.Kit.part({ Name = "Planter", Size = Vector3.new(s[1], s[2], s[3]), CFrame = frame * CFrame.new(0, s[2] / 2, 0), Color = m.Props.colorOf(m.Palette, spec.Color), Parent = parent })
+	for k = -1, 1, 2 do
+		m.Props.bush(m, parent, (frame * CFrame.new(k * s[1] / 4, s[2] - 0.4, 0)).Position, seed + k)
+	end
+end
+
+local function neonPocket(m: any, b: any, model: Instance, pocket: Pocket)
+	local Kit = m.Kit
+	local f = pocket.Frame
+	local group = Kit.group(`Pocket{pocket.Index}`, model)
+	local r = pocket.R
+	local function color(path: string): string
+		return m.Props.colorOf(m.Palette, path)
+	end
+	if pocket.Kind == "court" then
+		local c = b.Court
+		Kit.disc(f.Position.X, f.Position.Z, r - c.InsetStuds, f.Position.Y + c.FloorStuds, c.FloorStuds + 0.4, { Name = "Floor", Color = color(c.Floor), Decor = true, CastShadow = false, Parent = group })
+		local ringR = r - c.InsetStuds
+		for k = 1, c.RingSegments do
+			local a = f.Position + Kit.direction(k * 360 / c.RingSegments) * ringR
+			local bb = f.Position + Kit.direction((k + 1) * 360 / c.RingSegments) * ringR
+			Kit.beam(a + UP * c.FloorStuds, bb + UP * c.FloorStuds, c.RingStuds, 0.3, { Name = "FloorRing", Color = color(c.Rings[pocket.Index % #c.Rings + 1]), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = group })
+		end
+		local k = c.Kiosk
+		local body, canopy, sign = k.Body, k.Canopy, k.Sign
+		Kit.part({ Name = "Kiosk", Size = Vector3.new(body[1], body[2], body[3]), CFrame = f * CFrame.new(0, body[2] / 2, 0), Color = color(k.Color), Parent = group })
+		Kit.part({ Name = "Counter", Size = Vector3.new(body[1] + 0.4, 0.6, 1.2), CFrame = f * CFrame.new(0, k.CounterY, -body[3] / 2 - 0.5), Color = color(k.Counter), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = group })
+		local each = canopy[1] / k.Stripes
+		for s = 1, k.Stripes do
+			Kit.part({ Name = "Canopy", Size = Vector3.new(each, canopy[2], canopy[3]), CFrame = f * CFrame.new(-canopy[1] / 2 + (s - 0.5) * each, body[2] + canopy[2] / 2, -0.8), Color = color(k.CanopyColors[(s + pocket.Index) % #k.CanopyColors + 1]), Parent = group })
+		end
+		Kit.part({ Name = "KioskSign", Size = Vector3.new(sign[1], sign[2], sign[3]), CFrame = f * CFrame.new(0, body[2] + canopy[2] + sign[2] / 2 + 0.2, 0), Color = color(k.SignColors[pocket.Index % #k.SignColors + 1]), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = group })
+		local poleR = ringR * c.PoleShare
+		local poles: { Vector3 } = {}
+		for q = 1, 4 do
+			local spot = (f * CFrame.new(Kit.direction(q * 90 + 45) * poleR)).Position
+			neonPole(m, b.Pole, group, spot, pocket.Index + q)
+			table.insert(poles, spot + UP * (b.Pole.HeightStuds - b.Festoon.DropStuds))
+		end
+		for q = 1, 4 do
+			if q ~= 1 then
+				m.Props.festoon(m, group, poles[q], poles[q % 4 + 1], b.Festoon)
+			end
+		end
+		for _, side in { -1, 1 } do
+			m.Props.bench(m, group, f * CFrame.new(side * poleR * 0.62, 0, -poleR * 0.62) * CFrame.Angles(0, math.rad(180 + side * 40), 0))
+		end
+		planter(m, b.Planter, group, f * CFrame.new(0, 0, poleR * 0.9), pocket.Index * 7)
+	elseif pocket.Kind == "arcade" then
+		local nook = b.Nook
+		local wall = nook.Wall
+		Kit.part({ Name = "NookWall", Size = Vector3.new(wall[1], wall[2], wall[3]), CFrame = f * CFrame.new(0, wall[2] / 2, nook.BackStuds), Color = color(nook.WallColors[pocket.Index % #nook.WallColors + 1]), Parent = group })
+		Kit.part({ Name = "NookStrip", Size = Vector3.new(wall[1] + 0.4, nook.StripStuds, wall[3] + 0.4), CFrame = f * CFrame.new(0, wall[2] - nook.StripStuds / 2, nook.BackStuds), Color = color(nook.Strips[pocket.Index % #nook.Strips + 1]), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = group })
+		Kit.part({ Name = "NookRoof", Size = Vector3.new(wall[1] + 1, 0.6, nook.RoofDepthStuds), CFrame = f * CFrame.new(0, wall[2] + 0.3, nook.BackStuds - nook.RoofDepthStuds / 2 + wall[3] / 2), Color = color(nook.Roof), Parent = group })
+		local lot = fakeLot(m, group)
+		for q = 1, nook.Cabinets do
+			local x = (q - (nook.Cabinets + 1) / 2) * nook.SpacingStuds
+			m.Far.pieces.cabinet(lot, f * CFrame.new(x, 0, nook.BackStuds - wall[3] / 2 - nook.CabinetDepthStuds / 2), pocket.Index + q)
+		end
+		neonPole(m, b.Pole, group, (f * CFrame.new(wall[1] / 2 + 2.5, 0, nook.BackStuds - 1)).Position, pocket.Index)
+		m.Props.bin(m, group, (f * CFrame.new(-wall[1] / 2 - 2, 0, nook.BackStuds - 2)).Position)
+	else
+		local v = b.Vending
+		for q = 1, v.Count do
+			local x = (q - (v.Count + 1) / 2) * (v.Body[1] + v.GapStuds)
+			vending(m, v, group, f * CFrame.new(x, 0, 0), pocket.Index + q)
+		end
+		planter(m, b.Planter, group, f * CFrame.new(v.Count * (v.Body[1] + v.GapStuds) / 2 + b.Planter.Size[1] / 2 + 1, 0, 0) * CFrame.Angles(0, math.rad(90), 0), pocket.Index * 5)
+	end
+end
+
+local function neon(m: any, kit: any, b: any): { [string]: number }
+	local folder = m.Kit.folder("neon", "Dress")
+	local model = m.Kit.static(kit:model("Plazas", nil))
+	local list = pockets(m, b.Fill)
+	local kinds: { [string]: number } = { Pockets = #list }
+	for _, pocket in list do
+		neonPocket(m, b, model, pocket)
+		kinds[pocket.Kind] = (kinds[pocket.Kind] or 0) + 1
+	end
+	model.Parent = folder
+	return kinds
+end
+
 local builders: { [string]: (m: any, kit: any, b: any) -> { [string]: number } } = {
 	ember = ember,
+	neon = neon,
 }
 
 local function steps(ctx: Ctx): { Args }

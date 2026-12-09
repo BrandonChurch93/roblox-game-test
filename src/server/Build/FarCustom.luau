@@ -1507,4 +1507,7 @@ function Far.cinema(lot: Lot, helpers: Helpers)
 	Kit.ball(lot.at(bx, bladeTop + e + blade.Star * 0.45, face - depth / 2), blade.Star, { Name = "BladeStar", Color = lot.color(blade.StarColor), Material = NEON, Decor = true, CastShadow = false, Parent = lot.model })
 end
 
+-- Pieces BuildDress shares. A lot here needs only m, model and color. Never a lot kind.
+Far.pieces = { cabinet = cabinet, hangingLamp = hangingLamp, windSock = windSock }
+
 return Far

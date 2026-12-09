@@ -32,6 +32,7 @@ return {
 		Basalt = "#3B3F4A",
 		CrackedLava = "#FF6A2B",
 		Ground = "#B08A5E",
+		Cobblestone = "#34374E",
 	},
 	Blossom = { "#FF8A5B", "#FFD23F", "#F7B6C8", "#FFF9EF" },
 	Water = "#2FC4D6",
