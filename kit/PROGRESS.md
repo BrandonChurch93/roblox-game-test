@@ -102,6 +102,19 @@ Step 1 flow stats re-proven live in Play on the real player through `StatsServic
   - Bonked raccoon 6 while it carried downtown_pigeon: hit `raccoon`, pets_saved 0 to 1, cash 120.
   - Two raccoons escaped into the stash (hills_bunny, boardwalk_sand_crab). As patrol, three `raccoon_stash` bonks freed both holds: pets_saved 1 to 3.
 G14.6 flow stats: all now proven (Sneak by unit test above).
+G14.6 unit tests for the remaining stats, 2026-12-09 (e1632ce, a0bd960, 414cdea, 8b8360b; pulled by full sha, `cksum` equal): new `FlowStatTests` (suite "Flow stats", 7 tests). Each test checks that the stat counts and also that it does not count otherwise:
+- taxi_fares and jobs_done: count at the drop off; nothing at the pickup or on foot.
+- patrol_loops and jobs_done: count once at the end of a full loop.
+- studs_driven: counts a 10 stud move of a driven car; nothing for a 30 stud move on foot.
+- snatches: a carry bonked away counts nothing, and that bonk gives the bonker pets_saved; a pet scored on the snatcher's own plot counts.
+- fires_out and calls_done: count for the Firefighter; a Citizen's hose is refused and counts nothing.
+- lost_pets_found and calls_done: count at the gate, not at the pickup; never for a Citizen.
+- pets_saved from the raccoon: nothing for an empty raccoon; one for a raccoon holding a pet; one for each pet freed from the stash on the last of `RaccoonBonksToFreeStash` bonks, nothing before it.
+How the tests run:
+- The job and driving tests drive the real player in Play; the rest use simulated players.
+- `RaccoonRaid.action` gained the test actions `grab` and `escape`, beside `expire`.
+- Two fixes made the tests hold: a nudge inside the first short check window reads as speeding, so the test waits one window; a player who just left a car can be thrown out again a moment after sitting, so `drive` waits until driving has held for a second.
+`FlowStatTests` passed 7 of 7 twice in a row; full run **911 passed, 0 failed**. Every row of `Config/Stats` now has a test: StatsTests (17), JobTests (deliveries, rescues, jobs_done), CalloutTests (Sneak), FlowStatTests.
 
 Phase: 13 (Sky and events), started 2026-12-09. Phase 12 closed 2026-12-09: G12.1 to G12.7 and GA12.1 pass (Gate evidence, Phase 12). Addendum 01's Phase 13 lines are under Gate evidence, Phase 13.
 Step 1 (weather) done, 2026-12-09 (4a7136c, 29ac8a6, 13eff59, 64826e8, d587bae; each pulled by full sha with `cksum` equal): `Shared/WeatherRules`, `WeatherService` (rolls, lead-in, auras on showcased pets, setEventAura hook), `Client/Controllers/WeatherFx` (rain and splash sheets, wet roads, heat shimmer, fog bank, lightning, aurora curtains, beds and fog calls), weather grades in `WorldFx`, `Client/UI/AuraFx` (aura loops on stands and followers), `WeatherTests` (13). `runTests` 812 passed, 0 failed. Live evidence so far is under Gate evidence, Phase 13, G13.1; the gate is run again through the admin panel after step 5. Test notes: the server bus is `TestBus:Invoke(cmd, args)`, the client bus `PlayerScripts.ClientTestBus:Invoke(name, args)`; never require a service from `execute_luau` (it is a second copy). An aura step from `advanceTime` lands on the next weather tick: wait 3 s before reading `getPublic`. The test pet is `green_duckling` (`givePet`, then `placePet` Kind `showcase` Index 1). To drive: `spawnCar`, `enterCar` on the server, then `carDrive` and `carState` (`.Car.GripFactor`) on the client.
@@ -945,6 +958,10 @@ One line each: the decision, why, the date. Include every fallback taken and eve
   (5) A trade request lasts `Balance.TradeAskSeconds` (new, 30). Traded pets arrive in storage and are added to the receiver's Index. The swap checks room on both sides first and refuses without moving anything.
   (6) `DataService.save(actor)` calls ProfileStore's `Save` (it does not wait); the trade test reads `LastSavedData` to see both saves land.
   (7) Admin test commands `titles`, `setTitle`, `badges`, `tradeAsk`, `tradeAnswer`, `tradeOffer`, `tradeReady`, `tradeCancel`.
+- Phase 14 step 8 decisions (leaderboards, stat tests), 2026-12-09:
+  (1) A player's board values are written at most once per `LeaderboardRefreshSeconds`. A leave inside the window waits out the rest of it, then writes once, so the last values still land.
+  (2) The job and driving stat tests drive the real player, because `isDriving` needs a real seated character. The tests restore the player's role and leave the car.
+  (3) The raccoon raid's test actions `grab` and `escape` (eventAction) skip the walk. A raid's size depends on which gates the residents have locked, so the test runs up to three raids until it has seen every case.
 
 
 ## Kit conflicts found
