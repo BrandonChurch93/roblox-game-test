@@ -1,6 +1,6 @@
 # PROGRESS
 
-STATUS: BUILDING Phase 12
+STATUS: BUILDING Phase 13
 
 This file is the Builder's memory. Read it first, every session. Update it after every step that changes the place, the repo or a decision. Write like a lab notebook: what you did, what you measured, what you decided, with dates. Newest entries go at the bottom of each section.
 
@@ -68,8 +68,8 @@ On resume, in this order: `list_roblox_studios` (the id changes after a restart)
 | 9 | The garage | done 2026-12-08 | 668 tests; carried: car contact sheet 6, cars in motion 6 | Addendum 01 |
 | 10 | Rivalry | done | 2026-12-08 | Addendum 01 A10.1, GA10.1. Showcase yard 7. carried: alarm (6), Gate Lock (6), resident homes (6), snatch alert (6), carrier (6). 684 tests. Saved to the local place file 12:11 MST |
 | 11 | City life | done | 2026-12-08 | 12:11 to 21:09 MST. Addendum 01 A11.1 to A11.8, GA11.1 to GA11.22. G11.6 screens 7 to 8.5; GA11.19 captures 7 to 8. Fast travel line moved to Phase 15. 772 tests |
-| 12 | The far districts | doing | | Addendum 01 |
-| 13 | Sky and events | todo | | Addendum 01 |
+| 12 | The far districts | done | 2026-12-09 | 2026-12-08 21:09 to 2026-12-09 MST. Addendum 01 A12.1, GA12.1. Guardians Grizzly, Mech, Eagle, Rex 7. Carried: eight district surfaces and the map (G12.4); five pet sheets, the Sky Whale and its calf (6, G12.5). 84451 static instances, BuildAll 305 steps. 799 tests |
+| 13 | Sky and events | doing | | Addendum 01 |
 | 14 | The long game | todo | | Addendum 01 |
 | 15 | Monetization | todo | | |
 | 16 | Hardening | todo | | Addendum 01 |
@@ -79,6 +79,8 @@ On resume, in this order: `list_roblox_studios` (the id changes after a restart)
 State is `todo`, `doing` or `done`.
 
 ## Current step
+
+Phase: 13 (Sky and events), started 2026-12-09. Phase 12 closed 2026-12-09: G12.1 to G12.7 and GA12.1 pass (Gate evidence, Phase 12). Next: read the Phase 13 "Read first" files and its steps in `kit/14-BUILD-ORDER.md`, and copy Addendum 01's Phase 13 lines under Gate evidence, Phase 13.
 
 Phase: 12 (The far districts), started 2026-12-08 21:09 MST. Addendum 01's Phase 12 lines (A12.1, GA12.1) are under "Gate evidence", Phase 12.
 Step 1 and 2 (terrain and roads) in progress. Done and in Studio (commit f18b3b5): `Shared/PathRoads`, `BuildPaths`, BuildRoads with holes, runway paint and the Arcade Loop, terrain rebuilt with the path grading, BuildPaths run (hill_rd 275 boxes, neon_causeway, skyport_bridge, ember_bridge, ember_landing, ember_spiral 230 boxes, notch with 20 steps), BuildCity promenade rerun, hills nature rerun. `PathRoadsTests` written, not yet run (run in Play with the suite). Captures judged: skyport bridge, Redwood Road hairpin. Before judging terrain in a capture, move `workspace.CurrentCamera` there and wait: a far real camera draws coarse terrain that hides the cuts.
@@ -1273,6 +1275,28 @@ Gate run (2026-12-09):
   - Staging from round 5: each guardian faces the camera, turned 12 degrees aside, the whales 45 so their length shows. Before, the row gave all three one yaw, and the end guardian stood about 56 degrees off the camera.
   - Part counts: grizzly 77, mech 75, eagle 77, rex 96, whale 80, calf 80, inside `GuardianParts`. `runTests` 799 passed, 0 failed (a new test for a raised guardian with no base).
   - Each carried surface is under "Carried to the quality loop".
+- G12.6 Pass, 2026-12-09.
+  - Static instances in Edit, with the staging stage removed: `Workspace.World` 84451 instances, 76824 parts. By zone, instances/parts: loop 13483/12622, hills 11778/10921, neon 11077/9626, harbor 10119/9452, westside 9695/8719, downtown 9013/8548, boardwalk 6032/5007, skyport 4468/4082, ember 3796/3387, cloud 3021/2670, green 1572/1429, Proxies 264/241, SeaPlane 120/120. `Plots` adds 720.
+  - Workspace total 85180 of `StaticInstancesMax` 160000; ReplicatedStorage 22720.
+  - The largest generator step is the neon dress, 4039 parts, under `Generator.MaxInstances` 20000.
+  - Client memory, the four district tour: Play, every district unlocked through `setUnlocked`. The server carried the character from the Green to hills, neon, ember and skyport: 120 studs a second at ground height, 12 s at each district. Each reading was taken 10 s after arrival.
+    - Client workspace instances: join 76939, hills 46413, neon 40887, ember 24914, skyport 34088. Streaming drops what is behind; nothing piles up.
+    - `GetMemoryUsageMbForTag`, join and then skyport:
+      - flat: Instances 265 to 262, PhysicsParts 1003 to 963, GraphicsTexture 99 to 99, GraphicsMeshParts 32 to 32, TerrainVoxels 45 to 45, LuaHeap 941 to 939, Signals 97 to 88.
+      - by district: GraphicsParts 58 to 38, 35, 22, 29; GraphicsTerrain 105 to 97, 101, 101, 106.
+    - `GetTotalMemoryUsageMb` 13437 to 13610.
+    - The total covers Studio's whole process (edit session, server and client in one), as at G6.3, so it is not read against `MemoryInvestigateMb` 1400. The evidence is that no category grows across four districts. A device reading of a real client stays a G15 item.
+- G12.7 Pass, 2026-12-09.
+  - Method: the kit/12 section 5 loader, one fresh load per step, several steps per call, each call under 15 s.
+  - The snapshot (77 keys): `Workspace.World` instances and parts, by zone; `Plots` and `TestTrack`; each `ReplicatedStorage.Assets` folder; `ServerStorage.Library`; every tag count in Workspace; Lighting; the terrain cell count.
+  - S0 before: World 84451/76824, terrain 32981026 cells.
+  - Run 1, every step of `BuildAll` (305) over the built world: 0 errors, 75.8 s of steps, the slowest step 1.4 s (68, BuildVehicleLibrary).
+  - S0 to S1, three changes:
+    - The pet library gained 48 parts (10471/7578 to 10519/7626). Since G12.5 the pets had been rebuilt by district through `shared.RebuildPets`, and the full run brought every pet up to the current `PetBuild`.
+    - World and ember each lost one part (3796/3387 to 3795/3386).
+  - Then every child of `Workspace.World` was deleted (84450 instances), and run 2 ran the 305 steps again: 0 errors, 68.8 s.
+  - S1 against S2: 0 differences in all 77 keys, terrain cells included. Every scalar in every step report of run 2 equals run 1's, except `Removed`.
+  - Place saved.
 
 ### Phase 13
 
