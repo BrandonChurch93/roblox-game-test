@@ -753,14 +753,15 @@ return {
 		-- quad: a long tapered muzzle and pale cheek ruffs.
 		canine = {
 			Pieces = {
-				Head = { Size = { 1.6, 1.5, 1.45 } },
-				Muzzle = { At = { 0, 1.76, -1.25 }, Size = { 0.6, 0.5, 0.9 } },
-				Nose = { At = { 0, 1.9, -1.66 }, Size = { 0.24 } },
+				Head = { Size = { 1.55, 1.5, 1.42 } },
+				-- At 0.9 deep the wolf and the cinder fox still read as cubs from three quarters.
+				Muzzle = { At = { 0, 1.74, -1.34 }, Size = { 0.58, 0.5, 1.1 } },
+				Nose = { At = { 0, 1.9, -1.86 }, Size = { 0.24 } },
 			},
 			Add = {
 				{ Name = "Ruff", Shape = "ell", At = { -0.6, 1.68, -0.62 }, Size = { 0.45, 0.6, 0.5 }, Turn = { 0, 0, 40 }, Role = "Belly", Mirror = true },
 			},
-			Anchors = { Snout = { 0, 1.78, -1.68 } },
+			Anchors = { Snout = { 0, 1.76, -1.88 } },
 		},
 		-- quad: a wide head, a small flat muzzle, a pink nose and whiskers.
 		feline = {
@@ -811,7 +812,8 @@ return {
 			Add = {
 				{ Name = "Leg", Shape = "ell", At = { -0.62, 0.3, -0.5 }, Size = { 0.32, 0.42, 0.32 }, Turn = { 0, 0, -35 }, Role = "Body", Mirror = true },
 				{ Name = "Leg", Shape = "ell", At = { -0.62, 0.3, 0.9 }, Size = { 0.34, 0.42, 0.34 }, Turn = { 0, 0, -35 }, Role = "Body", Mirror = true },
-				{ Name = "Smile", Shape = "ell", At = { 0, 0.78, -1.66 }, Size = { 0.75, 0.07, 0.1 }, Role = "Eye" },
+				-- One straight line read as a frown: two halves rising to the corners.
+				{ Name = "Smile", Shape = "ell", At = { -0.19, 0.8, -1.66 }, Size = { 0.42, 0.07, 0.1 }, Turn = { 0, 12, -14 }, Role = "Eye", Mirror = true },
 			},
 			Eyes = { Spread = 0.42, Lift = 0.45 },
 			Anchors = {
@@ -835,6 +837,8 @@ return {
 			},
 			Add = {
 				{ Name = "Hook", Shape = "ell", At = { 0, 1.78, -1.1 }, Size = { 0.2, 0.3, 0.22 }, Turn = { 20, 0, 0 }, Color = "#3B3F4A" },
+				-- With the hooked beak alone the kite read as a robin: a brow sloping down to the middle gives the hunter's stare.
+				{ Name = "Brow", Shape = "ell", Anchor = "Eye", At = { 0.02, 0.27, -0.03 }, Size = { 0.46, 0.13, 0.12 }, Turn = { 0, 0, -15 }, Role = "Eye" },
 			},
 			Anchors = { Top = { 0, 2.88, -0.25 }, Snout = { 0, 2.0, -1.12 }, Neck = { 0, 1.6, -0.35 } },
 		},
@@ -847,9 +851,10 @@ return {
 				Belly = { At = { 0, 1.35, 0.15 }, Size = { 0.62, 0.7, 0.8 } },
 			},
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -0.95, 2.15, 0.55 }, Size = { 1.55, 1.15, 0.1 }, Turn = { 0, -20, -28 }, Role = "Body", Mirror = true },
-				{ Name = "Wing", Shape = "ell", At = { -0.7, 1.35, 0.6 }, Size = { 0.75, 1.2, 0.1 }, Turn = { 0, -20, 28 }, Role = "Body", Mirror = true },
-				{ Name = "Wing", Shape = "ell", At = { -0.9, 0.65, 0.7 }, Size = { 0.26, 0.95, 0.08 }, Turn = { 0, -20, 18 }, Role = "Accent", Mirror = true },
+				-- At 1.55 wide the wings read as small ovals beside the head.
+				{ Name = "Wing", Shape = "ell", At = { -1.15, 2.25, 0.5 }, Size = { 1.95, 1.4, 0.1 }, Turn = { 0, -12, -28 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -0.82, 1.3, 0.55 }, Size = { 0.95, 1.35, 0.1 }, Turn = { 0, -12, 28 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.02, 0.55, 0.65 }, Size = { 0.28, 1.1, 0.08 }, Turn = { 0, -12, 18 }, Role = "Accent", Mirror = true },
 			},
 		},
 		-- fish: a long heavy body, a wide mouth line, no back fin, flat flukes and a spout over the head.
@@ -858,9 +863,10 @@ return {
 			Pieces = {
 				Body = { At = { 0, 1.5, 0.15 }, Size = { 1.6, 1.5, 2.5 } },
 				Taper = { At = { 0, 1.55, 1.2 }, Size = { 1.0, 0.95, 1.6 }, Turn = { -8, 0, 0 } },
-				Face = { At = { 0, 1.5, -0.8 }, Size = { 1.55, 1.4, 1.4 } },
+				-- A face narrower than the body met it in a crease and the whale read as two balls.
+				Face = { At = { 0, 1.5, -0.65 }, Size = { 1.7, 1.48, 1.6 } },
 				Belly = { At = { 0, 1.15, -0.45 }, Size = { 1.2, 0.7, 1.8 } },
-				Lip = { At = { 0, 1.3, -1.47 }, Size = { 0.95, 0.08, 0.12 }, Role = "Eye" },
+				Lip = { At = { 0, 1.3, -1.42 }, Size = { 0.95, 0.08, 0.12 }, Role = "Eye" },
 				Dorsal = { Remove = true },
 				Fin = { At = { -0.75, 1.15, -0.2 }, Size = { 0.12, 0.4, 0.85 }, Turn = { 0, -10, -55 } },
 			},
@@ -868,7 +874,7 @@ return {
 				{ Name = "Spout", Shape = "ball", At = { 0, 2.55, -0.55 }, Size = { 0.3 }, Color = "#BFF3FF", Neon = true },
 				{ Name = "Spout", Shape = "ball", At = { -0.22, 2.85, -0.5 }, Size = { 0.32 }, Color = "#BFF3FF", Neon = true, Mirror = true },
 			},
-			Anchors = { Tail = { 0, 1.65, 1.95 }, Top = { 0, 2.2, -0.8 }, Snout = { 0, 1.4, -1.5 } },
+			Anchors = { Tail = { 0, 1.65, 1.95 }, Top = { 0, 2.22, -0.65 }, Snout = { 0, 1.4, -1.45 } },
 		},
 		-- hover: a bell over hanging glowing strands; arms splayed on the ground read as an octopus.
 		-- Pale thin strands vanished on a light floor and the bell read as a slime: a taller bell, a scalloped rim and longer strands in the body color.
@@ -887,12 +893,13 @@ return {
 			},
 			Eyes = { Spread = 0.3, Lift = -0.05 },
 		},
-		-- drake: bat wings of a dark frame round a glowing membrane, raised from the back.
+		-- drake: bat wings raised from the back, a dark bone along the leading edge and a glowing membrane hanging from it.
+		-- An oval frame round an oval membrane read as round mouse ears.
 		membrane_wings = {
 			RemoveExtras = { "wings" },
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -1.15, 2.15, 0.55 }, Size = { 1.9, 1.35, 0.1 }, Turn = { 0, -25, -30 }, Role = "Body", Mirror = true },
-				{ Name = "Wing", Shape = "ell", At = { -1.125, 2.1, 0.495 }, Size = { 1.45, 0.9, 0.08 }, Turn = { 0, -25, -30 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Wing", Shape = "rod", From = { -0.45, 1.55, 0.3 }, To = { -2.0, 2.9, 0.9 }, Size = { 0.16 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.457, 1.885, 0.682 }, Size = { 2.1, 1.1, 0.08 }, Turn = { 0, 19.5, -36 }, Role = "Accent", Neon = true, Mirror = true },
 			},
 		},
 	},
@@ -1137,12 +1144,13 @@ return {
 				{ Name = "Bolt", Shape = "ell", At = { -1.72, 2.55, 0.4 }, Size = { 0.16, 0.7, 0.5 }, Turn = { -12, 0, 42 }, Role = "Accent", Neon = true, Mirror = true },
 			},
 		},
-		-- A long dark bird read as a seal: a round fluffy chick, larger than the rest, under its own storm cloud with a bolt.
+		-- A long dark bird read as a seal, and a navy chick still did, its scarf tail a tusk: a round yellow chick, larger than the rest, under its own storm cloud with a bolt.
 		skyport_stormchick = {
 			Scale = 1.2,
+			RemoveExtras = { "scarf" },
 			Pieces = {
 				Body = { At = { 0, 1.2, 0.1 }, Size = { 2.0, 1.95, 1.85 } },
-				Belly = { At = { 0, 1.05, -0.55 }, Size = { 1.4, 1.35, 0.8 }, Color = "#A9B8EC" },
+				Belly = { At = { 0, 1.05, -0.55 }, Size = { 1.4, 1.35, 0.8 } },
 				Head = { At = { 0, 2.3, -0.25 }, Size = { 1.6, 1.45, 1.45 } },
 				Beak = { At = { 0, 2.12, -1.0 }, Size = { 0.38, 0.26, 0.38 }, Color = "Bill" },
 				Wing = { At = { -1.0, 1.3, 0.1 }, Size = { 0.28, 0.75, 0.95 }, Turn = { 0, 0, -20 } },
@@ -1208,8 +1216,7 @@ return {
 			RemoveExtras = { "frills" },
 			Add = {
 				{ Name = "Crest", Shape = "ell", Anchor = "Back", At = { 0, 0.15, -0.35 }, Size = { 0.12, 0.62, 0.55 }, Turn = { -15, 0, 0 }, Role = "Accent", Neon = true },
-				{ Name = "Crest", Shape = "ell", Anchor = "Back", At = { 0, 0.12, 0.15 }, Size = { 0.12, 0.55, 0.5 }, Turn = { -20, 0, 0 }, Role = "Accent", Neon = true },
-				{ Name = "Crest", Shape = "ell", Anchor = "Back", At = { 0, 0.02, 0.6 }, Size = { 0.12, 0.48, 0.45 }, Turn = { -25, 0, 0 }, Role = "Accent", Neon = true },
+				{ Name = "Crest", Shape = "ell", Anchor = "Back", At = { 0, 0.08, 0.35 }, Size = { 0.12, 0.55, 0.6 }, Turn = { -22, 0, 0 }, Role = "Accent", Neon = true },
 			},
 		},
 		-- A single glowing lump for a tail read as a red cat: a fox's muzzle and brush with a flame at the tip.
@@ -1305,7 +1312,7 @@ return {
 			Pieces = {
 				Face = { At = { 0, 1.58, -0.75 }, Size = { 1.1, 1.05, 1.45 } },
 				Lip = { At = { 0, 1.27, -1.28 }, Size = { 0.7, 0.12, 0.2 }, Color = "Paper" },
-				Dorsal = { At = { 0, 2.4, 0.2 }, Size = { 0.14, 1.15, 0.95 }, Turn = { -32, 0, 0 }, Glow = true },
+				Dorsal = { At = { 0, 2.55, 0.25 }, Size = { 0.16, 1.5, 1.2 }, Turn = { -35, 0, 0 }, Glow = true },
 				Fin = { Remove = true },
 			},
 			Add = {
@@ -1338,12 +1345,12 @@ return {
 				FrontFoot = { Remove = true },
 			},
 			Add = {
-				{ Name = "Paw", Shape = "ell", At = { 0.45, 0.2, -0.42 }, Size = { 0.45, 0.42, 0.5 }, Role = "Body" },
-				{ Name = "Arm", Shape = "ell", At = { -0.8, 1.95, -0.62 }, Size = { 0.42, 0.85, 0.45 }, Turn = { 0, 0, -20 }, Role = "Body" },
-				{ Name = "Paw", Shape = "ball", At = { -0.92, 2.45, -0.64 }, Size = { 0.5 }, Role = "Belly" },
+				{ Name = "Paw", Shape = "ell", At = { -0.45, 0.2, -0.42 }, Size = { 0.45, 0.42, 0.5 }, Role = "Body" },
+				{ Name = "Arm", Shape = "ell", At = { 0.8, 1.95, -0.62 }, Size = { 0.42, 0.85, 0.45 }, Turn = { 0, 0, 20 }, Role = "Body" },
+				{ Name = "Paw", Shape = "ball", At = { 0.92, 2.45, -0.64 }, Size = { 0.5 }, Role = "Belly" },
 				{ Name = "Collar", Shape = "disc", Anchor = "Neck", At = { 0, 0.05, 0 }, Size = { 1.12, 0.2 }, Color = "Bow" },
 				{ Name = "Bell", Shape = "ball", Anchor = "Neck", At = { 0, -0.12, -0.58 }, Size = { 0.32 }, Role = "Gold" },
-				{ Name = "Coin", Shape = "disc", At = { 0.32, 1.2, -0.92 }, Size = { 0.7, 0.1 }, Turn = { 90, 0, 0 }, Role = "Gold" },
+				{ Name = "Coin", Shape = "disc", At = { -0.1, 0.92, -0.95 }, Size = { 0.7, 0.1 }, Turn = { 90, 0, 0 }, Role = "Gold" },
 			},
 		},
 		-- A dark winged dog behind a visor: bat wings with a glowing membrane, a neon spine ridge and a spade at the tail.
@@ -1360,11 +1367,12 @@ return {
 		},
 		neon_jelly = { Kits = { "jelly" } },
 		-- The hover rig's tail lump read as a bee's or an ant's body: bats drop it and spread wide membrane wings, with two fangs.
+		-- Raised 22 degrees the wings showed only an edge from three quarters: they rise in a steeper V.
 		skyport_radar_bat = {
 			RemoveExtras = { "wings" },
 			Pieces = { Glowtail = { Remove = true } },
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.7, 0.25 }, Size = { 1.7, 0.12, 1.15 }, Turn = { 0, -10, -22 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.7, 0.25 }, Size = { 1.7, 0.12, 1.15 }, Turn = { 0, -10, -38 }, Role = "Body", Mirror = true },
 				{ Name = "Fang", Shape = "ell", At = { -0.14, 1.55, -1.0 }, Size = { 0.1, 0.22, 0.1 }, Role = "Paper", Mirror = true },
 			},
 		},
@@ -1372,8 +1380,8 @@ return {
 			RemoveExtras = { "wings" },
 			Pieces = { Glowtail = { Remove = true } },
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.7, 0.25 }, Size = { 1.7, 0.12, 1.15 }, Turn = { 0, -10, -22 }, Role = "Body", Mirror = true },
-				{ Name = "Edge", Shape = "ell", At = { -1.45, 1.82, 0.55 }, Size = { 1.2, 0.14, 0.5 }, Turn = { 0, -10, -22 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.7, 0.25 }, Size = { 1.7, 0.12, 1.15 }, Turn = { 0, -10, -38 }, Role = "Body", Mirror = true },
+				{ Name = "Edge", Shape = "ell", At = { -1.474, 1.916, 0.498 }, Size = { 1.2, 0.14, 0.5 }, Turn = { 0, -10, -38 }, Role = "Accent", Neon = true, Mirror = true },
 				{ Name = "Fang", Shape = "ell", At = { -0.14, 1.55, -1.0 }, Size = { 0.1, 0.22, 0.1 }, Role = "Paper", Mirror = true },
 			},
 		},
@@ -1382,7 +1390,7 @@ return {
 			Extras = { "starlets" },
 			Pieces = { Glowtail = { Remove = true } },
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.7, 0.25 }, Size = { 1.7, 0.12, 1.15 }, Turn = { 0, -10, -22 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -1.15, 1.7, 0.25 }, Size = { 1.7, 0.12, 1.15 }, Turn = { 0, -10, -38 }, Role = "Body", Mirror = true },
 				{ Name = "Fang", Shape = "ell", At = { -0.14, 1.55, -1.0 }, Size = { 0.1, 0.22, 0.1 }, Role = "Paper", Mirror = true },
 			},
 		},
@@ -1454,6 +1462,7 @@ return {
 		},
 		-- With no wings or a halo it read as an angel dog: a long sky dragon with gold whiskers, a mane, gold fins down the back and a glowing pearl.
 		cloud_celestial_dragon = {
+			Scale = 1.2,
 			RemoveExtras = { "wings", "halo" },
 			Ears = "none",
 			Extras = { "mane" },
