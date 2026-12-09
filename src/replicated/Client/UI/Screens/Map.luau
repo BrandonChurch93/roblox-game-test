@@ -11,6 +11,7 @@ local UI = script.Parent.Parent
 local Glyph = require(UI.Glyph)
 local Layers = require(UI.Layers)
 local Make = require(UI.Make)
+local ShopView = require(UI.ShopView)
 local Theme = require(UI.Theme)
 local UiSound = require(UI.UiSound)
 local Button = require(UI.Components.Button)
@@ -30,6 +31,7 @@ local HEIGHT = WIDTH * SPAN.Y / SPAN.X
 local PER_STUD = WIDTH / SPAN.X
 local MIDDLE = Vector2.new(0.5, 0.5)
 local CHIP = "Paper"
+local FAST_TRAVEL = "fast_travel"
 
 -- Chips sit under the dots: a pin dropped beside a district's name hid under its chip.
 local Z = { Land = 1, Roads = 2, Tap = 3, Rings = 4, Chips = 5, Places = 6, Marks = 8, You = 9, Legend = 10 }
@@ -391,6 +393,12 @@ local function build(context: { close: () -> (), args: any })
 		local name: string = item.Name
 		if kind == "Habitat" and not MinimapController.isOpen(item.District) then
 			fill, glyph = KINDS.HabitatLocked.Fill, KINDS.HabitatLocked.Glyph
+		elseif kind == "Station" then
+			if ShopView.hasPass(StateController, FAST_TRAVEL) then
+				name = name .. " · " .. Text.ShopScreen.Travel
+			elseif ShopView.offered(StateController, FAST_TRAVEL) then
+				name = name .. " · " .. Text.ShopScreen.Context.FastTravel
+			end
 		elseif kind == "Race" then
 			local record = StateController.get({ "Races", item.Id })
 			local medal = if type(record) == "table" and type(record.Medal) == "string" and record.Medal ~= "" then record.Medal else nil

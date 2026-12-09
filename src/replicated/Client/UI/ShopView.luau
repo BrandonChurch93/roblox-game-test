@@ -153,9 +153,13 @@ function ShopView.cashNow(StateController: any, item: ShopRules.Item): number?
 	if item.Kind ~= "product" or item.Row.Kind ~= "cash_minutes" then
 		return nil
 	end
+	return ShopView.cashMinutes(StateController, item.Row.Payload)
+end
+
+function ShopView.cashMinutes(StateController: any, minutes: number): number
 	local income = StateController.get({ "Session", "Income" }) or 0
 	local reach = StateController.get("Reach") or 1
-	return math.floor(Formulas.cashMinutes(item.Row.Payload, income, reach) + 0.5)
+	return math.floor(Formulas.cashMinutes(minutes, income, reach) + 0.5)
 end
 
 function ShopView.reasonText(reason: string?): string
@@ -256,6 +260,51 @@ function ShopView.offered(StateController: any, itemId: string): boolean
 	end
 	local offer = ShopView.offer(item, ShopView.context(StateController))
 	return not offer.Hidden and not offer.Owned
+end
+
+-- Whether any gift can be offered at all: the Trade player list shows its Gift button only then.
+function ShopView.canGift(StateController: any): boolean
+	local context = ShopView.context(StateController)
+	for _, row in Monetization.Products do
+		if row.Kind == GIFT_KIND and row.Giftable then
+			local item = ShopRules.item(row.Id)
+			if item and not ShopRules.isHidden(item, context) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+export type ContextProps = {
+	Item: string,
+	Text: string,
+	Glyph: string?,
+	Parent: Instance?,
+	LayoutOrder: number?,
+	Name: string?,
+}
+
+-- One quiet button beside the thing it helps (`09-MONETIZATION.md` section 3). It opens the Shop at the item's card:
+-- the purchase still starts from that card. Nil when the item is hidden from this player or already theirs.
+function ShopView.contextButton(StateController: any, props: ContextProps): any?
+	if not ShopView.offered(StateController, props.Item) then
+		return nil
+	end
+	local Button = require(UI.Components.Button) :: any
+	local itemId = props.Item
+	return Button.new({
+		Text = props.Text,
+		Glyph = props.Glyph or "cart",
+		Variant = "ghost",
+		Size = "Small",
+		Parent = props.Parent,
+		LayoutOrder = props.LayoutOrder,
+		Name = props.Name or "ShopLink",
+		OnActivated = function()
+			ShopView.open(itemId)
+		end,
+	})
 end
 
 return ShopView

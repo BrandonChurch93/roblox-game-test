@@ -6,6 +6,7 @@ local Copy = require(Shared.Copy)
 local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
 local Net = require(Shared.Net)
+local ShopRules = require(Shared.ShopRules)
 local Districts = require(Shared.Config.Districts) :: any
 local Eggs = require(Shared.Config.Eggs) :: any
 local Text = require(Shared.Config.Text) :: any
@@ -15,6 +16,7 @@ local Glyph = require(UI.Glyph)
 local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
+local ShopView = require(UI.ShopView)
 local Theme = require(UI.Theme)
 local Components = UI.Components
 local Button = require(Components.Button)
@@ -38,6 +40,7 @@ local LINE = "Ink"
 -- A cool track: the warm Sand one barely showed on Paper, so a short arc did not read as a share of the whole.
 local TRACK = "Mist"
 local TICK_SECONDS: number = COMPONENT.CountdownTickSeconds
+local INCUBATOR_PASS = "incubators"
 
 type Owned = { Destroy: (any) -> () }
 type Tile = { Ring: Ring.Ring, Index: number, Hatch: Button.Button?, Status: TextLabel, Time: TextLabel, Stroke: UIStroke? }
@@ -125,11 +128,6 @@ local function build(context: { close: () -> (), args: any })
 		local ok, result = Net.request(name, ...)
 		busy = false
 		return ok, result
-	end
-
-	local function heading(text: string, order: number)
-		local label = Make.label(text, { Size = "Title", Font = "Display", Text = "Ink", On = FILL }, { LayoutOrder = order }, body)
-		instanceOwned(label)
 	end
 
 	local function grid(order: number, width: number, height: number, count: number?): (Frame, number)
@@ -392,7 +390,22 @@ local function build(context: { close: () -> (), args: any })
 		table.clear(tiles)
 		busyNote = nil
 		local incubators = StateController.get("Incubators") or {}
-		heading(T.Incubators, 1)
+		local head = Make.frame({ Name = "IncubatorHead", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, body)
+		instanceOwned(head)
+		Make.list(head, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		Make.label(T.Incubators, { Size = "Title", Font = "Display", Text = "Ink", On = FILL }, { LayoutOrder = 1 }, head)
+		Make.flex(Make.frame({ Name = "Spacer", LayoutOrder = 2 }, head))
+		local hatchNow = ShopRules.hatchNowFor(ShopView.longestHatch(StateController))
+		if hatchNow then
+			local button = ShopView.contextButton(StateController, { Item = hatchNow, Text = Text.ShopScreen.Context.HatchNow, Glyph = "hourglass", Parent = head, LayoutOrder = 3, Name = "HatchNow" })
+			if button then
+				keep(button)
+			end
+		end
+		local more = ShopView.contextButton(StateController, { Item = INCUBATOR_PASS, Text = Text.ShopScreen.Context.MoreIncubators, Glyph = "plus", Parent = head, LayoutOrder = 4, Name = "MoreIncubators" })
+		if more then
+			keep(more)
+		end
 		local incubatorRow = grid(2, COMPONENT.IncubatorTileWidth, COMPONENT.IncubatorTileHeight)
 		local freeIncubator = false
 		for index = 1, #incubators do
@@ -449,7 +462,7 @@ local function build(context: { close: () -> (), args: any })
 			end
 		end)
 	end
-	for _, path in { { "Incubators" }, { "Eggs" }, { "Settings", "AutoHatch" }, { "Session", "Policy" } } do
+	for _, path in { { "Incubators" }, { "Eggs" }, { "Settings", "AutoHatch" }, { "Session", "Policy" }, { "Session", "Passes" } } do
 		table.insert(unsubscribe, StateController.observe(path, later))
 	end
 	table.insert(unsubscribe, StateController.observe({ "Settings" }, function(value: any)

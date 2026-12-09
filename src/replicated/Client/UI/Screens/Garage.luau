@@ -18,6 +18,7 @@ local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Preview = require(UI.Preview)
+local ShopView = require(UI.ShopView)
 local Theme = require(UI.Theme)
 local UiSound = require(UI.UiSound)
 local Components = UI.Components
@@ -40,6 +41,18 @@ local SERVICE_TAG = "ServicePoint"
 local BAR_STATS: { CarStats.Stat } = { CarStats.All[1], CarStats.All[2], CarStats.All[3], CarStats.All[4] }
 
 type Owned = { Destroy: (any) -> () }
+
+local PASS_GRANT_PREFIX = "pass_"
+
+-- The pass a car needs to be driven, for the cars a pass grants.
+local function passOf(carId: string): string?
+	local row = Vehicles.ById[carId]
+	local grant = if row then row.Grant else nil
+	if type(grant) == "string" and string.sub(grant, 1, #PASS_GRANT_PREFIX) == PASS_GRANT_PREFIX then
+		return string.sub(grant, #PASS_GRANT_PREFIX + 1)
+	end
+	return nil
+end
 
 local function atTuneBay(): boolean
 	local character = Players.LocalPlayer.Character
@@ -193,6 +206,21 @@ local function build(context: { close: () -> (), args: any })
 			end
 		end,
 	})
+	local shopButton = Button.new({
+		Text = Text.DealershipScreen.Shop,
+		Glyph = "cart",
+		Variant = "ghost",
+		Parent = footer,
+		LayoutOrder = 3,
+		Name = "Shop",
+		OnActivated = function()
+			local pass = if selected then passOf(selected) else nil
+			if pass then
+				ShopView.open(pass)
+			end
+		end,
+	})
+	shopButton.Instance.Visible = false
 	local valetButton = Button.new({
 		Text = T.Valet,
 		Glyph = "key",
@@ -382,9 +410,12 @@ local function build(context: { close: () -> (), args: any })
 		end
 
 		local isActive = selected ~= nil and selected == active
-		activeButton.Instance.Visible = not isActive
+		-- A pass car stays in the garage after its pass ends but is driven only with the pass: its footer links to it.
+		local lapsed = selected ~= nil and passOf(selected) ~= nil and not ShopView.hasPass(StateController, passOf(selected) :: string)
+		activeButton.Instance.Visible = not isActive and not lapsed
 		valetButton.Instance.Visible = isActive
 		activeButton:setDisabled(selected == nil)
+		shopButton.Instance.Visible = lapsed
 	end
 
 	render()
@@ -402,7 +433,7 @@ local function build(context: { close: () -> (), args: any })
 			end
 		end)
 	end
-	for _, path in { { "Vehicles" }, { "Rank" } } do
+	for _, path in { { "Vehicles" }, { "Rank" }, { "Session", "Passes" }, { "Purchases", "GiftedPasses" } } do
 		table.insert(unsubscribe, StateController.observe(path, later))
 	end
 	table.insert(unsubscribe, StateController.observe({ "Session", "ValetAt" }, refreshValet))
@@ -428,6 +459,7 @@ local function build(context: { close: () -> (), args: any })
 			gateBar:Destroy()
 			customizeButton:Destroy()
 			activeButton:Destroy()
+			shopButton:Destroy()
 			valetButton:Destroy()
 		end,
 	}

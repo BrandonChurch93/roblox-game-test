@@ -740,6 +740,8 @@ local function onFootReason(actor: Actor): string?
 	return nil
 end
 
+VehicleService.onFootReason = onFootReason
+
 function VehicleService.enter(actor: Actor): (boolean, string)
 	local player = actor.Player
 	local car = cars[actor.UserId]

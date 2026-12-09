@@ -7,6 +7,7 @@ local DailyRules = require(Shared.DailyRules)
 local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local RewardText = require(Shared.RewardText)
+local Monetization = require(Shared.Config.Monetization) :: any
 local Rewards = require(Shared.Config.Rewards) :: any
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
@@ -16,6 +17,7 @@ local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
 local RewardView = require(UI.RewardView)
+local ShopView = require(UI.ShopView)
 local Theme = require(UI.Theme)
 local Components = UI.Components
 local Button = require(Components.Button)
@@ -38,6 +40,12 @@ local PLAY_PATH = { "Session", "PlaySeconds" }
 local GIFTS_PATH = { "Session", "GiftsClaimed" }
 local POTIONS_PATH = { "Potions", "luck" }
 local BOOST_PATH = { "Boosts", POTION_BOOST }
+local MEMBER_PATH = { "Session", "Member" }
+local CHEST_PATH = { "MemberChestDayKey" }
+local MEMBERSHIP = Monetization.Subscription.Id
+-- The server's day key (`ClockService.dayKey`): the chest turns over at UTC midnight.
+local DAY_KEY = "!%Y-%m-%d"
+local SECONDS_PER_DAY = 86400
 
 type Owned = { Destroy: (any) -> () }
 type TileState = "done" | "ready" | "later"
@@ -319,6 +327,72 @@ local function build(context: { close: () -> (), args: any })
 		}))
 	end
 
+	-- Members open it once a UTC day; anyone else sees what it holds and a way to the membership card.
+	local function keyChest(order: number)
+		local member = StateController.get(MEMBER_PATH) == true
+		if not member and not ShopView.offered(StateController, MEMBERSHIP) then
+			return
+		end
+		local chest = Monetization.Subscription.DailyChest
+		local fill = "Sand"
+		local wellFill = COMPONENT.KeyChestFill
+		local face = Make.fill(fill, { Name = "KeyChest", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, body)
+		Make.corner(face, "Medium")
+		Make.padding(face, Theme.Space.L, Theme.Space.M)
+		Make.list(face, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		local well = Make.fill(wellFill, { Name = "Well", Size = UDim2.fromOffset(COMPONENT.QuestBadge, COMPONENT.QuestBadge), LayoutOrder = 1 }, face)
+		Make.corner(well, "Full")
+		Make.stroke(well, "Regular", LINE)
+		local mark = Glyph.new("key", COMPONENT.GlyphSize.Medium, Theme.text(LINE, wellFill))
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, 0.5)
+		mark.Parent = well
+		local words = Make.frame({ Name = "Words", Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, face)
+		Make.flex(words)
+		Make.list(words, "V", Theme.Space.XS)
+		Make.label(T.KeyChest, { Size = "Title", Font = "Display", Text = LINE, On = fill }, { LayoutOrder = 1 }, words)
+		local cash = ShopView.cashMinutes(StateController, chest.CashMinutes)
+		Make.label(Copy.named(T.KeyChestLine, { cash = Format.cash(cash), gems = Format.number(chest.Gems) }), { Size = "Body", Font = "Body", Text = SOFT, On = fill }, {
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			TextWrapped = true,
+			LayoutOrder = 2,
+		}, words)
+		if not member then
+			keep(ShopView.contextButton(StateController, { Item = MEMBERSHIP, Text = T.KeyChestJoin, Glyph = "key", Parent = face, LayoutOrder = 3, Name = "Join" }))
+			return
+		end
+		local now = StateController.serverNow()
+		if StateController.get(CHEST_PATH) ~= os.date(DAY_KEY, math.floor(now)) then
+			local button = keep(Button.new({
+				Text = T.KeyChestOpen,
+				Glyph = "key",
+				Variant = "cash",
+				Size = "Small",
+				Parent = face,
+				LayoutOrder = 3,
+				Name = "Open",
+				OnActivated = function()
+					task.spawn(request, "ClaimKeyChest")
+				end,
+			}))
+			firstFocus = firstFocus or button.Instance
+			return
+		end
+		local next = Make.label("", { Size = "Label", Font = "Heading", Text = LINE, On = fill }, { Name = "Next", LayoutOrder = 3 }, face)
+		keep(Countdown.new({
+			Label = next,
+			EndsAt = now + SECONDS_PER_DAY - now % SECONDS_PER_DAY,
+			Now = StateController.serverNow,
+			Write = function(time: string): string
+				return Copy.named(T.KeyChestNext, { time = time })
+			end,
+			OnDone = function()
+				later()
+			end,
+		}))
+	end
+
 	local function codesCard(parent: Instance, order: number, typed: string)
 		local face = Make.fill("Sand", { Name = "Codes", Size = UDim2.new(0, 0, 0, COMPONENT.RewardCardHeight), LayoutOrder = order }, parent)
 		Make.flex(face)
@@ -346,7 +420,8 @@ local function build(context: { close: () -> (), args: any })
 		potionLeft = nil
 		daily(1)
 		playtime(2)
-		local cards = Make.frame({ Name = "Cards", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3 }, body)
+		keyChest(3)
+		local cards = Make.frame({ Name = "Cards", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4 }, body)
 		Make.list(cards, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Top })
 		if StateController.get({ "Session", "Policy", "PaidRandomRestricted" }) ~= true then
 			potionCard(cards, 1)
@@ -379,7 +454,7 @@ local function build(context: { close: () -> (), args: any })
 
 	readySignature = signature()
 	render()
-	for _, path in { DAILY_PATH, GIFTS_PATH, POTIONS_PATH, { "Gems" }, { "Session", "Passes" } } do
+	for _, path in { DAILY_PATH, GIFTS_PATH, POTIONS_PATH, MEMBER_PATH, CHEST_PATH, { "Gems" }, { "Session", "Passes" }, { "Session", "Policy" } } do
 		table.insert(unsubscribe, StateController.observe(path, later))
 	end
 	for _, path in RewardView.Paths do

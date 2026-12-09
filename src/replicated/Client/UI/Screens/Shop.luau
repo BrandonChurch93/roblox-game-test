@@ -150,13 +150,13 @@ local function build(context: { close: () -> (), args: any })
 		})
 	end
 
-	local function well(parent: Instance, item: ShopRules.Item, fill: string, height: number): Frame
+	local function well(parent: Instance, item: ShopRules.Item, fill: string, height: number, glyphSize: number?): Frame
 		local frame = Make.fill(fill, { Name = "Well", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 1, ClipsDescendants = true }, parent)
 		Make.corner(frame, "Medium")
 		if item.Kind == "product" and item.Row.Kind == EGG_KIND then
 			keep(Viewport3D.new({ Model = Preview.egg(item.Row.Payload.Egg), Fallback = "egg", FallbackOn = fill, Turning = true, Parent = frame }))
 		else
-			local mark = Glyph.new(ShopView.glyph(item), COMPONENT.ShopWellGlyph, Theme.textOn(fill))
+			local mark = Glyph.new(ShopView.glyph(item), glyphSize or COMPONENT.ShopWellGlyph, Theme.textOn(fill))
 			mark.AnchorPoint = Vector2.new(0.5, 0.5)
 			mark.Position = UDim2.fromScale(0.5, 0.5)
 			mark.Parent = frame
@@ -186,11 +186,12 @@ local function build(context: { close: () -> (), args: any })
 			local counts = StateController.get({ "Purchases", "ProductCounts" }) or {}
 			text = Copy.named(T.Bought, { count = Format.number(counts[row.Kind] or 0), limit = Format.number(Monetization.ProductLimits[row.Kind]) })
 		end
-		local label = Make.label(text or "", { Size = "Caption", Font = "Heading", Text = role, On = FILL }, {
+		local label = Make.label(text or "", { Size = "Body", Font = "Heading", Text = role, On = FILL }, {
 			Name = "Note",
-			Size = UDim2.new(1, 0, 0, Theme.Size.Caption + Theme.Space.XS),
+			Size = UDim2.new(1, 0, 0, Theme.Size.Body + Theme.Space.XS),
 			AutomaticSize = Enum.AutomaticSize.None,
 			TextTruncate = Enum.TextTruncate.AtEnd,
+			Visible = text ~= nil,
 			LayoutOrder = 4,
 		}, parent)
 		return label
@@ -218,7 +219,8 @@ local function build(context: { close: () -> (), args: any })
 		if offer.Hidden then
 			return
 		end
-		local wellFill = COMPONENT.ShopWells[tab] or "Sand"
+		local kindWell = if item.Kind == "product" then COMPONENT.ShopKindWells[item.Row.Kind] else nil
+		local wellFill = kindWell or COMPONENT.ShopWells[tab] or "Sand"
 		local isFocus = focusItem == item.Id
 		local face = Make.fill(FILL, { Name = item.Id, LayoutOrder = order }, parent)
 		Make.corner(face, "Medium")
@@ -250,11 +252,12 @@ local function build(context: { close: () -> (), args: any })
 				}))
 			end
 		end
+		-- A long name ("Hatch Now (15 min or less)") takes a second line and the description gives up the room.
 		Make.label(ShopView.name(item), { Size = "Title", Font = "Display", Text = LINE, On = FILL }, {
 			Name = "Name",
 			Size = UDim2.fromScale(1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextWrapped = true,
 			LayoutOrder = 2,
 		}, face)
 		local line = Make.label(ShopView.line(item), { Size = "Body", Font = "Body", Text = SOFT, On = FILL }, {
@@ -311,7 +314,7 @@ local function build(context: { close: () -> (), args: any })
 			Glyph = if offer.Reason == nil and offer.Label ~= T.View then "robux" else nil,
 			Variant = "premium",
 			Size = "Small",
-			Disabled = not offer.Enabled and not isEgg,
+			Disabled = offer.Reason == ShopRules.Reason.Off or (not offer.Enabled and not isEgg),
 			Parent = actions,
 			LayoutOrder = 4,
 			Name = "Price",
@@ -350,7 +353,7 @@ local function build(context: { close: () -> (), args: any })
 		Make.list(face, "H", Theme.Space.L, { VerticalAlignment = Enum.VerticalAlignment.Top })
 		local side = Make.frame({ Name = "Side", Size = UDim2.fromOffset(COMPONENT.ShopWellHeight * 2, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, face)
 		Make.list(side, "V", Theme.Space.S)
-		local picture = well(side, item, fill, COMPONENT.ShopWellHeight * 2)
+		local picture = well(side, item, fill, COMPONENT.ShopWellHeight * 2, COMPONENT.ShopWellGlyph * 2)
 		if offer.Owned then
 			corner(picture, keep(Chip.new({ Text = T.Owned, Glyph = "check", Fill = OWNED_FILL, Size = "Small", Name = "Owned" })))
 		end

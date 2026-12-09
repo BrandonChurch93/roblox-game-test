@@ -8,10 +8,12 @@ local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance) :: any
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
+local GiftSheet = require(UI.GiftSheet)
 local Glyph = require(UI.Glyph)
 local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
+local ShopView = require(UI.ShopView)
 local Theme = require(UI.Theme)
 local Components = UI.Components
 local Button = require(Components.Button)
@@ -398,6 +400,7 @@ local function build(context: { close: () -> (), args: any })
 			line(T.Nobody, MUTED, FILL, order + 2, body)
 			return order + 3
 		end
+		local giftable = ShopView.canGift(StateController)
 		for index, other in others do
 			local face = row(order + 2 + index)
 			face.Name = `Player{other.Key}`
@@ -429,6 +432,20 @@ local function build(context: { close: () -> (), args: any })
 					end,
 				}))
 				firstFocus = firstFocus or (ask :: any).Hit
+			end
+			if giftable then
+				keep(Button.new({
+					Text = Text.ShopScreen.Gift,
+					Variant = "ghost",
+					Glyph = "gift",
+					Size = "Small",
+					Parent = face,
+					LayoutOrder = 3,
+					Name = "Gift",
+					OnActivated = function()
+						GiftSheet.open({ UserId = tonumber(other.Key) })
+					end,
+				}))
 			end
 		end
 		return order + 3 + #others

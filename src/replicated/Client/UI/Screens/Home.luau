@@ -16,6 +16,7 @@ local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Preview = require(UI.Preview)
+local ShopView = require(UI.ShopView)
 local Theme = require(UI.Theme)
 local UiSound = require(UI.UiSound)
 local UpgradeRow = require(UI.UpgradeRow)
@@ -42,6 +43,8 @@ local STATS = {
 }
 local DOTS = { "Sofa", "Armchair", "Curtain", "Rug", "Cushion" }
 local GATE_UPGRADES = { "gate_lock_time", "gate_lock_cooldown" }
+local DESIGNER_PASS = "designer_homes"
+local LOCKDOWN_PRODUCT = "lockdown"
 local HINTS = { Home = T.Hint, Paint = T.PaintHint, Decor = T.DecorHint, GateLock = T.GateHint }
 -- Each tab shows the balance its prices are paid in, so every "Need ... more" can be read against it. Paint is free.
 local WALLETS: { [string]: PriceTag.Currency } = { Home = "Cash", Decor = "Gems", GateLock = "Cash" }
@@ -366,7 +369,7 @@ local function build(context: { close: () -> (), args: any })
 	local function ownsTheme(row: any): boolean
 		local home = StateController.get("Home") or {}
 		local list = home.OwnedDecor or {}
-		return list[row.Id] == true or (row.FreeWithPass ~= nil and StateController.get({ "Session", "Passes", row.FreeWithPass }) == true)
+		return list[row.Id] == true or (row.FreeWithPass ~= nil and ShopView.hasPass(StateController, row.FreeWithPass))
 	end
 
 	local function themeRow(order: number, row: any, active: boolean, gems: number)
@@ -438,12 +441,23 @@ local function build(context: { close: () -> (), args: any })
 		firstFocus = firstFocus or buy.Instance
 	end
 
+	-- The quiet Shop link under a tab's rows, right aligned so it never competes with the rows' own buttons.
+	local function shopLink(order: number, item: string, text: string, glyphName: string, name: string)
+		local line = instanceOwned(Make.frame({ Name = "ShopLink", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, body))
+		Make.list(line, "H", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Right })
+		local link = ShopView.contextButton(StateController, { Item = item, Text = text, Glyph = glyphName, Parent = line, LayoutOrder = 1, Name = name })
+		if link then
+			keep(link)
+		end
+	end
+
 	local function renderDecor()
 		local active = (StateController.get("Home") or {}).Decor
 		local gems: number = StateController.get("Gems") or 0
 		for order, row in Homes.DecorThemes do
 			themeRow(order, row, row.Id == active, gems)
 		end
+		shopLink(#Homes.DecorThemes + 1, DESIGNER_PASS, Text.ShopScreen.Context.Designer, "home", "Designer")
 	end
 
 	local function renderGate(cash: number)
@@ -462,6 +476,7 @@ local function build(context: { close: () -> (), args: any })
 			})
 			firstFocus = firstFocus or focus
 		end
+		shopLink(#GATE_UPGRADES + 1, LOCKDOWN_PRODUCT, Text.ShopScreen.Context.Lockdown, "lock", "Lockdown")
 	end
 
 	function render()
@@ -508,7 +523,7 @@ local function build(context: { close: () -> (), args: any })
 			end
 		end)
 	end
-	for _, path in { { "Home" }, { "Upgrades" }, { "Rank" }, { "Gems" }, { "Session", "Passes" } } do
+	for _, path in { { "Home" }, { "Upgrades" }, { "Rank" }, { "Gems" }, { "Session", "Passes" }, { "Purchases", "GiftedPasses" }, { "Session", "Policy" } } do
 		table.insert(unsubscribe, StateController.observe(path, later))
 	end
 	-- Cash moves every income tick: only the price tags follow it, so the cards do not rebuild each second.

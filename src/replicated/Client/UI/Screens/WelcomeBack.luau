@@ -200,6 +200,52 @@ local function build(context: { close: () -> (), args: any })
 	})
 	table.insert(buttons, claimButton)
 
+	local doubleButton: Button.Button? = nil
+	local function watch()
+		if busy or done then
+			return
+		end
+		busy = true
+		for _, button in buttons do
+			button:setBusy(true)
+		end
+		local ok, reason = Net.request("WatchAd")
+		busy = false
+		for _, button in buttons do
+			button:setBusy(false)
+		end
+		if not ok then
+			NotificationController.toast(Preview.reason(reason), "bad")
+		end
+	end
+	if offer and offer.CanDouble then
+		doubleButton = Button.new({
+			Text = T.Double,
+			Variant = "ghost",
+			Size = "Large",
+			Glyph = "play",
+			Width = panel:contentWidth(),
+			Parent = body,
+			LayoutOrder = 5,
+			Name = "Double",
+			OnActivated = watch,
+		})
+		table.insert(buttons, doubleButton :: Button.Button)
+	end
+
+	-- The ad's grant lands as a new offer with twice the cash: the total and the claim follow it.
+	local stopObserving = StateController.observe({ "Session", "WelcomeBack" }, function(next: any)
+		if not next or done then
+			return
+		end
+		cash = next.Cash
+		total.Text = Format.cash(cash)
+		claimButton:setText(if cash > 0 then Copy.named(T.ClaimAmount, { cash = Format.cash(cash) }) else T.Claim)
+		if doubleButton and not next.CanDouble then
+			doubleButton.Instance.Visible = false
+		end
+	end)
+
 	if cash > 0 and not Motion.isReduced() then
 		local started = os.clock()
 		local seconds: number = COMPONENT.WelcomeCountSeconds
@@ -220,6 +266,7 @@ local function build(context: { close: () -> (), args: any })
 		Panel = panel,
 		FirstFocus = claimButton.Instance,
 		Destroy = function()
+			stopObserving()
 			for _, connection in connections do
 				connection:Disconnect()
 			end

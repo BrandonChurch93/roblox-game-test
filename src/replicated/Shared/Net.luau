@@ -275,6 +275,7 @@ Net.Remotes = {
 	ClaimIndex = { Kind = "Function", To = "Server", Args = { t.integer(1, Pets.DistrictPetCount) }, Rate = SENSITIVE_RATE },
 	ClaimWelcome = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
 	GoHome = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	FastTravel = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
 	SnatchStart = { Kind = "Function", To = "Server", Args = { t.integer(1, #World.Plots), t.integer(1, PET_SLOT_MAX) } },
 	SnatchCancel = { Kind = "Event", To = "Server", Args = {} },
 	Bonk = { Kind = "Function", To = "Server", Args = {} },

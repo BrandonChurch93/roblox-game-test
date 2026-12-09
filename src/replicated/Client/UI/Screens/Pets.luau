@@ -18,6 +18,7 @@ local UI = script.Parent.Parent
 local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
+local ShopView = require(UI.ShopView)
 local Theme = require(UI.Theme)
 local Components = UI.Components
 local Button = require(Components.Button)
@@ -38,6 +39,9 @@ local SIZE_FILL: string = Theme.Component.SizeChipFill
 local RAINBOW = "Rainbow"
 local SORTS = { "Income", "Rarity", "Newest" }
 local GHOST_FILL = "Sand"
+local STAND_PRODUCT = "showcase_slot"
+local STORAGE_PRODUCT = "pet_storage"
+local FOLLOWER_PASS = "entourage"
 local ORIGIN_GLYPH = { hatched = "egg", egg = "egg", fused = "sparkle", admin = "gift" }
 
 local function touchCopy(touchLine: string, clickLine: string): string
@@ -811,6 +815,12 @@ local function build(context: { close: () -> (), args: any })
 			props.Size = "Medium"
 			keepFooter(Button.new(props :: any))
 		end
+		local function shopLink(item: string, text: string, name: string)
+			local link = ShopView.contextButton(StateController, { Item = item, Text = text, Glyph = "plus", Parent = panel.Footer, LayoutOrder = -1, Name = name })
+			if link then
+				keepFooter(link)
+			end
+		end
 		if tab == "Home" then
 			local slot = selectedSlot
 			if slot then
@@ -832,6 +842,7 @@ local function build(context: { close: () -> (), args: any })
 				end })
 			else
 				hint.Text = touchCopy(T.Hint, T.HintClick)
+				shopLink(STAND_PRODUCT, Text.ShopScreen.Context.AddStand, "AddStand")
 				button({ Text = T.OpenStorage, LayoutOrder = 2, Name = "OpenStorage", OnActivated = function()
 					panel.Tabs:choose("Storage")
 				end })
@@ -843,6 +854,7 @@ local function build(context: { close: () -> (), args: any })
 			hint.Text = if count >= followerCap()
 				then Copy.named(touchCopy(T.FollowersFull, T.FollowersFullClick), { capacity = tostring(followerCap()) })
 				else touchCopy(T.FollowersHint, T.FollowersHintClick)
+			shopLink(FOLLOWER_PASS, Text.ShopScreen.Context.MoreFollowers, "MoreFollowers")
 			button({ Text = T.FollowersClear, Variant = "ghost", Disabled = count == 0, LayoutOrder = 1, Name = "Clear", OnActivated = function()
 				setFollowers({})
 			end })
@@ -859,6 +871,7 @@ local function build(context: { close: () -> (), args: any })
 		local list = selectedList()
 		hint.Text = touchCopy(T.StorageHint, T.StorageHintClick)
 		if #list == 0 then
+			shopLink(STORAGE_PRODUCT, Text.ShopScreen.Context.MoreStorage, "MoreStorage")
 			button({ Text = T.Favorite, Variant = "ghost", Glyph = "heart", Disabled = true, LayoutOrder = 1, Name = "Favorite" })
 			button({ Text = T.SellNone, Variant = "danger", Disabled = true, LayoutOrder = 2, Name = "Sell" })
 			button({ Text = T.Place, Disabled = true, LayoutOrder = 3, Name = "Place" })

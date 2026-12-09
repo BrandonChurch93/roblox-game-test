@@ -1,6 +1,7 @@
 --!strict
 -- The shop's quiet signs on the HUD: the Starter Pack's one time "New" on the Shop button, a chip per running boost,
 -- and a server boost's announcement with its thank you. Nothing here opens a prompt or a screen by itself.
+-- A station tap on the Map travels with the Fast Travel pass and opens the Shop at the pass without it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
@@ -15,6 +16,7 @@ local ShopView = require(UI.ShopView)
 local Theme = require(UI.Theme)
 local ClientTestBus = require(script.Parent.ClientTestBus)
 local HudController = require(script.Parent.HudController)
+local MinimapController = require(script.Parent.MinimapController)
 local StateController = require(script.Parent.StateController)
 
 local ShopController = {}
@@ -23,11 +25,13 @@ local T = Text.ShopScreen
 local HUD = Theme.Hud
 local SHOP = "Shop"
 local SERVER_BOOSTS = { "lucky_hour", "party_cash" }
+local FAST_TRAVEL = "fast_travel"
 
 local connections: { RBXScriptConnection } = {}
 local releases: { () -> () } = {}
 local shownWord: string? = nil
 local lastAnnouncement: any = nil
+local traveling = false
 
 local function restricted(): boolean
 	return StateController.get({ "Session", "Policy", "PaidRandomRestricted" }) ~= false
@@ -111,6 +115,26 @@ function ShopController.announce(payload: any)
 	refreshBoosts()
 end
 
+function ShopController.stationChosen(zone: string): boolean
+	if not ShopView.hasPass(StateController, FAST_TRAVEL) then
+		if ShopView.offered(StateController, FAST_TRAVEL) then
+			ShopView.open(FAST_TRAVEL)
+		end
+		return false
+	end
+	if traveling then
+		return false
+	end
+	traveling = true
+	local ok = Net.request("FastTravel", zone)
+	traveling = false
+	if ok then
+		local UIController = require(script.Parent.UIController) :: any
+		UIController.close()
+	end
+	return ok == true
+end
+
 function ShopController.init() end
 
 function ShopController.start()
@@ -132,6 +156,12 @@ function ShopController.start()
 	table.insert(releases, StateController.observeWorld({ "BoostEnds" }, refreshBoosts))
 	table.insert(releases, StateController.observe({ "Session", "Policy" }, refreshBoosts))
 	table.insert(connections, Net.listen("ServerBoost", ShopController.announce))
+	table.insert(connections, MinimapController.StationChosen:Connect(function(zone: string)
+		task.spawn(ShopController.stationChosen, zone)
+	end) :: any)
+	ClientTestBus.register("station", function(arguments: any)
+		return ShopController.stationChosen(arguments.Zone)
+	end)
 	ClientTestBus.register("shopHud", function()
 		return { Word = shownWord, Boosts = ShopController.boosts(), Announcement = lastAnnouncement }
 	end)

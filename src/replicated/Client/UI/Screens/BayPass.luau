@@ -7,6 +7,7 @@ local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local RewardText = require(Shared.RewardText)
 local SeasonRules = require(Shared.SeasonRules)
+local ShopRules = require(Shared.ShopRules)
 local Season = require(Shared.Config.Season) :: any
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
@@ -15,6 +16,7 @@ local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
 local RewardView = require(UI.RewardView)
+local ShopView = require(UI.ShopView)
 local Theme = require(UI.Theme)
 local Components = UI.Components
 local Button = require(Components.Button)
@@ -32,6 +34,7 @@ local SOFT = "InkSoft"
 local MUTED = "TextMuted"
 local ENTRY_PATH = { "Seasons", Season.Id }
 local SKIP = "bay_pass_tiers"
+local PREMIUM = "bay_pass"
 local DAY_SECONDS = 86400
 local HOUR_SECONDS = 3600
 local TRACKS = { "Free", "Premium" }
@@ -88,8 +91,18 @@ local function build(context: { close: () -> (), args: any })
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		LayoutOrder = 1,
 	}, panel.Footer))
-	local refuseSoon = function()
-		NotificationController.toast(Text.Common.ComingSoon, "info")
+	local reasons: { [string]: string? } = {}
+	local function refuse(itemId: string)
+		local reason = reasons[itemId]
+		if reason == ShopRules.Reason.Off or reason == nil then
+			NotificationController.toast(Text.Common.ComingSoon, "info")
+		else
+			NotificationController.toast(ShopView.reasonText(reason), "bad")
+		end
+	end
+	local function buy(itemId: string)
+		ShopView.step("tap", itemId)
+		task.spawn(ShopView.buy, itemId)
 	end
 	local skipButton = Button.new({
 		Text = Copy.named(T.Skip, { tiers = Format.number(skipTiers()) }),
@@ -100,7 +113,12 @@ local function build(context: { close: () -> (), args: any })
 		Parent = panel.Footer,
 		LayoutOrder = 2,
 		Name = "Skip",
-		OnRefused = refuseSoon,
+		OnActivated = function()
+			buy(SKIP)
+		end,
+		OnRefused = function()
+			refuse(SKIP)
+		end,
 	})
 	local premiumButton = Button.new({
 		Text = T.Unlock,
@@ -111,8 +129,21 @@ local function build(context: { close: () -> (), args: any })
 		Parent = panel.Footer,
 		LayoutOrder = 3,
 		Name = "Premium",
-		OnRefused = refuseSoon,
+		OnActivated = function()
+			buy(PREMIUM)
+		end,
+		OnRefused = function()
+			refuse(PREMIUM)
+		end,
 	})
+	-- The same answers the Shop's cards give: hidden goes away, a blocker or a missing id refuses with its reason.
+	local function offerButton(button: Button.Button, itemId: string, shown: boolean)
+		local item = ShopRules.item(itemId)
+		local offer = if item then ShopView.offer(item, ShopView.context(StateController)) else nil
+		reasons[itemId] = if offer then offer.Reason else nil
+		button.Instance.Visible = shown and offer ~= nil and not offer.Hidden and not offer.Owned
+		button:setDisabled(offer == nil or not offer.Enabled)
+	end
 
 	local function view(): RewardText.View
 		return RewardView.get(StateController)
@@ -324,8 +355,8 @@ local function build(context: { close: () -> (), args: any })
 		end
 		firstFocus = nil
 		local entry = StateController.get(ENTRY_PATH) or EMPTY
-		premiumButton.Instance.Visible = not entry.Premium
-		skipButton.Instance.Visible = SeasonRules.canSkip(entry, skipTiers())
+		offerButton(premiumButton, PREMIUM, not entry.Premium)
+		offerButton(skipButton, SKIP, SeasonRules.canSkip(entry, skipTiers()))
 		header(entry, 1)
 		scroller = track(entry, 2)
 		if keepX and scroller then
@@ -351,6 +382,9 @@ local function build(context: { close: () -> (), args: any })
 		end)
 	end
 	table.insert(unsubscribe, StateController.observe(ENTRY_PATH, later))
+	for _, path in ShopView.Paths do
+		table.insert(unsubscribe, StateController.observe(path, later))
+	end
 	for _, path in RewardView.Paths do
 		table.insert(unsubscribe, StateController.observe(path, later))
 	end

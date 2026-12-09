@@ -361,6 +361,11 @@ return {
 		OpenedFeed = "{player} opened {district}.",
 		SkyCaught = "The clouds caught you. You are back at {station}.",
 	},
+	Travel = {
+		Arrived = "You are at {station}.",
+		Locked = "Open {district} first.",
+		Here = "You are at this station.",
+	},
 	Stand = { Taxi = "BayCab" },
 	Map = {
 		Title = "Map",
