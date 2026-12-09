@@ -12,6 +12,7 @@ local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
 local CodeEntry = require(UI.CodeEntry)
 local Glyph = require(UI.Glyph)
+local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
 local RewardView = require(UI.RewardView)
@@ -78,7 +79,13 @@ local function build(context: { close: () -> (), args: any })
 		OnClose = context.close,
 	})
 	local body = panel.Body
-	Make.list(body, "V", Theme.Space.L)
+	local layout = Make.list(body, "V", Theme.Space.L)
+	-- Measured, not summed: the VIP row and the potion card come and go, and a fixed height left a band of empty panel.
+	local fitting = layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		if not Layers.isSheet() and layout.AbsoluteContentSize.Y > 0 then
+			panel:fit(math.ceil(layout.AbsoluteContentSize.Y / Layers.scale()))
+		end
+	end)
 
 	local function request(name: string, ...: any)
 		if busy then
@@ -396,6 +403,7 @@ local function build(context: { close: () -> (), args: any })
 		FirstFocus = firstFocus,
 		Destroy = function()
 			running = false
+			fitting:Disconnect()
 			for _, release in unsubscribe do
 				release()
 			end
