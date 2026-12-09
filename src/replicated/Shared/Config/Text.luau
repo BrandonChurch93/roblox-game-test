@@ -258,6 +258,9 @@ return {
 		Done = "Quest done: {quest}.",
 		Claimed = "{gems} gems and {xp} Bay Pass XP.",
 	},
+	Titles = {
+		Gained = "New title: {title}.",
+	},
 	Season = {
 		Claimed = "Bay Pass tier {tier}: {reward}.",
 		Tier = "You reached Bay Pass tier {tier}.",

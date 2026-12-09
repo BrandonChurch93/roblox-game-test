@@ -41,6 +41,7 @@ local ORDER = {
 	"RankService",
 	"SeasonService",
 	"QuestService",
+	"TitleService",
 	"RoleService",
 	"JobService",
 	"CalloutService",
