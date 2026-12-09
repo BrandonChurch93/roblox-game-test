@@ -174,8 +174,14 @@ local function runwayMarks(m: any, deck: Deck, junctions: { any }, marks: Instan
 		end
 		if wide then
 			local dash = config.CenterDashStuds
-			for _, at in spread(stretch[1] + dash / 2 + config.Threshold.ClearStuds, stretch[2] - dash / 2 - config.Threshold.ClearStuds, dash + config.CenterGapStuds) do
+			local dashes = spread(stretch[1] + dash / 2 + config.Threshold.ClearStuds, stretch[2] - dash / 2 - config.Threshold.ClearStuds, dash + config.CenterGapStuds)
+			local cl = config.CenterLight
+			for index, at in dashes do
 				mark("CenterDash", at - dash / 2, at + dash / 2, -line / 2, line / 2)
+				if index < #dashes then
+					local x, z = Layout.point(deck, at + dash / 2 + config.CenterGapStuds / 2, 0)
+					m.Kit.column(Vector3.new(x, level.MarkTop, z), cl.Studs[2], cl.Studs[1], { Name = "CenterLight", Color = Palette.RunwayLight, Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = marks })
+				end
 			end
 		end
 		local lightEvery = config.LightEveryStuds
@@ -204,6 +210,22 @@ local function runwayMarks(m: any, deck: Deck, junctions: { any }, marks: Instan
 		for index = 0, threshold.Stripes - 1 do
 			local o0 = -edge + threshold.MarginStuds + index * 2 * width
 			mark("Threshold", from, from + threshold.LengthStuds, o0, o0 + width)
+		end
+		local inward = if ending == 1 then 1 else -1
+		local start = if ending == 1 then deck.T0 else deck.T1
+		local function bar(name: string, near: number, length: number, inner: number, across: number)
+			local a, b = start + inward * near, start + inward * (near + length)
+			for _, side in { -1, 1 } do
+				mark(name, math.min(a, b), math.max(a, b), math.min(side * inner, side * (inner + across)), math.max(side * inner, side * (inner + across)))
+			end
+		end
+		local aim = config.Aiming
+		bar("AimingPoint", aim.FromStuds, aim.LengthStuds, aim.OffsetStuds, aim.WidthStuds)
+		local td = config.Touchdown
+		for pair = 0, td.Pairs - 1 do
+			for b = 0, math.max(1, td.Bars - pair) - 1 do
+				bar("Touchdown", td.FromStuds + pair * td.EveryStuds, td.LengthStuds, td.OffsetStuds + b * (td.WidthStuds + td.GapStuds), td.WidthStuds)
+			end
 		end
 	end
 end

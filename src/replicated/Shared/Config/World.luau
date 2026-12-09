@@ -196,6 +196,11 @@ return {
 			LightOutStuds = 0.8,
 			LightStuds = { 0.9, 0.5 },
 			Threshold = { Stripes = 8, LengthStuds = 30, SetbackStuds = 8, MarginStuds = 4, ClearStuds = 50 },
+			-- Touchdown bars, aiming blocks and centre lights: a centre dash and edge lines alone read as a road (G12.4 round 2).
+			-- Distances run in from the threshold end; offsets from the centre line to a mark's inner edge.
+			Aiming = { FromStuds = 150, LengthStuds = 40, OffsetStuds = 6, WidthStuds = 7 },
+			Touchdown = { FromStuds = 70, Pairs = 3, EveryStuds = 150, Bars = 3, LengthStuds = 24, OffsetStuds = 6, WidthStuds = 2.4, GapStuds = 1.6 },
+			CenterLight = { Studs = { 1.2, 0.14 } },
 			-- The east end of the runway is the Sky Launch cradle, so only the west end is marked.
 			ThresholdEnds = { runway = { 1 } },
 		},
@@ -295,6 +300,9 @@ return {
 		Top = "Cloud",
 		Shade = "CloudShade",
 		Rim = { SpacingStuds = 18, DiameterStuds = { 24, 34 }, AboveStuds = 5, InsetStuds = 3 },
+		-- Smaller puffs round each rim puff and mound in mixed whites: one hemisphere stamped round the edge read as a fence of bumps (G12.4 round 2).
+		-- count, size as a share of the parent, how far out from its centre as a share of its size, rise as a share of its size.
+		Lobes = { Count = { 2, 3 }, SizeShare = { 0.4, 0.62 }, OutShare = { 0.35, 0.55 }, RiseShare = { 0.05, 0.25 }, Colors = { "Cloud", "CloudShade", "CloudTemple.Marble" } },
 		-- Rings of shaded puffs under the top: radius share, how far each puff's top sits under the island's top, diameter share of the entry's width.
 		Belly = {
 			{ RadiusShare = 0.78, DropStuds = 3, DiameterShare = 0.3 },
@@ -3088,7 +3096,8 @@ return {
 				Seed = 8211,
 			},
 			-- Glowing cracks up the shelf wall on the inner side of Caldera Road.
-			Cracks = { EveryStuds = 95, StartShare = 0.04, Pieces = 4, RiseStuds = { 2.5, 5 }, SwayStuds = 2.5, ReachStuds = 40, LiftStuds = 2, DiameterStuds = 0.9, SinkStuds = 0.2, Color = "Ember.Hot", Seed = 8221 },
+			-- The wall is the road's own CutWall and ShelfWall parts over most of the climb: a terrain only ray found it bare (round 2 eye2).
+			Cracks = { WallParts = { "CutWall", "ShelfWall" }, EveryStuds = 45, StartShare = 0.04, Pieces = 6, RiseStuds = { 2.5, 5 }, SwayStuds = 2.5, ReachStuds = 40, LiftStuds = 2, DiameterStuds = 0.9, SinkStuds = 0.2, Color = "Ember.Hot", Seed = 8221 },
 			-- Shares of the way up Caldera Road, on its outer side.
 			SteamVents = {
 				At = { 0.1, 0.26, 0.42, 0.58, 0.74, 0.9 },
@@ -3113,7 +3122,8 @@ return {
 				GapStuds = 7,
 				MinRadiusStuds = 7,
 				MaxRadiusStuds = 22,
-				MaxPockets = 30,
+				-- Round 2 stopped at its cap of 30 with open paving left in front of the tower (eye2).
+				MaxPockets = 64,
 				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 16, Circles = { { -1585, 1300, 76 } } },
 				Kinds = { { "court", 17, 22 }, { "arcade", 11, 12 }, { "vending", 7, 8 } },
 				Seed = 9301,
@@ -3126,7 +3136,8 @@ return {
 				RingSegments = 24,
 				Rings = { "Neon.Accent", "Neon.Pink", "Neon.Violet" },
 				PoleShare = 0.78,
-				Kiosk = { Body = { 8, 7, 6 }, Color = "Neon.Cabinet", Counter = "Neon.Orange", CounterY = 3.6, Canopy = { 11, 0.6, 9 }, Stripes = 4, CanopyColors = { "Neon.Pink", "Neon.Yellow", "Neon.Accent" }, Sign = { 7, 2, 0.8 }, SignColors = { "Neon.Accent", "Neon.Pink", "Neon.Lime", "Neon.Yellow" } },
+				-- The band and window keep the kiosk from reading as a dark cube from behind and in front (round 2).
+				Kiosk = { Body = { 8, 7, 6 }, Color = "Neon.Cabinet", Counter = "Neon.Orange", CounterY = 3.6, BandY = 1.4, BandStuds = 0.7, BandProudStuds = 0.3, Window = { 6.4, 2.2 }, WindowColor = "Neon.Yellow", Canopy = { 11, 0.6, 9 }, Stripes = 4, CanopyColors = { "Neon.Pink", "Neon.Yellow", "Neon.Accent" }, Sign = { 7, 2, 0.8 }, SignColors = { "Neon.Accent", "Neon.Pink", "Neon.Lime", "Neon.Yellow" } },
 			},
 			Pole = { HeightStuds = 13, DiameterStuds = 0.7, Color = "Neon.Night", TubeFrom = 0.45, TopStuds = 1.8, Tops = { "Neon.Accent", "Neon.Pink", "Neon.Yellow", "Neon.Lime", "Neon.Violet" }, Light = { Range = 18, Brightness = 1.2 } },
 			Festoon = { DropStuds = 1.5, SagStuds = 1.6, EveryStuds = 2.6, BulbStuds = 0.6, WireStuds = 0.12, Wire = "MetalDark", Bulbs = { "Neon.Yellow", "Neon.Pink", "Neon.Accent" } },
@@ -3147,7 +3158,8 @@ return {
 				GapStuds = 4,
 				MinRadiusStuds = 5,
 				MaxRadiusStuds = 14,
-				MaxPockets = 30,
+				-- Round 2 stopped at its cap of 30 with the outer ring still bare (eye3).
+				MaxPockets = 64,
 				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 12, Circles = { { 2400, -1320, 124 } } },
 				Kinds = { { "grove", 10, 14 }, { "rest", 8, 10 }, { "lantern", 5, 6 } },
 				Seed = 9401,
@@ -3169,7 +3181,7 @@ return {
 				GapStuds = 8,
 				MinRadiusStuds = 6,
 				MaxRadiusStuds = 14,
-				MaxPockets = 28,
+				MaxPockets = 48,
 				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 14, Circles = { { -1620, -1300, 128 } } },
 				Kinds = { { "picnic", 11, 14 }, { "rest", 8, 10 }, { "bed", 6, 7 } },
 				Seed = 9601,
@@ -3190,7 +3202,7 @@ return {
 				GapStuds = 8,
 				MinRadiusStuds = 7,
 				MaxRadiusStuds = 26,
-				MaxPockets = 26,
+				MaxPockets = 40,
 				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 18, Circles = { { 1785, -1030, 86 } } },
 				Kinds = { { "stand", 20, 26 }, { "service", 12, 14 }, { "mast", 7, 8 } },
 				-- Stands square to the runway, as on a real apron; facing the island's middle set them at loose angles.

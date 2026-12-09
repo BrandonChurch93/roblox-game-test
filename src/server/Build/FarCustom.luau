@@ -479,14 +479,14 @@ local function villa(lot: Lot, frame: CFrame, v: any, kind: any, wall: string, r
 			box("Lounger", Vector3.new(l[1], l[2], l[3]), Vector3.new(-bx * t.UmbrellaAt[1] + side * (l[1] + 0.8) / 2, deckY + l[2] / 2, bz * t.UmbrellaAt[2]), t.Lounger, { Decor = true })
 		end
 	else
-		box("Eave", Vector3.new(bx + over * 2, roof.ThicknessStuds, bz + over * 2), Vector3.new(0, height + roof.ThicknessStuds / 2, 0), "Hills.TerracottaDark")
+		box("Eave", Vector3.new(bx + over * 2, roof.ThicknessStuds, bz + over * 2), Vector3.new(0, height + roof.ThicknessStuds / 2, 0), kind.Eave)
 		for _, side in { -1, 1 } do
 			local depth = bz / 2 + over
 			Kit.wedge({
 				Name = "Roof",
 				Size = Vector3.new(bx + over * 2, roof.RiseStuds, depth),
 				CFrame = frame * CFrame.new(0, height + roof.ThicknessStuds + roof.RiseStuds / 2, side * depth / 2) * CFrame.Angles(0, if side < 0 then 0 else math.pi, 0),
-				Color = lot.color("Hills.Terracotta"),
+				Color = lot.color(kind.Roof),
 				Parent = model,
 			})
 		end
@@ -624,7 +624,7 @@ function Far.villas(lot: Lot, _helpers: Helpers)
 			local frame = turned(lot, x, top, row.Z, row.Deg)
 			-- The rows start two variants apart, so no villa faces its twin across the lane.
 			local kind = kinds[(index + (rowIndex - 1) * 2 - 1) % #kinds + 1]
-			villa(lot, frame, v, kind, m.Palette.Hills.Villa[(index + row.Z) % #m.Palette.Hills.Villa + 1], random)
+			villa(lot, frame, v, kind, kind.Wall, random)
 			-- The driveway runs from the garage to the lane's edge.
 			local garageX = kind.BodyStuds[1] / 2 - v.Garage.WidthStuds / 2 - 1.2
 			local doorFront = frame * Vector3.new(garageX, 0, -kind.BodyStuds[2] / 2)
@@ -1354,13 +1354,15 @@ function Far.village(lot: Lot, _helpers: Helpers)
 	local hut = spec.Hut
 	local path = spec.Path
 	local doorSize = m.City.Shell.DoorPointStuds
-	for _, row in spec.Huts do
+	for n, row in spec.Huts do
 		local x, z, d = row[1], row[2], row[3]
 		local base = lot.at(x, top, z)
 		local frame = CFrame.lookAt(base, center)
 		local model = Kit.group("Hut", lot.model)
-		Kit.column(base - Vector3.yAxis * hut.SinkStuds, hut.WallStuds + hut.SinkStuds, d, { Name = "HutWall", Color = lot.color(hut.Wall), Material = (Enum.Material :: any)[hut.Material], Parent = model })
-		local y = hut.WallStuds
+		local wallStuds = hut.WallHeights[n % #hut.WallHeights + 1]
+		Kit.column(base - Vector3.yAxis * hut.SinkStuds, wallStuds + hut.SinkStuds, d, { Name = "HutWall", Color = lot.color(hut.Walls[n % #hut.Walls + 1]), Material = (Enum.Material :: any)[hut.Material], Parent = model })
+		Kit.column(base + Vector3.yAxis * (wallStuds - hut.Band.BelowStuds - hut.Band.Studs), hut.Band.Studs, d + hut.Band.ProudStuds, { Name = "HutBand", Color = lot.color(hut.Band.Color), Material = NEON, Decor = true, CastShadow = false, Parent = model })
+		local y = wallStuds
 		for _, tier in hut.Roof do
 			Kit.column(base + Vector3.yAxis * y, tier[2], d * tier[1], { Name = "HutRoof", Color = lot.color(tier[3]), Parent = model })
 			y += tier[2]
@@ -1437,7 +1439,20 @@ function Far.arch(lot: Lot, _helpers: Helpers)
 			lot.model.PrimaryPart = piece
 		end
 		if k % spec.CrackEvery == 0 then
-			Kit.part({ Name = "ArchCrack", Size = Vector3.new(size.X * 0.5, 0.3, size.Z * 0.7), CFrame = frame * CFrame.new(0, -size.Y / 2 - 0.05, 0), Color = lot.color(spec.Crack), Material = NEON, Decor = true, CastShadow = false, Parent = lot.model })
+			-- A lamp whose bulb is the crack itself: it keeps its glow by day and lights the dark road under the arch at night.
+			local glow = Kit.group("ArchGlow", lot.model)
+			local crack = Kit.part({ Name = "Bulb", Size = Vector3.new(size.X * 0.5, 0.3, size.Z * 0.7), CFrame = frame * CFrame.new(0, -size.Y / 2 - 0.05, 0), Color = lot.color(spec.Crack), Material = NEON, Decor = true, CastShadow = false, Parent = glow })
+			crack:SetAttribute("NightColor", crack.Color)
+			local light = Instance.new("PointLight")
+			light.Name = "Light"
+			light.Enabled = false
+			light.Shadows = false
+			light:SetAttribute("Range", spec.CrackLight.Range)
+			light:SetAttribute("Brightness", spec.CrackLight.Brightness)
+			light:SetAttribute("Color", crack.Color)
+			light.Parent = crack
+			glow.PrimaryPart = crack
+			glow:AddTag("Lamp")
 		end
 	end
 	local rubble = spec.Rubble

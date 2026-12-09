@@ -68,3 +68,14 @@ My notes:
 - Cloud day 6.5: groves and lanterns fill the arrival; weak: the outer ring is still sparse, the island is small from the city (W32).
 - Cloud night 7: gold trim and lanterns glow, the ring now has light points.
 - Map 7: matches the reference; weak: Uptown's west and south shores still sheer, Ember's shore dark, Downtown row 3 roofs blank from above.
+
+Critics' changes, in short:
+
+- Hills (day 6.5, night 6): every villa the same cream wall and red roof, only heights differ (eye2, W35); bare lawn in eye2's foreground; the hill road has only trees, lamps and rail; vineyards only from afar; mixed round and cone trees by the grove; gate and grove signs unreadable; shoulder seams (eye1). Night: the villa lane paving glares near white (eye4), lamps on one side of the hill road only, the grove inside dim. W19 and the dome landmark work.
+- Neon (day 5.5, night 6.5): not darker than the city by day; eye2 and eye3 mostly bare cobblestone; blocks all flat roofed boxes with the same window grid; the court kiosk reads as an unlit dark cube (eye3, W21). Night: bottom third of eye2 and eye3 dark empty ground; ground floors of W22 dark slabs; the Arcade Tower sign small. W23 an 8.
+- Skyport (day 7, night 6.5): the runway painted like a road (no threshold keys, numbers); one wind sock in view; terminal and hangar signs small and slanted; every car blue; a dark blotch on the water in W24. Night: signs unlit dark panels; the runway a dark field with only edge lights; some hangar windows unlit. W25 an 8.
+- Ember (day 6, night 6): the six huts one shape and a pale gray lavender wall; the village shelf drops straight into the water; eye2 a long blank wall, the arch's leg in the wall face; no steam seen; the moon disc cut at eye3's top. Night: arch road and arch near black, the rock merges into sea and sky; creatures navy on dark ground; few lamps on the spiral. W28 a 7.5.
+- Cloud (day 6, night 6): the outer ring nearly empty (eye3); the ground one flat tone; the rim domes one hemisphere stamped over and over; arches read as striped pipes; the eye1 bench fills a third of the frame; W32 only a lone cloud. Night: the ring a flat periwinkle field; arch segment seams (W30).
+- Map (6): layout passes (hangars sit east of the map's spot, plots faint); Uptown's west, south and northeast faces are rock walls into water; downtown row 3 and the Paws block blank slabs; Skyport a slab on the water; sand slivers along the downtown notch and west coast; a thin light line across the beach; a dark band on the frame's left edge.
+
+Round 2 finals (lower of mine and the critic's): hills 6.5/6, neon 5.5/6.5, skyport 7/6.5, ember 6/6, cloud 6/6, map 6. Skyport day passes; every other surface goes to round 3.

@@ -69,7 +69,7 @@ return {
 			FrontDeg = 90,
 			Seed = 512,
 			-- At FrontDeg 90 the lot's x runs south along world z and its z runs west: the lane runs north to south through the lot.
-			Lane = { Z = 5, FromX = -76, ToX = 76, WidthStuds = 14, Color = "Concrete", Edge = "Hills.StoneDark", EdgeStuds = 0.8, ThicknessStuds = 0.6 },
+			Lane = { Z = 5, FromX = -76, ToX = 76, WidthStuds = 14, Color = "Hills.Stone", Edge = "Hills.StoneDark", EdgeStuds = 0.8, ThicknessStuds = 0.6 },
 			-- From the lane's north end to Redwood Road's west edge (world x, z of the far end).
 			Connector = { FromX = -70, To = { -1466, -918 } },
 			-- z of each row's villa centers and the way they face (lot degrees: 0 faces -z, 180 faces +z), x of each villa.
@@ -78,12 +78,13 @@ return {
 			Villa = {
 				FloorStuds = 11,
 				-- Eight copies of one villa read as a tract (G12.4 round 1): four builds in turn, each with its own shutters.
+				-- Wall and roof per build too: one cream wall under one red roof still read as a tract with the shapes varied (round 2).
 				-- DoorShare places the door left of centre as a share of the width; a front window fits only when the door sits near the middle.
 				Variants = {
-					{ Floors = 2, BodyStuds = { 22, 26 }, RoofKind = "gable", DoorShare = 0.22, Shutter = "Hills.Shutter.1" },
-					{ Floors = 1, BodyStuds = { 30, 24 }, RoofKind = "gable", DoorShare = 0.02, Shutter = "Hills.Shutter.2" },
-					{ Floors = 2, BodyStuds = { 26, 24 }, RoofKind = "flat", DoorShare = 0.22, Shutter = "Hills.Shutter.3" },
-					{ Floors = 3, BodyStuds = { 20, 22 }, RoofKind = "gable", DoorShare = 0.2, Shutter = "Hills.Shutter.4" },
+					{ Floors = 2, BodyStuds = { 22, 26 }, RoofKind = "gable", DoorShare = 0.22, Shutter = "Hills.Shutter.1", Wall = "Hills.Villa.1", Roof = "Hills.Roof.1", Eave = "Hills.TerracottaDark" },
+					{ Floors = 1, BodyStuds = { 30, 24 }, RoofKind = "gable", DoorShare = 0.02, Shutter = "Hills.Shutter.2", Wall = "Hills.Villa.2", Roof = "Hills.Roof.2", Eave = "Hills.StoneDark" },
+					{ Floors = 2, BodyStuds = { 26, 24 }, RoofKind = "flat", DoorShare = 0.22, Shutter = "Hills.Shutter.3", Wall = "Hills.Villa.3", Roof = "Hills.Roof.3", Eave = "Hills.TerracottaDark" },
+					{ Floors = 3, BodyStuds = { 20, 22 }, RoofKind = "gable", DoorShare = 0.2, Shutter = "Hills.Shutter.4", Wall = "Hills.Villa.4", Roof = "Hills.Roof.4", Eave = "Hills.StoneDark" },
 				},
 				Terrace = { ParapetStuds = { 0.8, 2.6 }, CopingStuds = 0.3, Parapet = "Hills.Cream", Coping = "Hills.TerracottaDark", Floor = "Hills.StoneDark", Umbrella = "Hills.Terracotta", UmbrellaAt = { 0.18, 0.12 }, LoungerStuds = { 2.4, 0.9, 6 }, Lounger = "BuildingWhite" },
 				Porch = { BoxStuds = { 0.9, 1.3 }, ArmStuds = 0.9, GapStuds = 1.2, HeightShare = 0.85, Color = "LampOff", Range = 16, Brightness = 1.2 },
@@ -348,9 +349,11 @@ return {
 			-- x, z, diameter
 			Huts = { { -52, 8, 15 }, { -28, 22, 17 }, { 0, 27, 18 }, { 28, 22, 17 }, { 52, 8, 15 }, { -46, -24, 14 }, { 46, -24, 14 } },
 			Hut = {
-				WallStuds = 9,
+				-- Heights and warm walls by hut, and a glow band under the eave: seven gray lavender copies read as one hut stamped (round 2).
+				WallHeights = { 9, 10.5, 8, 11.5 },
 				SinkStuds = 1.5,
-				Wall = "Ember.StoneLight",
+				Walls = { "Ember.HutWall.1", "Ember.HutWall.2", "Ember.HutWall.3", "Ember.HutWall.4" },
+				Band = { Studs = 0.5, BelowStuds = 0.6, ProudStuds = 0.3, Color = "Ember.Glow" },
 				Material = "Slate",
 				-- share of the diameter, height, color
 				Roof = { { 1.18, 1.2, "Ember.Obsidian" }, { 0.82, 2.6, "Ember.ObsidianLight" }, { 0.56, 2.4, "Ember.Obsidian" }, { 0.3, 2, "Ember.ObsidianLight" } },
@@ -381,6 +384,7 @@ return {
 			Light = "Ember.ObsidianLight",
 			Crack = "Ember.Glow",
 			CrackEvery = 3,
+			CrackLight = { Range = 36, Brightness = 2.2 },
 			Rubble = { Count = 8, Studs = { 4, 9 } },
 		},
 		-- A white gazebo with gold trim on the north edge of the main island, its star lantern hanging in the middle.

@@ -129,6 +129,8 @@ return {
 		cloud = { Brightness = 0.3, BloomIntensity = 0.15 },
 	},
 	ZoneBlendSeconds = 1,
+	-- A sign's SurfaceGui brightness at night: at 1 the unlit text read as a dark panel on the terminal and hangars (G12.4 round 2).
+	SignNightBrightness = 2.2,
 	UpdateHz = 10,
 	-- The lighthouse beams: one turn every PeriodSeconds, faded in at night and out by day.
 	Beacon = { PeriodSeconds = 12, NightTransparency = 0.72, FadeSeconds = 2.5 },

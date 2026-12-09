@@ -102,6 +102,18 @@ local function island(m: any, id: string)
 	local white, shade = colorOf(m, config.Top), colorOf(m, config.Shade)
 
 	Kit.disc(cx, cz, radius, top, config.TopThicknessStuds, { Name = "Top", Color = white, Parent = model })
+	local lobe = config.Lobes
+	-- Its own stream, so the rim and mounds land where they did before lobes existed.
+	local spin = Random.new(config.Seed + 1 + math.round(entry.Circle[1] + entry.Circle[2]))
+	local function lobes(name: string, center: Vector3, diameter: number)
+		local crown = center.Y + diameter / 2
+		for _ = 1, spin:NextInteger(lobe.Count[1], lobe.Count[2]) do
+			local d = diameter * spin:NextNumber(lobe.SizeShare[1], lobe.SizeShare[2])
+			local out = Kit.direction(spin:NextNumber(0, 360)) * diameter * spin:NextNumber(lobe.OutShare[1], lobe.OutShare[2])
+			local y = crown - d / 2 - d * 0.2 + d * spin:NextNumber(lobe.RiseShare[1], lobe.RiseShare[2])
+			Kit.ball(Vector3.new(center.X + out.X, y, center.Z + out.Z), d, { Name = name, Color = colorOf(m, lobe.Colors[spin:NextInteger(1, #lobe.Colors)]), Parent = model })
+		end
+	end
 
 	local rim = config.Rim
 	local gaps = gapsOf(World, entry)
@@ -116,6 +128,7 @@ local function island(m: any, id: string)
 		end
 		local at = Vector3.new(cx, top + rim.AboveStuds - diameter / 2, cz) + Kit.direction(bearing) * ring
 		Kit.ball(at, diameter, { Name = "Puff", Color = white, Parent = model })
+		lobes("Puff", at, diameter)
 		puffs += 1
 	end
 
@@ -141,6 +154,7 @@ local function island(m: any, id: string)
 			local at = radius * random:NextNumber(mounds.FromShare, mounds.ToShare)
 			local center = Vector3.new(cx, top + mounds.AboveStuds - diameter / 2, cz) + Kit.direction(bearing) * at
 			Kit.ball(center, diameter, { Name = "Mound", Color = white, Parent = model })
+			lobes("Mound", center, diameter)
 		end
 	end
 

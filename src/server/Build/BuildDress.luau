@@ -220,8 +220,12 @@ local function cracks(m: any, spec: any, path: any, cone: any, model: Model): nu
 	local center = Vector3.new(cone.Circle[1], 0, cone.Circle[2])
 	local made = 0
 	local wall = RaycastParams.new()
-	wall.FilterType = Enum.RaycastFilterType.Include
-	wall.FilterDescendantsInstances = { workspace.Terrain }
+	wall.FilterType = Enum.RaycastFilterType.Exclude
+	wall.FilterDescendantsInstances = { model }
+	local takes: { [string]: boolean } = {}
+	for _, name in spec.WallParts do
+		takes[name] = true
+	end
 	local samples = path.Samples
 	local want = path.Length * spec.StartShare
 	for _, sample in samples do
@@ -238,10 +242,10 @@ local function cracks(m: any, spec: any, path: any, cone: any, model: Model): nu
 		for piece = 0, spec.Pieces do
 			local origin = road + tangent * along
 			local hit = workspace:Raycast(Vector3.new(origin.X, height, origin.Z), inward * spec.ReachStuds, wall)
-			if not hit then
+			if not hit or not (hit.Instance == workspace.Terrain or takes[hit.Instance.Name]) then
 				break
 			end
-			local spot = hit.Position - inward * (spec.DiameterStuds / 2 - spec.SinkStuds)
+			local spot = hit.Position + hit.Normal * (spec.DiameterStuds / 2 - spec.SinkStuds)
 			if last then
 				Kit.rod(last, spot, spec.DiameterStuds * (1 - 0.15 * piece), { Name = "WallCrack", Color = color, Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
 				made += 1
@@ -551,6 +555,10 @@ local function neonPocket(m: any, b: any, model: Instance, pocket: Pocket)
 		local body, canopy, sign = k.Body, k.Canopy, k.Sign
 		Kit.part({ Name = "Kiosk", Size = Vector3.new(body[1], body[2], body[3]), CFrame = f * CFrame.new(0, body[2] / 2, 0), Color = color(k.Color), Parent = group })
 		Kit.part({ Name = "Counter", Size = Vector3.new(body[1] + 0.4, 0.6, 1.2), CFrame = f * CFrame.new(0, k.CounterY, -body[3] / 2 - 0.5), Color = color(k.Counter), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = group })
+		local lit = color(k.SignColors[(pocket.Index + 1) % #k.SignColors + 1])
+		Kit.part({ Name = "KioskBand", Size = Vector3.new(body[1] + k.BandProudStuds, k.BandStuds, body[3] + k.BandProudStuds), CFrame = f * CFrame.new(0, k.BandY, 0), Color = lit, Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = group })
+		local win = k.Window
+		Kit.part({ Name = "KioskWindow", Size = Vector3.new(win[1], win[2], 0.2), CFrame = f * CFrame.new(0, k.CounterY + 0.3 + win[2] / 2, -body[3] / 2 - 0.1), Color = color(k.WindowColor), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = group })
 		local each = canopy[1] / k.Stripes
 		for s = 1, k.Stripes do
 			Kit.part({ Name = "Canopy", Size = Vector3.new(each, canopy[2], canopy[3]), CFrame = f * CFrame.new(-canopy[1] / 2 + (s - 0.5) * each, body[2] + canopy[2] / 2, -0.8), Color = color(k.CanopyColors[(s + pocket.Index) % #k.CanopyColors + 1]), Parent = group })

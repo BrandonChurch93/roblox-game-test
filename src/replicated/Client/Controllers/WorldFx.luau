@@ -213,7 +213,7 @@ local function setSign(sign: Instance, on: boolean)
 		if item:IsA("SurfaceGui") then
 			guis += 1
 			if found[item] == nil then
-				found[item] = item.LightInfluence
+				found[item] = { item.LightInfluence, item.Brightness }
 			end
 		end
 	end
@@ -222,7 +222,8 @@ local function setSign(sign: Instance, on: boolean)
 	end
 	for item, value in found do
 		if item:IsA("SurfaceGui") then
-			item.LightInfluence = if on then 0 else value
+			item.LightInfluence = if on then 0 else value[1]
+			item.Brightness = if on then Config.SignNightBrightness else value[2]
 		elseif item:IsA("BasePart") then
 			item.Material = if on then Enum.Material.Neon else value
 		end
