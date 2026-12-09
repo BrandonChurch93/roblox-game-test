@@ -690,18 +690,49 @@ local function roles(m: any)
 	return report
 end
 
+-- Special pets: every row with no District, except the role pets the roles step builds.
+local function specials(m: any)
+	local folder = folderOf(m)
+	local kit = m.Kit.new(`{BUILDER}:specials`)
+	local removed = kit:clear({ folder })
+	local rolePets = {}
+	for _, roleId in m.Roles.Order do
+		rolePets[m.Roles.ById[roleId].MasteryPet] = true
+	end
+	local ids = {}
+	for petId, row in m.Pets.ById do
+		if row.District == nil and not rolePets[petId] then
+			table.insert(ids, petId)
+		end
+	end
+	table.sort(ids)
+	local each: { [string]: any } = {}
+	for _, petId in ids do
+		each[petId] = build(m, kit, petId, folder)
+	end
+	local report = kit:report({ folder })
+	report.Step = "specials"
+	report.Removed = removed
+	report.Each = each
+	return report
+end
+
 local function steps(ctx: Ctx): { Args }
 	local list: { Args } = {}
 	for _, id in ctx.load(game.ReplicatedStorage.Source.Shared.Config.PetBuild).Districts do
 		table.insert(list, { Step = "district", District = id })
 	end
 	table.insert(list, { Step = "roles" })
+	table.insert(list, { Step = "specials" })
 	return list
 end
 
 local function run(ctx: Ctx, args: Args?)
 	if args and args.Step == "roles" then
 		return roles(modules(ctx))
+	end
+	if args and args.Step == "specials" then
+		return specials(modules(ctx))
 	end
 	assert(args and args.District, "BuildPetLibrary: give a district")
 	return district(modules(ctx), args.District)
