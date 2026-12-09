@@ -22,8 +22,15 @@ local FAKE_USER_ID = -930000
 local nextFake = FAKE_USER_ID
 -- Admin arguments carry amounts on purpose: the server runs them only for ids in Game.AdminUserIds.
 local AMOUNT_ALLOWED = { AdminAction = true }
--- Large integers that are ids, not amounts: a catalog asset id, capped at Outfits.AssetIdMax.
-local ID_ARGUMENTS: { [string]: { [number]: boolean } } = { WearItem = { [2] = true } }
+-- Large integers that are ids, not amounts: catalog asset ids (capped at Outfits.AssetIdMax) and other players' UserIds (the server finds the player in the server).
+local ID_ARGUMENTS: { [string]: { [number]: boolean } } = {
+	WearItem = { [2] = true },
+	BuyItem = { [1] = true },
+	Buy = { [2] = true },
+	RideCar = { [1] = true },
+	TradeAsk = { [1] = true },
+	TradeAnswer = { [1] = true },
+}
 
 local function fakeActor(at: Vector3): Types.Actor
 	nextFake -= 1
@@ -67,6 +74,7 @@ return function(t: Runner.Context)
 	t.describe("Security checklist", function()
 		t.test("no remote to the server takes an amount, a position or a field its schema does not name", function()
 			local checked = 0
+			local problems = {}
 			for name, remote in Net.Remotes do
 				if remote.To ~= "Server" or AMOUNT_ALLOWED[name] then
 					continue
@@ -75,16 +83,20 @@ return function(t: Runner.Context)
 					checked += 1
 					local isId = ID_ARGUMENTS[name] ~= nil and ID_ARGUMENTS[name][index] == true
 					if not isId and (validator(1e12)) then
-						error(`{name} argument {index} takes an amount`, 0)
+						table.insert(problems, `{name} argument {index} takes an amount`)
 					end
 					if (validator(Vector3.new(10, 20, 30))) then
-						error(`{name} argument {index} takes a position`, 0)
+						table.insert(problems, `{name} argument {index} takes a position`)
 					end
 					local ok, clean = validator({ Cash = 1e9, Gems = 1e9 })
 					if ok and type(clean) == "table" and (clean.Cash ~= nil or clean.Gems ~= nil) then
-						error(`{name} argument {index} passes on fields it does not name`, 0)
+						table.insert(problems, `{name} argument {index} passes on fields it does not name`)
 					end
 				end
+			end
+			table.sort(problems)
+			if #problems > 0 then
+				error(table.concat(problems, "; "), 0)
 			end
 			t.expect(checked > 0).equal(true)
 		end)
