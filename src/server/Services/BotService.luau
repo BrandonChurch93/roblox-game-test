@@ -101,6 +101,8 @@ local JOB_ROAD_SEARCH_STUDS = 200
 local JOB_RESCUE_ATTEMPTS = 14
 local JOB_LADDER_FOOT_STUDS = 3
 local JOB_CLIMB_SECONDS = 15
+local JOB_ROUTE_TRIES = 5
+local JOB_ROUTE_RETRY_SECONDS = 1
 
 local current: Run? = nil
 local scripts: { [string]: (Actor, Run) -> () } = {}
@@ -968,14 +970,19 @@ local function driveStay(actor: Actor, run: Run, goal: Vector3, within: number):
 	if flatDistance(car.Chassis.Position, goal) <= within then
 		return true
 	end
-	local points = carRoute(car.Chassis, goal, function(point: Vector3): boolean
-		return flatDistance(point, goal) <= within
-	end)
-	if not points then
-		local aim = roadNear(goal)
-		points = carRoute(car.Chassis, aim, function(point: Vector3): boolean
+	local aim = roadNear(goal)
+	local points: { Vector3 }? = nil
+	-- Just after a glide the navmesh has not caught up with the car's new spot and every route from it fails for a moment.
+	for try = 1, JOB_ROUTE_TRIES do
+		points = carRoute(car.Chassis, goal, function(point: Vector3): boolean
+			return flatDistance(point, goal) <= within
+		end) or carRoute(car.Chassis, aim, function(point: Vector3): boolean
 			return flatDistance(point, aim) <= within
 		end)
+		if points or try == JOB_ROUTE_TRIES then
+			break
+		end
+		task.wait(JOB_ROUTE_RETRY_SECONDS)
 	end
 	if not points then
 		note(run, "no road there")
