@@ -82,26 +82,30 @@ end
 
 -- Any resident stand this snatcher may take now; the residents lock and unlock their gates on their own.
 local function openStand(snatcher: Types.Actor, except: number?): (number?, number?)
+	ClockService.advance(Showcase.Rules.ReturnedPetSafeSeconds + 1)
+	local seen = {}
 	for plot = 1, #World.Plots do
 		if plot ~= except and not PlotService.ownerOf(plot) then
 			for slot = 1, ShowcaseService.standCount(plot) do
 				local at = ShowcaseService.standPosition(plot, slot)
 				if at then
 					place(snatcher, at)
-					if ShowcaseService.check(snatcher, plot, slot) == nil then
+					local reason, key = ShowcaseService.check(snatcher, plot, slot)
+					if reason == nil then
 						return plot, slot
 					end
+					table.insert(seen, `{plot}/{slot} {key or reason}`)
 				end
 			end
 		end
 	end
-	return nil, nil
+	error("no stand may be snatched: " .. table.concat(seen, ", "), 0)
 end
 
 local function carry(snatcher: Types.Actor, plot: number, slot: number): boolean
 	local begun, seconds = ShowcaseService.beginSnatch(snatcher, plot, slot)
 	if not begun then
-		return false
+		error(`the snatch at {plot}/{slot} did not begin: {seconds}`, 0)
 	end
 	ClockService.advance(seconds + WAIT_STEP)
 	return waitFor(3, function()
@@ -192,6 +196,8 @@ return function(t: Runner.Context)
 			local actor = realPlayer()
 			JobService.quit(actor, true)
 			local car = drive(actor)
+			-- A jump inside the first short check window reads as speeding: let one window pass first.
+			task.wait(1)
 			local before = stat(actor, "studs_driven")
 			car.Model:PivotTo(car.Model:GetPivot() * CFrame.new(0, 0, -NUDGE_STUDS))
 			t.expect(waitFor(3, function()
