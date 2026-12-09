@@ -271,9 +271,17 @@ local function registerCity()
 end
 
 local function registerDebug()
-	register("run_tests", function()
-		local summary = call("runTests", {})
-		return { Passed = summary.passed, Failed = summary.failed }
+	-- The full run outlasts a remote's wait, so the result comes back as a notice.
+	register("run_tests", function(_arguments, actor)
+		task.spawn(function()
+			local ok, summary = AdminService.run("runTests", {})
+			if actor.Player then
+				local passed = if ok then summary.passed else 0
+				local failed = if ok then summary.failed else 1
+				Net.fire("Notice", actor.Player, "AdminScreen.Tests", { passed = passed, failed = failed })
+			end
+		end)
+		return { Started = true }
 	end)
 	register("run_bot", function(arguments, actor)
 		return call("runBot", { Name = need(arguments.Id, "a bot") }, actor)

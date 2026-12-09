@@ -56,12 +56,20 @@ function Segmented.new(props: Props)
 		local thumb = Make.fill(THUMB, { Name = "Thumb", Size = UDim2.fromScale(1, 1), Visible = false }, segment)
 		Make.corner(thumb, "Pill")
 		Make.stroke(thumb, "Thin", "Ink")
-		local holder = Make.frame({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X }, segment)
-		Make.padding(holder, Theme.Space.L, 0)
+		-- The holder takes its width from the label's measured text: sized by nested automatic sizes, the last segment
+		-- of a short row settled before its label and lost its right padding (admin panel, Phase 13).
+		local holder = Make.frame({ Size = UDim2.fromScale(0, 1) }, segment)
+		local pad: number = Theme.Space.L
+		Make.padding(holder, pad, 0)
 		local label = Make.label(item.Text, { Size = "Body", Font = "Heading", Text = "InkSoft", On = TRACK }, {
-			Size = UDim2.fromScale(0, 1),
-			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromScale(1, 1),
+			AutomaticSize = Enum.AutomaticSize.None,
 		}, holder)
+		local function fit()
+			holder.Size = UDim2.new(0, math.ceil(label.TextBounds.X) + 2 * pad, 1, 0)
+		end
+		fit()
+		table.insert(self._connections, label:GetPropertyChangedSignal("TextBounds"):Connect(fit))
 		local hit = Make.hit({
 			Name = "Hit",
 			AnchorPoint = Vector2.new(0.5, 0.5),

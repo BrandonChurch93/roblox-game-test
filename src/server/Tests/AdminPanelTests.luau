@@ -100,6 +100,9 @@ return function(t: Runner.Context)
 			t.expect(StateService.getWorld({ "Boosts", PARTY })).equal(true)
 			if not running then
 				t.expect(EconomyService.multiplier(actor)).near(before * product(PARTY).Payload.Multiplier)
+				-- The suites after this one price things with the multiplier, so the boost must not outlive the test.
+				StateService.setWorld({ "Boosts", PARTY }, nil)
+				StateService.setWorld({ "BoostEnds", PARTY }, nil)
 			end
 		end)
 	end)

@@ -242,11 +242,7 @@ local function build(context: { close: () -> (), args: any })
 		if not ok then
 			NotificationController.toast(Copy.named(T.Refused, { action = name, reason = Preview.reason(result) }), "bad")
 		elseif action.Id == "run_tests" then
-			local failed = tonumber(result.Failed) or 0
-			NotificationController.toast(
-				Copy.named(T.Tests, { passed = Copy.fillNumber(tonumber(result.Passed) or 0), failed = Copy.fillNumber(failed) }),
-				if failed == 0 then "good" else "bad"
-			)
+			NotificationController.toast(T.TestsStarted, "info")
 		else
 			NotificationController.toast(Copy.named(T.Done, { action = name }), "good")
 		end
