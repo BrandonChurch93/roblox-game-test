@@ -439,7 +439,7 @@ return {
 		RewardDoneFill = "Sand",
 		RewardLaterFill = "Mist",
 		RewardReadyStroke = "MintDeep",
-		RewardCardHeight = 132,
+		RewardCardHeight = 168,
 		RewardCodeWidth = 260,
 		-- Bay Pass: one column per tier, free above premium, so a tier's two rewards read as a pair.
 		PassPanelWidth = 1080,

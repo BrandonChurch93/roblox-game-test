@@ -249,15 +249,17 @@ local function build(context: { close: () -> (), args: any })
 		Make.flex(face)
 		Make.corner(face, "Medium")
 		Make.padding(face, Theme.Space.L, Theme.Space.M)
-		Make.list(face, "H", Theme.Space.L, { VerticalAlignment = Enum.VerticalAlignment.Center })
-		local well = Make.fill("Paper", { Name = "Well", Size = UDim2.fromOffset(COMPONENT.QuestBadge, COMPONENT.QuestBadge), LayoutOrder = 1 }, face)
+		Make.list(face, "V", Theme.Space.S)
+		local top = Make.frame({ Name = "Top", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, face)
+		Make.list(top, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		local well = Make.fill("Paper", { Name = "Well", Size = UDim2.fromOffset(COMPONENT.QuestBadge, COMPONENT.QuestBadge), LayoutOrder = 1 }, top)
 		Make.corner(well, "Full")
 		Make.stroke(well, "Regular", LINE)
 		local mark = Glyph.new("potion", COMPONENT.GlyphSize.Medium, Theme.text(LINE, "Paper"))
 		mark.AnchorPoint = Vector2.new(0.5, 0.5)
 		mark.Position = UDim2.fromScale(0.5, 0.5)
 		mark.Parent = well
-		local words = Make.frame({ Name = "Words", Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, face)
+		local words = Make.frame({ Name = "Words", Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, top)
 		Make.flex(words)
 		Make.list(words, "V", Theme.Space.XS)
 		Make.label(T.Potion, { Size = "Title", Font = "Display", Text = LINE, On = "Sand" }, { LayoutOrder = 1 }, words)
@@ -267,15 +269,17 @@ local function build(context: { close: () -> (), args: any })
 			TextWrapped = true,
 			LayoutOrder = 2,
 		}, words)
-		Make.label(Copy.named(T.PotionCount, { count = Format.number(count) }), { Size = "Label", Font = "Heading", Text = LINE, On = "Sand" }, { Name = "Count", LayoutOrder = 3 }, words)
+		local status = Make.frame({ Name = "Status", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, face)
+		Make.list(status, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		Make.label(Copy.named(T.PotionCount, { count = Format.number(count) }), { Size = "Label", Font = "Heading", Text = LINE, On = "Sand" }, { Name = "Count", LayoutOrder = 1 }, status)
 		local left = StateController.get(BOOST_PATH)
-		potionLeft = Make.label(if left then Copy.named(T.PotionLeft, { time = Format.clock(left) }) else "", { Size = "Caption", Font = "Heading", Text = "TextGood", On = "Sand" }, {
+		potionLeft = Make.label(if left then Copy.named(T.PotionLeft, { time = Format.clock(left) }) else "", { Size = "Label", Font = "Heading", Text = "TextGood", On = "Sand" }, {
 			Name = "Left",
 			Visible = left ~= nil,
-			LayoutOrder = 4,
-		}, words)
-		local actions = Make.frame({ Name = "Actions", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 3 }, face)
-		Make.list(actions, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Right })
+			LayoutOrder = 2,
+		}, status)
+		local actions = Make.frame({ Name = "Actions", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3 }, face)
+		Make.list(actions, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		keep(Button.new({
 			Text = T.Use,
 			Glyph = "sparkle",
@@ -289,15 +293,14 @@ local function build(context: { close: () -> (), args: any })
 				task.spawn(request, "UsePotion")
 			end,
 		}))
-		local buyRow = Make.frame({ Name = "Buy", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, actions)
-		Make.list(buyRow, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
-		local tag = keep(PriceTag.new({ Currency = "Gems", Amount = potion.GemPrice, Balance = StateController.get("Gems") or 0, Parent = buyRow, LayoutOrder = 1 }))
+		Make.flex(Make.frame({ Name = "Spacer", LayoutOrder = 2 }, actions))
+		local tag = keep(PriceTag.new({ Currency = "Gems", Amount = potion.GemPrice, Balance = StateController.get("Gems") or 0, Parent = actions, LayoutOrder = 3 }))
 		keep(Button.new({
 			Text = T.Buy,
 			Variant = "gems",
 			Size = "Small",
-			Parent = buyRow,
-			LayoutOrder = 2,
+			Parent = actions,
+			LayoutOrder = 4,
 			Name = "BuyPotion",
 			OnActivated = function()
 				if tag:isShort() then
@@ -317,7 +320,8 @@ local function build(context: { close: () -> (), args: any })
 		Make.list(face, "V", Theme.Space.S)
 		Make.label(T.Codes, { Size = "Title", Font = "Display", Text = LINE, On = "Sand" }, { LayoutOrder = 1 }, face)
 		Make.label(T.CodesLine, { Size = "Body", Font = "Body", Text = SOFT, On = "Sand" }, { LayoutOrder = 2 }, face)
-		local row = Make.frame({ Name = "Entry", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3 }, face)
+		Make.flex(Make.frame({ Name = "Spacer", LayoutOrder = 3 }, face))
+		local row = Make.frame({ Name = "Entry", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4 }, face)
 		Make.list(row, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		local box = Make.new("TextBox", {
 			Name = "Code",
