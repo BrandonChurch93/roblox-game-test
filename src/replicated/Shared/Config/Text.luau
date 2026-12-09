@@ -943,7 +943,7 @@ return {
 			Position = "At {x}, {y}, {z}",
 			Frames = "{fps} frames a second · ping {ping} ms",
 			Memory = "Memory {memory} MB · {instances} instances",
-			Streaming = "Streaming {streaming} · radius {radius}",
+			Streaming = "Streaming {streaming}",
 			On = "on",
 			Off = "off",
 		},

@@ -152,6 +152,11 @@ local function openChoices(title: string, choices: { Choice }, picked: string?, 
 		CellPadding = UDim2.fromOffset(gap, gap),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, sheet.Body)
+	local lines = math.ceil(#choices / columns)
+	local tall = lines * COMPONENT.AdminChoiceTileHeight + math.max(lines - 1, 0) * gap
+	if tall < sheet:contentHeight() then
+		sheet:fit(tall)
+	end
 	local tiles: { Owned } = {}
 	for index, choice in choices do
 		table.insert(tiles, Button.new({

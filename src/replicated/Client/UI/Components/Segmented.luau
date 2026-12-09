@@ -64,12 +64,18 @@ function Segmented.new(props: Props)
 		local label = Make.label(item.Text, { Size = "Body", Font = "Heading", Text = "InkSoft", On = TRACK }, {
 			Size = UDim2.fromScale(1, 1),
 			AutomaticSize = Enum.AutomaticSize.None,
+			TextXAlignment = Enum.TextXAlignment.Center,
 		}, holder)
+		local inner = height - 2 * inset
+		-- TextBounds is in screen pixels and the layout in design units under the screen's scale.
 		local function fit()
-			holder.Size = UDim2.new(0, math.ceil(label.TextBounds.X) + 2 * pad, 1, 0)
+			local shown = label.AbsoluteSize.Y
+			local scale = if shown > 0 then shown / inner else 1
+			holder.Size = UDim2.new(0, math.ceil(label.TextBounds.X / scale) + 2 * pad, 1, 0)
 		end
 		fit()
 		table.insert(self._connections, label:GetPropertyChangedSignal("TextBounds"):Connect(fit))
+		table.insert(self._connections, label:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
 		local hit = Make.hit({
 			Name = "Hit",
 			AnchorPoint = Vector2.new(0.5, 0.5),

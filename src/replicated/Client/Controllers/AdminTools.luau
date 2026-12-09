@@ -73,10 +73,7 @@ local function content(name: string): { string }
 	return {
 		Copy.named(L.Frames, { fps = number(math.round(fps)), ping = number(math.round(Players.LocalPlayer:GetNetworkPing() * 1000)) }),
 		Copy.named(L.Memory, { memory = number(math.round(Stats:GetTotalMemoryUsageMb())), instances = number(Stats.InstanceCount) }),
-		Copy.named(L.Streaming, {
-			streaming = if workspace.StreamingEnabled then L.On else L.Off,
-			radius = number(workspace.StreamingTargetRadius),
-		}),
+		Copy.named(L.Streaming, { streaming = if workspace.StreamingEnabled then L.On else L.Off }),
 	}
 end
 
@@ -114,8 +111,9 @@ local function ensureBox(): Frame
 	end
 	local frame = Make.fill(FILL, {
 		Name = "AdminLines",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, Theme.Space.L, 0.5, 0),
+		-- Above the quick buttons: at the left middle it covered the wallet.
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, Theme.Space.L, 1, -Theme.Component.AdminOverlayBottom),
 		Size = UDim2.fromOffset(Theme.Component.AdminOverlayWidth, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,
