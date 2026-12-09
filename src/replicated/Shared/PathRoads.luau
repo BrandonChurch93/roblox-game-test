@@ -263,19 +263,36 @@ end
 local function spiral(world: any, road: any, zone: string): Path
 	local build = world.PathBuild
 	local total = road.Turns * 2 * math.pi * (if road.Clockwise then 1 else -1)
-	local estimate = math.abs(total) * (road.StartRadius + road.EndRadius) / 2
-	local pieces = math.ceil(estimate / build.SampleStuds)
 	local cx, cz = road.Center[1], road.Center[2]
 	local function at(f: number): (number, number)
 		local r = road.StartRadius + (road.EndRadius - road.StartRadius) * f
 		local b = math.rad(road.StartBearingDeg) + total * f
 		return cx + r * math.sin(b), cz - r * math.cos(b)
 	end
+	-- The radius changes along the spiral, so even steps in angle give uneven steps on the ground: space by measured length.
+	local fine = math.ceil(math.abs(total) * math.max(road.StartRadius, road.EndRadius) / build.SampleStuds) * 16
+	local lengths: { number } = { 0 }
+	local px, pz = at(0)
+	for k = 1, fine do
+		local x, z = at(k / fine)
+		lengths[k + 1] = lengths[k] + math.sqrt((x - px) ^ 2 + (z - pz) ^ 2)
+		px, pz = x, z
+	end
+	local pieces = math.ceil(lengths[fine + 1] / build.SampleStuds)
+	local cursor = 1
+	local function share(want: number): number
+		while cursor < fine and lengths[cursor + 1] < want do
+			cursor += 1
+		end
+		local a, b = lengths[cursor], lengths[cursor + 1]
+		local u = if b > a then math.clamp((want - a) / (b - a), 0, 1) else 0
+		return (cursor - 1 + u) / fine
+	end
 	local points: { Point } = {}
 	local fs: { number } = {}
 	local side = if road.Clockwise then 1 else -1
 	for k = 0, pieces do
-		local f = k / pieces
+		local f = if k == pieces then 1 else share(lengths[fine + 1] * k / pieces)
 		local x, z = at(f)
 		local ax, az = at(math.max(0, f - 0.5 / pieces))
 		local bx, bz = at(math.min(1, f + 0.5 / pieces))
