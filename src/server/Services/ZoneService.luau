@@ -61,7 +61,8 @@ function ZoneService.setMover(fn: Mover)
 	mover = fn
 end
 
--- The ground outside a district's gate and the way out from it: whichever side of the gate is not the district.
+-- The ground outside a district's gate, `ReturnStuds` out on the side away from the district, and the way out from it.
+-- A gate faces into its district; on a bridge neither side lies in a zone, so the side comes from the facing, not the zones.
 function ZoneService.gateSpot(district: string): (Vector3?, Vector3?)
 	local cached = spots[district]
 	if cached then
@@ -74,17 +75,14 @@ function ZoneService.gateSpot(district: string): (Vector3?, Vector3?)
 	local root = workspace:FindFirstChild(World.Runtime.Root)
 	groundParams.FilterDescendantsInstances = if root then { root } else {}
 	local angle = math.rad(gate.FacingDeg)
-	local axis = Vector3.new(math.sin(angle), 0, math.cos(angle))
-	for _, side in { 1, -1 } do
-		local facing = axis * side
-		local probe = Vector3.new(gate.Position[1], World.GroundY + GATES.ReturnProbeStuds, gate.Position[2]) + facing * GATES.ReturnStuds
-		local hit = workspace:Raycast(probe, Vector3.new(0, -2 * GATES.ReturnProbeStuds, 0), groundParams)
-		if hit and ZoneService.zoneAt(hit.Position) ~= district then
-			spots[district] = { Position = hit.Position, Facing = facing }
-			return hit.Position, facing
-		end
+	local facing = -Vector3.new(math.sin(angle), 0, -math.cos(angle))
+	local probe = Vector3.new(gate.Position[1], World.GroundY + GATES.ReturnProbeStuds, gate.Position[2]) + facing * GATES.ReturnStuds
+	local hit = workspace:Raycast(probe, Vector3.new(0, -2 * GATES.ReturnProbeStuds, 0), groundParams)
+	if not hit then
+		return nil, nil
 	end
-	return nil, nil
+	spots[district] = { Position = hit.Position, Facing = facing }
+	return hit.Position, facing
 end
 
 -- For a district whose zone is not beside its gate (Cloud Garden), the service that guards it names the spot.

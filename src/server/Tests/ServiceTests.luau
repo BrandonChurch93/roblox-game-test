@@ -1013,6 +1013,22 @@ return function(t: Runner.Context)
 			ZoneService.refresh(actor)
 			t.expect(ZoneService.zoneOf(actor)).equal("downtown")
 		end)
+
+		t.test("every gate turns a player back to its outside, facing away, out of the district", function()
+			for _, gate in World.Gates do
+				local spot, facing = ZoneService.gateSpot(gate.District)
+				if not spot or not facing then
+					error(`{gate.District}: no return spot`, 0)
+				end
+				local angle = math.rad(gate.FacingDeg)
+				local into = Vector3.new(math.sin(angle), 0, -math.cos(angle))
+				local out = Vector3.new(spot.X - gate.Position[1], 0, spot.Z - gate.Position[2])
+				if out:Dot(into) > -World.GateBuild.ReturnStuds + 1 or facing:Dot(into) > -0.99 then
+					error(`{gate.District}: spot {spot} facing {facing} is not outside the gate`, 0)
+				end
+				t.expect(ZoneService.zoneAt(spot) ~= gate.District).truthy()
+			end
+		end)
 	end)
 
 	t.describe("ClockService", function()
