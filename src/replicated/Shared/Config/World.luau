@@ -310,7 +310,8 @@ return {
 			{ RadiusShare = 0, DropStuds = 24, DiameterShare = 0.5 },
 		},
 		-- Low mounds on the main island's top, outside the nursery.
-		Mounds = { Count = 7, DiameterStuds = { 26, 44 }, AboveStuds = 3, FromShare = 0.7, ToShare = 0.88 },
+		-- AboveStuds 3 left a 40 stud ball as a flat lens on the ground (round 3).
+		Mounds = { Count = 7, DiameterStuds = { 26, 44 }, AboveStuds = 7, FromShare = 0.7, ToShare = 0.88 },
 		-- Rim gaps: where the Sky Launch rail lands on the west edge, and where each bridge meets an island.
 		Gaps = { cloud_main = { { BearingDeg = 270, HalfStuds = 22 } } },
 		BridgeGapStuds = 10,
@@ -3162,9 +3163,11 @@ return {
 				-- Round 2 stopped at its cap of 30 with the outer ring still bare (eye3).
 				MaxPockets = 64,
 				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 12, Circles = { { 2400, -1320, 124 } } },
-				Kinds = { { "grove", 10, 14 }, { "rest", 8, 10 }, { "lantern", 5, 6 } },
+				Kinds = { { "grove", 8, 12 }, { "crystal", 6, 8 }, { "rest", 8, 10 }, { "lantern", 5, 6 } },
 				Seed = 9401,
 			},
+			-- Glass prisms round a lit star: the crystal of the mood line, and light for the outer ring at night (round 2: a bare plain by day, a flat periwinkle field at night).
+			Crystal = { Count = { 4, 6 }, HeightStuds = { 4, 10 }, WidthStuds = { 1.4, 2.6 }, SpreadStuds = 2.4, TiltDeg = 20, SinkStuds = 0.6, Transparency = 0.15, Core = { Y = 1.2, Studs = 1.4, Color = "CloudTemple.Star", Range = 16, Brightness = 1.4 } },
 			Grove = { HeightStuds = { 14, 20 }, LanternStuds = 4 },
 			Rest = { LanternStuds = 3.6, PuffBackStuds = 3 },
 			Lantern = { Post = "Gold", HeightStuds = 7, PostStuds = 0.5, GlowStuds = 1.4, Glow = "CloudTemple.Star", Light = { Range = 16, Brightness = 1.2 } },

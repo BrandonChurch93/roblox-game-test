@@ -712,6 +712,30 @@ local function cloud(m: any, kit: any, b: any): { [string]: number }
 			starTree(m, tree, group, f.Position, random:NextNumber(b.Grove.HeightStuds[1], b.Grove.HeightStuds[2]), pocket.Index)
 			goldLantern(m, b.Lantern, group, (f * CFrame.new(b.Grove.LanternStuds, 0, -b.Grove.LanternStuds)).Position)
 			puffs(m, b.Puffs, group, f, pocket.R, random)
+		elseif pocket.Kind == "crystal" then
+			local c = b.Crystal
+			local tones = m.Palette.CloudTemple.Crystal
+			for k = 1, random:NextInteger(c.Count[1], c.Count[2]) do
+				local h = random:NextNumber(c.HeightStuds[1], c.HeightStuds[2])
+				local w = random:NextNumber(c.WidthStuds[1], c.WidthStuds[2])
+				local spot = f * CFrame.new(Kit.direction(k * 360 / c.Count[2] + random:NextNumber(-20, 20)) * random:NextNumber(0, c.SpreadStuds))
+				local tilt = CFrame.Angles(math.rad(random:NextNumber(-c.TiltDeg, c.TiltDeg)), math.rad(random:NextNumber(0, 90)), math.rad(random:NextNumber(-c.TiltDeg, c.TiltDeg)))
+				Kit.part({ Name = "Crystal", Size = Vector3.new(w, h, w), CFrame = CFrame.new(spot.Position) * tilt * CFrame.new(0, h / 2 - c.SinkStuds, 0), Color = tones[(k + pocket.Index) % #tones + 1], Material = Enum.Material.Glass, Transparency = c.Transparency, Parent = group })
+			end
+			local core = Kit.group("CrystalCore", group)
+			local bulb = Kit.ball(f.Position + UP * c.Core.Y, c.Core.Studs, { Name = "Bulb", Color = m.Props.colorOf(m.Palette, c.Core.Color), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = core })
+			bulb:SetAttribute("NightColor", bulb.Color)
+			local light = Instance.new("PointLight")
+			light.Name = "Light"
+			light.Enabled = false
+			light.Shadows = false
+			light.Color = bulb.Color
+			light:SetAttribute("Range", c.Core.Range)
+			light:SetAttribute("Brightness", c.Core.Brightness)
+			light.Parent = bulb
+			core.PrimaryPart = bulb
+			core:AddTag("Lamp")
+			puffs(m, b.Puffs, group, f, pocket.R, random)
 		elseif pocket.Kind == "rest" then
 			m.Props.bench(m, group, f)
 			for _, side in { -1, 1 } do
