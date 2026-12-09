@@ -195,6 +195,7 @@ local Quests = require(Config.Quests) :: any
 local Rewards = require(Config.Rewards) :: any
 local Season = require(Config.Season) :: any
 local QUEST_LISTS = { "Daily", "Weekly" }
+local SHOP_STEPS = { "view", "tab", "tap", "details" }
 local QUEST_SLOT_MAX = math.max(Quests.DailyCount, Quests.WeeklyCount)
 
 local ADMIN_ARGUMENT_FIELDS = {
@@ -319,6 +320,19 @@ Net.Remotes = {
 	TradeReady = { Kind = "Function", To = "Server", Args = { t.boolean() } },
 	TradeCancel = { Kind = "Function", To = "Server", Args = {} },
 	TradeDone = { Kind = "Event", To = "Client" },
+	Buy = {
+		Kind = "Function",
+		To = "Server",
+		Args = { t.id(), t.optional(t.integer(Game.Net.AdminTargetMin, Game.Net.AdminTargetMax)) },
+		Rate = SENSITIVE_RATE,
+	},
+	ShopStep = { Kind = "Event", To = "Server", Args = { t.enum(SHOP_STEPS), t.optional(t.id()) }, Rate = DEFAULT_RATE },
+	GiftTargets = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	ClaimKeyChest = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	WatchAd = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },
+	ThankBoost = { Kind = "Event", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
+	ServerBoost = { Kind = "Event", To = "Client" },
+	Purchased = { Kind = "Event", To = "Client" },
 } :: { [string]: RemoteSpec }
 
 local instances: { [string]: Instance } = {}

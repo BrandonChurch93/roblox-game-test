@@ -179,6 +179,7 @@ function DataService.template(): Types.PlayerData
 			ReceiptIds = {},
 			ProductCounts = {},
 			GiftedPasses = {},
+			GiftTo = {},
 			StarterPack = false,
 			MemberGranted = false,
 		},
@@ -486,6 +487,7 @@ function DataService.sampleData(): Types.PlayerData
 		ReceiptIds = { "receipt_a", "receipt_b" },
 		ProductCounts = { showcase_slot = 1 },
 		GiftedPasses = { vip = true },
+		GiftTo = { gift_entourage = 12345 },
 		StarterPack = true,
 		MemberGranted = true,
 	}

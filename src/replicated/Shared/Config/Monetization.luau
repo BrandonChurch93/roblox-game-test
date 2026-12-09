@@ -515,4 +515,10 @@ return {
 	RewardedAdsEnabled = false,
 	RobloxPlusPromptEnabled = false,
 	PrivateServerReferencePrice = 99,
+	-- Builder, Phase 15: a free trial ends with no event, so pass ownership is checked again on this period.
+	PassRecheckSeconds = 300,
+	-- Builder, Phase 15: the catalog sync check flags a live price this far from ReferencePrice (09 section 6).
+	SyncPriceTolerance = 0.2,
+	-- Builder, Phase 15: the analytics funnel name for the shop steps (09 section 6).
+	FunnelName = "shop",
 }

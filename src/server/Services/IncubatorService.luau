@@ -149,8 +149,9 @@ function IncubatorService.isReady(entry: Entry | boolean, now: number?): boolean
 end
 
 local function freeIndex(actor: Actor): number?
+	local count = IncubatorService.slotCount(actor)
 	for index, entry in data(actor).Incubators do
-		if entry == false then
+		if entry == false and index <= count then
 			return index
 		end
 	end
@@ -175,6 +176,61 @@ local function setEntry(actor: Actor, index: number, entry: Entry | boolean)
 	publish(actor)
 end
 
+-- After a pass or the membership ends, empty incubators past the new count go; one still hatching stays until it is done.
+function IncubatorService.fitSlots(actor: Actor): boolean
+	local list = data(actor).Incubators
+	local wanted = IncubatorService.slotCount(actor)
+	if #list < wanted then
+		IncubatorService.ensureSlots(actor)
+		publish(actor)
+		IncubatorService.autoFill(actor)
+		return true
+	end
+	local trimmed = table.clone(list)
+	while #trimmed > wanted and trimmed[#trimmed] == false do
+		table.remove(trimmed)
+	end
+	if #trimmed == #list then
+		return false
+	end
+	StateService.set(actor, { "Incubators" }, trimmed)
+	publish(actor)
+	return true
+end
+
+-- Seconds left on the incubating egg that needs longest, or nil when none is running.
+function IncubatorService.longestLeft(actor: Actor): number?
+	local now = ClockService.now()
+	local longest: number? = nil
+	for _, entry in data(actor).Incubators do
+		if type(entry) == "table" then
+			local left = entry.StartedAt + entry.Duration - now
+			if left > 0 and (longest == nil or left > longest) then
+				longest = left
+			end
+		end
+	end
+	return longest
+end
+
+-- Hatch Now: every running egg with at most `maxSeconds` left (zero means any) is made ready. Returns how many.
+function IncubatorService.finishWithin(actor: Actor, maxSeconds: number): number
+	local now = ClockService.now()
+	local count = 0
+	for index, entry in data(actor).Incubators do
+		if type(entry) == "table" then
+			local left = entry.StartedAt + entry.Duration - now
+			if left > 0 and (maxSeconds == 0 or left <= maxSeconds) then
+				local done = table.clone(entry)
+				done.Duration = math.max(0, now - entry.StartedAt)
+				setEntry(actor, index, done)
+				count += 1
+			end
+		end
+	end
+	return count
+end
+
 function IncubatorService.incubate(actor: Actor, eggId: string, index: number?): (boolean, string)
 	if not Eggs.ById[eggId] then
 		return false, Net.Reason.NotFound
@@ -182,6 +238,9 @@ function IncubatorService.incubate(actor: Actor, eggId: string, index: number?):
 	local slot = index or freeIndex(actor)
 	if not slot then
 		return false, Net.Reason.Full
+	end
+	if slot > IncubatorService.slotCount(actor) then
+		return false, Net.Reason.NotAllowed
 	end
 	if data(actor).Incubators[slot] ~= false then
 		return false, Net.Reason.Busy

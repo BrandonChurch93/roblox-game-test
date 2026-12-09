@@ -641,6 +641,17 @@ function ShowcaseService.lockFor(actor: Actor, seconds: number, cooldown: number
 	end
 end
 
+-- Gate Lockdown: the bought minutes run on from any lock already up, and leave the normal recharge as it was.
+function ShowcaseService.lockdown(actor: Actor, seconds: number): number
+	local now = ClockService.now()
+	local lock = locks[actor.UserId]
+	local from = if lock and lock.Until > now then lock.Until else now
+	local ready = if lock then math.max(lock.ReadyAt - now, 0) else 0
+	local total = from - now + seconds
+	ShowcaseService.lockFor(actor, total, math.max(0, ready - total))
+	return locks[actor.UserId].Until
+end
+
 function ShowcaseService.gateLock(actor: Actor): (boolean, any)
 	local position = actor:getPosition()
 	if not actor.Data or not PlotService.plotOf(actor) or not position then

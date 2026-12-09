@@ -21,6 +21,7 @@ local EconomyService = {}
 type Actor = Types.Actor
 
 EconomyService.PerksChanged = Signal.new() :: Signal.Signal<Actor>
+EconomyService.ServerBoostEnded = Signal.new() :: Signal.Signal<string>
 export type Currency = "Cash" | "Gems" | "BossTokens" | "FestivalTokens"
 export type LogEntry = {
 	UserId: number,
@@ -55,6 +56,8 @@ local INCOME_SKU = "pet_income"
 local log: { LogEntry } = {}
 local pendingIncome: { [number]: number } = {}
 local PARTY_CASH = "party_cash"
+local CASH_BOOST = "cash_boost"
+local DOUBLE_CASH_PASS = "cash_x2"
 local SERVER_BOOST_KINDS = { server_luck = true, server_cash = true }
 local serverBoostEnds: { [string]: number } = {}
 local lastIncomeLog: { [number]: number } = {}
@@ -192,21 +195,37 @@ local function serverProduct(id: string): any
 	return nil
 end
 
-function EconomyService.multiplier(actor: Actor): number
+-- Party Cash and a Cash Boost stack, under `Balance.BoostMultiplierCap` (applied in the formula).
+function EconomyService.boostMultiplier(actor: Actor): number
 	local data = actor.Data :: Types.PlayerData
-	local party = StateService.getWorld({ "Boosts", PARTY_CASH }) == true
+	local boosts = 1
+	if StateService.getWorld({ "Boosts", PARTY_CASH }) == true then
+		boosts *= serverProduct(PARTY_CASH).Payload.Multiplier
+	end
+	if (data.Boosts[CASH_BOOST] or 0) > 0 then
+		boosts *= serverProduct(CASH_BOOST).Payload.Multiplier
+	end
+	return boosts
+end
+
+-- `lasting` leaves the timed boosts out: Welcome Back pays from the income a player keeps while away.
+function EconomyService.multiplier(actor: Actor, lasting: boolean?): number
+	local data = actor.Data :: Types.PlayerData
 	return Formulas.playerMultiplier({
 		rank = data.Rank,
 		friends = SocialService.friendsHere(actor),
 		inGroup = SocialService.inGroup(actor),
 		indexCashBonus = IndexBook.bonusPercent(data.IndexClaimed, "cash") / 100,
 		globalCash = Balance.GlobalCashMultiplier,
-		boosts = if party then serverProduct(PARTY_CASH).Payload.Multiplier else nil,
+		vip = EconomyService.hasPass(actor, VIP_PASS),
+		doubleCash = EconomyService.hasPass(actor, DOUBLE_CASH_PASS),
+		boosts = if lasting then nil else EconomyService.boostMultiplier(actor),
 	})
 end
 
 -- A server boost (Lucky Hour, Party Cash) is a world flag for its time; a second start runs on from the later end.
-function EconomyService.startServerBoost(id: string, seconds: number): number
+-- `buyerId` names who started it, for the thank you; an admin start has none.
+function EconomyService.startServerBoost(id: string, seconds: number, buyerId: number?): number
 	local row = serverProduct(id)
 	if not row or not SERVER_BOOST_KINDS[row.Kind] then
 		error("not a server boost: " .. tostring(id), 0)
@@ -215,11 +234,14 @@ function EconomyService.startServerBoost(id: string, seconds: number): number
 	serverBoostEnds[id] = endsAt
 	StateService.setWorld({ "Boosts", id }, true)
 	StateService.setWorld({ "BoostEnds", id }, workspace:GetServerTimeNow() + (endsAt - os.clock()))
+	StateService.setWorld({ "BoostBuyers", id }, buyerId)
 	task.delay(endsAt - os.clock(), function()
 		if serverBoostEnds[id] == endsAt then
 			serverBoostEnds[id] = nil
 			StateService.setWorld({ "Boosts", id }, nil)
 			StateService.setWorld({ "BoostEnds", id }, nil)
+			StateService.setWorld({ "BoostBuyers", id }, nil)
+			EconomyService.ServerBoostEnded:Fire(id)
 		end
 	end)
 	Log.info(TAG, "server boost %s for %d s", id, seconds)

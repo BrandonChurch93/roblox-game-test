@@ -982,15 +982,37 @@ local function moveTurnedBack(actor: Actor, spot: Vector3, facing: Vector3): boo
 	return false
 end
 
--- RoleService sets this: a role car is owned for good but driven only in its role.
-local driveRule: ((actor: Actor, id: string) -> boolean)? = nil
+-- A role car is driven only in its role (RoleService) and a pass car only while its pass lasts (MonetizationService).
+local driveRules: { (actor: Actor, id: string) -> boolean } = {}
 
 function VehicleService.setDriveRule(rule: (actor: Actor, id: string) -> boolean)
-	driveRule = rule
+	table.insert(driveRules, rule)
 end
 
 function VehicleService.mayDrive(actor: Actor, id: string): boolean
-	return driveRule == nil or (driveRule :: any)(actor, id)
+	for _, rule in driveRules do
+		if not rule(actor, id) then
+			return false
+		end
+	end
+	return true
+end
+
+-- The fastest owned car the player may drive now, for when the active car stops being allowed.
+function VehicleService.bestAllowed(actor: Actor): string?
+	local data = actor.Data :: Types.PlayerData?
+	if not data then
+		return nil
+	end
+	local best: string? = nil
+	local top = -math.huge
+	for id in data.Vehicles.Owned do
+		local row = Vehicles.ById[id]
+		if row and VehicleService.mayDrive(actor, id) and row.TopSpeed > top then
+			best, top = id, row.TopSpeed
+		end
+	end
+	return best
 end
 
 -- A car that is out stays where it stands and changes into the new one, so the player finds it in the same spot.

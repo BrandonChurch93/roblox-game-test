@@ -107,6 +107,23 @@ function SprintService.addXp(actor: Actor, amount: number): number
 	return level
 end
 
+-- Bought levels (Sprint Shake, Starter Pack) are not trained, so they never count as sprint_levels.
+function SprintService.addLevels(actor: Actor, levels: number): number
+	local sprint = (actor.Data :: Types.PlayerData).Sprint
+	local level = math.min(Sprint.MaxLevel, sprint.Level + math.max(0, math.floor(levels)))
+	if level == sprint.Level then
+		return 0
+	end
+	local gained = level - sprint.Level
+	StateService.set(actor, LEVEL_PATH, level)
+	if level >= Sprint.MaxLevel then
+		StateService.set(actor, XP_PATH, 0)
+	end
+	SprintService.refresh(actor)
+	SprintService.LevelChanged:Fire(actor, level)
+	return gained
+end
+
 function SprintService.getaway(actor: Actor): number
 	local xp = Formulas.getawayXp((actor.Data :: Types.PlayerData).Sprint.Treadmill)
 	SprintService.addXp(actor, xp)

@@ -144,14 +144,14 @@ function PetService.income(actor: Actor, record: PetRecord): number
 	return Formulas.petIncome(record.Id, data(actor).Reach, record.Finish, record.Size, record.Auras, onShowcase)
 end
 
-function PetService.incomePerSecond(actor: Actor): number
+function PetService.incomePerSecond(actor: Actor, lasting: boolean?): number
 	local sum = 0
 	for uid, record in data(actor).Pets do
 		if record.Slot and not PetService.isAway(actor, uid) then
 			sum += PetService.income(actor, record)
 		end
 	end
-	return sum * EconomyService.multiplier(actor)
+	return sum * EconomyService.multiplier(actor, lasting)
 end
 
 function PetService.sellPrice(actor: Actor, record: PetRecord): number
@@ -298,12 +298,13 @@ function PetService.raiseReach(actor: Actor, districtId: string?)
 	end
 end
 
-function PetService.add(actor: Actor, record: PetRecord): string?
+-- `paid`: a pet that was bought arrives even past a full storage, because a purchase is never lost.
+function PetService.add(actor: Actor, record: PetRecord, paid: boolean?): string?
 	local interior = PetService.freeSlot(actor, "interior")
 	local slot: Types.PetSlot? = nil
 	if interior then
 		slot = { Kind = "interior", Index = interior }
-	elseif PetService.storageCount(actor) >= PetService.storageCap(actor) then
+	elseif not paid and PetService.storageCount(actor) >= PetService.storageCap(actor) then
 		return nil
 	end
 	local uid = PetService.newUid()

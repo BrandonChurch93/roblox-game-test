@@ -225,19 +225,6 @@ local function registerFirstCommands()
 		return EconomyService.balance(actor, currency :: any)
 	end, true)
 
-	-- Passes are granted for the session until the Shop exists (Phase 15): the lift and every pass check read this flag.
-	AdminService.register("grantPass", function(arguments: Arguments, caller: Actor?)
-		local actor = AdminService.target(arguments, caller)
-		EconomyService.setPass(actor, tostring(arguments.Pass), arguments.On ~= false)
-		return EconomyService.hasPass(actor, arguments.Pass)
-	end)
-
-	AdminService.register("setMember", function(arguments: Arguments, caller: Actor?)
-		local actor = AdminService.target(arguments, caller)
-		EconomyService.setMember(actor, arguments.On ~= false)
-		return EconomyService.isMember(actor)
-	end)
-
 	AdminService.register("advanceTime", function(arguments: Arguments)
 		ClockService.advance(amountOf(arguments))
 		return { Now = ClockService.now(), ClockTime = ClockService.clockTime(), Night = ClockService.isNight() }

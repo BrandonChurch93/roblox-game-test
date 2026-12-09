@@ -120,6 +120,8 @@ export type PlayerData = {
 		ReceiptIds: { string },
 		ProductCounts: { [string]: number },
 		GiftedPasses: { [string]: boolean },
+		-- The player a pending gift goes to, by gift product id, kept until its receipt is granted.
+		GiftTo: { [string]: number },
 		StarterPack: boolean,
 		MemberGranted: boolean,
 	},

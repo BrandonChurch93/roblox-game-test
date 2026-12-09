@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
+local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
 local ActorService = require(script.Parent.ActorService)
@@ -45,11 +46,20 @@ local function minutes(clock: Clocks, key: string, seconds: number): number
 	return whole
 end
 
+PlaytimeService.BoostEnded = Signal.new() :: Signal.Signal<Actor, string>
+
 -- A personal boost or potion runs on time played, never while the player is away.
 local function countDownBoosts(actor: Actor, seconds: number)
+	local ended = {}
 	for kind, left in (actor.Data :: Types.PlayerData).Boosts do
 		local remaining = left - seconds
 		StateService.set(actor, { "Boosts", kind }, if remaining > 0 then remaining else nil)
+		if remaining <= 0 then
+			table.insert(ended, kind)
+		end
+	end
+	for _, kind in ended do
+		PlaytimeService.BoostEnded:Fire(actor, kind)
 	end
 end
 

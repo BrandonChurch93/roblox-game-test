@@ -42,6 +42,7 @@ local ORDER = {
 	"SeasonService",
 	"QuestService",
 	"TitleService",
+	"MonetizationService",
 	"TradeService",
 	"RoleService",
 	"JobService",

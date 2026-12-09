@@ -11,6 +11,7 @@ local RewardText = require(Shared.RewardText)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Balance = require(Shared.Config.Balance) :: any
+local Monetization = require(Shared.Config.Monetization) :: any
 local Pets = require(Shared.Config.Pets) :: any
 local Rewards = require(Shared.Config.Rewards) :: any
 local Titles = require(Shared.Config.Titles) :: any
@@ -39,6 +40,7 @@ export type Welcome = {
 	Rate: number,
 	Capped: boolean,
 	CanDouble: boolean,
+	Doubled: boolean?,
 }
 
 local KNOWN_KINDS: { [string]: boolean } = {
@@ -85,6 +87,10 @@ RewardService.IndexClaimed = Signal.new() :: Signal.Signal<Actor, number>
 RewardService.Granted = Signal.new() :: Signal.Signal<Actor, any, string>
 
 local welcomes: { [Actor]: Welcome } = {}
+local KEY_CHEST_SKU = "key_chest"
+local doubleRule: (actor: Actor) -> boolean = function()
+	return false
+end
 
 local function data(actor: Actor): Types.PlayerData
 	return actor.Data :: Types.PlayerData
@@ -248,9 +254,8 @@ function RewardService.claimIndex(actor: Actor, count: number): (boolean, string
 	return true, Net.Reason.Ok
 end
 
--- Timed boosts never reach this number: the multiplier holds only lasting bonuses.
 local function saveIncome(actor: Actor)
-	data(actor).SavedIncome = PetService.incomePerSecond(actor)
+	data(actor).SavedIncome = PetService.incomePerSecond(actor, true)
 end
 
 local function publishWelcome(actor: Actor, offer: Welcome?)
@@ -274,11 +279,60 @@ function RewardService.offerWelcome(actor: Actor, awaySeconds: number): Welcome?
 		CapSeconds = cap,
 		Rate = if member then Balance.MemberOfflineIncomeRate else Balance.OfflineIncomeRate,
 		Capped = awaySeconds >= cap,
-		-- Rewarded ads come with monetization; until then the offer never shows the second button.
-		CanDouble = false,
+		CanDouble = doubleRule(actor),
 	}
 	publishWelcome(actor, offer)
 	return offer
+end
+
+-- Membership is known only after the join, so an open offer is made again with the member's rate and cap.
+function RewardService.refreshWelcome(actor: Actor)
+	local offer = welcomes[actor]
+	if offer then
+		RewardService.offerWelcome(actor, offer.Seconds)
+	end
+end
+
+function RewardService.setDoubleRule(rule: (actor: Actor) -> boolean)
+	doubleRule = rule
+end
+
+-- The rewarded ad doubles the open offer once; it is paid with the claim like the rest.
+function RewardService.doubleWelcome(actor: Actor): boolean
+	local offer = welcomes[actor]
+	if not offer or offer.Doubled then
+		return false
+	end
+	local doubled = table.clone(offer)
+	doubled.Cash *= 2
+	doubled.Doubled = true
+	doubled.CanDouble = false
+	publishWelcome(actor, doubled)
+	return true
+end
+
+function RewardService.keyChestValue(actor: Actor): (number, number)
+	local chest = Monetization.Subscription.DailyChest
+	return RewardService.cashMinutesValue(actor, chest.CashMinutes), chest.Gems
+end
+
+function RewardService.keyChestReady(actor: Actor): boolean
+	return EconomyService.isMember(actor) and data(actor).MemberChestDayKey ~= ClockService.dayKey()
+end
+
+function RewardService.claimKeyChest(actor: Actor): (boolean, string)
+	if not EconomyService.isMember(actor) then
+		return false, Net.Reason.NotAllowed
+	end
+	if not RewardService.keyChestReady(actor) then
+		return false, Net.Reason.NotReady
+	end
+	local cash, gems = RewardService.keyChestValue(actor)
+	StateService.set(actor, { "MemberChestDayKey" }, ClockService.dayKey())
+	EconomyService.add(actor, "Cash", cash, EconomyService.Kind.TimedReward, KEY_CHEST_SKU)
+	EconomyService.add(actor, "Gems", gems, EconomyService.Kind.TimedReward, KEY_CHEST_SKU)
+	notify(actor, "KeyChest.Claimed", { cash = Format.cash(cash), gems = gems })
+	return true, Net.Reason.Ok
 end
 
 local function payWelcome(actor: Actor, offer: Welcome): boolean
@@ -573,6 +627,7 @@ function RewardService.start()
 	Net.on("RedeemCode", withActor(RewardService.redeemCode))
 	Net.on("UsePotion", withActor(RewardService.usePotion))
 	Net.on("BuyPotion", withActor(RewardService.buyPotion))
+	Net.on("ClaimKeyChest", withActor(RewardService.claimKeyChest))
 	SocialService.GroupChanged:Connect(function(actor: Actor, inGroup: boolean)
 		if inGroup and actor.Data then
 			RewardService.checkGroupPet(actor)
