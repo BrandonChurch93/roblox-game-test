@@ -104,6 +104,26 @@ return {
 		{ Wall = "dove", Trim = "navy" },
 		{ Wall = "seashell", Trim = "charcoal" },
 	},
+	-- The Designer Homes styles (`Homes.PremiumStyles`): each sets the paint slots' colors and the house body's materials.
+	-- Stands, incubators, pads, the mailbox and the sign keep their plastic.
+	Styles = {
+		designer_a = {
+			Wall = { Hex = "#EFEBE3", Material = "Plaster" },
+			Trim = { Hex = "#2F3B4C", Material = "Metal" },
+			Roof = { Hex = "#3A4656", Material = "Metal" },
+		},
+		designer_b = {
+			Wall = { Hex = "#5A4436", Material = "WoodPlanks" },
+			Trim = { Hex = "#E3BF78", Material = "Metal" },
+			Roof = { Hex = "#2E323D", Material = "Slate" },
+		},
+		designer_c = {
+			Wall = { Hex = "#F28C7B", Material = "Plaster" },
+			Trim = { Hex = "#E2B654", Material = "Metal" },
+			Roof = { Hex = "#2E7C7A", Material = "Slate" },
+		},
+	},
+	StyleKeep = { "Stand", "Incubator", "Pad", "Mailbox", "HomeSign" },
 	Residents = {
 		Nia = { Wall = "mint", Trim = "cream" },
 		Otis = { Wall = "sky", Trim = "navy" },

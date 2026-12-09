@@ -20,6 +20,9 @@ local HomeService = {}
 
 type Actor = Types.Actor
 
+local DESIGNER_PASS = "designer_homes"
+local CLASSIC = "classic"
+
 HomeService.Upgraded = Signal.new() :: Signal.Signal<Actor, number>
 
 local connections: { Signal.Connection } = {}
@@ -71,13 +74,47 @@ function HomeService.upgrade(actor: Actor, tier: number): (boolean, string)
 	return true, Net.Reason.Ok
 end
 
+-- Picking a paint is picking Classic: a styled home goes back to its own paint and its built materials.
 function HomeService.setPaint(actor: Actor, wall: string, trim: string): (boolean, string)
 	if not HomePaint.colors(HomePalette, wall, trim) then
 		return false, Net.Reason.NotFound
 	end
+	local styled = PlotService.styleOf(actor) ~= nil
 	StateService.set(actor, { "Home", "Wall" }, wall)
 	StateService.set(actor, { "Home", "Trim" }, trim)
-	PlotService.repaint(actor)
+	StateService.set(actor, { "Home", "Style" }, "")
+	if styled then
+		PlotService.refresh(actor, false)
+	else
+		PlotService.repaint(actor)
+	end
+	return true, Net.Reason.Ok
+end
+
+function HomeService.setStyle(actor: Actor, id: string): (boolean, string)
+	local row: any = nil
+	if id ~= CLASSIC then
+		for _, style in Homes.PremiumStyles do
+			if style.Id == id then
+				row = style
+			end
+		end
+		if not row or not HomePalette.Styles[id] then
+			return false, Net.Reason.NotFound
+		end
+		if not EconomyService.hasPass(actor, DESIGNER_PASS) then
+			return false, Net.Reason.NotAllowed
+		end
+	end
+	local value = if row then id else ""
+	if home(actor).Style == value then
+		return true, Net.Reason.Ok
+	end
+	StateService.set(actor, { "Home", "Style" }, value)
+	PlotService.refresh(actor, false)
+	if row then
+		notify(actor, "Home.Styled", { style = row.Name })
+	end
 	return true, Net.Reason.Ok
 end
 
@@ -125,6 +162,14 @@ local function withActor(handler: (Actor, ...any) -> (boolean, string))
 end
 
 function HomeService.init()
+	PlotService.setStyleRule(function(actor: Actor): boolean
+		return EconomyService.hasPass(actor, DESIGNER_PASS)
+	end)
+	AdminService.register("setHomeStyle", function(arguments, caller)
+		local actor = AdminService.target(arguments, caller)
+		local ok, reason = HomeService.setStyle(actor, tostring(arguments.Style or CLASSIC))
+		return { Ok = ok, Reason = reason, Style = PlotService.styleOf(actor) }
+	end)
 	AdminService.register("setHome", function(arguments, caller)
 		local actor = AdminService.target(arguments, caller)
 		local tier = math.clamp(math.floor(tonumber(arguments.Tier) or 1), 1, #Homes.Tiers)
@@ -136,6 +181,7 @@ end
 function HomeService.start()
 	Net.on("UpgradeHome", withActor(HomeService.upgrade))
 	Net.on("SetHomePaint", withActor(HomeService.setPaint))
+	Net.on("SetHomeStyle", withActor(HomeService.setStyle))
 	Net.on("SetDecor", withActor(HomeService.setDecor))
 	Net.on("BuyDecor", withActor(HomeService.buyDecor))
 	connections = { PetService.IndexChanged:Connect(PlotService.showIndex) }

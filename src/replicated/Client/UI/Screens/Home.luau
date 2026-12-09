@@ -44,6 +44,7 @@ local STATS = {
 local DOTS = { "Sofa", "Armchair", "Curtain", "Rug", "Cushion" }
 local GATE_UPGRADES = { "gate_lock_time", "gate_lock_cooldown" }
 local DESIGNER_PASS = "designer_homes"
+local CLASSIC = "classic"
 local LOCKDOWN_PRODUCT = "lockdown"
 local HINTS = { Home = T.Hint, Paint = T.PaintHint, Decor = T.DecorHint, GateLock = T.GateHint }
 -- Each tab shows the balance its prices are paid in, so every "Need ... more" can be read against it. Paint is free.
@@ -285,7 +286,7 @@ local function build(context: { close: () -> (), args: any })
 		return if Layers.isSheet() then COMPONENT.HomeSheet.Swatch else COMPONENT.HomeSwatchSize
 	end
 
-	local function swatch(parent: Instance, order: number, name: string, colors: { string }, chosen: boolean, onPick: () -> ())
+	local function swatch(parent: Instance, order: number, name: string, colors: { string }, chosen: boolean, onPick: () -> (), locked: boolean?)
 		local size = swatchSize()
 		local holder = Make.frame({ Name = name, Size = UDim2.fromOffset(size, size + Theme.Size.Caption + Theme.Space.XS), LayoutOrder = order }, parent)
 		local face = Make.frame({ Name = "Face", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 0, BackgroundColor3 = Color3.fromHex(colors[1]) }, holder)
@@ -303,11 +304,11 @@ local function build(context: { close: () -> (), args: any })
 			}, face)
 			Make.corner(band, "Medium")
 		end
-		if chosen then
+		if chosen or locked then
 			local badge = Make.fill(FILL, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(COMPONENT.GlyphSize.Medium, COMPONENT.GlyphSize.Medium), ZIndex = 2 }, face)
 			Make.corner(badge, "Pill")
 			Make.stroke(badge, "Thin", LINE)
-			local check = Glyph.new("check", COMPONENT.GlyphSize.Small, Theme.text("Ink", FILL))
+			local check = Glyph.new(if chosen then "check" else "lock", COMPONENT.GlyphSize.Small, Theme.text("Ink", FILL))
 			check.AnchorPoint = Vector2.new(0.5, 0.5)
 			check.Position = UDim2.fromScale(0.5, 0.5)
 			check.ZIndex = 3
@@ -350,17 +351,60 @@ local function build(context: { close: () -> (), args: any })
 		return grid
 	end
 
+	-- Classic wears the owner's paint; a Designer style shows to everyone, and without the pass its swatch opens the Shop.
+	local function renderStyles(order: number): string?
+		local designer = ShopView.hasPass(StateController, DESIGNER_PASS)
+		local offered = ShopView.offered(StateController, DESIGNER_PASS)
+		if not designer and not offered then
+			return nil
+		end
+		local chosen = (StateController.get("Home") or {}).Style
+		local active: any = nil
+		for _, row in Homes.PremiumStyles do
+			if designer and row.Id == chosen then
+				active = row
+			end
+		end
+		local wall, trim = currentPaint()
+		local mine = HomePaint.colors(HomePalette, wall, trim) or { Wall = "", Trim = "", Roof = "" }
+		local grid = section(order, "Styles", T.Style, #Homes.PremiumStyles + 1)
+		swatch(grid, 0, T.Classic, { mine.Wall, mine.Trim }, active == nil, function()
+			request("SetHomeStyle", CLASSIC)
+		end)
+		for index, row in Homes.PremiumStyles do
+			local look = HomePalette.Styles[row.Id]
+			swatch(grid, index, row.Name, { look.Wall.Hex, look.Trim.Hex }, active == row, function()
+				if designer then
+					request("SetHomeStyle", row.Id)
+				else
+					ShopView.open(DESIGNER_PASS)
+				end
+			end, not designer)
+		end
+		if active then
+			instanceOwned(Make.label(Copy.named(T.StyleOn, { style = active.Name }), { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
+				Name = "StyleOn",
+				Size = UDim2.fromScale(1, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				TextWrapped = true,
+				LayoutOrder = order + 2,
+			}, body))
+		end
+		return if active then active.Id else nil
+	end
+
 	local function renderPaint()
 		local wall, trim = currentPaint()
-		local wallGrid = section(1, "Walls", T.Walls, #HomePalette.Walls)
+		local styled = renderStyles(1) ~= nil
+		local wallGrid = section(4, "Walls", T.Walls, #HomePalette.Walls)
 		for index, row in HomePalette.Walls do
-			swatch(wallGrid, index, row.Name, { row.Hex }, row.Id == wall, function()
+			swatch(wallGrid, index, row.Name, { row.Hex }, not styled and row.Id == wall, function()
 				request("SetHomePaint", row.Id, trim)
 			end)
 		end
-		local trimGrid = section(3, "Trims", T.Trim, #HomePalette.Trims)
+		local trimGrid = section(6, "Trims", T.Trim, #HomePalette.Trims)
 		for index, row in HomePalette.Trims do
-			swatch(trimGrid, index, row.Name, { row.Hex, row.Roof }, row.Id == trim, function()
+			swatch(trimGrid, index, row.Name, { row.Hex, row.Roof }, not styled and row.Id == trim, function()
 				request("SetHomePaint", wall, row.Id)
 			end)
 		end

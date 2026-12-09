@@ -131,7 +131,7 @@ local function trophiesOf(seen: { [string]: boolean }): { HomeTrophies.State }
 	return states
 end
 
-local function place(index: number, tier: number, colors: HomePaint.Colors, keep: Keep, trophies: { HomeTrophies.State }, ownerId: number, resident: string?, decor: string?, built: boolean?): Model?
+local function place(index: number, tier: number, colors: HomePaint.Colors, keep: Keep, trophies: { HomeTrophies.State }, ownerId: number, resident: string?, decor: string?, built: boolean?, style: string?): Model?
 	local old = homes[index]
 	if old then
 		old:Destroy()
@@ -154,6 +154,10 @@ local function place(index: number, tier: number, colors: HomePaint.Colors, keep
 		home:SetAttribute("BuiltAt", workspace:GetServerTimeNow())
 	end
 	HomePaint.apply(home, colors)
+	if style then
+		HomePaint.applyMaterials(home, HomePalette, style)
+		home:SetAttribute("Style", style)
+	end
 	HomePaint.applyDecor(home, decorOf(decor), colors)
 	HomeTrophies.apply(home, trophies, HomePalette.Trophy)
 	for _, item in home:GetDescendants() do
@@ -318,9 +322,29 @@ function PlotService.assign(actor: Actor): number?
 	return index
 end
 
+-- Whether the owner may show a Designer style: HomeService sets the pass rule. Without it no style shows.
+local styleRule: (actor: Actor) -> boolean = function()
+	return false
+end
+
+function PlotService.setStyleRule(rule: (actor: Actor) -> boolean)
+	styleRule = rule
+end
+
+-- The Designer style the home wears, or nil for Classic (the owner's paint).
+function PlotService.styleOf(actor: Actor): string?
+	local style = (actor.Data :: any).Home.Style
+	if type(style) == "string" and HomePalette.Styles[style] and styleRule(actor) then
+		return style
+	end
+	return nil
+end
+
 local function colorsFor(actor: Actor): HomePaint.Colors
 	local home = (actor.Data :: any).Home
-	return HomePaint.forTier(HomePalette, home.Tier, home.Wall, home.Trim)
+	local style = PlotService.styleOf(actor)
+	local styled = if style then HomePaint.styleColors(HomePalette, style) else nil
+	return styled or HomePaint.forTier(HomePalette, home.Tier, home.Wall, home.Trim)
 end
 
 -- Builds the owner's home again from their data; `built` marks it so clients play the build animation.
@@ -331,7 +355,7 @@ function PlotService.refresh(actor: Actor, built: boolean): Model?
 	end
 	local data = actor.Data :: any
 	local home = data.Home
-	return place(index, home.Tier, colorsFor(actor), keepFor(actor), trophiesOf(data.Index), actor.UserId, nil, home.Decor, built)
+	return place(index, home.Tier, colorsFor(actor), keepFor(actor), trophiesOf(data.Index), actor.UserId, nil, home.Decor, built, PlotService.styleOf(actor))
 end
 
 -- The trophy wall follows the Index without rebuilding the home.

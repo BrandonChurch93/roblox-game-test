@@ -271,6 +271,7 @@ Net.Remotes = {
 	UpgradeHome = { Kind = "Function", To = "Server", Args = { t.integer(1, #Homes.Tiers) }, Rate = SENSITIVE_RATE },
 	SetHomePaint = { Kind = "Function", To = "Server", Args = { t.id(), t.id() } },
 	SetDecor = { Kind = "Function", To = "Server", Args = { t.id() } },
+	SetHomeStyle = { Kind = "Function", To = "Server", Args = { t.id() } },
 	BuyDecor = { Kind = "Function", To = "Server", Args = { t.id() }, Rate = SENSITIVE_RATE },
 	ClaimIndex = { Kind = "Function", To = "Server", Args = { t.integer(1, Pets.DistrictPetCount) }, Rate = SENSITIVE_RATE },
 	ClaimWelcome = { Kind = "Function", To = "Server", Args = {}, Rate = SENSITIVE_RATE },

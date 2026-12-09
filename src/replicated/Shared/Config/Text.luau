@@ -201,6 +201,7 @@ return {
 	Home = {
 		Upgraded = "Welcome to your {home}.",
 		DecorBought = "{theme} decor is yours.",
+		Styled = "Your home is {style} now.",
 	},
 	Index = {
 		Cash = "Your Index adds {value}% to all your cash.",
@@ -567,6 +568,9 @@ return {
 		NeedRank = "Needs Rank {rank}",
 		Top = "Your home is the finest on the bay.",
 		Hint = "Pets keep their slots when you move up.",
+		Style = "Style",
+		Classic = "Classic",
+		StyleOn = "{style} sets your colors. Pick a paint to go back to Classic.",
 		Walls = "Walls",
 		Trim = "Trim and roof",
 		PaintHint = "Paint is free. Change it any time.",
@@ -872,7 +876,7 @@ return {
 		CodePlaceholder = "Type a code",
 		Redeem = "Redeem",
 		KeyChest = "Key Chest",
-		KeyChestLine = "For members: {cash} and {gems} Gems, once a day.",
+		KeyChestLine = "For members: {cash} and {gems} gems, once a day.",
 		KeyChestOpen = "Open",
 		KeyChestNext = "Next chest in {time}",
 		KeyChestJoin = "See membership",

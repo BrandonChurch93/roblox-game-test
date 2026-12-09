@@ -35,6 +35,40 @@ function HomePaint.forTier(palette: any, tier: number, wallId: string?, trimId: 
 	return colors
 end
 
+-- A Designer style's colors in the paint slots' shape, or nil for an unknown id.
+function HomePaint.styleColors(palette: any, styleId: string): Colors?
+	local style = palette.Styles[styleId]
+	if not style then
+		return nil
+	end
+	return { Wall = style.Wall.Hex, Trim = style.Trim.Hex, Roof = style.Roof.Hex }
+end
+
+-- Sets a style's materials on the house body's paint parts; the kept models (stands, pads and the like) stay as built.
+function HomePaint.applyMaterials(model: Instance, palette: any, styleId: string): number
+	local style = palette.Styles[styleId]
+	if not style then
+		return 0
+	end
+	local changed = 0
+	for _, part in model:GetDescendants() do
+		local slot = part:GetAttribute("Paint")
+		if not slot or not part:IsA("BasePart") then
+			continue
+		end
+		local holder = part:FindFirstAncestorWhichIsA("Model")
+		while holder and holder ~= model and not table.find(palette.StyleKeep, holder.Name) do
+			holder = holder:FindFirstAncestorWhichIsA("Model")
+		end
+		local look = style[slot]
+		if holder == model and look then
+			part.Material = (Enum.Material :: any)[look.Material]
+			changed += 1
+		end
+	end
+	return changed
+end
+
 function HomePaint.apply(model: Instance, colors: Colors): number
 	local painted = 0
 	for _, part in model:GetDescendants() do
