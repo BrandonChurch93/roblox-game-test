@@ -667,7 +667,8 @@ return {
 			{ Shape = "ring", Anchor = "Top", At = { 0, 0.55, 0 }, Radius = 0.42, Count = 10, Size = { 0.16, 0.16, 0.24 }, Role = "Gold", Neon = true },
 		},
 		headphones = {
-			{ Shape = "arc", Anchor = "Top", At = { 0, -0.62, 0 }, Radius = 0.95, From = 0, To = 180, Count = 9, Size = { 0.18, 0.22 }, Role = "Phones" },
+			{ Shape = "rod", Anchor = "Top", From = { -0.935, -0.455, 0 }, To = { -0.545, 0.158, 0 }, Size = { 0.2 }, Role = "Phones", Mirror = true },
+			{ Shape = "rod", Anchor = "Top", From = { -0.6, 0.12, 0 }, To = { 0.02, 0.33, 0 }, Size = { 0.2 }, Role = "Phones", Mirror = true },
 			{ Shape = "disc", Anchor = "Top", At = { -0.92, -0.75, 0 }, Size = { 0.64, 0.32 }, Turn = { 0, 0, 90 }, Role = "Phones", Mirror = true },
 			{ Shape = "disc", Anchor = "Top", At = { -1.0, -0.75, 0 }, Size = { 0.42, 0.06 }, Turn = { 0, 0, 90 }, Role = "Accent", Neon = true, Mirror = true },
 		},
@@ -748,6 +749,10 @@ return {
 				{ Name = "Fuzz", Shape = "ring", At = { 0, 1.7, 0.5 }, Radius = 0.66, Count = 8, Turn = { 90, 18, 0 }, Size = { 0.46, 0.46, 0.46 }, Role = "Body" },
 			},
 			Eyes = { Spread = 0.3, Lift = 0.12, Size = { 0.42, 0.5, 0.16 }, Color = "#FF8A2A", Neon = true },
+		},
+		-- A plain bird rig is 13 parts: a crest tuft brings it into the budget and sets it apart from the swift.
+		cloud_sun_finch = {
+			Extras = { "tuft" },
 		},
 		green_duckling = {
 			Pieces = {
