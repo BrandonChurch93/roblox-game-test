@@ -750,7 +750,7 @@ return {
 		LiftStuds = 0.05,
 		FillStuds = 0.04,
 		FillTransparency = 0.68,
-		ReachSkips = { "Wing", "Tail", "Spade", "Spine", "Tuft", "Comet", "Coil" },
+		ReachSkips = { "Wing", "Tail", "Spade", "Spine", "Tuft", "Comet", "Coil", "Band" },
 	},
 	RainbowSaturation = 0.75,
 	-- At 3 motes of 0.24 the Mythic effect did not show at phone size (G12.5 round 3).
