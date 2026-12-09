@@ -303,6 +303,14 @@ local function registerFirstCommands()
 		return DataService.loadFailureTest(arguments.Throws == true)
 	end)
 
+	AdminService.register("dataMigration", function()
+		return DataService.migrationTest()
+	end)
+
+	AdminService.register("saveStats", function(arguments: Arguments, caller: Actor?)
+		return DataService.saveStats(AdminService.target(arguments, caller))
+	end)
+
 	AdminService.register("simulatePlayer", function(arguments: Arguments)
 		local name = if type(arguments.Name) == "string" then arguments.Name else "Sim"
 		local position = if arguments.Position then vector(arguments.Position) else SIMULATED_SPAWN

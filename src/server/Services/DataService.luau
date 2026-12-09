@@ -30,11 +30,13 @@ type Actor = Types.Actor
 export type Migration = (data: any) -> ()
 export type RoundTripResult = { Equal: boolean, Fields: number, Differences: { string } }
 export type LoadFailureResult = { Kicked: boolean, Message: string, Admitted: boolean, Saved: boolean }
+export type MigrationResult = { From: number, Loaded: number, Field: any, Stored: number, StoredField: any, Differences: { string } }
 
 local TAG = "DataService"
 local KEY_PREFIX = "p_"
 local SIMULATED_KEY_PREFIX = "sim_"
 local TEST_KEY_PREFIX = "test_"
+local MIGRATION_PROBE = "added by the test schema"
 local MAX_DIFFERENCES = 20
 
 type Target = {
@@ -52,6 +54,8 @@ local mockStore: any = nil
 local released: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local previousSeen: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
 local saveHooks: { (data: any) -> () } = {}
+local saveRecords: { [any]: { Count: number, Times: { number } } } = setmetatable({}, { __mode = "k" }) :: any
+local SAVE_TIMES_KEPT = 20
 
 local function deepCopy(value: any): any
 	if type(value) ~= "table" then
@@ -228,7 +232,7 @@ local function shortId(): string
 	return (string.gsub(HttpService:GenerateGUID(false), "-", ""))
 end
 
-local function openSession(fromStore: any, key: string, cancel: () -> boolean): any?
+local function openSession(fromStore: any, key: string, cancel: () -> boolean, migrations: { [number]: Migration }?, target: number?): any?
 	local started, profile = pcall(fromStore.StartSessionAsync, fromStore, key, { Cancel = cancel })
 	if not started then
 		Log.error(TAG, "The session for %s could not start: %s", key, tostring(profile))
@@ -239,7 +243,7 @@ local function openSession(fromStore: any, key: string, cancel: () -> boolean): 
 	end
 	profile:Reconcile()
 	local migrated = deepCopy(profile.Data)
-	local ok, why = pcall(DataService.migrate, migrated, MIGRATIONS, Game.SchemaVersion)
+	local ok, why = pcall(DataService.migrate, migrated, migrations or MIGRATIONS, target or Game.SchemaVersion)
 	if not ok then
 		Log.error(TAG, "Migration failed for %s: %s", key, tostring(why))
 		profile:EndSession()
@@ -280,6 +284,28 @@ local function hookSaves(profile: any)
 	profile.OnSave:Connect(function()
 		stamp(profile)
 	end)
+	local record = { Count = 0, Times = {} :: { number } }
+	saveRecords[profile] = record
+	profile.OnAfterSave:Connect(function()
+		record.Count += 1
+		table.insert(record.Times, os.clock())
+		if #record.Times > SAVE_TIMES_KEPT then
+			table.remove(record.Times, 1)
+		end
+	end)
+end
+
+-- Saves that reached the store for this player since joining, and the gaps between the last few (the autosave check).
+function DataService.saveStats(actor: Actor): { Count: number, Gaps: { number } }
+	local record = saveRecords[actor.Profile]
+	if not record then
+		return { Count = 0, Gaps = {} }
+	end
+	local gaps = {}
+	for index = 2, #record.Times do
+		table.insert(gaps, math.floor(record.Times[index] - record.Times[index - 1] + 0.5))
+	end
+	return { Count = record.Count, Gaps = gaps }
 end
 
 local function load(fromStore: any, key: string, target: Target, cancel: () -> boolean): boolean
@@ -523,6 +549,49 @@ function DataService.roundTrip(source: Types.PlayerData?): RoundTripResult
 	second:EndSession()
 	mockStore:RemoveAsync(key)
 	return { Equal = #differences == 0, Fields = fields, Differences = differences }
+end
+
+-- A profile saved at the shipped schema opens under a made-up next schema whose one step adds a field. Everything else
+-- must read back as written, and the store must hold the new version after the session ends.
+function DataService.migrationTest(): MigrationResult
+	local key = TEST_KEY_PREFIX .. "migration_" .. shortId()
+	local written = DataService.sampleData()
+	local from = written.SchemaVersion
+	local failed = function(why: string): MigrationResult
+		mockStore:RemoveAsync(key)
+		return { From = from, Loaded = 0, Field = nil, Stored = 0, StoredField = nil, Differences = { why } }
+	end
+	local first = openSession(mockStore, key, never)
+	if not first then
+		return failed("the first session did not start")
+	end
+	replaceContents(first.Data, deepCopy(written))
+	first:EndSession()
+	local steps = table.clone(MIGRATIONS)
+	steps[from] = function(data: any)
+		data.MigrationProbe = MIGRATION_PROBE
+	end
+	local second = openSession(mockStore, key, never, steps, from + 1)
+	if not second then
+		return failed("the session under the next schema did not start")
+	end
+	local expected = deepCopy(written)
+	expected.SchemaVersion = from + 1;
+	(expected :: any).MigrationProbe = MIGRATION_PROBE
+	local differences: { string } = {}
+	compare(expected, second.Data, "Data", differences)
+	local loaded, field = second.Data.SchemaVersion, second.Data.MigrationProbe
+	second:EndSession()
+	local stored = mockStore:GetAsync(key)
+	mockStore:RemoveAsync(key)
+	return {
+		From = from,
+		Loaded = loaded,
+		Field = field,
+		Stored = if stored then stored.Data.SchemaVersion else 0,
+		StoredField = if stored then stored.Data.MigrationProbe else nil,
+		Differences = differences,
+	}
 end
 
 -- The mock store drops the Cancel option, so a failure is forced one level up:
