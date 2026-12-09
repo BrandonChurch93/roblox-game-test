@@ -322,12 +322,17 @@ end
 -- A player's car close behind or beside a car: the car is in its way, moving or not, as a car at cruise speed holds up a
 -- racer behind it as long as a parked one does (H7).
 local function blocking(car: Car, obstacles: { LifeCommon.Obstacle }): boolean
+	local across = Vector2.new(-car.Forward.Y, car.Forward.X)
 	for _, obstacle in obstacles do
 		if not obstacle.Vehicle then
 			continue
 		end
 		local offset = Vector2.new(obstacle.Position.X, obstacle.Position.Z) - car.Position
-		if offset.Magnitude < CONFIG.YieldRadiusStuds + car.Length / 2 and offset:Dot(car.Forward) < car.Length / 2 then
+		local behind = -offset:Dot(car.Forward)
+		if offset.Magnitude < CONFIG.YieldRadiusStuds + car.Length / 2 and behind > -car.Length / 2 then
+			return true
+		end
+		if behind > 0 and behind < CONFIG.TailStuds + car.Length / 2 and math.abs(offset:Dot(across)) < CONFIG.PlayerCheckStuds + obstacle.Radius then
 			return true
 		end
 	end

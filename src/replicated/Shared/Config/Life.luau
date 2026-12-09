@@ -51,6 +51,9 @@ return {
 		-- it fades and comes back elsewhere, so no path is blocked for long (H7).
 		YieldSeconds = 2,
 		YieldRadiusStuds = 18,
+		-- A player's car in the lane behind, up to this far back, counts as held up: a racer that rams a slow car falls
+		-- back past the yield radius before it catches up again.
+		TailStuds = 40,
 		StuckSeconds = 8,
 		-- Keeps spawned cars off junctions.
 		SpawnJunctionClearStuds = 20,
