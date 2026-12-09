@@ -304,12 +304,13 @@ return {
 					{ Pitch = 26, Count = 7, Studs = 0.22, ColorHex = "#FF6A2B", Glow = true },
 					{ Pitch = 6, Count = 7, Studs = 0.2, ColorHex = "#FFD23F", Glow = true, YawOffset = 25 },
 				},
-				-- A volcano of round pieces read as a bun, and as stacked tiers as a swirl: a glowing flame, an orange tongue round a yellow heart with two flicks.
+				-- A volcano of round pieces read as a bun, and as stacked tiers as a swirl. One tall glowing piece read as a corn kernel: a flame tapering from a red base to a yellow tip, with two red flicks.
 				Crown = {
-					{ At = { 0, 0.5, 0 }, Size = { 0.7, 1.15, 0.7 }, ColorHex = "#FF6A2B", Glow = true },
-					{ At = { 0, 0.4, 0 }, Size = { 0.44, 0.78, 0.44 }, ColorHex = "#FFD23F", Glow = true },
-					{ At = { 0.3, 0.32, 0 }, Size = { 0.3, 0.62, 0.3 }, Turn = { 0, 0, -24 }, ColorHex = "#FF8A2A", Glow = true },
-					{ At = { -0.28, 0.26, 0.05 }, Size = { 0.26, 0.5, 0.26 }, Turn = { 0, 0, 26 }, ColorHex = "#FF8A2A", Glow = true },
+					{ At = { 0, 0.26, 0 }, Size = { 0.66, 0.56, 0.66 }, ColorHex = "#FF3A10", Glow = true },
+					{ At = { 0.02, 0.58, 0 }, Size = { 0.46, 0.66, 0.46 }, ColorHex = "#FF7A1A", Glow = true },
+					{ At = { 0.07, 0.94, 0 }, Size = { 0.24, 0.52, 0.24 }, Turn = { 0, 0, -12 }, ColorHex = "#FFC23A", Glow = true },
+					{ At = { 0.34, 0.42, 0 }, Size = { 0.2, 0.46, 0.2 }, Turn = { 0, 0, -32 }, ColorHex = "#FF4A1A", Glow = true },
+					{ At = { -0.32, 0.38, 0.04 }, Size = { 0.18, 0.4, 0.18 }, Turn = { 0, 0, 34 }, ColorHex = "#FF4A1A", Glow = true },
 				},
 			},
 			Night = {
