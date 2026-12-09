@@ -1,19 +1,23 @@
 --!strict
 -- Resolves a guardian kind to its full spec. A variant names a Base and a Scale: its joints, pieces and the
 -- stud lengths of its motion are the base's, scaled; anything else it sets replaces the base's value.
+-- RaiseStuds lifts a scaled variant's joints and pieces: scaled down, a floating guardian sank toward the ground.
 local GuardianSpecs = {}
 
 local MOTION_STUDS = { "BobStuds", "CrouchStuds", "HopStuds", "LiftStuds" }
 
 local cache: { [any]: { [string]: any } } = {}
 
-local function scaled(list: { number }?, scale: number): { number }?
+local function scaled(list: { number }?, scale: number, raise: number?): { number }?
 	if not list then
 		return nil
 	end
 	local out = table.create(#list)
 	for index, value in list do
 		out[index] = value * scale
+	end
+	if raise and out[2] then
+		out[2] += raise
 	end
 	return out
 end
@@ -49,20 +53,21 @@ local function build(guardians: { [string]: any }, kind: string): { [string]: an
 		return nil
 	end
 	local scale = row.Scale or 1
+	local raise = row.RaiseStuds
 	local spec = table.clone(base)
 	local joints = {}
 	for name, joint in base.Joints do
 		local copy = table.clone(joint)
-		copy.Pivot = scaled(joint.Pivot, scale)
+		copy.Pivot = scaled(joint.Pivot, scale, raise)
 		joints[name] = copy
 	end
 	spec.Joints = joints
 	local pieces = table.create(#base.Pieces)
 	for index, piece in base.Pieces do
 		local copy = table.clone(piece)
-		copy.At = scaled(piece.At, scale)
-		copy.From = scaled(piece.From, scale)
-		copy.To = scaled(piece.To, scale)
+		copy.At = scaled(piece.At, scale, raise)
+		copy.From = scaled(piece.From, scale, raise)
+		copy.To = scaled(piece.To, scale, raise)
 		copy.Size = scaled(piece.Size, scale)
 		if piece.Radius then
 			copy.Radius = piece.Radius * scale
@@ -75,7 +80,7 @@ local function build(guardians: { [string]: any }, kind: string): { [string]: an
 		spec.MarkLiftStuds = base.MarkLiftStuds * scale
 	end
 	for key, value in row do
-		if key ~= "Base" and key ~= "Scale" then
+		if key ~= "Base" and key ~= "Scale" and key ~= "RaiseStuds" then
 			spec[key] = value
 		end
 	end

@@ -391,8 +391,18 @@ local function effects(p: Pet, root: BasePart, top: Vector3)
 		end
 		return part
 	end
-	local extent = p.Model:GetExtentsSize()
-	local reach = math.max(extent.X, extent.Z) / 2
+	-- Wings are left out of the reach: a glider's span drew a ring far wider than its body.
+	local reach = 0
+	for _, part in p.Model:GetDescendants() do
+		if part:IsA("BasePart") and part.Name ~= "Wing" and part ~= root then
+			local cframe = part.CFrame
+			local half = part.Size / 2
+			local right, up, back = cframe.RightVector, cframe.UpVector, cframe.LookVector
+			local x = math.abs(right.X) * half.X + math.abs(up.X) * half.Y + math.abs(back.X) * half.Z
+			local z = math.abs(right.Z) * half.X + math.abs(up.Z) * half.Y + math.abs(back.Z) * half.Z
+			reach = math.max(reach, math.abs(cframe.X) + x, math.abs(cframe.Z) + z)
+		end
+	end
 	local ring = p.Build.Ring
 	local outer = reach * ring.DiameterShare
 	if marks.Rings then
@@ -430,12 +440,17 @@ local function effects(p: Pet, root: BasePart, top: Vector3)
 		beam.Attachment0 = ground
 		beam.Attachment1 = tip
 		beam.Color = if marks.Rainbow then emitterColor(p, nil) else ColorSequence.new(p.m.Kit.color(rarityHex))
-		beam.Transparency = NumberSequence.new(pillar.Transparency[1], pillar.Transparency[2])
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(pillar.BaseFadeShare, pillar.Transparency[1]),
+			NumberSequenceKeypoint.new(1, pillar.Transparency[2]),
+		})
 		beam.Width0 = pillar.Width[1]
 		beam.Width1 = pillar.Width[2]
 		beam.LightEmission = 1
 		beam.FaceCamera = true
-		beam.Segments = 1
+		-- One segment shows only the ends of a color sequence: the rainbow blended to the Mythic's pink.
+		beam.Segments = if marks.Rainbow then pillar.RainbowSegments else 1
 		beam.Parent = root
 	end
 	if marks.Sparkles then

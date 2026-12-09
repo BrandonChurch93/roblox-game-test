@@ -14,7 +14,7 @@
 -- and opens the jaw by Alert.JawOpenDeg, rising and settling over Alert.RiseSeconds. WaveDeg and WaveHz in Idle, Alert or Celebrate rock WingR
 -- forward and back; WingFlapDeg and FlapHz in Idle or Alert flap the wings. TailAxis "x" swings the tail up and down. A piece may set Material
 -- (an Enum.Material name) and Transparency. MarkLiftStuds lifts the alert mark from the head when the head carries a hat or ears.
--- A variant names a Base and a Scale (GuardianSpecs); Escorts names the guardian on a district's posts after the first.
+-- A variant names a Base and a Scale, and may set RaiseStuds (GuardianSpecs); Escorts names the guardian on a district's posts after the first.
 return {
 	Folder = "Guardians",
 	ByDistrict = {
@@ -935,7 +935,7 @@ return {
 			},
 		},
 
-		-- Half the size, on the cloud district's other posts.
-		sky_whale_calf = { Base = "sky_whale", Scale = 0.5, Name = "Sky Whale Calf", ReachStuds = 6 },
+		-- Half the size, on the cloud district's other posts. Raised so it floats at a player's head, not on the grass.
+		sky_whale_calf = { Base = "sky_whale", Scale = 0.5, RaiseStuds = 2.5, Name = "Sky Whale Calf", ReachStuds = 6 },
 	},
 }

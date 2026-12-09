@@ -737,7 +737,8 @@ return {
 	-- A soft column of light rising from the ring, from Legendary up.
 	-- At 2.6 wide its foot showed as a colored square inside the ring.
 	-- At 0.6 at its foot the column vanished against a pale wall and Legendary read as Rare (G12.5).
-	Pillar = { HeightStuds = 7, Width = { 1.6, 0.5 }, Transparency = { 0.35, 1 } },
+	-- The foot fades in over BaseFadeShare of the height: at full strength on the floor it read as a glass box between the legs.
+	Pillar = { HeightStuds = 7, Width = { 1.6, 0.5 }, Transparency = { 0.35, 1 }, BaseFadeShare = 0.2, RainbowSegments = 12 },
 	-- At 24 segments the ring read faceted up close.
 	Ring = { DiameterShare = 1.05, Segments = 40, OverlapShare = 1.05, BarStuds = 0.14, BandGapStuds = 0.32, LiftStuds = 0.05, FillStuds = 0.04, FillTransparency = 0.68 },
 	RainbowSaturation = 0.75,
@@ -796,6 +797,20 @@ return {
 				Snout = { 0, 2.3, -1.62 },
 				Core = { 0, 1.45, 0.2 },
 			},
+		},
+		-- quad, on top of deer: a long horse muzzle and a mane in a row down the neck; on the deer muzzle the foals read as dogs.
+		horse = {
+			RemoveExtras = { "mane" },
+			Pieces = {
+				Muzzle = { At = { 0, 2.28, -1.4 }, Size = { 0.66, 0.6, 1.05 } },
+				Nose = { At = { 0, 2.42, -1.9 }, Size = { 0.18 } },
+			},
+			Add = {
+				{ Name = "Mane", Shape = "ell", At = { 0, 3.05, -0.4 }, Size = { 0.3, 0.55, 0.55 }, Turn = { -20, 0, 0 }, Role = "Accent" },
+				{ Name = "Mane", Shape = "ell", At = { 0, 2.62, -0.12 }, Size = { 0.3, 0.55, 0.55 }, Turn = { -30, 0, 0 }, Role = "Accent" },
+				{ Name = "Mane", Shape = "ell", At = { 0, 2.2, 0.08 }, Size = { 0.28, 0.5, 0.5 }, Turn = { -40, 0, 0 }, Role = "Accent" },
+			},
+			Anchors = { Snout = { 0, 2.3, -1.95 } },
 		},
 		-- quad: a long low body on splayed feet, a wide flat head with the eyes on top and a wide mouth.
 		lizard = {
@@ -1093,27 +1108,33 @@ return {
 			TailRole = "Body",
 		},
 		-- A duck in goggles: a raptor with a dark cap and tear stripes, red racing bands on the wings.
+		-- Folded flat on a pale body it read as a pigeon: a slate back and the wings swept back from the shoulders.
 		skyport_jet_falcon = {
 			Kits = { "raptor" },
 			Tail = "stub",
 			TailRole = "Body",
+			Pieces = {
+				Wing = { At = { -0.82, 1.3, 0.68 }, Size = { 0.22, 0.95, 2.1 }, Turn = { 38, 14, -12 } },
+			},
 			Add = {
 				{ Name = "Cap", Shape = "ell", At = { 0, 2.55, -0.2 }, Size = { 1.3, 0.75, 1.25 }, Color = "#3E4654" },
 				{ Name = "Tear", Shape = "ell", Anchor = "Eye", At = { 0, -0.38, 0.02 }, Size = { 0.15, 0.42, 0.1 }, Color = "#3E4654" },
-				{ Name = "Band", Shape = "ell", At = { -0.8, 1.35, 0.55 }, Size = { 0.2, 0.22, 1.6 }, Turn = { 30, 0, -4 }, Role = "Accent", Mirror = true },
+				{ Name = "Band", Shape = "ell", At = { -0.92, 1.42, 0.62 }, Size = { 0.2, 0.22, 1.7 }, Turn = { 38, 14, -12 }, Role = "Accent", Mirror = true },
 			},
 		},
 		-- The same bear and bushy tail as the chipmunk: a gliding membrane spread between the legs, a flat tail, big night eyes and goggles.
+		-- Tucked under the body the membrane was lost and the brush read as a beaver's paddle: the membrane spreads wide past
+		-- the body with a pale fringe, and the tail is the squirrel's own.
 		skyport_flying_squirrel = {
 			RemoveExtras = { "wings" },
 			Extras = { "goggles" },
-			Tail = "brush",
+			Tail = "bushy",
 			Pieces = {
 				Body = { At = { 0, 0.9, 0.2 }, Size = { 1.6, 1.05, 1.85 } },
 			},
 			Add = {
-				{ Name = "Glide", Shape = "ell", At = { -0.88, 0.9, 0.2 }, Size = { 0.82, 0.1, 1.78 }, Turn = { 0, 0, 12 }, Role = "Belly", Mirror = true },
-				{ Name = "Glide", Shape = "ell", At = { -0.85, 0.95, 0.2 }, Size = { 0.75, 0.12, 1.65 }, Turn = { 0, 0, 12 }, Role = "Body", Mirror = true },
+				{ Name = "Glide", Shape = "ell", At = { -1.0, 0.95, 0.2 }, Size = { 1.2, 0.1, 1.9 }, Turn = { 0, 0, 8 }, Role = "Belly", Mirror = true },
+				{ Name = "Glide", Shape = "ell", At = { -0.95, 1.0, 0.2 }, Size = { 1.05, 0.12, 1.72 }, Turn = { 0, 0, 8 }, Role = "Body", Mirror = true },
 			},
 			Eyes = { Size = { 0.44, 0.54, 0.18 } },
 		},
@@ -1321,7 +1342,10 @@ return {
 			Anchors = { Ear = { -0.5, 2.48, -0.5 }, Top = { 0, 2.6, -0.6 }, Snout = { 0, 1.62, -1.66 }, Neck = { 0, 1.3, -0.6 } },
 		},
 		-- Tiny wings read as a dark dog: bat wings with a glowing lava membrane.
-		ember_volcano_drake = { Kits = { "membrane_wings" } },
+		-- Charcoal with pointed ears beside its horns it still read as a bat: a red brown drake with the horns alone.
+		ember_volcano_drake = { Kits = { "membrane_wings" }, Ears = "none" },
+		neon_synth_cat = { EarScale = 1.4 },
+		neon_pixel_pup = { EarScale = 1.5 },
 		-- A drake lying flat read as a seal: an upright little tyrant with a big toothy head, tiny arms, thick legs and a heavy tail.
 		-- Red with a pale belly it came close to a famous fire lizard: obsidian with glowing lava plates, the Magma Rex's own child.
 		ember_rexling = {
@@ -1347,6 +1371,7 @@ return {
 				{ Name = "Plate", Shape = "ell", At = { 0, 1.65, 1.2 }, Size = { 0.12, 0.38, 0.36 }, Turn = { -40, 0, 0 }, Role = "Accent", Neon = true },
 				{ Name = "Plate", Shape = "ell", At = { 0, 1.15, 1.75 }, Size = { 0.1, 0.32, 0.3 }, Turn = { -50, 0, 0 }, Role = "Accent", Neon = true },
 				{ Name = "Crack", Shape = "patch", On = "Body", Yaw = -95, Pitch = 10, Size = { 0.1, 0.7, 0.3 }, Turn = { 0, 0, 25 }, Role = "Accent", Neon = true, Mirror = true },
+				{ Name = "Crack", Shape = "patch", On = "Head", Yaw = 150, Pitch = 40, Size = { 0.1, 0.5, 0.3 }, Turn = { 0, 0, 20 }, Role = "Accent", Neon = true, Mirror = true },
 				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, -0.05, 0.45 }, Size = { 0.9, 0.8, 1.3 }, Turn = { 20, 0, 0 }, Role = "Body" },
 				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, -0.35, 1.25 }, Size = { 0.6, 0.55, 1.1 }, Turn = { 15, 0, 0 }, Role = "Body" },
 				{ Name = "Tail", Shape = "ell", Anchor = "Tail", At = { 0, -0.55, 1.9 }, Size = { 0.35, 0.35, 0.8 }, Turn = { 10, 0, 0 }, Role = "Accent", Neon = true },
@@ -1525,7 +1550,7 @@ return {
 		-- Nubs of wings on a cat body read as a goat: a horse on long legs with two great feathered wings raised.
 		-- Near white beside four other white pets and small at phone size: the foals are larger and tinted.
 		cloud_pegasus = {
-			Kits = { "deer" },
+			Kits = { "deer", "horse" },
 			Scale = 1.2,
 			RemoveExtras = { "wings" },
 			Ears = "pointy",
@@ -1538,7 +1563,7 @@ return {
 		},
 		-- The horn rode the muzzle and pointed ahead like a lance: a horse with the horn on the brow, rising.
 		cloud_starlight_unicorn = {
-			Kits = { "deer" },
+			Kits = { "deer", "horse" },
 			Scale = 1.2,
 			RemoveExtras = { "star", "horn" },
 			Extras = { "starlets" },
@@ -1589,17 +1614,23 @@ return {
 			},
 		},
 		-- A llama stands tall on a long neck; the stripes are its neon.
+		-- On short legs with the scarf's ring at its neck it read as a cat in a pool float: long legs, a taller neck,
+		-- a long face and tall ears, and no scarf.
 		neon_laser_llama = {
+			Kits = { "deer" },
+			RemoveExtras = { "scarf" },
 			Extras = { "stripes" },
+			Ears = "pointy",
+			EarScale = 1.3,
 			Pieces = {
-				Head = { At = { 0, 2.75, -0.62 }, Size = { 1.2, 1.25, 1.2 } },
-				Muzzle = { At = { 0, 2.5, -1.15 } },
-				Nose = { At = { 0, 2.66, -1.36 } },
+				Head = { At = { 0, 3.35, -0.75 }, Size = { 1.15, 1.15, 1.15 } },
+				Muzzle = { At = { 0, 3.05, -1.32 }, Size = { 0.62, 0.55, 0.75 } },
+				Nose = { At = { 0, 3.22, -1.68 } },
 			},
 			Add = {
-				{ Name = "Neck", Shape = "ell", At = { 0, 1.95, -0.55 }, Size = { 0.78, 1.5, 0.72 }, Role = "Body" },
+				{ Name = "Neck", Shape = "ell", At = { 0, 2.6, -0.64 }, Size = { 0.62, 1.4, 0.62 }, Turn = { -8, 0, 0 }, Role = "Body" },
 			},
-			Anchors = { Top = { 0, 3.38, -0.62 }, Ear = { -0.38, 3.22, -0.58 }, Neck = { 0, 1.75, -0.55 }, Snout = { 0, 2.5, -1.35 } },
+			Anchors = { Top = { 0, 3.95, -0.75 }, Ear = { -0.36, 3.8, -0.7 }, Neck = { 0, 2.25, -0.55 }, Snout = { 0, 3.05, -1.7 } },
 		},
 		-- A small cone beak, orange wings and a fan tail: the bird rig in yellow read as a duckling.
 		-- An orange beak still read as a bill: the finch's beak is small and dark.
