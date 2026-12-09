@@ -483,9 +483,11 @@ local function ring(m: any, id: string)
 	end
 
 	local curb, walk = build.CurbWidthStuds, World.SidewalkWidth
+	local walkColor = if settings.Sidewalk then m.Props.colorOf(Palette, settings.Sidewalk) else Palette.Sidewalk
+	local curbColor = if settings.Curb then m.Props.colorOf(Palette, settings.Curb) else Palette.Curb
 	sector(roads, deck.Inner, deck.Outer, 0, 360, level.DeckTop, build.DeckThicknessStuds, { Name = "Deck", Color = Palette.Asphalt, Tag = build.DeckTag })
-	sector(roads, deck.Inner - curb, deck.Inner, 0, 360, level.CurbTop, level.CurbThickness, { Name = "Curb", Color = Palette.Curb })
-	sector(roads, deck.Inner - walk, deck.Inner - curb, 0, 360, level.WalkTop, level.WalkThickness, { Name = "Sidewalk", Color = Palette.Sidewalk })
+	sector(roads, deck.Inner - curb, deck.Inner, 0, 360, level.CurbTop, level.CurbThickness, { Name = "Curb", Color = curbColor })
+	sector(roads, deck.Inner - walk, deck.Inner - curb, 0, 360, level.WalkTop, level.WalkThickness, { Name = "Sidewalk", Color = walkColor })
 	task.wait()
 
 	local mouths = Layout.mouths(World, m.Decks, deck)
@@ -508,8 +510,8 @@ local function ring(m: any, id: string)
 	end
 	local outerArcs = Layout.arcs(mouthCuts)
 	for _, arc in outerArcs do
-		sector(roads, deck.Outer, deck.Outer + curb, arc[1], arc[2], level.CurbTop, level.CurbThickness, { Name = "Curb", Color = Palette.Curb })
-		sector(roads, deck.Outer + curb, deck.Outer + walk, arc[1], arc[2], level.WalkTop, level.WalkThickness, { Name = "Sidewalk", Color = Palette.Sidewalk })
+		sector(roads, deck.Outer, deck.Outer + curb, arc[1], arc[2], level.CurbTop, level.CurbThickness, { Name = "Curb", Color = curbColor })
+		sector(roads, deck.Outer + curb, deck.Outer + walk, arc[1], arc[2], level.WalkTop, level.WalkThickness, { Name = "Sidewalk", Color = walkColor })
 	end
 	task.wait()
 

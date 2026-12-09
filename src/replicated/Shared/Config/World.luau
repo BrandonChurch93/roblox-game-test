@@ -183,7 +183,8 @@ return {
 		-- Per ring: where pedestrians cross, and the ring of trees outside it. Sunset Loop's trees stand on the plot seams too.
 		Rings = {
 			sunset_loop = { CrossingBearingsDeg = { 45, 135, 225, 315 }, TreeRadius = 220, PlotSeams = true },
-			neon_ring = { CrossingBearingsDeg = { 135, 225, 315 } },
+			-- The city's pale walk read as a light ring round a district that must stay darker (G12.4 round 1).
+			neon_ring = { CrossingBearingsDeg = { 135, 225, 315 }, Sidewalk = "Neon.PavementLine", Curb = "Neon.Trim" },
 		},
 		Runway = {
 			WideStuds = 60,
