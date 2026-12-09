@@ -70,16 +70,24 @@ return function(t: Runner.Context)
 			local lawn = World.LawnBoards
 			local parts = CollectionService:GetTagged(lawn.Tag)
 			t.expect(#parts).equal(#lawn.Boards)
-			t.expect(LeaderboardService.fillLawn()).equal(#lawn.Boards)
+			t.expect(LeaderboardService.fillLawn()).equal(2 * #lawn.Boards)
+			local seen = {}
 			for _, part in parts do
-				local id = part:GetAttribute("Board") :: string
-				t.expect(boards[id] ~= nil).equal(true)
-				local result = LeaderboardService.rows(nil, id, true) :: any
-				local first = result.Rows[1]
-				local row = (part :: any).Board.Row1
-				t.expect(row.Name.Text).equal(if first then first.Name else Text.Leaderboards.Empty)
-				t.expect(row.Rank.Text).equal(if first then Format.number(first.Rank) else "")
-				t.expect(#(part :: any).Board:GetChildren()).equal(lawn.Rows + 1)
+				for _, side in { "Front", "Back" } do
+					local id = part:GetAttribute(side) :: string
+					t.expect(boards[id] ~= nil).equal(true)
+					t.expect(boards[id].Ascending).equal(false)
+					seen[id] = true
+					local result = LeaderboardService.rows(nil, id, true) :: any
+					local first = result.Rows[1]
+					local gui = (part :: any)[side]
+					t.expect(gui.Row1.Name.Text).equal(if first then first.Name else Text.Leaderboards.Empty)
+					t.expect(gui.Row1.Rank.Text).equal(if first then Format.number(first.Rank) else "")
+					t.expect(#gui:GetChildren()).equal(lawn.Rows + 1)
+				end
+			end
+			for _, row in Stats.Leaderboards do
+				t.expect(seen[row.Id] == true).equal(not row.PerRoute)
 			end
 		end)
 	end)

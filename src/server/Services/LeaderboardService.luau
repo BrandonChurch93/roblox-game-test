@@ -32,6 +32,7 @@ type Store = {
 
 local TAG = "Leaderboards"
 local LAWN = World.LawnBoards
+local LAWN_SIDES = { "Front", "Back" }
 local CASH_SCALE = 1000000
 local MS = 1000
 
@@ -308,32 +309,37 @@ local function shown(board: Board, value: number): string
 	return Format.number(value)
 end
 
--- The City Hall lawn boards show the global top rows; the boards are built by BuildLawnBoards and only their text changes here.
+local function fillSide(part: Instance, side: string): boolean
+	local board = boards[part:GetAttribute(side) :: string]
+	local gui = part:FindFirstChild(side)
+	if not board or not gui then
+		return false
+	end
+	local rows = cache[board.Key] or {}
+	for index = 1, LAWN.Rows do
+		local frame = gui:FindFirstChild("Row" .. index)
+		local rank = frame and frame:FindFirstChild("Rank") :: TextLabel?
+		local name = frame and frame:FindFirstChild("Name") :: TextLabel?
+		local value = frame and frame:FindFirstChild("Value") :: TextLabel?
+		if rank and name and value then
+			local row = rows[index]
+			rank.Text = if row then Format.number(row.Rank) else ""
+			name.Text = if row then row.Name elseif index == 1 then Text.Leaderboards.Empty else ""
+			value.Text = if row then shown(board, row.Value) else ""
+		end
+	end
+	return true
+end
+
+-- The City Hall lawn boards show the global top rows; BuildLawnBoards builds them and only their text changes here.
 function LeaderboardService.fillLawn(): number
 	local filled = 0
 	for _, part in CollectionService:GetTagged(LAWN.Tag) do
-		local board = boards[part:GetAttribute("Board") :: string]
-		local gui = part:FindFirstChild("Board")
-		if not board or not gui then
-			continue
-		end
-		local rows = cache[board.Key] or {}
-		for index = 1, LAWN.Rows do
-			local frame = gui:FindFirstChild("Row" .. index)
-			if not frame then
-				continue
-			end
-			local row = rows[index]
-			local rank = frame:FindFirstChild("Rank") :: TextLabel?
-			local name = frame:FindFirstChild("Name") :: TextLabel?
-			local value = frame:FindFirstChild("Value") :: TextLabel?
-			if rank and name and value then
-				rank.Text = if row then Format.number(row.Rank) else ""
-				name.Text = if row then row.Name elseif index == 1 then Text.Leaderboards.Empty else ""
-				value.Text = if row then shown(board, row.Value) else ""
+		for _, side in LAWN_SIDES do
+			if fillSide(part, side) then
+				filled += 1
 			end
 		end
-		filled += 1
 	end
 	return filled
 end

@@ -67,11 +67,11 @@ local function label(m: any, name: string, text: string, color: Color3, weight: 
 end
 
 -- Rows are written later by LeaderboardService; the generator leaves them empty.
-local function face(m: any, part: BasePart, title: string)
+local function face(m: any, part: BasePart, side: Enum.NormalId, title: string)
 	local c = m.World.LawnBoards
 	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Board"
-	gui.Face = Enum.NormalId.Front
+	gui.Name = side.Name
+	gui.Face = side
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = c.PixelsPerStud
 	gui.LightInfluence = 1
@@ -116,7 +116,7 @@ local function board(m: any, kit: any, row: any, parent: Instance): { [string]: 
 	local x, z = row.At[1], row.At[2]
 	local y = ground(m, x, z)
 	local w, h, d = c.FaceStuds[1], c.FaceStuds[2], c.FaceStuds[3]
-	local model = Kit.static(kit:model("LawnBoard_" .. row.Board, parent))
+	local model = Kit.static(kit:model("LawnBoard_" .. row.Front, parent))
 	local facing = Kit.facing(Vector3.new(x, y, z), c.FacingDeg)
 	local right = facing.RightVector
 	local center = Vector3.new(x, y + c.LiftStuds + h / 2, z)
@@ -128,12 +128,15 @@ local function board(m: any, kit: any, row: any, parent: Instance): { [string]: 
 		Tag = c.Tag,
 		Parent = model,
 	})
-	panel:SetAttribute("Board", row.Board)
 	panel:AddTag("NeonSign")
-	face(m, panel, boardName(m, row.Board))
+	for _, side in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local id = row[side.Name]
+		panel:SetAttribute(side.Name, id)
+		face(m, panel, side, boardName(m, id))
+	end
 	local postHeight = c.LiftStuds + h
 	for _, side in { -1, 1 } do
-		local base = Vector3.new(x, y, z) + right * side * (w / 2 - c.PostInsetStuds) - facing.LookVector * (d / 2 + c.PostDiameterStuds / 2)
+		local base = Vector3.new(x, y, z) + right * side * (w / 2 + c.PostDiameterStuds / 2)
 		Kit.column(base, postHeight, c.PostDiameterStuds, { Name = "Post", Color = m.Palette[c.Colors.Post], Parent = model })
 	end
 	local capCenter = Vector3.new(x, y + postHeight + c.CapStuds[2] / 2, z)
@@ -162,7 +165,7 @@ local function run(ctx: Ctx)
 	local parent = m.Kit.folder(m.World.LawnBoards.Zone, "Props")
 	local notes: { [string]: any } = {}
 	for _, row in m.World.LawnBoards.Boards do
-		notes[row.Board] = board(m, kit, row, parent)
+		notes[row.Front] = board(m, kit, row, parent)
 	end
 	local report = kit:report()
 	report.Removed = removed

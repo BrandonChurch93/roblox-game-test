@@ -914,23 +914,20 @@ return {
 			BlurStep = 0.05,
 		},
 	},
-	-- The leaderboards on the City Hall lawn: the boards that rank everyone (the per route Racers board stays in the screen).
+	-- The leaderboards on the City Hall lawn, in the two spots between its flower beds: one ranking faces the street, one faces the hall's doors. The per route Racers board stays in the screen.
 	LawnBoards = {
 		Zone = "downtown",
 		Tag = "LawnBoard",
 		FacingDeg = 180,
 		Boards = {
-			{ Board = "richest", At = { -80, -991 } },
-			{ Board = "collectors", At = { -40, -991 } },
-			{ Board = "good_neighbors", At = { 40, -991 } },
-			{ Board = "rascals", At = { 80, -991 } },
+			{ Front = "richest", Back = "good_neighbors", At = { -62, -996 } },
+			{ Front = "collectors", Back = "rascals", At = { 62, -996 } },
 		},
 		ProbeTopStuds = 60,
-		FaceStuds = { 20, 15, 0.6 },
+		FaceStuds = { 18, 14, 0.8 },
 		LiftStuds = 3,
 		PostDiameterStuds = 0.9,
-		PostInsetStuds = 1.2,
-		CapStuds = { 21, 1.2, 1.4 },
+		CapStuds = { 20.4, 1.2, 1.4 },
 		CrownDiameterStuds = 2.4,
 		PixelsPerStud = 40,
 		Rows = 10,
