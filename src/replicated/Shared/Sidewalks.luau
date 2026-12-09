@@ -1,10 +1,12 @@
 --!strict
 -- The paths pedestrians walk, from Config/Life.Pedestrians.Walks and the built roads: a loop round a block on the
--- middle of its sidewalks, or a line along a deck walked out and back. Pure: AmbientLife and the tests use it.
+-- middle of its sidewalks, a circle on a ring road's inner sidewalk, or a line along a deck walked out and back.
+-- Pure: AmbientLife and the tests use it.
 local Sidewalks = {}
 
 local ARC_PIECES = 6
 local LINE_STEP_STUDS = 4
+local RING_STEP_STUDS = 8
 
 export type Walk = {
 	Index: number,
@@ -73,6 +75,27 @@ local function roundedRect(x0: number, z0: number, x1: number, z1: number, y: nu
 	return points
 end
 
+-- A circle on a ring road's inner sidewalk, turning the same way as a block's loop so its curb is on the same side.
+local function innerCircle(road: any, curb: number, middle: number, y: number, step: number): { Vector3 }
+	local radius = road.Radius - road.Width / 2 - curb - middle
+	local count = math.max(12, math.ceil(2 * math.pi * radius / step))
+	local points: { Vector3 } = {}
+	for index = 0, count - 1 do
+		local angle = 2 * math.pi * index / count
+		table.insert(points, Vector3.new(road.Center[1] + math.cos(angle) * radius, y, road.Center[2] + math.sin(angle) * radius))
+	end
+	return points
+end
+
+local function ringOf(world: any, id: string): any
+	for _, row in world.Roads do
+		if row.Id == id and row.Kind == "ring" then
+			return row
+		end
+	end
+	error(`Sidewalks: no ring road {id}`, 0)
+end
+
 function Sidewalks.build(world: any, plan: any, layout: any, config: any, zones: any): { Walk }
 	local ids: { string } = {}
 	for _, row in plan.Roads do
@@ -93,7 +116,7 @@ function Sidewalks.build(world: any, plan: any, layout: any, config: any, zones:
 			Points = {},
 			Along = {},
 			Length = 0,
-			Closed = row.Kind == "block",
+			Closed = row.Kind ~= "line",
 			Offsets = {},
 			Center = Vector3.zero,
 			Reach = 0,
@@ -112,6 +135,9 @@ function Sidewalks.build(world: any, plan: any, layout: any, config: any, zones:
 			local z0 = za.Mid + za.Half + curb + middle
 			local z1 = zb.Mid - zb.Half - curb - middle
 			walk.Points = roundedRect(x0, z0, x1, z1, levels.WalkTop, config.CornerRadiusStuds)
+			walk.Offsets = { -spread, spread }
+		elseif row.Kind == "ring" then
+			walk.Points = innerCircle(ringOf(world, row.Road), curb, middle, levels.WalkTop, RING_STEP_STUDS)
 			walk.Offsets = { -spread, spread }
 		else
 			local deck = deckOf(decks, row.Road)

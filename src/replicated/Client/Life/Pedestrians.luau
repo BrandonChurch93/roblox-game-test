@@ -117,7 +117,7 @@ local function poolFor(zone: string?): { string }
 end
 
 local function lateralLimits(walk: Sidewalks.Walk): (number, number)
-	if walk.Kind == "block" then
+	if walk.Kind ~= "line" then
 		local middle = (CONFIG.WalkInsetStuds[1] + CONFIG.WalkInsetStuds[2]) / 2
 		return -(middle - 1), SIDEWALK_ROOM - middle - 1
 	end
@@ -200,7 +200,7 @@ local function makeWalker(walk: Sidewalks.Walk, s: number): Walker?
 		end
 	end
 	PersonRig.setTransparency(rig, 1)
-	local offset = if walk.Kind == "block" then rng:NextNumber(walk.Offsets[1], walk.Offsets[2]) else walk.Offsets[rng:NextInteger(1, #walk.Offsets)]
+	local offset = if walk.Kind ~= "line" then rng:NextNumber(walk.Offsets[1], walk.Offsets[2]) else walk.Offsets[rng:NextInteger(1, #walk.Offsets)]
 	local dir = if walk.Kind == "line" then (if offset > 0 then 1 else -1) else (if rng:NextNumber() < 0.5 then 1 else -1)
 	local position, forward = Sidewalks.at(walk, s, offset)
 	local pace = LifeCommon.range(rng, CONFIG.SpeedStuds)

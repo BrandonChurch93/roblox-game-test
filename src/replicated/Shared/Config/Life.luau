@@ -125,6 +125,8 @@ return {
 			{ Kind = "block", X = { "marina_rd", "west_ave" }, Z = { "market_row", "ocean_drive" } },
 			-- Along the pier from the foot of the ramp to the head, at these offsets from its centerline.
 			{ Kind = "line", Road = "pier", From = 512, To = 928, Offsets = { -11, -5, 5, 11 } },
+			-- Round the inner sidewalk of the Arcade Loop, whole all the way round; the outer one is cut by the causeway.
+			{ Kind = "ring", Road = "neon_ring" },
 		},
 	},
 	Gulls = {

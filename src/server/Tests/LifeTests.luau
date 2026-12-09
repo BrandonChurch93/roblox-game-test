@@ -301,6 +301,42 @@ return function(t: Runner.Context)
 				end
 			end
 		end)
+
+		t.test("a ring walk stays inside its road's curb at every offset it allows, and a positive offset points to the middle", function()
+			local levels = RoadLayout.levels(World)
+			local curb = World.RoadBuild.CurbWidthStuds
+			local rings = 0
+			for index, walk in walks() do
+				if walk.Kind ~= "ring" then
+					continue
+				end
+				rings += 1
+				local road
+				for _, row in World.Roads do
+					if row.Id == Life.Pedestrians.Walks[index].Road then
+						road = row
+					end
+				end
+				local center = Vector3.new(road.Center[1], levels.WalkTop, road.Center[2])
+				local edge = road.Radius - road.Width / 2 - curb
+				t.expect(walk.Closed).truthy()
+				local s = 0
+				while s < walk.Length do
+					for _, offset in walk.Offsets do
+						local point = Sidewalks.at(walk, s, offset)
+						t.expect(math.abs(point.Y - levels.WalkTop) < TOLERANCE).truthy()
+						if (point - center).Magnitude > edge then
+							error(`walk {walk.Index} at {point}: on or at the curb of {road.Id}`, 0)
+						end
+					end
+					local inner = Sidewalks.at(walk, s, 1)
+					local outer = Sidewalks.at(walk, s, -1)
+					t.expect((inner - center).Magnitude < (outer - center).Magnitude).truthy()
+					s += SAMPLE_STUDS
+				end
+			end
+			t.expect(rings >= 1).truthy()
+		end)
 	end)
 
 	t.describe("Life counts by quality", function()
