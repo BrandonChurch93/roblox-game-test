@@ -150,6 +150,17 @@ return {
 		fountain_loop = { AssetId = 9120557629, Title = "Water Fountain 1", Source = "ProSoundEffects", Volume = 0.6 },
 		-- Lapping water for a still pond; the waterfall bed measured a mean of 18 and needed a boost (G6.1 sound round 4).
 		pond_loop = { AssetId = 9120571708, Title = "Water Lap Light Water Onto Rocks 2", Source = "ProSoundEffects", Volume = 0.32, Loop = { 0.25, 39.6 } },
+		-- The call sounds (Addendum 01 section 13): one shots peak near the honk's 160 times Volume, the beds sit near the fountain's mean of 32. Raw peaks: chirp 34, bell 78, hiss 434, slide whistle 26, whimper 120.
+		call_chirp = { AssetId = 9125711308, Title = "Nextel Phone Receiving Beeps 5", Source = "ProSoundEffects", Volume = 3.5 },
+		-- The bell rings for its first 1.5 s; the rest of the file is a faint tail.
+		fire_bell = { AssetId = 9125544264, Title = "Elevator Alarm Bell Emergency Several Rings", Source = "ProSoundEffects", Volume = 2, Region = { 0, 1.6 } },
+		fire_crackle_loop = { AssetId = 9112780462, Title = "Fireplace Constant Burning Flame 4", Source = "ProSoundEffects", Volume = 2.4, Loop = { 1, 42.5 } },
+		hose_spray_loop = { AssetId = 9126200774, Title = "Water Spray Snakes Spluttery Hose Water Dirt 2", Source = "ProSoundEffects", Volume = 1.1, Loop = { 0.5, 8 } },
+		-- A scuba regulator's rush reads as steam; the licensed steam takes were thumps or missing.
+		steam_hiss = { AssetId = 9113073932, Title = "Air Regulator Scuba Tank 4", Source = "ProSoundEffects", Volume = 0.35, Region = { 0.25, 2.25 } },
+		sneak_alert = { AssetId = 9119197913, Title = "Slide Whistle 2", Source = "ProSoundEffects", Volume = 5 },
+		-- No licensed puppy whine turned up in the store; a small canine whimper, kept soft because it loops near the pet.
+		lost_pet_cry = { AssetId = 9113951726, Title = "Coyote Cu Whimpering Yelping Crying 6", Source = "ProSoundEffects", Volume = 0.7, Loop = { 0.25, 3.75 } },
 	},
 	SearchNeeded = {
 		"footstep_pavement",
@@ -173,12 +184,5 @@ return {
 		"arcade_ambience",
 		"airport_ambience",
 		"lava_rumble_loop",
-		"call_chirp",
-		"fire_bell",
-		"fire_crackle_loop",
-		"hose_spray_loop",
-		"steam_hiss",
-		"sneak_alert",
-		"lost_pet_cry",
 	},
 }

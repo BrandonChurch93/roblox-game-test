@@ -78,6 +78,13 @@ The ids live in `src/replicated/Shared/Config/Audio.luau` (`Tracks`). Source APM
 | hatch_reveal_secret | 1844584907 | Glamour Fanfare 7 | APM | Reveal, Secret | 2026-12-06 |
 | fountain_loop | 9120557629 | Water Fountain 1 | ProSoundEffects | Splash Park fountain | 2026-12-06 |
 | pond_loop | 9120571708 | Water Lap Light Water Onto Rocks 2 | ProSoundEffects | The Green's pond, quiet | 2026-12-06 |
+| call_chirp | 9125711308 | Nextel Phone Receiving Beeps 5 | ProSoundEffects | A call of the holder's kind starts | 2026-12-08 |
+| fire_bell | 9125544264 | Elevator Alarm Bell Emergency Several Rings | ProSoundEffects | Bay Fire Station bell, first 1.6 s | 2026-12-08 |
+| fire_crackle_loop | 9112780462 | Fireplace Constant Burning Flame 4 | ProSoundEffects | A lit flame, looped | 2026-12-08 |
+| hose_spray_loop | 9126200774 | Water Spray Snakes Spluttery Hose Water Dirt 2 | ProSoundEffects | The hose sprays, looped | 2026-12-08 |
+| steam_hiss | 9113073932 | Air Regulator Scuba Tank 4 | ProSoundEffects | A flame goes out, 0.25 s to 2.25 s | 2026-12-08 |
+| sneak_alert | 9119197913 | Slide Whistle 2 | ProSoundEffects | A Sneak flees or bolts | 2026-12-08 |
+| lost_pet_cry | 9113951726 | Coyote Cu Whimpering Yelping Crying 6 | ProSoundEffects | A lost pet's cry, looped | 2026-12-08 |
 
 ## Generated meshes
 
