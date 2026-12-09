@@ -295,27 +295,25 @@ return {
 			},
 		},
 		ember = {
-			-- A warm basalt shell with glowing ember dots and a little volcano on top, its lava cap and drips aglow.
+			-- A cool slate shell with glowing ember dots and a flame on top. Warm basalt #5A4A55 read as chocolate.
 			Day = {
-				BodyHex = "#5A4A55",
+				BodyHex = "#3E4458",
 				Skin = false,
 				Light = { Range = 7, Brightness = 1.3, ColorHex = "#FFB070", LiftStuds = 1.2 },
 				Bands = {
 					{ Pitch = 26, Count = 7, Studs = 0.22, ColorHex = "#FF6A2B", Glow = true },
 					{ Pitch = 6, Count = 7, Studs = 0.2, ColorHex = "#FFD23F", Glow = true, YawOffset = 25 },
 				},
-				-- One round cone piece read as a bun: three stacked tiers taper to a glowing crater with a lava blob rising from it.
+				-- A volcano of round pieces read as a bun, and as stacked tiers as a swirl: a glowing flame, an orange tongue round a yellow heart with two flicks.
 				Crown = {
-					{ At = { 0, 0.06, 0 }, Size = { 1.3, 0.5, 1.3 }, ColorHex = "#7A5A4E" },
-					{ At = { 0, 0.3, 0 }, Size = { 0.95, 0.5, 0.95 }, ColorHex = "#6E5046" },
-					{ At = { 0, 0.52, 0 }, Size = { 0.64, 0.38, 0.64 }, ColorHex = "#634840" },
-					{ At = { 0, 0.69, 0 }, Size = { 0.46, 0.1, 0.46 }, ColorHex = "#FF6A2B", Glow = true },
-					{ At = { 0, 0.84, 0 }, Size = { 0.3, 0.3, 0.3 }, ColorHex = "#FFB03A", Glow = true },
-					{ At = { 0, 0.42, 0.3 }, Size = { 0.14, 0.42, 0.14 }, Turn = { 34, 0, 0 }, ColorHex = "#FF8A2A", Glow = true, Ring = 3 },
+					{ At = { 0, 0.5, 0 }, Size = { 0.7, 1.15, 0.7 }, ColorHex = "#FF6A2B", Glow = true },
+					{ At = { 0, 0.4, 0 }, Size = { 0.44, 0.78, 0.44 }, ColorHex = "#FFD23F", Glow = true },
+					{ At = { 0.3, 0.32, 0 }, Size = { 0.3, 0.62, 0.3 }, Turn = { 0, 0, -24 }, ColorHex = "#FF8A2A", Glow = true },
+					{ At = { -0.28, 0.26, 0.05 }, Size = { 0.26, 0.5, 0.26 }, Turn = { 0, 0, 26 }, ColorHex = "#FF8A2A", Glow = true },
 				},
 			},
 			Night = {
-				BodyHex = "#3A2E3E",
+				BodyHex = "#3A3352",
 				SpeckleHex = "#FFB070",
 				Light = { Range = 10, Brightness = 1.5, ColorHex = "#FF8A4A" },
 			},
