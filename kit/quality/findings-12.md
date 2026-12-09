@@ -332,3 +332,24 @@ Critics:
 - Cloud 6: whalelet (Secret) and comet whale share one silhouette; celestial dragon a cream quadruped; six near-white pets blur together; pegasus and unicorn too small to read.
 
 Round 1 finals (lower of mine and the critic's): Hills 6, Neon 5, Skyport 6, Ember 7 (passes), Cloud 6.
+
+## Round 2 · 2026-12-09, commits 6646045, b4fc93c
+
+Fixes: chipmunk long tail, two flank stripes and an eye stripe; badger slate with a dark head and feet, the blaze lower; barn owl face disc; vapor shark a round body, taper and face, a swept dorsal and side fins; cyber dragon violet with no ears and two neon tail spines; rexling obsidian with neon plates, tail tip and flank cracks (spikes and bandana removed); new albatross (hovering, long thin wings, hooked pale beak, brows) and mach cheetah (feline, long body, spots, tear marks); whalelet round with a three ball cloud bed; pegasus and unicorn tinted and at scale 1.2.
+
+My notes: Hills 7, Neon 6, Skyport 6.5, Ember 6.5, Cloud 6.
+
+Critics:
+
+- Hills 7.
+- Neon 6: laser llama a cat in a pool float (short neck, the scarf ring); pixel pup ears too small; synth cat ears hidden by the headphones.
+- Skyport 6: flying squirrel needs a bushy curled tail and a visible membrane; jet falcon needs a darker back and swept wings; kite hawk's feet apart from the body; the albatross ring huge.
+- Ember 6: rexling a dull brown dinosaur standing on its ring's edge; volcano drake a bat; inferno bat shows one wing.
+- Cloud 5: too many near-white pets; pegasus and unicorn have dog heads; celestial dragon needs a serpent body.
+- All: pillar bases read as yellow boxes; the Mythic and Secret pillars are the same pink.
+
+Round 2 finals: Hills 7 (passes), Neon 6, Skyport 6, Ember 6 (passed in round 1), Cloud 5.
+
+## Round 3 · 2026-12-09, commits 4903acd, c8b69d8, 29920be, e150fa1
+
+Fixes: pillar transparency now fades in over the bottom fifth (`Pillar.BaseFadeShare`) and Mythic and Secret pillars split into rainbow segments (`Pillar.RainbowSegments`); the ring's reach leaves out wings, tails, spades, spines, tufts and comets (`Ring.ReachSkips`), so a glider or a long tail no longer draws an oversized ring; a `horse` kit (a long downward face and a mane behind the head) for pegasus and unicorn; laser llama on the deer kit with a tall neck, long face, tall ears and a neon blanket and collar (scarf and stripes removed); flying squirrel bushy tail and a wider two layer membrane; jet falcon slate with swept wings; volcano drake rust red with horns and no ears; rexling blue charcoal with neon head cracks; halo kitten cream, moon rabbit lilac; synth cat ears 1.4, pixel pup ears 1.5.
