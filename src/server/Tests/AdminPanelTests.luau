@@ -89,7 +89,9 @@ return function(t: Runner.Context)
 			local from = ClockService.clockTime()
 			local target = (math.floor(from) + 3) % 24
 			ClockService.setClockTime(target)
-			t.expect(ClockService.clockTime() % 24).near(target, 0.05)
+			-- near is relative, so a target of hour 0 fails on any float drift. Compare hours around the dial.
+			local off = math.abs((ClockService.clockTime() - target + 12) % 24 - 12)
+			t.expect(off < 0.05).truthy()
 		end)
 
 		t.test("a server cash boost multiplies income for everyone while it runs", function()
