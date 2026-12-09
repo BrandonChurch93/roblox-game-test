@@ -152,7 +152,9 @@ local function raceTo(actor: Types.Actor, routeId: string, seconds: number): str
 		local at = if last then goAt + seconds else goAt + tick
 		local center = gate.Frame.Position
 		local reach = math.max(gate.Size.X, gate.Size.Y, gate.Size.Z) / 2 + 1
-		RaceService.advance(actor, center - gate.Travel * reach, at)
+		-- Placed at the gate's mouth, not driven there: a straight jump between gates can cross a later gate and miss.
+		race.Last = center - gate.Travel * reach
+		race.LastAt = at
 		RaceService.advance(actor, center + gate.Travel * reach, at)
 	end
 	if RaceService.current(actor) then
