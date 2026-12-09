@@ -32,6 +32,7 @@ local ResidentService = require(script.Parent.ResidentService)
 local RoleService = require(script.Parent.RoleService)
 local ShowcaseService = require(script.Parent.ShowcaseService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 local VehicleService = require(script.Parent.VehicleService)
 
 local CalloutService = {}
@@ -317,9 +318,9 @@ end
 
 local function credit(actor: Actor, kind: string, cash: number, resultKey: string, values: { [string]: any })
 	setStreak(actor, streakOf(actor) + 1)
-	StateService.increment(actor, { "Stats", KINDS[kind].Stat }, 1)
+	StatsService.add(actor, KINDS[kind].Stat)
 	RoleService.count(actor, KINDS[kind].Stat)
-	StateService.increment(actor, { "Stats", "calls_done" }, 1)
+	StatsService.add(actor, "calls_done")
 	values.amount = cash
 	notify(actor, resultKey, values)
 end
@@ -1097,11 +1098,11 @@ local function catchSneak(bonker: Actor)
 	if holder then
 		credit(bonker, "sneak", cash, "Calls.Result.SneakCaught", {})
 	else
-		StateService.increment(bonker, { "Stats", SNEAK.Stat }, 1)
+		StatsService.add(bonker, SNEAK.Stat)
 		RoleService.count(bonker, SNEAK.Stat)
 		notify(bonker, "Calls.Result.SneakHelped", { amount = cash })
 	end
-	StateService.increment(bonker, { "Stats", "pets_saved" }, 1)
+	StatsService.add(bonker, "pets_saved")
 	RoleService.count(bonker, "pets_saved")
 	ResidentService.summon(plot, "catch", Showcase.Life.CelebrateSeconds)
 	feed("Calls.Notice.SneakCaught", { player = nameOf(bonker) }, bonker)

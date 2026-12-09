@@ -170,6 +170,7 @@ function DataService.template(): Types.PlayerData
 		PlaytimeSeconds = 0,
 		DaysPlayed = 0,
 		LastDayKey = "",
+		Visits = { DayKey = "", Ids = {} },
 		Races = {},
 		Boosts = {},
 		Potions = { luck = 0 },
@@ -466,6 +467,7 @@ function DataService.sampleData(): Types.PlayerData
 	data.PlaytimeSeconds = 321.5
 	data.DaysPlayed = 2
 	data.LastDayKey = "2026-12-06"
+	data.Visits = { DayKey = "2026-12-06", Ids = { green = true } }
 	data.Races = { loop_sprint = { BestTime = 41.25, Medal = "Gold" } }
 	data.Boosts = { personal_cash = 120.5 }
 	data.Potions = { luck = 2 }

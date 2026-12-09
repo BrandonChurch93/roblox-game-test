@@ -29,6 +29,7 @@ local PetService = require(script.Parent.PetService)
 local PolicyFlags = require(script.Parent.PolicyFlags)
 local SettingsService = require(script.Parent.SettingsService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 local UpgradeService = require(script.Parent.UpgradeService)
 
 local IncubatorService = {}
@@ -342,15 +343,15 @@ function IncubatorService.reveal(actor: Actor, index: number, forced: Roll?): (b
 		PetService.raiseReach(actor, egg.District)
 	end
 	local rarityOrder = Rarities.ById[Pets.ById[roll.Pet].Rarity].Order
-	StateService.increment(actor, { "Stats", "eggs_hatched" }, 1)
+	StatsService.add(actor, "eggs_hatched")
 	if egg.Kind == "night" then
-		StateService.increment(actor, { "Stats", "night_eggs_hatched" }, 1)
+		StatsService.add(actor, "night_eggs_hatched")
 	end
 	if rarityOrder >= RARE_ORDER then
-		StateService.increment(actor, { "Stats", "rare_plus_hatched" }, 1)
+		StatsService.add(actor, "rare_plus_hatched")
 	end
 	if rarityOrder >= LEGENDARY_ORDER then
-		StateService.increment(actor, { "Stats", "legendary_plus_hatched" }, 1)
+		StatsService.add(actor, "legendary_plus_hatched")
 	end
 	local record = PetService.get(actor, uid) :: Types.PetRecord
 	local hatch: Hatch = {

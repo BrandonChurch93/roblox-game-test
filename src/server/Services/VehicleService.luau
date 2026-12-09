@@ -31,6 +31,7 @@ local EconomyService = require(script.Parent.EconomyService)
 local EggService = require(script.Parent.EggService)
 local PlotService = require(script.Parent.PlotService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 local ZoneService = require(script.Parent.ZoneService)
 
 local VehicleService = {}
@@ -624,6 +625,9 @@ local function checkDriven(car: Car, now: number)
 		violate(car, "speed")
 		return
 	end
+	if moved > 0 then
+		StatsService.add(car.Actor, "studs_driven", moved)
+	end
 	table.insert(car.History, car.Chassis.CFrame)
 	if #car.History > SERVER.HistoryValid then
 		table.remove(car.History, 1)
@@ -921,6 +925,7 @@ function VehicleService.buy(actor: Actor, id: string): (boolean, string)
 		return false, Net.Reason.CannotAfford
 	end
 	StateService.set(actor, { "Vehicles", "Owned", id }, DataService.defaultLook(id))
+	StatsService.add(actor, "vehicles_bought")
 	notify(actor, "Vehicle.Bought", { car = row.Name })
 	VehicleService.Bought:Fire(actor, id)
 	return true, Net.Reason.Ok

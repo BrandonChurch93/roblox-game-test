@@ -16,7 +16,7 @@ local TEMPLATE_KEYS = {
 	"UnlockedDistricts", "Home", "Sprint", "Upgrades", "Pets", "PetStorageExtra", "Followers", "Eggs",
 	"Incubators", "Trunk", "Vehicles", "Cosmetics", "Role", "RoleStats", "RoleMasteryClaimed", "Wardrobe", "Index",
 	"IndexClaimed", "Stats", "Quests", "Seasons", "Daily", "MemberChestDayKey", "PlaytimeSeconds",
-	"DaysPlayed", "LastDayKey", "Races", "Boosts", "Potions", "BossTokens", "Purchases", "BadgesAwarded",
+	"DaysPlayed", "LastDayKey", "Visits", "Races", "Boosts", "Potions", "BossTokens", "Purchases", "BadgesAwarded",
 	"Codes", "Trades", "Settings", "Tutorial", "NewsSeen", "SavedIncome",
 }
 

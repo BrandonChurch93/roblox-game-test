@@ -23,6 +23,7 @@ local ClockService = require(script.Parent.ClockService)
 local EconomyService = require(script.Parent.EconomyService)
 local PlotService = require(script.Parent.PlotService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 
 local EggService = {}
 
@@ -464,7 +465,10 @@ function EggService.grab(actor: Actor, key: string, skipHold: boolean?): (boolea
 	setEgg(nest, nil)
 	table.insert(carry, eggId)
 	setCarry(actor, carry)
-	StateService.increment(actor, { "Stats", "eggs_grabbed" }, 1)
+	-- An egg knocked out of someone's arms left no nest; an event's loose egg (By 0) did arrive as a crate or Meteor egg.
+	if not drop or drop.By == 0 then
+		StatsService.add(actor, "eggs_grabbed")
+	end
 	if contested then
 		hotOrigins[actor.UserId] = if drop then drop.Origin else key
 		setHot(actor, ClockService.now() + Balance.ContestedEggHotSeconds)
@@ -846,7 +850,7 @@ local function checkActor(actor: Actor)
 		elseif was[habitat.District] then
 			for _, eggId in carry do
 				if Eggs.ById[eggId].District == habitat.District then
-					StateService.increment(actor, { "Stats", "getaways" }, 1)
+					StatsService.add(actor, "getaways")
 					EggService.Getaway:Fire(actor, habitat.District)
 					break
 				end

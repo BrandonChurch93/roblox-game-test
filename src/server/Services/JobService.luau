@@ -20,6 +20,7 @@ local EggService = require(script.Parent.EggService)
 local RoleService = require(script.Parent.RoleService)
 local ShowcaseService = require(script.Parent.ShowcaseService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 local VehicleService = require(script.Parent.VehicleService)
 local ZoneService = require(script.Parent.ZoneService)
 
@@ -246,10 +247,10 @@ local function finishTask(actor: Actor, job: Job)
 	job.Streak += 1
 	local stat = STAT_OF[job.Id]
 	if stat then
-		StateService.increment(actor, { "Stats", stat }, 1)
+		StatsService.add(actor, stat)
 		RoleService.count(actor, stat)
 	end
-	StateService.increment(actor, { "Stats", "jobs_done" }, 1)
+	StatsService.add(actor, "jobs_done")
 end
 
 local function seats(actor: Actor): number
@@ -527,8 +528,8 @@ local function step(actor: Actor, job: Job, at: Vector3, speed: number)
 		local cash = pay(actor, job, JobService.taskPay(actor, job.Id, 0, 0, job.Streak))
 		if job.Index >= #loop then
 			job.Streak += 1
-			StateService.increment(actor, { "Stats", "patrol_loops" }, 1)
-			StateService.increment(actor, { "Stats", "jobs_done" }, 1)
+			StatsService.add(actor, "patrol_loops")
+			StatsService.add(actor, "jobs_done")
 			notify(actor, "Jobs.Loop", { price = cash })
 			job.Loop = patrolLoop(actor)
 			job.Index = 1

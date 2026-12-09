@@ -24,6 +24,7 @@ local PolicyFlags = require(script.Parent.PolicyFlags)
 local ResidentService = require(script.Parent.ResidentService)
 local SprintService = require(script.Parent.SprintService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 local VehicleService = require(script.Parent.VehicleService)
 
 local ShowcaseService = {}
@@ -507,7 +508,7 @@ local function score(actor: Actor)
 	setCarrierState(actor, nil)
 	PetService.receive(actor, record)
 	PetService.addToIndex(actor, record.Id)
-	StateService.increment(actor, { "Stats", "snatches" }, 1)
+	StatsService.add(actor, "snatches")
 	notify(actor, "Showcase.Scored", { pet = name })
 	ShowcaseService.Scored:Fire(actor, record.Id)
 	Log.info(TAG, "%s scored %s", actor.Name, record.Id)
@@ -550,7 +551,7 @@ local function bonkCarrier(bonker: Actor, carrier: Actor)
 		EconomyService.add(bonker, "Cash", bounty, EconomyService.Kind.Gameplay, "rescue_bounty")
 		notify(bonker, "Showcase.Bounty", { price = bounty, pet = name })
 	end
-	StateService.increment(bonker, { "Stats", "pets_saved" }, 1)
+	StatsService.add(bonker, "pets_saved")
 	ShowcaseService.Saved:Fire(bonker, carry.Pet.Id)
 end
 

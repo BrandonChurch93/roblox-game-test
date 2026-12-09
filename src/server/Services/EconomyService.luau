@@ -12,6 +12,7 @@ local Season = require(Shared.Config.Season) :: any
 local ActorService = require(script.Parent.ActorService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local DataService = require(script.Parent.DataService)
+local SocialService = require(script.Parent.SocialService)
 local StateService = require(script.Parent.StateService)
 
 local EconomyService = {}
@@ -163,6 +164,8 @@ function EconomyService.multiplier(actor: Actor): number
 	local party = StateService.getWorld({ "Boosts", PARTY_CASH }) == true
 	return Formulas.playerMultiplier({
 		rank = data.Rank,
+		friends = SocialService.friendsHere(actor),
+		inGroup = SocialService.inGroup(actor),
 		indexCashBonus = IndexBook.bonusPercent(data.IndexClaimed, "cash") / 100,
 		globalCash = Balance.GlobalCashMultiplier,
 		boosts = if party then serverProduct(PARTY_CASH).Payload.Multiplier else nil,

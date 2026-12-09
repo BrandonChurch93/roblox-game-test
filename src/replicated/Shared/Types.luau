@@ -111,6 +111,7 @@ export type PlayerData = {
 	PlaytimeSeconds: number,
 	DaysPlayed: number,
 	LastDayKey: string,
+	Visits: { DayKey: string, Ids: { [string]: boolean } },
 	Races: { [string]: { BestTime: number, Medal: string } },
 	Boosts: { [string]: number },
 	Potions: { luck: number },

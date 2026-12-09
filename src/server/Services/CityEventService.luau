@@ -20,6 +20,7 @@ local ClockService = require(script.Parent.ClockService)
 local EconomyService = require(script.Parent.EconomyService)
 local PetService = require(script.Parent.PetService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 local WeatherService = require(script.Parent.WeatherService)
 
 local Modules = script.Parent:WaitForChild("CityEvents")
@@ -217,7 +218,7 @@ local function join(run: Run, actor: Actor)
 		return
 	end
 	run.Joined[actor.UserId] = true
-	StateService.increment(actor, { "Stats", "events_joined" }, 1)
+	StatsService.add(actor, "events_joined")
 	AnalyticsHub.custom(actor, "event_joined", nil, { run.Id })
 end
 

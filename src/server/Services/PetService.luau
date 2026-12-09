@@ -22,6 +22,7 @@ local ClockService = require(script.Parent.ClockService)
 local EconomyService = require(script.Parent.EconomyService)
 local PolicyFlags = require(script.Parent.PolicyFlags)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 
 local PetService = {}
 
@@ -36,7 +37,6 @@ local SLOTS_PUBLIC = { "Slots" }
 local FOLLOWERS_PUBLIC = { "Followers" }
 local FOLLOWERS_PATH = { "Followers" }
 local FOLLOWER_CAP_PATH = { "Session", "FollowerCap" }
-local FUSED_STAT = { "Stats", "pets_fused" }
 local ENTOURAGE_PASS = "entourage"
 local FUSE_NOTICES: { [string]: string } = {
 	favorite = "Pets.Favorite",
@@ -274,6 +274,9 @@ function PetService.addAura(actor: Actor, uid: string, auraId: string): (boolean
 	copy.Auras = list
 	write(actor, uid, copy)
 	publish(actor)
+	if record.Slot and record.Slot.Kind == "showcase" then
+		StatsService.add(actor, "auras_gained")
+	end
 	return true, replaced
 end
 
@@ -282,7 +285,7 @@ function PetService.addToIndex(actor: Actor, petId: string): boolean
 		return false
 	end
 	StateService.set(actor, { "Index", petId }, true)
-	StateService.increment(actor, { "Stats", "index_new" }, 1)
+	StatsService.add(actor, "index_new")
 	PetService.IndexChanged:Fire(actor)
 	return true
 end
@@ -530,7 +533,7 @@ function PetService.fuse(actor: Actor, uids: { string }): (boolean, any)
 	end
 	write(actor, uid, fused)
 	StateService.set(actor, FOLLOWERS_PATH, followers)
-	StateService.increment(actor, FUSED_STAT, 1)
+	StatsService.add(actor, "pets_fused")
 	publish(actor)
 	return true, {
 		Uid = uid,

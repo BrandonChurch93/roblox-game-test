@@ -16,6 +16,7 @@ local ClockService = require(script.Parent.ClockService)
 local EconomyService = require(script.Parent.EconomyService)
 local EggService = require(script.Parent.EggService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 
 local SprintService = {}
 
@@ -78,6 +79,7 @@ function SprintService.stun(actor: Actor, seconds: number)
 	end)
 end
 
+-- Levels from XP are earned by training or getaways and count as sprint_levels; a Sprint Shake must set Level without this.
 function SprintService.addXp(actor: Actor, amount: number): number
 	local sprint = (actor.Data :: Types.PlayerData).Sprint
 	local level = sprint.Level
@@ -94,6 +96,7 @@ function SprintService.addXp(actor: Actor, amount: number): number
 	end
 	StateService.set(actor, XP_PATH, xp)
 	if level ~= sprint.Level then
+		StatsService.add(actor, "sprint_levels", level - sprint.Level)
 		StateService.set(actor, LEVEL_PATH, level)
 		SprintService.refresh(actor)
 		if actor.Player then

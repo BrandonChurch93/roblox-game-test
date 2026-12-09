@@ -22,6 +22,7 @@ local ResidentService = require(Services.ResidentService)
 local RoleService = require(Services.RoleService)
 local ShowcaseService = require(Services.ShowcaseService)
 local StateService = require(Services.StateService)
+local StatsService = require(Services.StatsService)
 
 local RaccoonRaid = {}
 
@@ -207,7 +208,7 @@ local function freeHold(hold: Hold, by: Actor?)
 		end
 	end
 	if by and by.Data then
-		StateService.increment(by, { "Stats", "pets_saved" }, 1)
+		StatsService.add(by, "pets_saved")
 		RoleService.count(by, "pets_saved")
 		if context then
 			context.notify(by, "Events.You.StashFreed", { pet = petName(hold.PetId) })
@@ -309,7 +310,7 @@ local function bonkRaccoon(run: any, raccoon: Raccoon, bonker: Actor)
 		setPetAway(taken, false)
 		raccoon.Taken = nil
 		run.State.Saved += 1
-		StateService.increment(bonker, { "Stats", "pets_saved" }, 1)
+		StatsService.add(bonker, "pets_saved")
 		RoleService.count(bonker, "pets_saved")
 		local owner = if taken.OwnerId ~= 0 then ActorService.byUserId(taken.OwnerId) else nil
 		if owner and owner ~= bonker then

@@ -24,6 +24,7 @@ local PetService = require(script.Parent.PetService)
 local RoleService = require(script.Parent.RoleService)
 local ShowcaseService = require(script.Parent.ShowcaseService)
 local StateService = require(script.Parent.StateService)
+local StatsService = require(script.Parent.StatsService)
 local VehicleService = require(script.Parent.VehicleService)
 local ZoneService = require(script.Parent.ZoneService)
 
@@ -268,10 +269,10 @@ local function finish(actor: Actor, race: Race, seconds: number)
 		end
 	end
 	if medal then
-		StateService.increment(actor, { "Stats", "race_medals" }, 1)
+		StatsService.add(actor, "race_medals")
 		RoleService.count(actor, "race_medals")
 		if medal == RaceCourse.medalOrder()[1] then
-			StateService.increment(actor, { "Stats", "gold_medals" }, 1)
+			StatsService.add(actor, "gold_medals")
 		end
 	end
 	publish(actor)
