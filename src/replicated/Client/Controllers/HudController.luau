@@ -246,6 +246,11 @@ end
 
 local watchedJump: GuiObject? = nil
 
+-- Left handed mirrors only on touch: a keyboard or pad has no thumb cluster to move.
+local function mirrored(): boolean
+	return InputController.device() == "Touch" and StateController.get({ "Settings", "LeftHanded" }) == true
+end
+
 local function layoutQuick()
 	-- The engine moves its jump button after a viewport change, later than Layers.Changed, so the arc follows the button itself.
 	local jump = jumpButton()
@@ -281,8 +286,10 @@ local function layoutQuick()
 				step = (highest - angle) / (#shown - 1)
 			end
 		end
+		local flip = mirrored()
 		for _, holder in shown do
-			holder.Position = UDim2.fromOffset(center.X - math.cos(angle) * reach, center.Y - math.sin(angle) * reach)
+			local x = center.X - math.cos(angle) * reach
+			holder.Position = UDim2.fromOffset(if flip then inner.X - x else x, center.Y - math.sin(angle) * reach)
 			angle += step
 		end
 	else
@@ -330,6 +337,10 @@ local function layout()
 	end
 	local side = Rail.width() + Theme.Layout.HudMargin + Theme.Space.XL
 	strip:setMaxWidth(design.X - 2 * side)
+	local flip = mirrored()
+	rail:setMirrored(flip)
+	rail.Instance.AnchorPoint = Vector2.new(if flip then 0 else 1, 0)
+	rail.Instance.Position = UDim2.fromScale(if flip then 0 else 1, 0)
 	local touch = InputController.device() == "Touch"
 	bottomLift = if driving then drive:dialHeight() + Theme.Space.M elseif touch then HUD.TouchBottomLift else 0
 	bottom.Position = UDim2.new(0.5, 0, 1, -bottomLift)
@@ -770,6 +781,7 @@ function HudController.start()
 	layout()
 	Layers.Changed:Connect(layout)
 	InputController.DeviceChanged:Connect(layout)
+	StateController.observe({ "Settings", "LeftHanded" }, layout)
 	bottom:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshToasts)
 	root:GetPropertyChangedSignal("Visible"):Connect(refreshToasts)
 	strip.Instance:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshBanner)

@@ -68,6 +68,13 @@ function Rail.setBadge(self: Rail, name: string, count: number?, dot: boolean?)
 	end
 end
 
+-- Mirrored, the row runs the other way so the Shop stays at the outer edge on either side.
+function Rail.setMirrored(self: Rail, mirrored: boolean)
+	for index, item in ITEMS do
+		self._entries[item.Name].Button.Instance.LayoutOrder = if mirrored then #ITEMS + 1 - index else index
+	end
+end
+
 function Rail.pulse(self: Rail, name: string)
 	local entry = self._entries[name]
 	if entry then

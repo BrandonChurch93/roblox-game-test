@@ -74,5 +74,10 @@ return {
 		ButtonL3 = "LS",
 		ButtonStart = "Start",
 		ButtonSelect = "Back",
+		Thumbstick1 = "Left stick",
+		DPadUp = "Pad up",
+		DPadRight = "Pad right",
+		DPadDown = "Pad down",
+		DPadLeft = "Pad left",
 	},
 }

@@ -7,10 +7,10 @@ local DailyRules = require(Shared.DailyRules)
 local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local RewardText = require(Shared.RewardText)
-local Game = require(Shared.Config.Game) :: any
 local Rewards = require(Shared.Config.Rewards) :: any
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
+local CodeEntry = require(UI.CodeEntry)
 local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
@@ -61,7 +61,7 @@ local function build(context: { close: () -> (), args: any })
 	local firstFocus: GuiObject? = nil
 	local readySignature = ""
 	local potionLeft: TextLabel? = nil
-	local codeBox: TextBox? = nil
+	local codeEntry: CodeEntry.CodeEntry? = nil
 	local later: () -> ()
 
 	local function keep<X>(object: X): X
@@ -312,7 +312,7 @@ local function build(context: { close: () -> (), args: any })
 		}))
 	end
 
-	local function codesCard(parent: Instance, order: number)
+	local function codesCard(parent: Instance, order: number, typed: string)
 		local face = Make.fill("Sand", { Name = "Codes", Size = UDim2.new(0, 0, 0, COMPONENT.RewardCardHeight), LayoutOrder = order }, parent)
 		Make.flex(face)
 		Make.corner(face, "Medium")
@@ -321,53 +321,11 @@ local function build(context: { close: () -> (), args: any })
 		Make.label(T.Codes, { Size = "Title", Font = "Display", Text = LINE, On = "Sand" }, { LayoutOrder = 1 }, face)
 		Make.label(T.CodesLine, { Size = "Body", Font = "Body", Text = SOFT, On = "Sand" }, { LayoutOrder = 2 }, face)
 		Make.flex(Make.frame({ Name = "Spacer", LayoutOrder = 3 }, face))
-		local row = Make.frame({ Name = "Entry", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4 }, face)
-		Make.list(row, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
-		local box = Make.new("TextBox", {
-			Name = "Code",
-			Size = UDim2.new(0, COMPONENT.RewardCodeWidth, 0, COMPONENT.ButtonHeight.Small),
-			BackgroundColor3 = Theme.color("Paper"),
-			BorderSizePixel = 0,
-			ClearTextOnFocus = false,
-			Text = if codeBox then codeBox.Text else "",
-			PlaceholderText = T.CodePlaceholder,
-			PlaceholderColor3 = Theme.text(MUTED, "Paper"),
-			TextColor3 = Theme.text(LINE, "Paper"),
-			FontFace = Theme.font("Heading"),
-			TextSize = Theme.Size.Label,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			LayoutOrder = 1,
-		}, row)
-		Make.flex(box)
-		Make.corner(box, "Small")
-		Make.stroke(box, "Regular", LINE)
-		Make.padding(box, Theme.Space.M, 0)
-		box:GetPropertyChangedSignal("Text"):Connect(function()
-			if #box.Text > Game.Net.CodeMaxLength then
-				box.Text = string.sub(box.Text, 1, Game.Net.CodeMaxLength)
-			end
-		end)
-		codeBox = box
-		local function redeem()
-			local code = box.Text
-			if code == "" then
-				return
-			end
-			task.spawn(function()
-				if request("RedeemCode", code) and running then
-					box.Text = ""
-				end
-			end)
-		end
-		box.FocusLost:Connect(function(enter: boolean)
-			if enter then
-				redeem()
-			end
-		end)
-		keep(Button.new({ Text = T.Redeem, Variant = "primary", Size = "Small", Parent = row, LayoutOrder = 2, Name = "Redeem", OnActivated = redeem }))
+		codeEntry = keep(CodeEntry.new({ Parent = face, LayoutOrder = 4, Text = typed }))
 	end
 
 	local function render()
+		local typed = if codeEntry then codeEntry:text() else ""
 		for _, object in owned do
 			object:Destroy()
 		end
@@ -386,7 +344,7 @@ local function build(context: { close: () -> (), args: any })
 		if StateController.get({ "Session", "Policy", "PaidRandomRestricted" }) ~= true then
 			potionCard(cards, 1)
 		end
-		codesCard(cards, 2)
+		codesCard(cards, 2, typed)
 	end
 
 	local function signature(): string

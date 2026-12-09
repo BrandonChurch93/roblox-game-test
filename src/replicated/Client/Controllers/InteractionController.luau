@@ -51,7 +51,9 @@ local SERVICE_RANGE: number = Balance.ServicePromptStuds
 local SERVICE_TAG = "ServicePoint"
 local LIFT_CALL_TAGS = { SERVICE_TAG, "LiftCall" }
 local HOME_SIGN = "home_sign"
-local SERVICE_SCREENS: { [string]: string } = { treadmill_shop = "Gym", upgrades_and_egg_sell = "EggLab", dealership = "Dealership", vehicle_customize = "Tune", jobs_and_roles = "Jobs", roles = "Roles", rescue_drop = "Jobs", patrol_beat = "Jobs", outfits = "Outfits", rank_and_index = "Rank", [HOME_SIGN] = "Home" }
+local HOME_MAILBOX = "home_mailbox"
+local SERVICE_SCREENS: { [string]: string } = { treadmill_shop = "Gym", upgrades_and_egg_sell = "EggLab", dealership = "Dealership", vehicle_customize = "Tune", jobs_and_roles = "Jobs", roles = "Roles", rescue_drop = "Jobs", patrol_beat = "Jobs", outfits = "Outfits", rank_and_index = "Rank", [HOME_SIGN] = "Home", [HOME_MAILBOX] = "Rewards" }
+local HOME_POINTS: { [string]: string } = { HomeSign = HOME_SIGN, Mailbox = HOME_MAILBOX }
 local TURNTABLE_SCREEN = "Dealership"
 local NEST_REASONS: { [string]: string } = {
 	too_far = Text.Eggs.TooFar,
@@ -158,9 +160,16 @@ local function nearService(position: Vector3): string?
 		end
 	end
 	local home = ownHome()
-	local sign = home and home:FindFirstChild("HomeSign")
-	if sign and sign:IsA("Model") and (sign:GetPivot().Position - position).Magnitude <= bestDistance then
-		best = HOME_SIGN
+	if home then
+		for name, service in HOME_POINTS do
+			local point = home:FindFirstChild(name)
+			if point and point:IsA("Model") then
+				local distance = (point:GetPivot().Position - position).Magnitude
+				if distance <= bestDistance then
+					best, bestDistance = service, distance
+				end
+			end
+		end
 	end
 	return best
 end
