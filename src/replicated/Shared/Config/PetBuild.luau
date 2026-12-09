@@ -582,6 +582,32 @@ return {
 			{ Shape = "disc", Anchor = "Top", At = { 0, 0.1, 0 }, Size = { 0.82, 0.3 }, Role = "Gold" },
 			{ Shape = "ring", Anchor = "Top", At = { 0, 0.34, 0 }, Radius = 0.33, Count = 5, Size = { 0.16, 0.32, 0.16 }, Role = "Gold" },
 		},
+		-- Tied to the back and floating well over the head, so the silhouette says balloon from any side.
+		balloon = {
+			{ Shape = "rod", Anchor = "Back", From = { 0.25, 0.1, 0.3 }, To = { 0.6, 2.3, 0.6 }, Size = { 0.05 }, Role = "Paper" },
+			{ Shape = "ball", Anchor = "Back", At = { 0.6, 2.3, 0.6 }, Size = { 0.22 }, Role = "Accent" },
+			{ Shape = "ell", Anchor = "Back", At = { 0.6, 2.98, 0.6 }, Size = { 1.2, 1.4, 1.2 }, Role = "Accent" },
+			{ Shape = "ball", Anchor = "Back", At = { 0.38, 3.25, 0.2 }, Size = { 0.24 }, Role = "Paper" },
+		},
+		confetti = {
+			{ Shape = "box", Anchor = "Back", At = { -0.35, 0.08, -0.3 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, 25, 10 }, Role = "Glass" },
+			{ Shape = "box", Anchor = "Back", At = { 0.32, 0.1, 0 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, -40, -8 }, Role = "Leaf" },
+			{ Shape = "box", Anchor = "Back", At = { -0.1, 0.12, 0.38 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, 70, 6 }, Role = "Pink" },
+			{ Shape = "box", Anchor = "Back", At = { 0.42, 0.06, 0.55 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, 10, -12 }, Role = "Glass" },
+			{ Shape = "box", Anchor = "Back", At = { -0.46, 0.05, 0.5 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, -60, 12 }, Role = "Navy" },
+			{ Shape = "box", Anchor = "Back", At = { 0.05, 0.13, -0.12 }, Size = { 0.26, 0.06, 0.16 }, Turn = { 0, 35, 0 }, Role = "Navy" },
+			{ Shape = "box", Anchor = "Top", At = { -0.26, 0.05, 0.1 }, Size = { 0.24, 0.06, 0.15 }, Turn = { 0, -20, 8 }, Role = "Leaf" },
+			{ Shape = "box", Anchor = "Top", At = { 0.3, 0.04, -0.08 }, Size = { 0.24, 0.06, 0.15 }, Turn = { 0, 50, -8 }, Role = "Glass" },
+			{ Shape = "box", Anchor = "Top", At = { 0.02, 0.08, 0.28 }, Size = { 0.24, 0.06, 0.15 }, Turn = { 0, 80, 0 }, Role = "Pink" },
+		},
+		-- Held crosswise in the mouth: a round bow on one side, the teeth on the other.
+		key = {
+			{ Shape = "rod", Anchor = "Snout", From = { -0.85, -0.28, -0.35 }, To = { 0.55, -0.28, -0.35 }, Size = { 0.14 }, Role = "Gold" },
+			{ Shape = "disc", Anchor = "Snout", At = { 0.78, -0.28, -0.35 }, Size = { 0.62, 0.12 }, Turn = { 0, 0, 90 }, Role = "Gold" },
+			{ Shape = "disc", Anchor = "Snout", At = { 0.78, -0.28, -0.35 }, Size = { 0.28, 0.14 }, Turn = { 0, 0, 90 }, Role = "Accent" },
+			{ Shape = "box", Anchor = "Snout", At = { -0.78, -0.46, -0.35 }, Size = { 0.12, 0.24, 0.12 }, Role = "Gold" },
+			{ Shape = "box", Anchor = "Snout", At = { -0.56, -0.43, -0.35 }, Size = { 0.12, 0.18, 0.12 }, Role = "Gold" },
+		},
 		scarf = {
 			{ Shape = "disc", Anchor = "Neck", At = { 0, 0, 0 }, Size = { 1.3, 0.32 }, Role = "Accent" },
 			{ Shape = "ell", Anchor = "Neck", At = { 0.32, -0.32, -0.5 }, Size = { 0.32, 0.65, 0.14 }, Role = "Accent", Turn = { -10, 0, 12 } },
