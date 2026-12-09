@@ -79,3 +79,84 @@ Critics' changes, in short:
 - Map (6): layout passes (hangars sit east of the map's spot, plots faint); Uptown's west, south and northeast faces are rock walls into water; downtown row 3 and the Paws block blank slabs; Skyport a slab on the water; sand slivers along the downtown notch and west coast; a thin light line across the beach; a dark band on the frame's left edge.
 
 Round 2 finals (lower of mine and the critic's): hills 6.5/6, neon 5.5/6.5, skyport 7/6.5, ember 6/6, cloud 6/6, map 6. Skyport day passes; every other surface goes to round 3.
+
+## Round 3 · 2026-12-09, commits 8fc4565, b62beaa, a82e440, 6d171ac, d51cd9a
+
+Fixes:
+
+- Hills: four villa wall tones and four roof tones, alternating eaves, stone lanes.
+- Ember: huts in four heights and four wall tones with a glowing band; cracks on the cut and shelf walls; the obsidian arch's cracks are lamps at night.
+- Skyport: runway aiming point, touchdown bars and center line lights.
+- Cloud:
+  - Lobed rim puffs and mounds in three tones.
+  - Mounds stand 7 studs proud.
+  - A crystal pocket kind: pointed glass prisms around a star core that lights at night.
+- Neon:
+  - Court kiosks get a neon band and a lit window.
+  - Vending machines stand back to back in pairs.
+  - Pockets spread at random over each zone rather than filling from its north edge; caps raised.
+- Signs glow brighter at night (`SignNightBrightness`).
+- Hedges vary in size.
+
+Shots are in `kit/captures/tmp/g12/r3/<district>/`. A district's shots were taken again wherever a fix shows; round 2 shots that no fix touches were copied across so each critic sees a full set. Cloud eye3 moved to a clear spot on the east side (2530,-1420 looking at 2420,-1300).
+
+My notes:
+
+- Hills day 7.5:
+  - Works: villa walls and roofs now differ house to house (W35, eye2); W19 and W20 strong.
+  - Weak: the hill road at eye level is still trees, lamps and rail only (eye1); slab seams on the shoulder.
+- Hills night 7.5: W35 lit and varied; the lane in eye4 has lamps both sides.
+- Neon day 7:
+  - Works: courts, banded kiosks and poles read from the bridge (W21); tower, gate and market strong (eye1).
+  - Weak: not darker than the city by day; eye3's foreground is still a wide cobblestone field.
+- Neon night 8:
+  - Works: W21, W22, W23, eye1 and eye2 glow from front to back.
+  - Weak: eye3's foreground is dark.
+- Skyport day 7.5: W26 now shows threshold, touchdown bars, aiming marks and center lights under the cloud stair.
+- Skyport night 7:
+  - Works: the terminal glows warm.
+  - Weak: the runway's center lights are small at distance (eye3); the terminal's name board stays an unlit dark panel; one hangar window unlit (eye2).
+- Ember day 7: huts differ in height and color, with bands (eye1, W27); W27 a strong landmark shot.
+- Ember night 7:
+  - Works: hut bands glow (eye1); the arch's cracks light the arch road (eye2).
+  - Weak: the cut wall is still mostly plain.
+- Cloud day 7.5: crystals, lobed rims and star trees fill the arrival (W29, eye1, eye2); eye3 backlit with a plain foreground.
+- Cloud night 7.5: W30 strong; the crystal core lights its cluster (eye2_crystal_night).
+
+Critics' changes, in short:
+
+- Hills (day 7, night 6):
+  - Works: villas now vary; W19 store-page quality; W20's habitat reads special.
+  - Day: no vineyards at eye level; the hill road (eye1) and the eye2 lawn are bare; shoulder seams (eye1); the west flank a sheer face (W32), a steep bare slope (W34).
+  - Night: redwood crowns a flat dark mass with no glow of their own (eye3); the right side of the hill road unlit; the grove sign dark; gate sub-lines too small.
+- Neon (day 6, night 7):
+  - Works: tower landmark; night ambience; the dance floor.
+  - Empty ground in eye2 and eye3.
+  - No covered alleys (W22 open sky).
+  - Blocks one flat box type with the same billboard; day windows near white.
+  - The habitat has no gate or ring.
+  - Small signs; a vertical seawall.
+- Skyport (day 6, night 6, round 2 day was 7 from another critic):
+  - Works: W25 the best frame.
+  - Bare asphalt in eye3's foreground; no yellow taxi lines or hold bars.
+  - Dash marks on the bridge's side face (W24); the island a vertical wall.
+  - Lit canopy columns blow out near white.
+  - Small hangar plates; the gate sign illegible; the terminal sign unlit at night.
+  - Every car blue.
+  - The cloud a flat blob at night.
+- Ember (day 6, night 7):
+  - Works: night carries the mood; W28 near store-page quality.
+  - Rock reads brown by day.
+  - No steam seen; the plume a stack of hard spheres with a near white top.
+  - Arch road bare; the arch's foot in the wall top.
+  - Gray pillars at the caldera rim; the shelf a low lip.
+  - "Floating crescent" over the caldera: the sky's moon, not a part (round 2 note).
+- Cloud (day 6, night 6):
+  - The temple small, gray and unlit at night; the island one puff from the city (W32); a flat horizon band.
+  - Bare ground in the lower frame (eye2, eye3, W29).
+  - Puff crease lines; the arch's patchy stripes.
+  - Crystals see-through with two white discs at the base.
+  - Brown nest bases, an orange slide.
+  - Trees read as dotted bulbs, not stars.
+
+Round 3 finals (lower of mine and the critic's): hills 7/6, neon 6/7, skyport 6/6, ember 6/7, cloud 6/6. Hills day, Neon night and Ember night pass; the rest go to round 4.
