@@ -882,7 +882,7 @@ return {
 		Name = "TextOnDark",
 		Title = "Sun",
 		Mark = "Sun",
-		LiftStuds = 2.6,
+		LiftStuds = 1.6,
 		MaxDistanceStuds = 130,
 	},
 	Showcase = {

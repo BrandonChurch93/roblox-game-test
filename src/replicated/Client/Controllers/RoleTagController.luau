@@ -44,9 +44,12 @@ local function characterOf(key: string): (Model?, Player?)
 	return if body and body:IsA("Model") then body else nil, nil
 end
 
-local function displayName(key: string, character: Model, player: Player?): string
+local function displayName(key: string, entry: any, character: Model, player: Player?): string
 	if player then
 		return player.DisplayName
+	end
+	if type(entry.Name) == "string" and entry.Name ~= "" then
+		return entry.Name
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	return if humanoid and humanoid.DisplayName ~= "" then humanoid.DisplayName else key
@@ -151,7 +154,7 @@ local function plateOf(key: string, entry: any, character: Model, player: Player
 	local roleId = if type(entry.Role) == "string" and Roles.ById[entry.Role] then entry.Role else DEFAULT_ROLE
 	local row = if type(entry.Title) == "string" then TitleRules.row(entry.Title) else nil
 	return {
-		Name = displayName(key, character, player),
+		Name = displayName(key, entry, character, player),
 		Role = roleId,
 		Title = if row then row.Name else nil,
 		Vip = entry.Vip == true,
