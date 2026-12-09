@@ -207,3 +207,102 @@ My notes:
 - Cloud night 7.5:
   - Works: the temple trim glows and the crown star shines from across the island (W30, eye1, eye2); the crystals read solid with a lit core (crystal_night).
   - Weak: eye3's foreground is still bare.
+
+Critics' changes, in short:
+
+- Hills (day 7, night 6): no vineyard shown; bare hill road and lawns; shoulder seams; the grove sign unreadable; redwood crowns dark at night; hedges read as boxes.
+- Neon (day 6, night 7): not darker than the city at noon; no covered alleys; empty plazas (eye2, eye3, W23); box buildings; a vertical seawall.
+- Skyport (day 6, night 6): a bare runway foreground; the cloud island unlit at night; signs read as dark panels; some hangar windows unlit; every car blue; streaks on the bridge side (W24); an empty terminal hall.
+- Ember (day 6, night 6): huts share one silhouette; the cliff road bare (eye2); seams on the cliff slabs; too dark at night; the moon read as an artifact; no vents seen at night; the plume a stack of spheres.
+- Cloud (day 6, night 6): an empty lower frame; a lamp pole through a mound; shadow patches; a flat horizon; the temple gray at night; crystals with no glow; tube arches; trees read as lollipops; small signs.
+
+Round 4 finals (lower of mine and the critic's): hills 7/6, neon 6/7, skyport 7/6, ember 7/6, cloud 6/6. Hills day, Neon night, Skyport day and Ember day pass; the rest go to round 5, the last round G12.4 allows.
+
+## Round 5 · 2026-12-09, commits 9b41409 and 1c0c575
+
+Fixes:
+
+- Neon:
+  - A zone grade can carry a Day table that applies only from 07:00 to 19:30, faded in and out over 1.5 hours (`Lighting.ZoneDayWindow`).
+  - Neon's Day table: Brightness -1.4, a lavender tint, violet air (AtmosphereColor, AtmosphereDecay, Density +0.08, Haze +0.6) and a deeper outdoor ambient.
+  - At noon Lighting.Brightness reads 1.86 in Neon. Night is untouched.
+  - Glow Alley has a translucent canopy over the lane (tagged CameraBlocker). It runs from 12 to 60 studs along the lane.
+  - A "post" pocket kind fills ground no other kind fits: a neon pole, a planter and a bin.
+  - The pocket gap is 5 and the minimum radius is 4. The cap is 150, all 150 placed.
+- Ember:
+  - Each caldera vent has a lamp: a glowing ball at its mouth with a 20 stud light, on at night.
+  - Village huts take one of three roofs in turn: the stepped cap, a four-tier spire, or a low cap with an obsidian dome.
+  - The plume's glow balls give off soft orange haze.
+- Cloud:
+  - Crystal tips are neon and cast no shadow.
+  - Puffs keep 0.8 studs clear of a lamp's foot.
+  - The temple star has a 52 stud light.
+- Skyport: runway edge lights every 24 studs and larger; centerline lights; bigger lights on the launch rail.
+- Hills:
+  - The redwood uplights reach 60 studs at brightness 4.
+  - The grove sign board is 28 by 4.8.
+  - The fill keep-off circle is 116 studs, so pockets come closer to the plaza.
+
+Shots are in `kit/captures/tmp/g12/r5/<district>/`. New shots wherever a fix shows; round 4 shots that no fix touches were copied across. New: Hills vineyard golden and night; Ember eye3_caldera_night_vents; Neon W22 by day.
+
+Not fixable here, carried in writing to the quality loop:
+
+- The car colors (see round 4).
+- The hill road's bank seams.
+- The share of lit hangar windows: 0.75 to 0.9 by design (`Lighting.LitWindowShare`).
+- The sign backing panels.
+- The island underside at night.
+- Neon's box buildings and seawall.
+- Ember's cliff road.
+
+My notes:
+
+- Hills day 7, night 7:
+  - Works: W35 at night is varied and warm.
+  - Weak: the vineyard terrace reads as a pale slab; the hill road is bare; the grove sign is still hard to read.
+- Neon day 7, night 7.5:
+  - Works: noon reads violet and dimmer; the neon trim leads. eye2 and eye3 are full of vending and posts, and W22 reads as a covered lane.
+  - Weak: eye1 is half bare road; the buildings are boxes.
+- Skyport day 7, night 6.5:
+  - Works: the runway edge lights read (eye3_runway_night).
+  - Weak: every car is blue (eye2_hangars_night); the runway foreground is bare.
+- Ember day 6.5, night 7.5:
+  - Works: W28 and eye3 at night: lit vents, glowing creatures, rim glow.
+  - Weak: the plume still reads as balls by day; huts share one wall.
+- Cloud day 6.5, night 7:
+  - Works: crystal tips glow (crystal_night); the temple star reads (W30).
+  - Weak: the tube arch; uniform domes; bare lower frames.
+
+Critics' changes, in short:
+
+- Hills (day 6, night 6):
+  - Works: W19 and W20 are about 8.
+  - The vineyard is a flat slab with hard cut edges, pale gray at night and unlit.
+  - The hill road and the villa lanes are bare; shoulder seams.
+  - The grove sign is unreadable; a ball tree with a peach trunk by the redwoods; a blown lamp globe.
+- Skyport (day 6, night 6):
+  - Works: W25 is about 8; the mood is right; the night ambience is good.
+  - Bare foregrounds (eye3, W26, taxiway).
+  - The hangar sign text turned on its plate (W25); small gate text; the terminal fascia is thin and edge-on.
+  - The island edge is a vertical rim; streaks on the bridge side.
+  - The cloud reads as a ring of spheres from afar and flat at night; the habitat is unlit at night.
+- Ember (day 6, night 7):
+  - Works: the volcano landmark; W27 and W28 at night are near 8.
+  - The cliff road is bare; the shore is a vertical lip; the huts share one wall.
+  - Pedestals are pale and off palette; a gray box wall in the caldera; lavender guardrails.
+  - The village sign is small; the plume is solid spheres.
+  - A bright orange blob in the night sky (W28): the plume's glow ball seen from above.
+- Cloud (day 6, night 6):
+  - Works: the style holds; the night is bright and walkable.
+  - Bare lower frames; the lamp before a wall of identical domes.
+  - The island is one puff from the city; a flat haze band at the edge.
+  - Temple stone is gray-brown; pedestal bases are wood; the bus stop is teal.
+  - Patchy arches; box crystals; trees with no star shape; one dome repeated.
+- Neon (day 6, night 7):
+  - Works: reads darker than the city at noon, as the mood line asks; Pixel Plaza and the approach are the best frames.
+  - Between the landmarks, an open cobble lot of near-identical kiosks: no tall facades or covered streets.
+  - The same navy body, neon outline and three-stripe billboard on most buildings; peach day windows in the alley.
+  - The alley awning hangs with no supports and cuts a facade; the guardians are not seen at night; no entry arch or name.
+  - A vertical seawall; the tower is small in W32.
+
+Round 5 finals (lower of mine and the critic's): hills 6/6, neon 6/7, skyport 6/6, ember 6/7, cloud 6/6. Neon night and Ember night pass. Round 5 was the last round G12.4 allows. The other eight surfaces and the map (6 from round 2) are carried to the quality loop with the critics' three changes ("Carried to the quality loop" in PROGRESS).
