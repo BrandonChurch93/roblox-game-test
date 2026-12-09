@@ -192,13 +192,29 @@ local function sampleRoute(m: any, id: string): ({ { number } }, { string })
 	local params = deckParams()
 	local samples: { { number } } = {}
 	local misses: { string } = {}
-	for _, point in flatLine do
+	local step = m.Races.Rivals.SampleStuds
+	local function add(point: Vector3)
 		local y = deckY(params, point)
 		if not y then
 			table.insert(misses, string.format("%.1f, %.1f", point.X, point.Z))
 			y = 0
 		end
 		table.insert(samples, { point.X, y :: number, point.Z })
+	end
+	-- Steps are laid out flat; on a climb the rise stretches a step past SampleStuds, so such a step is split.
+	for index, point in flatLine do
+		if index > 1 then
+			local before = flatLine[index - 1]
+			local last = samples[#samples]
+			local y = deckY(params, point) or 0
+			local rise = y - last[2]
+			local run = (point - before).Magnitude
+			local pieces = math.ceil(math.sqrt(run * run + rise * rise) / step - EPSILON)
+			for k = 1, pieces - 1 do
+				add(before:Lerp(point, k / pieces))
+			end
+		end
+		add(point)
 	end
 	return samples, misses
 end

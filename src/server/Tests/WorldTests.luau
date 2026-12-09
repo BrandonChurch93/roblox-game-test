@@ -374,7 +374,8 @@ return function(t: Runner.Context)
 			end
 		end)
 
-		t.test("every built race route runs along straight roads, and a ring route has its ring road", function()
+		t.test("every built race route runs along straight roads or its path road, and a ring route has its ring road", function()
+			local RaceRoads = require(script.Parent.Parent.Build.RaceRoads) :: any
 			for _, route in Races.Routes do
 				local extra = World.RaceBuild.Routes[route.Id]
 				if not extra then
@@ -384,20 +385,17 @@ return function(t: Runner.Context)
 					t.expect(extra.StartBearingDeg ~= nil).truthy()
 					local ring = road("sunset_loop")
 					t.expect(ring.Radius).equal(route.Ring.Radius)
+				elseif extra.Path then
+					t.expect(extra.StartInsetStuds > 0).truthy()
+					t.expect(road(extra.Path) ~= nil).truthy()
 				else
 					t.expect(extra.StartInsetStuds > 0).truthy()
 					for index = 1, #route.Points - 1 do
 						local a, b = route.Points[index], route.Points[index + 1]
-						local any = false
-						for _, row in World.Roads do
-							if row.Points and #row.Points == 2 and row.Kind ~= "hill" then
-								local mx, mz = (a[1] + b[1]) / 2, (a[2] + b[2]) / 2
-								if onLine(row, mx, mz) then
-									any = true
-								end
-							end
+						local ok, why = pcall(RaceRoads.leg, World, Vector3.new(a[1], 0, a[2]), Vector3.new(b[1], 0, b[2]))
+						if not ok then
+							error(`{route.Id} leg {index}: {why}`, 0)
 						end
-						t.expect(any).truthy()
 					end
 				end
 			end
