@@ -1016,6 +1016,20 @@ return {
 		Full = "Up to {count} pets each.",
 		Blocked = { Bonded = "Bonded", Favorite = "Favorite", Following = "Following", Paid = "Paid pet" },
 	},
+	NewsScreen = {
+		Title = "What is new",
+		Play = "Play",
+	},
+	PhotoMode = {
+		Title = "Photo",
+		HintKeyboard = "Move to fly. Hold the right mouse button to look.",
+		HintGamepad = "Left stick flies. Right stick looks.",
+		HintTouch = "Move to fly. Drag to look.",
+		Blur = "Blur",
+		Amount = "{value}%",
+		Exit = "Done",
+		Driving = "Step out of the car to take a photo.",
+	},
 	Leaderboards = {
 		Title = "Leaderboards",
 		Server = "This server",

@@ -11,7 +11,8 @@ local UIController = require(script.Parent.UIController)
 
 local InputController = {}
 
-export type Mode = "OnFoot" | "Driving"
+-- Photo turns every context off: the photo camera reads its own keys, and a stray Tab or pad tap opened a screen over it.
+export type Mode = "OnFoot" | "Driving" | "Photo"
 export type Device = "Keyboard" | "Gamepad" | "Touch"
 
 local FOLDER_NAME = "Input"

@@ -28,7 +28,13 @@ local UIController = {}
 
 export type Context = { close: () -> (), args: any }
 export type View = { Panel: Panel.Panel, FirstFocus: GuiObject?, Destroy: (() -> ())? }
-export type Screen = { Name: string, StudioOnly: boolean?, AdminOnly: boolean?, build: (context: Context) -> View }
+export type Screen = {
+	Name: string,
+	StudioOnly: boolean?,
+	AdminOnly: boolean?,
+	build: ((context: Context) -> View)?,
+	Launch: ((args: any?) -> ())?,
+}
 
 type Open = { Name: string, View: View }
 
@@ -131,8 +137,15 @@ function UIController.open(name: string, args: any?): boolean
 	if sheet then
 		UIController.closeSheet()
 	end
+	local launch = screen.Launch
+	if launch then
+		UIController.close()
+		launch(args)
+		return true
+	end
+	local build = screen.build :: (context: Context) -> View
 	local previous = current
-	local view = screen.build({ close = UIController.close, args = args })
+	local view = build({ close = UIController.close, args = args })
 	current = { Name = name, View = view }
 	opened += 1
 	if previous then
