@@ -576,7 +576,8 @@ return {
 			},
 			cloud = {
 				Gaps = { { 0, 18 }, { 90, 18 }, { 180, 18 }, { 270, 18 } },
-				Hedge = { EveryStuds = 7, SizeStuds = { 6, 8.5 }, SinkShare = 0.35, Colors = { "Cloud", "CloudShade" }, Trim = "Gold", TrimStuds = { 0.9, 1.2 }, Seed = 9101 },
+				-- A wide spread of sizes: puffs within two studs of each other read as one dome repeated round the ring (round 2).
+				Hedge = { EveryStuds = 6, SizeStuds = { 4.5, 10.5 }, SinkShare = 0.35, Colors = { "Cloud", "CloudShade" }, Trim = "Gold", TrimStuds = { 0.9, 1.2 }, Seed = 9101 },
 				-- x, z, height
 				StarTrees = { { -60, -50, 18 }, { 50, -72, 20 }, { 82, 20, 17 }, { 20, 78, 19 }, { -46, 62, 16 }, { -92, 0, 18 }, { 0, -100, 15 }, { 92, -58, 16 } },
 				-- White crowns and thin pale arches vanished against the cloud ground and the sky (round 1): pastel crowns, bigger stars, thicker crystal.

@@ -616,12 +616,17 @@ local function neonPocket(m: any, b: any, model: Instance, pocket: Pocket)
 		neonPole(m, b.Pole, group, (f * CFrame.new(wall[1] / 2 + 2.5, 0, nook.BackStuds - 1)).Position, pocket.Index)
 		m.Props.bin(m, group, (f * CFrame.new(-wall[1] / 2 - 2, 0, nook.BackStuds - 2)).Position)
 	else
+		-- Back to back in pairs, so a front shows from either side: a plain back read as a dark block (round 2 eye3).
 		local v = b.Vending
+		local pairsCount = math.ceil(v.Count / 2)
+		local back = v.Body[3] / 2 + v.GapStuds / 2
 		for q = 1, v.Count do
-			local x = (q - (v.Count + 1) / 2) * (v.Body[1] + v.GapStuds)
-			vending(m, v, group, f * CFrame.new(x, 0, 0), pocket.Index + q)
+			local column = math.ceil(q / 2)
+			local x = (column - (pairsCount + 1) / 2) * (v.Body[1] + v.GapStuds)
+			local turned = q % 2 == 0
+			vending(m, v, group, f * CFrame.new(x, 0, if turned then back else -back) * CFrame.Angles(0, if turned then math.pi else 0, 0), pocket.Index + q)
 		end
-		planter(m, b.Planter, group, f * CFrame.new(v.Count * (v.Body[1] + v.GapStuds) / 2 + b.Planter.Size[1] / 2 + 1, 0, 0) * CFrame.Angles(0, math.rad(90), 0), pocket.Index * 5)
+		planter(m, b.Planter, group, f * CFrame.new(pairsCount * (v.Body[1] + v.GapStuds) / 2 + b.Planter.Size[1] / 2 + 1, 0, 0) * CFrame.Angles(0, math.rad(90), 0), pocket.Index * 5)
 	end
 end
 
