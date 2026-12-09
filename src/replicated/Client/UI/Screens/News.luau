@@ -47,7 +47,7 @@ local function build(context: { close: () -> (), args: any })
 	local spacer = Make.frame({ Name = "Spacer", Size = UDim2.fromScale(1, 0), LayoutOrder = 0 }, panel.Body)
 	local body = Make.frame({ Name = "Stack", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, panel.Body)
 	Make.list(panel.Body, "V", 0)
-	Make.list(body, "V", Theme.Space.L)
+	Make.list(body, "V", if sheet then Theme.Space.M else Theme.Space.L)
 	local function center()
 		local scale = Layers.scale()
 		local content = body.AbsoluteSize.Y / scale
@@ -61,14 +61,15 @@ local function build(context: { close: () -> (), args: any })
 	table.insert(connections, body:GetPropertyChangedSignal("AbsoluteSize"):Connect(center))
 	task.defer(center)
 
-	local hero = Make.fill(HERO, { Name = "Hero", Size = UDim2.new(1, 0, 0, COMPONENT.NewsHeroHeight), LayoutOrder = 1 }, body)
+	local heroHeight: number = if sheet then COMPONENT.NewsHeroHeightSheet else COMPONENT.NewsHeroHeight
+	local hero = Make.fill(HERO, { Name = "Hero", Size = UDim2.new(1, 0, 0, heroHeight), LayoutOrder = 1 }, body)
 	Make.gradient(hero, HERO, COMPONENT.NewsHeroFillLow)
 	Make.corner(hero, "Large")
 	Make.stroke(hero, "Regular", "Ink")
 	Make.shadow(hero)
 	Make.padding(hero, Theme.Space.XL, Theme.Space.L)
 	Make.list(hero, "H", Theme.Space.L, { VerticalAlignment = Enum.VerticalAlignment.Center })
-	local wellSize: number = COMPONENT.NewsWell
+	local wellSize: number = if sheet then COMPONENT.NewsWellSheet else COMPONENT.NewsWell
 	local well = Make.fill(WELL, { Name = "Well", Size = UDim2.fromOffset(wellSize, wellSize), LayoutOrder = 1 }, hero)
 	Make.corner(well, "Pill")
 	Make.stroke(well, "Regular", "Ink")
@@ -87,7 +88,7 @@ local function build(context: { close: () -> (), args: any })
 	Make.flex(heading)
 
 	local list = Make.frame({ Name = "Lines", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, body)
-	Make.list(list, "V", Theme.Space.M)
+	Make.list(list, "V", if sheet then Theme.Space.S else Theme.Space.M)
 	local badgeSize: number = COMPONENT.NewsLineBadge
 	for order, line in (if entry then entry.Lines else {}) :: { string } do
 		local row = Make.frame({ Name = "Line" .. order, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, list)

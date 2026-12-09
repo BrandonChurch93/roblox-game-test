@@ -539,6 +539,8 @@ return {
 		NewsHeroHeight = 112,
 		NewsWellFill = "Sun",
 		NewsWell = 72,
+		NewsHeroHeightSheet = 80,
+		NewsWellSheet = 56,
 		NewsLineFill = "Sand",
 		NewsLineBadge = 32,
 		HomeSwatchSize = 88,
