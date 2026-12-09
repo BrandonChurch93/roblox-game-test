@@ -1363,9 +1363,15 @@ function Far.village(lot: Lot, _helpers: Helpers)
 		Kit.column(base - Vector3.yAxis * hut.SinkStuds, wallStuds + hut.SinkStuds, d, { Name = "HutWall", Color = lot.color(hut.Walls[n % #hut.Walls + 1]), Material = (Enum.Material :: any)[hut.Material], Parent = model })
 		Kit.column(base + Vector3.yAxis * (wallStuds - hut.Band.BelowStuds - hut.Band.Studs), hut.Band.Studs, d + hut.Band.ProudStuds, { Name = "HutBand", Color = lot.color(hut.Band.Color), Material = NEON, Decor = true, CastShadow = false, Parent = model })
 		local y = wallStuds
-		for _, tier in hut.Roof do
+		local roof = hut.Roofs[n % #hut.Roofs + 1]
+		for _, tier in roof.Tiers do
 			Kit.column(base + Vector3.yAxis * y, tier[2], d * tier[1], { Name = "HutRoof", Color = lot.color(tier[3]), Parent = model })
 			y += tier[2]
+		end
+		if roof.Dome then
+			local dome = d * roof.Dome[1]
+			Kit.ball(base + Vector3.yAxis * y, dome, { Name = "HutRoof", Color = lot.color(roof.Dome[2]), Parent = model })
+			y += dome / 2
 		end
 		Kit.ball(base + Vector3.yAxis * (y + hut.Crown.Studs * 0.3), hut.Crown.Studs, { Name = "HutCrown", Color = lot.color(hut.Crown.Color), Material = NEON, Decor = true, CastShadow = false, Parent = model })
 		local door = hut.Door

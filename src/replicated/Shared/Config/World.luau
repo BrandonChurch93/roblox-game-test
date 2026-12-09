@@ -192,15 +192,16 @@ return {
 			CenterWidthStuds = 1.2,
 			CenterDashStuds = 24,
 			CenterGapStuds = 16,
-			LightEveryStuds = 30,
+			-- At 0.9 every 30 the edge lights read as a few dots and the runway as a dark field at night (G12.4 round 4).
+			LightEveryStuds = 24,
 			LightOutStuds = 0.8,
-			LightStuds = { 0.9, 0.5 },
+			LightStuds = { 1.4, 0.7 },
 			Threshold = { Stripes = 8, LengthStuds = 30, SetbackStuds = 8, MarginStuds = 4, ClearStuds = 50 },
 			-- Touchdown bars, aiming blocks and centre lights: a centre dash and edge lines alone read as a road (G12.4 round 2).
 			-- Distances run in from the threshold end; offsets from the centre line to a mark's inner edge.
 			Aiming = { FromStuds = 150, LengthStuds = 40, OffsetStuds = 6, WidthStuds = 7 },
 			Touchdown = { FromStuds = 70, Pairs = 3, EveryStuds = 150, Bars = 3, LengthStuds = 24, OffsetStuds = 6, WidthStuds = 2.4, GapStuds = 1.6 },
-			CenterLight = { Studs = { 1.2, 0.14 } },
+			CenterLight = { Studs = { 2, 0.16 } },
 			-- Hold short marking where a taxiway meets the runway: two solid lines on the taxiway side, two dashed toward the runway (round 3: no taxi markings seen).
 			Hold = { BackStuds = 14, LineStuds = 0.9, GapStuds = 0.9, DashStuds = 3, DashGapStuds = 2 },
 			-- The east end of the runway is the Sky Launch cradle, so only the west end is marked.
@@ -333,7 +334,8 @@ return {
 			TieStuds = { 13, 0.8, 1.6 },
 			Tie = "BuildingWhite",
 			LightEveryStuds = 21,
-			LightStuds = 0.9,
+			-- At 0.9 the rail up to the cloud read as an unlit ladder from the runway at night (G12.4 round 4).
+			LightStuds = 2.2,
 			Light = "TaxiLight",
 			Pylon = { EveryStuds = 56, MaxHeightStuds = 260, Studs = 3.2, Color = "BuildingWhite", Band = "Sky.Orange" },
 			-- The rail starts under the sled; the pylons skip the cradle.
@@ -524,12 +526,13 @@ return {
 				-- x, z, trunk diameter, height
 				Redwoods = { { -40, -38, 11, 80 }, { 36, -52, 9, 70 }, { 58, 30, 12, 86 }, { -12, 48, 10, 74 }, { -70, 8, 8, 64 }, { 8, -26, 13, 92 }, { -48, -80, 9, 66 }, { 74, -56, 8, 62 }, { 20, 80, 9, 68 } },
 				-- Wide flat tiers read as a stack of pancakes, and a trunk to the full height poked out of the top tier (round 1).
-				Redwood = { FlareShare = 1.7, FlareStuds = 3, Roots = 5, RootStuds = { 7, 1.6 }, CrownFromShare = 0.42, TrunkShare = 0.72, Tiers = 7, TierShare = { 2.2, 0.55 }, TierHeightShare = 2.1, Bark = "Hills.Redwood", BarkDark = "Hills.RedwoodDark", Needles = "Hills.Needle", Uplight = { Studs = { 1.6, 0.5, 1 }, OutStuds = 1.2, Color = "WindowLit", Range = 44, Brightness = 2.4, AngleDeg = 40 } },
+				Redwood = { FlareShare = 1.7, FlareStuds = 3, Roots = 5, RootStuds = { 7, 1.6 }, CrownFromShare = 0.42, TrunkShare = 0.72, Tiers = 7, TierShare = { 2.2, 0.55 }, TierHeightShare = 2.1, Bark = "Hills.Redwood", BarkDark = "Hills.RedwoodDark", Needles = "Hills.Needle", Uplight = { Studs = { 1.6, 0.5, 1 }, OutStuds = 1.2, Color = "WindowLit", Range = 60, Brightness = 4, AngleDeg = 40 } },
 				Creek = { Points = { { 112, -32 }, { 60, -12 }, { 24, 4 }, { -8, 10 }, { -44, 30 }, { -80, 50 }, { -112, 40 } }, WidthStuds = 9, LiftStuds = 0.15, BankStuds = 1.6, BankLiftStuds = 0.5, Bank = "Stone", Color = "Water", Deep = "WaterShallow", Transparency = 0.2, Stones = 18, StoneStuds = { 1.4, 3 }, StoneColors = { "Rock", "RockWet", "Stone" }, Seed = 5311 },
 				Log = { From = { -33, 8 }, To = { -19, 32 }, DiameterStuds = 3.6, Color = "Hills.RedwoodDark", Stubs = 3 },
 				Ferns = { Count = 46, Fronds = 6, FrondStuds = { 3.4, 0.25, 1.1 }, LiftDeg = 35, Colors = "Hills.Fern", Seed = 5321, FromCenterStuds = 10 },
 				Duff = { Count = 14, RadiusStuds = { 6, 14 }, Color = "Hills.Duff", Seed = 5331 },
-				Sign = { Gap = 1, PostStuds = { 1.6, 11 }, BoardStuds = { 20, 3.4, 0.6 }, Board = "Hills.RedwoodDark", Text = "Hills.Cream" },
+				-- At 20 by 3.4 the board read as illegible from the plateau (G12.4 rounds 3 and 4).
+				Sign = { Gap = 1, PostStuds = { 1.6, 12.5 }, BoardStuds = { 28, 4.8, 0.6 }, Board = "Hills.RedwoodDark", Text = "Hills.Cream" },
 				Nests = { { -22, -14 }, { 30, -14 }, { 52, -24 }, { -60, -52 }, { -20, -62 }, { 12, -60 }, { 40, 54 }, { -40, 62 }, { -82, -20 }, { 80, 4 } },
 				GuardianPosts = { { 4, 28 }, { -10, -46 } },
 			},
@@ -543,7 +546,8 @@ return {
 				-- Lantern strings across each lane, at these distances from the middle.
 				-- Each string carries a warm light under its middle: without it the lane floor was black at dusk (round 1).
 				Lanterns = { AtStuds = { 24, 50 }, HeightStuds = 13, SagStuds = 1.6, EveryStuds = 3, BulbStuds = 1.1, WireStuds = 0.15, Wire = "Neon.Night", Bulbs = { "Neon.Pink", "Neon.Yellow", "Neon.Accent", "Neon.Orange" }, Light = { Color = "WindowLit", Range = 22, Brightness = 1.3 } },
-				Canopy = { AtStuds = { 34, 44 }, HeightStuds = 15, ThicknessStuds = 0.4, Colors = { "Neon.Violet", "Neon.Primary" }, Transparency = 0.35 },
+				-- Covered lanes from near the crossing to the wall, under the lowest block (16): a 10 stud canopy left the alley open sky (G12.4 round 4).
+				Canopy = { AtStuds = { 12, 60 }, HeightStuds = 15, ThicknessStuds = 0.4, Colors = { "Neon.Violet", "Neon.Primary" }, Transparency = 0.35 },
 				-- bearing, distance from the middle, which side of the lane (1 or -1)
 				Vending = { { 40, 30, 1 }, { 130, 32, -1 }, { 220, 28, 1 }, { 310, 34, -1 }, { 40, 46, -1 }, { 220, 46, -1 } },
 				VendingStuds = { 4, 7, 3 },
@@ -577,7 +581,7 @@ return {
 				Column = { DiameterStuds = { 3, 5 }, SpreadStuds = 6, Colors = { "Ember.Obsidian", "Ember.ObsidianLight", "Ember.Obsidian" }, Cap = "Ember.ObsidianLight", Seed = 8111 },
 				Vents = { { 10, -10 }, { -30, 25 }, { 62, 62 }, { -86, 0 }, { 35, -72 } },
 				-- Steam over the embers: the critics saw no steam vents in round 3, though the mood line asks for them.
-				Vent = { BaseStuds = { 7, 3.4 }, MouthStuds = 2.2, Color = "Ember.Stone", Glow = "Ember.Hot", Rate = 6, LifetimeSeconds = { 1.2, 2.4 }, SpeedStuds = { 3, 6 }, SizeStuds = 0.35, Steam = { Rate = 6, LifetimeSeconds = { 3, 5 }, SpeedStuds = { 5, 9 }, SizeStuds = { 3, 11 }, Transparency = { 0.3, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Smoke" } },
+				Vent = { BaseStuds = { 7, 3.4 }, MouthStuds = 2.2, Color = "Ember.Stone", Glow = "Ember.Hot", Rate = 6, LifetimeSeconds = { 1.2, 2.4 }, SpeedStuds = { 3, 6 }, SizeStuds = 0.35, Steam = { Rate = 6, LifetimeSeconds = { 3, 5 }, SpeedStuds = { 5, 9 }, SizeStuds = { 3, 11 }, Transparency = { 0.3, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Smoke" }, Light = { Range = 20, Brightness = 2.4 } },
 				Nests = { { 0, 15 }, { -10, -42 }, { 40, 0 }, { 15, 62 }, { -46, 8 }, { -52, -72 }, { 82, 38 }, { -30, 86 }, { 20, -46 }, { -84, 22 } },
 				GuardianPosts = { { -4, -22 }, { 6, 40 }, { -40, -58 } },
 			},
@@ -3105,7 +3109,16 @@ return {
 				-- Softer puffs in thicker drift smoke: the round 3 critic read the plume as a stack of hard spheres.
 				Transparency = { 0.15, 0.4 },
 				Colors = { "Ember.Stone", "Ember.Ash", "Ember.Smoke" },
-				Glow = { Count = 3, SizeStuds = { 20, 30 }, Color = "Ember.Glow", Transparency = 0.45, LightRange = 60, LightBrightness = 4 },
+				-- Seen from under the plume, a glow ball at 0.45 showed as a hard yellow crescent behind the first smoke ring (G12.4 round 4): the balls are faint and a lit haze carries the glow.
+				Glow = {
+					Count = 3,
+					SizeStuds = { 20, 30 },
+					Color = "Ember.Glow",
+					Transparency = 0.82,
+					LightRange = 60,
+					LightBrightness = 4,
+					Haze = { Rate = 3, LifetimeSeconds = { 4, 6 }, SpeedStuds = { 2, 4 }, SizeStuds = { 18, 34 }, Transparency = { 0.5, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Glow", LightEmission = 0.6, LightInfluence = 0 },
+				},
 				Drift = { Rate = 4, LifetimeSeconds = { 10, 14 }, SpeedStuds = { 6, 9 }, SizeStuds = { 34, 64 }, Transparency = { 0.45, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Smoke" },
 				Seed = 8211,
 			},
@@ -3133,13 +3146,14 @@ return {
 				CellStuds = 4,
 				GroundY = { -2, 4 },
 				ObstacleHeightStuds = 120,
-				GapStuds = 7,
-				MinRadiusStuds = 7,
+				-- Round 4 placed 95 of 100 and ran out of room at radius 7, the paving of eye3 still bare: small posts take the gaps.
+				GapStuds = 5,
+				MinRadiusStuds = 4,
 				MaxRadiusStuds = 22,
 				-- Round 2 stopped at its cap of 30 with open paving left in front of the tower (eye2); round 3 at 64 with the plazas of eye2 and eye3 still bare.
-				MaxPockets = 100,
+				MaxPockets = 150,
 				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 16, Circles = { { -1585, 1300, 76 } } },
-				Kinds = { { "court", 17, 22 }, { "arcade", 11, 12 }, { "vending", 7, 8 } },
+				Kinds = { { "court", 17, 22 }, { "arcade", 11, 12 }, { "vending", 7, 8 }, { "post", 4, 6, true } },
 				Seed = 9301,
 			},
 			Court = {
@@ -3180,11 +3194,11 @@ return {
 				Seed = 9401,
 			},
 			-- Glass prisms round a lit star: the crystal of the mood line, and light for the outer ring at night (round 2: a bare plain by day, a flat periwinkle field at night).
-			Crystal = { Count = { 4, 6 }, HeightStuds = { 6, 15 }, WidthStuds = { 1.8, 3.4 }, TipShare = 0.72, SpreadStuds = 3, TiltDeg = 20, SinkStuds = 0.6, Transparency = 0, Core = { Y = 3.5, Studs = 1.4, Color = "CloudTemple.Star", Range = 16, Brightness = 1.4 } },
+			Crystal = { Count = { 4, 6 }, HeightStuds = { 6, 15 }, WidthStuds = { 1.8, 3.4 }, TipShare = 0.72, TipMaterial = "Neon", SpreadStuds = 3, TiltDeg = 20, SinkStuds = 0.6, Transparency = 0, Core = { Y = 3.5, Studs = 1.4, Color = "CloudTemple.Star", Range = 16, Brightness = 1.4 } },
 			Grove = { HeightStuds = { 14, 20 }, LanternStuds = 4 },
 			Rest = { LanternStuds = 3.6, PuffBackStuds = 3 },
 			Lantern = { Post = "Gold", HeightStuds = 7, PostStuds = 0.5, GlowStuds = 1.4, Glow = "CloudTemple.Star", Light = { Range = 16, Brightness = 1.2 } },
-			Puffs = { Count = { 3, 5 }, SizeStuds = { 2.5, 6 }, SinkShare = 0.4, Colors = { "Cloud", "CloudShade", "CloudTemple.Marble" } },
+			Puffs = { Count = { 3, 5 }, SizeStuds = { 2.5, 6 }, SinkShare = 0.4, ClearStuds = 0.8, Colors = { "Cloud", "CloudShade", "CloudTemple.Marble" } },
 		},
 		hills = {
 			-- The plateau between the villas, the grove and the observatory read as bare lawn (G12.4 round 1).
@@ -3199,7 +3213,8 @@ return {
 				MinRadiusStuds = 6,
 				MaxRadiusStuds = 14,
 				MaxPockets = 70,
-				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 14, Circles = { { -1620, -1300, 128 } } },
+				-- The grove fence stands at 110: at 128 the lawn in front of it stayed bare (G12.4 round 4, eye3).
+				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 14, Circles = { { -1620, -1300, 116 } } },
 				Kinds = { { "picnic", 11, 14 }, { "rest", 8, 10 }, { "bed", 6, 7 } },
 				Seed = 9601,
 			},

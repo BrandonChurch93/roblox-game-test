@@ -356,8 +356,13 @@ return {
 				Walls = { "Ember.HutWall.1", "Ember.HutWall.2", "Ember.HutWall.3", "Ember.HutWall.4" },
 				Band = { Studs = 0.5, BelowStuds = 0.6, ProudStuds = 0.3, Color = "Ember.Glow" },
 				Material = "Slate",
-				-- share of the diameter, height, color
-				Roof = { { 1.18, 1.2, "Ember.Obsidian" }, { 0.82, 2.6, "Ember.ObsidianLight" }, { 0.56, 2.4, "Ember.Obsidian" }, { 0.3, 2, "Ember.ObsidianLight" } },
+				-- Roof shapes by hut: one stepped cap on every hut read as one silhouette stamped (G12.4 round 4).
+				-- Tiers: share of the diameter, height, color. Dome: a ball of this share of the diameter, half sunk into the top tier.
+				Roofs = {
+					{ Tiers = { { 1.18, 1.2, "Ember.Obsidian" }, { 0.82, 2.6, "Ember.ObsidianLight" }, { 0.56, 2.4, "Ember.Obsidian" }, { 0.3, 2, "Ember.ObsidianLight" } } },
+					{ Tiers = { { 1.14, 1, "Ember.Obsidian" }, { 0.7, 3, "Ember.ObsidianLight" }, { 0.42, 3.4, "Ember.Obsidian" }, { 0.2, 3.8, "Ember.ObsidianLight" } } },
+					{ Tiers = { { 1.22, 1.4, "Ember.Obsidian" }, { 0.96, 1, "Ember.ObsidianLight" } }, Dome = { 0.8, "Ember.Obsidian" } },
+				},
 				Crown = { Studs = 1.4, Color = "Ember.Glow" },
 				Door = { WidthStuds = 3.6, HeightStuds = 6.5, Color = "Ember.Obsidian", Frame = "Ember.Glow", FrameStuds = 0.5 },
 				Windows = { AtDeg = { 70, -70 }, Size = { 2, 2 }, Y = 4.6, Color = "Ember.Glow" },
@@ -400,7 +405,8 @@ return {
 			Dome = { { 27, 2.4, "CloudTemple.TempleStone" }, { 22, 2.6, "Gold" }, { 17, 2.8, "CloudTemple.TempleStone" }, { 12, 2.6, "Gold" }, { 7, 2.4, "CloudTemple.TempleStone" } },
 			Finial = { HeightStuds = 16, Studs = 0.9, Ball = 2.6, Color = "Gold" },
 			Crown = { Studs = 4, Spikes = 6, SpikeStuds = { 0.7, 3.6 }, Color = "CloudTemple.Star", Range = 60, Brightness = 3 },
-			Star = { DropStuds = 4, Studs = 3, Spikes = 6, SpikeStuds = { 0.5, 2.6 }, Color = "CloudTemple.Star", Range = 40, Brightness = 2.4 },
+			-- The columns and dome read gray at night at Range 40 and Brightness 2.4 (G12.4 round 4).
+			Star = { DropStuds = 4, Studs = 3, Spikes = 6, SpikeStuds = { 0.5, 2.6 }, Color = "CloudTemple.Star", Range = 52, Brightness = 4 },
 			Benches = { { -28, 6, 270 }, { 28, 6, 90 } },
 			Lanterns = { { -24, -24 }, { 24, -24 } },
 			Sign = { At = { 0, -30 }, Size = { 16, 3.2, 0.6 }, PostStuds = { 0.5, 3 } },

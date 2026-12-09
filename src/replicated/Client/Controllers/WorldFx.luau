@@ -339,8 +339,12 @@ local function refresh()
 	local clock = WorldFx.clockTime()
 	local values = DayCycle.blend(prepared, clock)
 	local share = math.clamp((os.clock() - gradeStart) / Config.ZoneBlendSeconds, 0, 1)
+	local window = Config.ZoneDayWindow
+	local day = math.clamp(math.min(clock - window.From, window.To - clock) / window.RampHours, 0, 1)
 	values = DayCycle.grade(values, gradeFrom, 1 - share)
 	values = DayCycle.grade(values, gradeTo, share)
+	values = DayCycle.grade(values, gradeFrom and gradeFrom.Day, (1 - share) * day)
+	values = DayCycle.grade(values, gradeTo and gradeTo.Day, share * day)
 	Lighting.ClockTime = clock
 	DayCycle.apply(values, found)
 

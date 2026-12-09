@@ -473,6 +473,7 @@ local function neon(s: Site): { [string]: number }
 			Color = roofs[turn % #roofs + 1],
 			Transparency = canopy.Transparency,
 			Decor = true,
+			Tag = m.World.Canopy.Tag,
 			Parent = model,
 		})
 	end
@@ -709,6 +710,23 @@ local function ember(s: Site): { [string]: number }
 		steam.RotSpeed = NumberRange.new(-20, 20)
 		steam.Rotation = NumberRange.new(0, 360)
 		steam.Parent = mouth
+		-- A lamp under the steam: the critic found no vents at night (G12.4 round 4).
+		local holder = Instance.new("Model")
+		holder.Name = "VentGlow"
+		local bulb = Kit.ball(mouth.Position, vent.MouthStuds * 0.6, { Name = "Bulb", Color = color(s, vent.Glow), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = holder })
+		bulb:SetAttribute("NightColor", bulb.Color)
+		local glow = Instance.new("PointLight")
+		glow.Name = "Light"
+		glow.Enabled = false
+		glow.Shadows = false
+		glow.Color = bulb.Color
+		glow:SetAttribute("Range", vent.Light.Range)
+		glow:SetAttribute("Brightness", vent.Light.Brightness)
+		glow:SetAttribute("Pool", false)
+		glow.Parent = bulb
+		holder.PrimaryPart = bulb
+		holder:AddTag("Lamp")
+		holder.Parent = model
 	end
 
 	local rocks = b.Boulders

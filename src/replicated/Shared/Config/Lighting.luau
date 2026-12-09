@@ -123,8 +123,15 @@ return {
 	-- Ground floor shop glass: at 0.3 it read as a solid glowing slab and hid the shop inside (Phase 7, W06 at night).
 	StorefrontLitTransparency = 0.75,
 	-- A Tint here takes the place of the look's tint. At #EBDCFF white pavement and the sky read lilac at noon; multiplied over the warm noon tint, no violet could show at all.
+	-- A grade's Day table applies only by day, faded in and out over RampHours at each end of the window.
+	-- Neon must read darker than the city even at noon (04-WORLD mood line), and its night look already passes, so the darkening is by day only.
+	ZoneDayWindow = { From = 7, To = 19.5, RampHours = 1.5 },
 	ZoneGrades = {
-		neon = { Saturation = 0.08, Tint = "#F2E9FF" },
+		neon = {
+			Saturation = 0.08,
+			Tint = "#F2E9FF",
+			Day = { Brightness = -1, OutdoorAmbient = "#4C4A78", BloomThreshold = -0.35, Tint = "#D9D0F2" },
+		},
 		ember = { Tint = "#FFE6D2" },
 		cloud = { Brightness = 0.3, BloomIntensity = 0.15 },
 	},

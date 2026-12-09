@@ -74,7 +74,8 @@ local function emitter(m: any, spec: any, parent: Instance): ParticleEmitter
 	made.SpreadAngle = Vector2.new(10, 10)
 	made.RotSpeed = NumberRange.new(-20, 20)
 	made.Rotation = NumberRange.new(0, 360)
-	made.LightInfluence = 1
+	made.LightInfluence = spec.LightInfluence or 1
+	made.LightEmission = spec.LightEmission or 0
 	made.Parent = parent
 	return made
 end
@@ -184,6 +185,7 @@ local function plume(m: any, spec: any, cone: any, model: Model): number
 			Parent = model,
 		})
 		light(m, glow.Color, glow.LightRange, glow.LightBrightness, puff)
+		emitter(m, glow.Haze, puff).Name = "Haze"
 		if index == glow.Count then
 			emitter(m, spec.Drift, puff).Name = "Drift"
 		end
@@ -462,11 +464,15 @@ local function pockets(m: any, fill: any): { Pocket }
 		local used = room
 		local onGround = hit ~= nil and (if fill.GroundParts then groundNames[hit.Instance.Name] == true else table.find(fill.Materials, hit.Material.Name) ~= nil)
 		if hit and onGround and hit.Position.Y >= fill.GroundY[1] and hit.Position.Y <= fill.GroundY[2] then
-			local kinds = {}
+			-- A kind marked as a filler (fourth value true) takes only room no other kind fits, so it never crowds out the big pieces.
+			local kinds, fillers = {}, {}
 			for _, row in fill.Kinds do
 				if room >= row[2] then
-					table.insert(kinds, row)
+					table.insert(if row[4] then fillers else kinds, row)
 				end
+			end
+			if #kinds == 0 then
+				kinds = fillers
 			end
 			local pick = kinds[random:NextInteger(1, #kinds)]
 			used = math.min(room, pick[3])
@@ -615,6 +621,10 @@ local function neonPocket(m: any, b: any, model: Instance, pocket: Pocket)
 		end
 		neonPole(m, b.Pole, group, (f * CFrame.new(wall[1] / 2 + 2.5, 0, nook.BackStuds - 1)).Position, pocket.Index)
 		m.Props.bin(m, group, (f * CFrame.new(-wall[1] / 2 - 2, 0, nook.BackStuds - 2)).Position)
+	elseif pocket.Kind == "post" then
+		neonPole(m, b.Pole, group, f.Position, pocket.Index)
+		planter(m, b.Planter, group, f * CFrame.new(0, 0, b.Planter.Size[3] / 2 + 1.2), pocket.Index * 3)
+		m.Props.bin(m, group, (f * CFrame.new(-1.8, 0, -1.2)).Position)
 	else
 		-- Back to back in pairs, so a front shows from either side: a plain back read as a dark block (round 2 eye3).
 		local v = b.Vending
@@ -671,7 +681,9 @@ local function puffs(m: any, spec: any, parent: Instance, frame: CFrame, reach: 
 	local tones = spec.Colors
 	for k = 1, random:NextInteger(spec.Count[1], spec.Count[2]) do
 		local size = random:NextNumber(spec.SizeStuds[1], spec.SizeStuds[2])
-		local spot = frame * CFrame.new(m.Kit.direction(random:NextNumber(0, 360)) * random:NextNumber(reach * 0.4, reach))
+		-- A puff keeps clear of the pocket's middle, where a lantern or tree stands: a pole rising out of a mound read as a clip.
+		local near = math.max(reach * 0.4, size / 2 + spec.ClearStuds)
+		local spot = frame * CFrame.new(m.Kit.direction(random:NextNumber(0, 360)) * random:NextNumber(near, math.max(near, reach)))
 		m.Kit.ball(spot.Position + UP * size * (0.5 - spec.SinkShare), size, { Name = "Puff", Color = m.Props.colorOf(m.Palette, tones[(k - 1) % #tones + 1]), CastShadow = false, Parent = parent })
 	end
 end
@@ -725,7 +737,7 @@ local function cloud(m: any, kit: any, b: any): { [string]: number }
 				Kit.part({ Name = "Crystal", Size = Vector3.new(w, h, w), CFrame = stand * CFrame.new(0, h / 2 - c.SinkStuds, 0), Color = tone, Material = Enum.Material.Glass, Transparency = c.Transparency, Parent = group })
 				local tip = w * c.TipShare
 				-- A cube stood on its corner closes the prism to a point; a plain block top read as a glass box.
-				Kit.part({ Name = "CrystalTip", Size = Vector3.new(tip, tip, tip), CFrame = stand * CFrame.new(0, h - c.SinkStuds, 0) * CFrame.Angles(math.rad(35.26), 0, 0) * CFrame.Angles(0, 0, math.rad(45)), Color = tone, Material = Enum.Material.Glass, Transparency = c.Transparency, Decor = true, Parent = group })
+				Kit.part({ Name = "CrystalTip", Size = Vector3.new(tip, tip, tip), CFrame = stand * CFrame.new(0, h - c.SinkStuds, 0) * CFrame.Angles(math.rad(35.26), 0, 0) * CFrame.Angles(0, 0, math.rad(45)), Color = tone, Material = (Enum.Material :: any)[c.TipMaterial], Transparency = c.Transparency, Decor = true, CastShadow = false, Parent = group })
 			end
 			local core = Kit.group("CrystalCore", group)
 			local bulb = Kit.ball(f.Position + UP * c.Core.Y, c.Core.Studs, { Name = "Bulb", Color = m.Props.colorOf(m.Palette, c.Core.Color), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = core })

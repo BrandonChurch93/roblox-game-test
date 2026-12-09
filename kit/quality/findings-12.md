@@ -160,3 +160,50 @@ Critics' changes, in short:
   - Trees read as dotted bulbs, not stars.
 
 Round 3 finals (lower of mine and the critic's): hills 7/6, neon 6/7, skyport 6/6, ember 6/7, cloud 6/6. Hills day, Neon night and Ember night pass; the rest go to round 4.
+
+## Round 4 · 2026-12-09, commits 0d8336f, 80b8de3, 59afff9
+
+Fixes:
+
+- Cloud:
+  - The temple: cream stone with a sand shade.
+  - Taller columns with gold capitals.
+  - A five-tier dome, alternating stone and gold.
+  - A taller finial with a six-spike crown star that lights at night.
+  - The trim and capitals glow at night.
+  - The cloud_main proxy now draws the temple, not three boxes.
+- Cloud ground:
+  - Crystals are opaque, with faceted corner tips; the core light sits higher.
+  - A drift pocket kind (loose puffs) fills bare ground.
+  - The pocket gap and minimum radius are smaller; the cap is 90. 77 pockets now, up from 34.
+- Skyport: a hold-short marking (two solid and two dashed yellow rows) where the taxiway meets the runway.
+- Hills:
+  - Hill road lamps on both sides (37 lamps).
+  - Each redwood gets a warm uplight at its flare that lights the crown from below at night.
+- Ember:
+  - Caldera vents give off steam.
+  - Columns are obsidian with an obsidian-light cap, not gray.
+  - The plume is softer and less opaque.
+- Neon: upper windows are smoked blue glass by day, not near white. The pocket cap is 100 (95 placed).
+
+Shots are in `kit/captures/tmp/g12/r4/<district>/`. New shots wherever a fix shows; round 3 shots that no fix touches were copied across. Cloud eye3 day was taken at dusk (eye3_dusk). New: Skyport taxiway_hold_golden and Cloud crystal_night.
+
+Not fixable here: every parked and driving car body reads blue. The Synty car meshes take color from one shared texture atlas (TextureID 6404145093) and ignore the part color, so only the taxi, police and ambulance models differ. Recoloring would need new texture uploads, which kit/12 does not allow.
+
+My notes:
+
+- Hills night 7.5:
+  - Works: the hill road has a lamp pool on each side (eye1_night); warm undersides on the redwood crowns (eye3_redwood_night); W35 and eye4 are lit and varied.
+  - Weak: the grove sign is still small.
+- Neon day 7:
+  - Works: smoked windows let the neon trim lead (eye1_day, W21 golden); eye2's vending pairs fill the left.
+  - Weak: eye3's foreground is still a wide cobble field; no covered alley.
+- Skyport day 7.5: the hold bars read clearly (taxiway_hold_golden); W26 and eye3 are strong under the cloud stair.
+- Skyport night 7:
+  - Works: edge and threshold lights read along the runway (eye3_night).
+  - Weak: every car is blue (eye2_night).
+- Ember day 7: steam rises from the vents (eye3_caldera_day); the columns are dark rock.
+- Cloud day 7.5: the temple reads cream and gold with its crown (W29, eye1); drifts break up the ground (eye2).
+- Cloud night 7.5:
+  - Works: the temple trim glows and the crown star shines from across the island (W30, eye1, eye2); the crystals read solid with a lit core (crystal_night).
+  - Weak: eye3's foreground is still bare.
