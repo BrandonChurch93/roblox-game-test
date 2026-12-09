@@ -17,11 +17,22 @@ export type Props = {
 	LayoutOrder: number?,
 }
 
-type Entry = { Id: string, Hit: TextButton, Label: TextLabel, Thumb: Frame }
+type Entry = { Id: string, Hit: TextButton, Label: TextLabel, Thumb: Frame, Holder: Frame, Padding: UIPadding }
 
 local COMPONENT = Theme.Component
 local TRACK = "Sand"
 local THUMB = "Teal"
+
+local function room(parent: GuiObject, scale: number): number
+	local width = parent.AbsoluteSize.X
+	local bar = if parent:IsA("ScrollingFrame") then parent.ScrollBarThickness else 0
+	local padding = parent:FindFirstChildOfClass("UIPadding")
+	if not padding then
+		return width / scale - bar
+	end
+	local sides = (padding.PaddingLeft.Offset + padding.PaddingRight.Offset) * scale + (padding.PaddingLeft.Scale + padding.PaddingRight.Scale) * width
+	return (width - sides) / scale - bar
+end
 
 function Segmented.new(props: Props)
 	local height: number = COMPONENT.SegmentHeight
@@ -46,6 +57,48 @@ function Segmented.new(props: Props)
 		_connections = {} :: { RBXScriptConnection },
 	}, Segmented)
 
+	local inner = height - 2 * inset
+	local widest: number = Theme.Space.L
+	local tightest: number = Theme.Space.S
+	local pad = widest
+	local entries = self._entries
+
+	-- TextBounds is in screen pixels and the layout in design units under the screen's scale.
+	local function scaleOf(label: TextLabel): number
+		local shown = label.AbsoluteSize.Y
+		return if shown > 0 then shown / inner else 1
+	end
+
+	local function fit(entry: Entry)
+		entry.Padding.PaddingLeft = UDim.new(0, pad)
+		entry.Padding.PaddingRight = UDim.new(0, pad)
+		entry.Holder.Size = UDim2.new(0, math.ceil(entry.Label.TextBounds.X / scaleOf(entry.Label)) + 2 * pad, 1, 0)
+	end
+
+	-- A row wider than the room it is given gives up side padding first, so five boards fit a phone.
+	local function squeeze()
+		local parent = root.Parent
+		local first = entries[1]
+		if not (first and parent and parent:IsA("GuiObject")) then
+			return
+		end
+		local scale = scaleOf(first.Label)
+		local text = 0
+		for _, entry in entries do
+			text += math.ceil(entry.Label.TextBounds.X / scale)
+		end
+		local count = #entries
+		local frame = 2 * inset + (count - 1) * Theme.Space.XS
+		local spare = room(parent, scale) - frame - text
+		local nextPad = math.clamp(math.floor(spare / (2 * count)), tightest, widest)
+		if nextPad ~= pad then
+			pad = nextPad
+			for _, entry in entries do
+				fit(entry)
+			end
+		end
+	end
+
 	for index, item in props.Items do
 		local segment = Make.frame({
 			Name = item.Id,
@@ -59,23 +112,12 @@ function Segmented.new(props: Props)
 		-- The holder takes its width from the label's measured text: sized by nested automatic sizes, the last segment
 		-- of a short row settled before its label and lost its right padding (admin panel, Phase 13).
 		local holder = Make.frame({ Size = UDim2.fromScale(0, 1) }, segment)
-		local pad: number = Theme.Space.L
-		Make.padding(holder, pad, 0)
+		local padding = Make.padding(holder, pad, 0)
 		local label = Make.label(item.Text, { Size = "Body", Font = "Heading", Text = "InkSoft", On = TRACK }, {
 			Size = UDim2.fromScale(1, 1),
 			AutomaticSize = Enum.AutomaticSize.None,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}, holder)
-		local inner = height - 2 * inset
-		-- TextBounds is in screen pixels and the layout in design units under the screen's scale.
-		local function fit()
-			local shown = label.AbsoluteSize.Y
-			local scale = if shown > 0 then shown / inner else 1
-			holder.Size = UDim2.new(0, math.ceil(label.TextBounds.X / scale) + 2 * pad, 1, 0)
-		end
-		fit()
-		table.insert(self._connections, label:GetPropertyChangedSignal("TextBounds"):Connect(fit))
-		table.insert(self._connections, label:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
 		local hit = Make.hit({
 			Name = "Hit",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -84,8 +126,16 @@ function Segmented.new(props: Props)
 			ZIndex = 2,
 		}, segment)
 		Make.new("UISizeConstraint", { MinSize = Vector2.new(touch, touch) }, hit)
-		Focus.attach(hit, "Pill", 1, math.min(1, (height - 2 * inset) / touch))
-		table.insert(self._entries, { Id = item.Id, Hit = hit, Label = label, Thumb = thumb })
+		Focus.attach(hit, "Pill", 1, math.min(1, inner / touch))
+		local entry: Entry = { Id = item.Id, Hit = hit, Label = label, Thumb = thumb, Holder = holder, Padding = padding }
+		table.insert(entries, entry)
+		local function refit()
+			fit(entry)
+			squeeze()
+		end
+		refit()
+		table.insert(self._connections, label:GetPropertyChangedSignal("TextBounds"):Connect(refit))
+		table.insert(self._connections, label:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit))
 		table.insert(self._connections, hit.Activated:Connect(function()
 			if self._selected ~= item.Id then
 				UiSound.play("tab")
@@ -99,6 +149,11 @@ function Segmented.new(props: Props)
 
 	self:select(props.Selected or props.Items[1].Id)
 	root.Parent = props.Parent
+	local parent = props.Parent
+	if parent and parent:IsA("GuiObject") then
+		table.insert(self._connections, parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(squeeze))
+	end
+	squeeze()
 	return self
 end
 
