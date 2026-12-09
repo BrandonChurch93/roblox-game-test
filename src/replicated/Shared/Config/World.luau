@@ -3167,7 +3167,7 @@ return {
 				Seed = 9401,
 			},
 			-- Glass prisms round a lit star: the crystal of the mood line, and light for the outer ring at night (round 2: a bare plain by day, a flat periwinkle field at night).
-			Crystal = { Count = { 4, 6 }, HeightStuds = { 4, 10 }, WidthStuds = { 1.4, 2.6 }, SpreadStuds = 2.4, TiltDeg = 20, SinkStuds = 0.6, Transparency = 0.15, Core = { Y = 1.2, Studs = 1.4, Color = "CloudTemple.Star", Range = 16, Brightness = 1.4 } },
+			Crystal = { Count = { 4, 6 }, HeightStuds = { 6, 15 }, WidthStuds = { 1.8, 3.4 }, TipShare = 0.72, SpreadStuds = 3, TiltDeg = 20, SinkStuds = 0.6, Transparency = 0.15, Core = { Y = 1.2, Studs = 1.4, Color = "CloudTemple.Star", Range = 16, Brightness = 1.4 } },
 			Grove = { HeightStuds = { 14, 20 }, LanternStuds = 4 },
 			Rest = { LanternStuds = 3.6, PuffBackStuds = 3 },
 			Lantern = { Post = "Gold", HeightStuds = 7, PostStuds = 0.5, GlowStuds = 1.4, Glow = "CloudTemple.Star", Light = { Range = 16, Brightness = 1.2 } },

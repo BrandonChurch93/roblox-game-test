@@ -720,7 +720,12 @@ local function cloud(m: any, kit: any, b: any): { [string]: number }
 				local w = random:NextNumber(c.WidthStuds[1], c.WidthStuds[2])
 				local spot = f * CFrame.new(Kit.direction(k * 360 / c.Count[2] + random:NextNumber(-20, 20)) * random:NextNumber(0, c.SpreadStuds))
 				local tilt = CFrame.Angles(math.rad(random:NextNumber(-c.TiltDeg, c.TiltDeg)), math.rad(random:NextNumber(0, 90)), math.rad(random:NextNumber(-c.TiltDeg, c.TiltDeg)))
-				Kit.part({ Name = "Crystal", Size = Vector3.new(w, h, w), CFrame = CFrame.new(spot.Position) * tilt * CFrame.new(0, h / 2 - c.SinkStuds, 0), Color = tones[(k + pocket.Index) % #tones + 1], Material = Enum.Material.Glass, Transparency = c.Transparency, Parent = group })
+				local stand = CFrame.new(spot.Position) * tilt
+				local tone = tones[(k + pocket.Index) % #tones + 1]
+				Kit.part({ Name = "Crystal", Size = Vector3.new(w, h, w), CFrame = stand * CFrame.new(0, h / 2 - c.SinkStuds, 0), Color = tone, Material = Enum.Material.Glass, Transparency = c.Transparency, Parent = group })
+				local tip = w * c.TipShare
+				-- A cube stood on its corner closes the prism to a point; a plain block top read as a glass box.
+				Kit.part({ Name = "CrystalTip", Size = Vector3.new(tip, tip, tip), CFrame = stand * CFrame.new(0, h - c.SinkStuds, 0) * CFrame.Angles(math.rad(35.26), 0, 0) * CFrame.Angles(0, 0, math.rad(45)), Color = tone, Material = Enum.Material.Glass, Transparency = c.Transparency, Decor = true, Parent = group })
 			end
 			local core = Kit.group("CrystalCore", group)
 			local bulb = Kit.ball(f.Position + UP * c.Core.Y, c.Core.Studs, { Name = "Bulb", Color = m.Props.colorOf(m.Palette, c.Core.Color), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = core })
@@ -735,7 +740,6 @@ local function cloud(m: any, kit: any, b: any): { [string]: number }
 			light.Parent = bulb
 			core.PrimaryPart = bulb
 			core:AddTag("Lamp")
-			puffs(m, b.Puffs, group, f, pocket.R, random)
 		elseif pocket.Kind == "rest" then
 			m.Props.bench(m, group, f)
 			for _, side in { -1, 1 } do
