@@ -174,6 +174,7 @@ return {
 			Haze = 0.5,
 			Glare = -0.6,
 			Day = { Brightness = -0.8, OutdoorAmbient = "#6A7286" },
+			Night = { AtmosphereColor = "#56617A", AtmosphereDecay = "#3A4458", Haze = 0.6 },
 			Clouds = { Cover = 0.86, Density = 0.82, Color = "#B9C1CB" },
 		},
 		thunderstorm = {
@@ -186,7 +187,8 @@ return {
 			Haze = 0.9,
 			Glare = -0.8,
 			Day = { Brightness = -1.3, OutdoorAmbient = "#5A6074" },
-			Night = { Brightness = -0.2 },
+			-- At night the clouds cannot be seen, so the storm reads only through the air: by night alone it looked like a clear night (G13.1 round 1).
+			Night = { Brightness = -0.25, AtmosphereColor = "#47506A", AtmosphereDecay = "#2C3346", Haze = 1, Density = 0.08 },
 			Clouds = { Cover = 0.95, Density = 0.95, Color = "#828B98" },
 			Lamps = true,
 		},

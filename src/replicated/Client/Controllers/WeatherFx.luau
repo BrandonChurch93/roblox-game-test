@@ -17,8 +17,8 @@ local WorldFx = require(script.Parent.WorldFx)
 
 local WeatherFx = {}
 
-type Sheet = { Part: Part, Emitter: ParticleEmitter, Rate: number }
-type Ribbon = { Beam: Beam, From: Attachment, To: Attachment, Width: number, Phase: number }
+type Sheet = { Part: Part, Emitters: { ParticleEmitter }, Rate: number }
+type Ribbon = { Beam: Beam, From: Attachment, To: Attachment, Curtain: number, Stripe: number }
 
 local CONFIG = VfxConfig.Weather
 local RAIN = CONFIG.Rain
@@ -79,22 +79,35 @@ local function holder(name: string, size: Vector3): Part
 	return part
 end
 
-local function sheet(name: string, area: number, build: (ParticleEmitter) -> ()): Sheet
+local function topRate(rate: any): number
+	if type(rate) == "number" then
+		return rate
+	end
+	local top = 0
+	for _, value in rate do
+		top = math.max(top, value)
+	end
+	return top
+end
+
+local function sheet(name: string, area: number, rate: any, build: (ParticleEmitter) -> ())
 	local part = holder(name, Vector3.new(area, 0.2, area))
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = CONFIG.Texture
-	emitter.Rate = 0
-	emitter.LightInfluence = 1
-	emitter.Rotation = NumberRange.new(0, 360)
-	build(emitter)
-	emitter.Parent = part
-	local made = { Part = part, Emitter = emitter, Rate = 0 }
-	sheets[name] = made
-	return made
+	local emitters = {}
+	for _ = 1, math.max(1, math.ceil(topRate(rate) / CONFIG.RateCapPerEmitter)) do
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = CONFIG.Texture
+		emitter.Rate = 0
+		emitter.LightInfluence = 1
+		emitter.Rotation = NumberRange.new(0, 360)
+		build(emitter)
+		emitter.Parent = part
+		table.insert(emitters, emitter)
+	end
+	sheets[name] = { Part = part, Emitters = emitters, Rate = 0 }
 end
 
 local function buildSheets()
-	sheet("Rain", RAIN.AreaStuds, function(emitter)
+	sheet("Rain", RAIN.AreaStuds, RAIN.Rate, function(emitter)
 		emitter.EmissionDirection = Enum.NormalId.Bottom
 		emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
 		emitter.Rotation = NumberRange.new(0)
@@ -102,11 +115,12 @@ local function buildSheets()
 		emitter.Size = NumberSequence.new(RAIN.SizeStuds)
 		emitter.Squash = NumberSequence.new(RAIN.StretchSquash)
 		emitter.Transparency = NumberSequence.new(RAIN.Transparency)
+		emitter.LightInfluence = RAIN.LightInfluence
 		emitter.Speed = range(RAIN.Speed)
 		emitter.Lifetime = NumberRange.new(RAIN.LifeSeconds)
 		emitter.Acceleration = Vector3.new(RAIN.DriftStuds[1], RAIN.DriftStuds[2], RAIN.DriftStuds[3])
 	end)
-	sheet("Splash", SPLASH.AreaStuds, function(emitter)
+	sheet("Splash", SPLASH.AreaStuds, SPLASH.Rate, function(emitter)
 		emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
 		emitter.EmissionDirection = Enum.NormalId.Top
 		emitter.Color = ColorSequence.new(Color3.fromHex(SPLASH.Color))
@@ -115,7 +129,7 @@ local function buildSheets()
 		emitter.Speed = NumberRange.new(0)
 		emitter.Lifetime = NumberRange.new(SPLASH.LifeSeconds)
 	end)
-	sheet("Shimmer", SHIMMER.AreaStuds, function(emitter)
+	sheet("Shimmer", SHIMMER.AreaStuds, SHIMMER.Rate, function(emitter)
 		emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
 		emitter.EmissionDirection = Enum.NormalId.Top
 		emitter.Color = ColorSequence.new(Color3.fromHex(SHIMMER.Color))
@@ -125,7 +139,7 @@ local function buildSheets()
 		emitter.Lifetime = range(SHIMMER.LifeSeconds)
 		emitter.LightInfluence = 0
 	end)
-	sheet("FogBank", FOG.AreaStuds, function(emitter)
+	sheet("FogBank", FOG.AreaStuds, FOG.Rate, function(emitter)
 		emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
 		emitter.EmissionDirection = Enum.NormalId.Top
 		emitter.SpreadAngle = Vector2.new(90, 90)
@@ -141,7 +155,9 @@ local function setRate(name: string, rate: number)
 	local found = sheets[name]
 	if found and found.Rate ~= rate then
 		found.Rate = rate
-		found.Emitter.Rate = rate
+		for _, emitter in found.Emitters do
+			emitter.Rate = rate / #found.Emitters
+		end
 	end
 end
 
@@ -183,38 +199,31 @@ local function placeSheets(eye: Vector3)
 	end
 end
 
-local function colorAt(t: number): Color3
-	local colors = AURORA.Colors
-	local scaled = (t % 1) * #colors
-	local index = math.floor(scaled)
-	local a = Color3.fromHex(colors[index % #colors + 1])
-	local b = Color3.fromHex(colors[(index + 1) % #colors + 1])
-	return a:Lerp(b, scaled - index)
-end
+local AURORA_COLORS = { Color3.fromHex(AURORA.Colors[1]), Color3.fromHex(AURORA.Colors[2]), Color3.fromHex(AURORA.Colors[3]) }
 
 local function buildAurora()
 	local host = holder("AuroraHost", Vector3.one)
 	auroraHost = host
-	for index = 1, AURORA.Ribbons do
-		local from = Instance.new("Attachment")
-		from.Parent = host
-		local to = Instance.new("Attachment")
-		to.Parent = host
-		local beam = Instance.new("Beam")
-		beam.Attachment0 = from
-		beam.Attachment1 = to
-		beam.FaceCamera = true
-		beam.Texture = CONFIG.Texture
-		beam.TextureMode = Enum.TextureMode.Stretch
-		beam.TextureLength = 1
-		beam.LightEmission = AURORA.LightEmission
-		beam.LightInfluence = 0
-		beam.Segments = AURORA.Segments
-		local width = AURORA.WidthStuds[1] + (AURORA.WidthStuds[2] - AURORA.WidthStuds[1]) * (index - 1) / math.max(AURORA.Ribbons - 1, 1)
-		beam.Width0 = width
-		beam.Width1 = width
-		beam.Parent = host
-		table.insert(ribbons, { Beam = beam, From = from, To = to, Width = width, Phase = rng:NextNumber() })
+	for curtain = 1, AURORA.Curtains do
+		for stripe = 1, AURORA.Stripes do
+			local from = Instance.new("Attachment")
+			from.Parent = host
+			local to = Instance.new("Attachment")
+			to.Parent = host
+			local beam = Instance.new("Beam")
+			beam.Attachment0 = from
+			beam.Attachment1 = to
+			beam.FaceCamera = true
+			beam.Texture = CONFIG.Texture
+			beam.TextureMode = Enum.TextureMode.Stretch
+			beam.TextureLength = 1
+			beam.LightEmission = AURORA.LightEmission
+			beam.LightInfluence = 0
+			beam.Width0 = AURORA.WidthStuds[1]
+			beam.Width1 = AURORA.WidthStuds[2]
+			beam.Parent = host
+			table.insert(ribbons, { Beam = beam, From = from, To = to, Curtain = curtain, Stripe = stripe })
+		end
 	end
 end
 
@@ -235,28 +244,29 @@ local function poseAurora(eye: Vector3, share: number, now: number)
 		buildAurora()
 	end
 	local host = auroraHost :: Part
-	host.CFrame = CFrame.new(eye.X, eye.Y + AURORA.HeightStuds, eye.Z - AURORA.DistanceStuds)
+	host.CFrame = CFrame.new(eye.X, eye.Y + AURORA.BaseStuds, eye.Z - AURORA.DistanceStuds)
 	local sway = if Motion.isReduced() then CONFIG.ReducedShare else FULL
-	local fade = {}
-	for _, value in AURORA.Transparency do
-		table.insert(fade, 1 - (1 - value) * share)
+	local points = {}
+	for _, pair in AURORA.Transparency do
+		table.insert(points, NumberSequenceKeypoint.new(pair[1], 1 - (1 - pair[2]) * share))
 	end
-	local transparency = sequence(fade)
-	local count = #ribbons
-	for index, ribbon in ribbons do
-		local depth = (index - (count + 1) / 2) / count
-		local half = AURORA.SpanStuds / 2
-		local wave = math.sin(TAU * (now / AURORA.SwaySeconds + ribbon.Phase))
-		local row = depth * AURORA.RowStuds
-		ribbon.From.Position = Vector3.new(-half, depth * AURORA.CurveStuds, row)
-		ribbon.To.Position = Vector3.new(half, -depth * AURORA.CurveStuds, row)
-		ribbon.Beam.CurveSize0 = AURORA.CurveStuds * wave * sway
-		ribbon.Beam.CurveSize1 = -AURORA.CurveStuds * wave * sway
-		local t = now / AURORA.DriftSeconds + ribbon.Phase
+	local transparency = NumberSequence.new(points)
+	local middle = (AURORA.Curtains + 1) / 2
+	local center = (AURORA.Stripes + 1) / 2
+	local phase = TAU * now / AURORA.SwaySeconds * sway
+	for _, ribbon in ribbons do
+		local row = ribbon.Curtain - middle
+		local x = (ribbon.Stripe - center) * AURORA.GapStuds
+		local z = row * AURORA.RowStuds + math.sin(ribbon.Stripe * AURORA.WaveStep + ribbon.Curtain + phase) * AURORA.WaveStuds
+		local foot = row * AURORA.RowLiftStuds
+		local tall = AURORA.TallStuds + math.sin(ribbon.Stripe * AURORA.TallStep + ribbon.Curtain + phase) * AURORA.TallSwayStuds
+		ribbon.From.Position = Vector3.new(x, foot, z)
+		ribbon.To.Position = Vector3.new(x, foot + tall, z)
+		local drift = (0.5 + 0.5 * math.sin(TAU * now / AURORA.DriftSeconds + ribbon.Stripe + ribbon.Curtain)) * AURORA.DriftShare
 		ribbon.Beam.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, colorAt(t)),
-			ColorSequenceKeypoint.new(0.5, colorAt(t + 1 / 3)),
-			ColorSequenceKeypoint.new(1, colorAt(t + 2 / 3)),
+			ColorSequenceKeypoint.new(0, AURORA_COLORS[1]:Lerp(AURORA_COLORS[2], drift)),
+			ColorSequenceKeypoint.new(0.5, AURORA_COLORS[2]:Lerp(AURORA_COLORS[3], drift)),
+			ColorSequenceKeypoint.new(1, AURORA_COLORS[3]:Lerp(AURORA_COLORS[2], drift)),
 		})
 		ribbon.Beam.Transparency = transparency
 	end
@@ -297,10 +307,12 @@ local function boltModel(top: Vector3, foot: Vector3): Model
 	return model
 end
 
-function WeatherFx.strike(): { [string]: any }
+-- ahead and hold are for captures: a strike in front of the camera, held on screen.
+function WeatherFx.strike(ahead: boolean?, hold: number?): { [string]: any }
 	local camera = workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
-	local angle = rng:NextNumber(0, TAU)
+	local look = if camera then camera.CFrame.LookVector else Vector3.zAxis
+	local angle = if ahead then math.atan2(look.Z, look.X) else rng:NextNumber(0, TAU)
 	local distance = rng:NextNumber(BOLT.DistanceStuds[1], BOLT.DistanceStuds[2])
 	local floor = groundY or eye.Y
 	local foot = Vector3.new(eye.X + math.cos(angle) * distance, floor, eye.Z + math.sin(angle) * distance)
@@ -316,7 +328,7 @@ function WeatherFx.strike(): { [string]: any }
 			if not reduced then
 				flash(true)
 			end
-			task.wait(BOLT.FlashSeconds)
+			task.wait(hold or BOLT.FlashSeconds)
 			for _, part in model:GetChildren() do
 				(part :: BasePart).Transparency = 1
 			end
@@ -454,7 +466,7 @@ end
 function WeatherFx.init()
 	ClientTestBus.register("weatherFx", function(arguments: ClientTestBus.Arguments)
 		if arguments.Strike then
-			WeatherFx.strike()
+			WeatherFx.strike(arguments.Ahead == true, if type(arguments.Hold) == "number" then arguments.Hold else nil)
 		end
 		update()
 		return WeatherFx.state()
