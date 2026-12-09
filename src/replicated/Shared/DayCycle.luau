@@ -96,9 +96,7 @@ function DayCycle.grade(values: Values, grade: any, share: number): Values
 			continue
 		end
 		if type(change) == "string" then
-			-- A zone's color multiplies the look's: replacing it turned the whole noon scene violet in Neon Arcade and warmed Ember's night.
-			local from, by = base :: Color3, Color3.fromHex(change)
-			result[key] = from:Lerp(Color3.new(from.R * by.R, from.G * by.G, from.B * by.B), share)
+			result[key] = (base :: Color3):Lerp(Color3.fromHex(change), share)
 		else
 			result[key] = base + change * share
 		end
