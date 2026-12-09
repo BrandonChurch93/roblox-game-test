@@ -676,7 +676,10 @@ return {
 			{ Shape = "ell", Anchor = "Top", At = { 0, -0.1, 0.32 }, Size = { 0.32, 0.6, 0.55 }, Turn = { -20, 0, 0 }, Role = "Accent" },
 			{ Shape = "ell", Anchor = "Top", At = { 0, -0.5, 0.68 }, Size = { 0.34, 0.66, 0.52 }, Turn = { -35, 0, 0 }, Role = "Accent" },
 			{ Shape = "ell", Anchor = "Top", At = { 0, -0.95, 0.85 }, Size = { 0.34, 0.62, 0.5 }, Turn = { -50, 0, 0 }, Role = "Accent" },
-			{ Shape = "ell", Anchor = "Top", At = { 0, 0.02, -0.4 }, Size = { 0.28, 0.42, 0.36 }, Turn = { 30, 0, 0 }, Role = "Accent" },
+		},
+		-- Two glowing star marks on the flanks, for pets whose Config/Pets row says star but whose body is not a starfish.
+		starlets = {
+			{ Shape = "patch", Yaw = 75, Pitch = 30, Size = { 0.3, 0.3, 0.1 }, Role = "Moon", Neon = true, Mirror = true },
 		},
 		-- One glowing band across both eyes, in two halves that meet between them.
 		visor = {
@@ -754,6 +757,11 @@ return {
 		cloud_sun_finch = {
 			Extras = { "tuft" },
 		},
+		-- The star extra is a starfish's five arms: on these it read as a body, so they carry star marks instead.
+		cloud_starlight_unicorn = { RemoveExtras = { "star" }, Extras = { "starlets" } },
+		cloud_twinkle_bat = { RemoveExtras = { "star" }, Extras = { "starlets" } },
+		cloud_nebula_cat = { RemoveExtras = { "star" }, Extras = { "starlets" } },
+		cloud_comet_whale = { RemoveExtras = { "star" }, Extras = { "starlets" } },
 		green_duckling = {
 			Pieces = {
 				Head = { Size = { 1.65, 1.55, 1.5 } },
