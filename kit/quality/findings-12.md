@@ -405,3 +405,11 @@ Fixes: Old Grizzly's campaign hat replaced by a red knit beanie with a rolled cu
 Critic: Old Grizzly 7, Lucky Cat Mech 6 (pale yellow reads as a yellow robot cat; the white face plate on a yellow head mildly close to a famous robot cat's sister), Storm Eagle 6 (plump body on thin legs, a turkey; bolts too small), Magma Rex 6 (even dashes; wants branching cracks and rock plates), Sky Whale 6 (the puffs under the belly read as wheels, the spout as a bone), the calf 6 (wants baby proportions and a paler coat).
 
 My read: Grizzly 7, Mech 7, Eagle 6, Rex 7, Whale 6, calf 6. Round 2 finals: Grizzly 7 (passes), the other five 6.
+
+## Guardian round 3 · 2026-12-09, commit 6e4b5a3
+
+Fixes: Lucky Cat Mech a saturated gold coat, a dark visor face plate and jaw, angled gold brows; Storm Eagle bigger goggles with blue tinted lenses, a slimmer body tipped forward, a smaller chest, thicker legs and thighs; Magma Rex a longer snout with nostrils, four upper and two lower tooth pairs, branching cracks, shoulder plates; Sky Whale a spout of arcs and a bed of flat ells; `GuardianSpecs` now moves a grown joint's child pivots around its pivot. `runTests` 798 passed, 0 failed. Captures `g125/g3/row1.jpg`, `row2.jpg`.
+
+Critic: Old Grizzly 7, Lucky Cat Mech 7, Storm Eagle 6 (wants half open wide flat wings ending in three or four stepped feather fingers), Magma Rex 6 (chocolate brown reads soft; wants charcoal and a row of chunky rock plates down the spine), Sky Whale 6 (wants a saturated sky blue and a cloud bed flatter and wider than the whale), the calf 6.
+
+Round 3 finals: Grizzly 7 and Mech 7 (pass), the other four 6.

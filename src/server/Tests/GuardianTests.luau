@@ -286,6 +286,25 @@ return function(t: Runner.Context)
 				end
 			end
 		end)
+
+		t.test("a guardian with no base that sets a raise is its own row lifted", function()
+			for kind, row in GuardianBuild.Guardians do
+				if not row.Base and row.RaiseStuds then
+					local spec = GuardianSpecs.resolve(GuardianBuild, kind) :: any
+					for name, joint in row.Joints do
+						t.expect(spec.Joints[name].Pivot[2]).near(joint.Pivot[2] + row.RaiseStuds, 1e-6)
+					end
+					for index, piece in row.Pieces do
+						local at = piece.At or piece.From
+						local got = spec.Pieces[index].At or spec.Pieces[index].From
+						t.expect(got[2]).near(at[2] + row.RaiseStuds, 1e-6)
+						t.expect(spec.Pieces[index].Size[1]).near(piece.Size[1], 1e-6)
+					end
+					t.expect(spec.RaiseStuds).equal(nil)
+					t.expect(spec.Colors.Body).equal(row.Colors.Body)
+				end
+			end
+		end)
 	end)
 
 	t.describe("Guardian lunge", function()

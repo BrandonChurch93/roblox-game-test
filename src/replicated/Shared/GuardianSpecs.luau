@@ -1,7 +1,8 @@
 --!strict
 -- Resolves a guardian kind to its full spec. A variant names a Base and a Scale: its joints, pieces and the
 -- stud lengths of its motion are the base's, scaled; anything else it sets replaces the base's value.
--- RaiseStuds lifts a scaled variant's joints and pieces: scaled down, a floating guardian sank toward the ground.
+-- RaiseStuds lifts a guardian's joints and pieces: scaled down, a floating guardian sank toward the ground.
+-- A guardian with no Base may set it too, and its variants inherit the lift, scaled.
 -- JointScales grows the pieces of a joint around its pivot: a straight half size copy read as a small adult, not a baby.
 -- A variant's Colors replace the base's colors of the same name only.
 local GuardianSpecs = {}
@@ -60,16 +61,23 @@ local function build(guardians: { [string]: any }, kind: string): { [string]: an
 	if not row then
 		return nil
 	end
-	if not row.Base then
+	local base: { [string]: any }
+	if row.Base then
+		base = build(guardians, row.Base)
+		if not base then
+			return nil
+		end
+	elseif row.RaiseStuds then
+		base = row
+	else
 		return row
-	end
-	local base = build(guardians, row.Base)
-	if not base then
-		return nil
 	end
 	local scale = row.Scale or 1
 	local raise = row.RaiseStuds
 	local spec = table.clone(base)
+	for key in VARIANT_KEYS do
+		spec[key] = nil
+	end
 	local joints = {}
 	for name, joint in base.Joints do
 		local copy = table.clone(joint)

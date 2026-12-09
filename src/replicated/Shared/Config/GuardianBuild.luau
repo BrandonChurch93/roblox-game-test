@@ -14,7 +14,7 @@
 -- and opens the jaw by Alert.JawOpenDeg, rising and settling over Alert.RiseSeconds. WaveDeg and WaveHz in Idle, Alert or Celebrate rock WingR
 -- forward and back; WingFlapDeg and FlapHz in Idle or Alert flap the wings. TailAxis "x" swings the tail up and down. A piece may set Material
 -- (an Enum.Material name) and Transparency. MarkLiftStuds lifts the alert mark from the head when the head carries a hat or ears.
--- A variant names a Base and a Scale, and may set RaiseStuds and JointScales (GuardianSpecs); Escorts names the guardian on a district's posts after the first.
+-- Any guardian may set RaiseStuds; a variant names a Base and a Scale, and may set JointScales (GuardianSpecs); Escorts names the guardian on a district's posts after the first.
 return {
 	Folder = "Guardians",
 	ByDistrict = {
@@ -715,21 +715,23 @@ return {
 				-- Hung at its sides the wings closed the silhouette into a ball: they stand off the body and flare out.
 				-- Folded at its sides the wings read as rounded blobs on a turkey (G12.5 guardian rounds 1 to 3): spread half open,
 				-- flat and swept back, ending in stepped feather fingers, with a zigzag bolt along the top.
-				{ Joint = "Wing", Shape = "ell", At = { -4.6, 10.6, 0.4 }, Size = { 3.4, 1.2, 3.6 }, Turn = { 0, 20, -18 }, Color = "Body", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -6.4, 11.2, 1.2 }, Size = { 5.6, 0.9, 4.4 }, Turn = { 0, 20, -18 }, Color = "Wing", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -5.6, 10.6, 3.0 }, Size = { 4.6, 0.7, 2.4 }, Turn = { 0, 30, -18 }, Color = "Wing", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -9.6, 12.3, 1.0 }, Size = { 2.4, 0.5, 0.8 }, Turn = { 0, 5, -18 }, Color = "Tip", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -9.4, 12.2, 2.1 }, Size = { 2.4, 0.5, 0.8 }, Turn = { 0, 22, -18 }, Color = "TipLight", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -8.9, 12.0, 3.1 }, Size = { 2.2, 0.5, 0.8 }, Turn = { 0, 40, -18 }, Color = "Tip", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -5.4, 11.45, 0.9 }, Size = { 2.6, 0.3, 0.55 }, Turn = { 0, -10, -18 }, Color = "Bolt", Material = "Neon", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -7.3, 12.05, 1.6 }, Size = { 2.6, 0.3, 0.55 }, Turn = { 0, 45, -18 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				-- Level out to the sides they read as arms (G12.5 guardian round 4): raised into a V, broader, with bigger bolts.
+				{ Joint = "Wing", Shape = "ell", At = { -4.51, 10.8, 0.4 }, Size = { 3.6, 1.3, 3.8 }, Turn = { 0, 20, -28 }, Color = "Body", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -6.18, 11.71, 1.2 }, Size = { 6.0, 0.9, 5.2 }, Turn = { 0, 20, -28 }, Color = "Wing", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -5.5, 10.98, 3.2 }, Size = { 5.0, 0.7, 2.8 }, Turn = { 0, 30, -28 }, Color = "Wing", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -9.3, 13.45, 1.0 }, Size = { 3.0, 0.55, 1.0 }, Turn = { 0, 5, -28 }, Color = "Tip", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -9.1, 13.3, 2.3 }, Size = { 3.0, 0.55, 1.0 }, Turn = { 0, 22, -28 }, Color = "TipLight", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -8.6, 13.0, 3.5 }, Size = { 2.8, 0.55, 1.0 }, Turn = { 0, 40, -28 }, Color = "Tip", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -5.15, 11.88, 0.9 }, Size = { 3.0, 0.35, 0.8 }, Turn = { 0, -10, -28 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -6.92, 12.8, 1.7 }, Size = { 3.0, 0.35, 0.8 }, Turn = { 0, 45, -28 }, Color = "Bolt", Material = "Neon", Mirror = true },
 
 				{ Joint = "Tail", Shape = "ell", At = { 0, 7.2, 4.4 }, Size = { 3.2, 2.4, 3.0 }, Color = "Body" },
 				{ Joint = "Tail", Shape = "ell", At = { 0, 6.6, 6.4 }, Size = { 1.6, 0.5, 5.2 }, Turn = { 18, 0, 0 }, Color = "Head" },
 				{ Joint = "Tail", Shape = "ell", At = { -1.4, 6.6, 6.2 }, Size = { 1.5, 0.5, 4.8 }, Turn = { 18, -20, 0 }, Color = "Head", Mirror = true },
 				{ Joint = "Tail", Shape = "ell", At = { -2.6, 6.7, 5.8 }, Size = { 1.4, 0.5, 4.2 }, Turn = { 18, -38, 0 }, Color = "Head", Mirror = true },
 
-				{ Joint = "Leg", Shape = "ell", At = { -1.9, 4.4, 0.4 }, Size = { 3.0, 4.4, 3.2 }, Color = "BodyDark", Mirror = true },
+				-- Thighs wider than the body made a pear (G12.5 guardian round 4).
+				{ Joint = "Leg", Shape = "ell", At = { -1.7, 4.5, 0.4 }, Size = { 2.5, 4.0, 2.8 }, Color = "BodyDark", Mirror = true },
 				-- Thin legs under the round body read as a turkey's: a raptor's thick feathered shanks.
 				{ Joint = "Leg", Shape = "rod", From = { -1.9, 3.2, 0.2 }, To = { -1.9, 0.9, -0.4 }, Size = { 1.3 }, Color = "Leg", Mirror = true },
 				{ Joint = "Leg", Shape = "ell", At = { -1.9, 0.45, -1.6 }, Size = { 0.8, 0.6, 2.6 }, Color = "Leg", Mirror = true },
@@ -768,11 +770,12 @@ return {
 			Lunge = "guardian_lunge",
 			Colors = {
 				-- Mid grey rock flattened the lava and lost him at night: darker rock so the glowing plates and cracks carry.
-				-- Warm violet greys read as chocolate brown under the day grade (G12.5 guardian round 3): cooler charcoal.
-				Rock = "#43474F",
-				RockDark = "#2F3238",
-				RockLight = "#5E636D",
-				Belly = "#6C717B",
+				-- Warm violet greys read as chocolate brown under the day grade (G12.5 guardian round 3), and near black
+				-- charcoal with back plates leaned toward a famous film monster (round 4): a neutral basalt grey.
+				Rock = "#5C5957",
+				RockDark = "#413E3D",
+				RockLight = "#7B7773",
+				Belly = "#8A8581",
 				Lava = "#FF7A2A",
 				Tooth = "#FFF4DC",
 				EyeWhite = "#FFF6E8",
@@ -797,16 +800,18 @@ return {
 				{ Joint = "Body", Shape = "ell", At = { 0, 12.7, 0.8 }, Size = { 1.0, 2.6, 1.8 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Body", Shape = "ell", At = { 0, 12.2, 3.0 }, Size = { 0.9, 2.2, 1.6 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Body", Shape = "ell", At = { 0, 11.2, 5.0 }, Size = { 0.8, 1.8, 1.4 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
-				-- Glow alone down the back read as circuit lines: chunky rock plates with the glow between them.
-				{ Joint = "Body", Shape = "box", At = { 0, 12.4, -0.3 }, Size = { 1.8, 1.6, 1.6 }, Turn = { -20, 0, 45 }, Color = "RockDark" },
-				{ Joint = "Body", Shape = "box", At = { 0, 12.3, 1.9 }, Size = { 2.0, 1.8, 1.7 }, Turn = { -20, 0, 45 }, Color = "RockDark" },
-				{ Joint = "Body", Shape = "box", At = { 0, 11.6, 4.0 }, Size = { 1.6, 1.5, 1.5 }, Turn = { -20, 0, 45 }, Color = "RockDark" },
+				-- Glow alone down the back read as circuit lines, and a row of plates as a film monster's (G12.5 guardian round 4):
+				-- uneven rock lumps off the spine line.
+				{ Joint = "Body", Shape = "ball", At = { -1.7, 11.9, 0.2 }, Size = { 1.9 }, Color = "RockLight" },
+				{ Joint = "Body", Shape = "ball", At = { 1.5, 12.0, 2.3 }, Size = { 1.6 }, Color = "RockDark" },
+				{ Joint = "Body", Shape = "ball", At = { -1.2, 11.2, 4.1 }, Size = { 1.3 }, Color = "RockLight" },
 				{ Joint = "Body", Shape = "ell", At = { -3.6, 9.2, -0.4 }, Size = { 0.3, 2.8, 0.5 }, Turn = { 30, 0, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
 				{ Joint = "Body", Shape = "ell", At = { -3.55, 8.4, 1.8 }, Size = { 0.3, 0.5, 2.6 }, Turn = { 20, 0, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
 				{ Joint = "Body", Shape = "ell", At = { -3.45, 10.4, 1.4 }, Size = { 0.3, 1.6, 0.45 }, Turn = { -25, 0, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
 				-- From the front only a few spikes glowed: cracks across the chest and the thighs.
-				{ Joint = "Body", Shape = "ell", At = { -1.1, 8.3, -4.3 }, Size = { 0.42, 2.2, 0.4 }, Turn = { 20, 0, 18 }, Color = "Lava", Material = "Neon", Mirror = true },
-				{ Joint = "Body", Shape = "ell", At = { 0.2, 6.8, -4.05 }, Size = { 1.3, 0.22, 0.4 }, Turn = { 20, 0, 8 }, Color = "Lava", Material = "Neon" },
+				-- A mirrored V with a bar across read as a harness (G12.5 guardian round 4): one jagged crack, off center.
+				{ Joint = "Body", Shape = "ell", At = { -1.1, 8.3, -4.3 }, Size = { 0.42, 2.2, 0.4 }, Turn = { 20, 0, 18 }, Color = "Lava", Material = "Neon" },
+				{ Joint = "Body", Shape = "ell", At = { 0.9, 8.9, -4.2 }, Size = { 0.36, 1.4, 0.4 }, Turn = { 20, 0, -35 }, Color = "Lava", Material = "Neon" },
 				-- Even dashes read as stitching (G12.5 guardian round 2): the cracks branch, and angular rock plates sit on the shoulders.
 				{ Joint = "Body", Shape = "ell", At = { -1.75, 9.1, -4.1 }, Size = { 0.25, 1.1, 0.35 }, Turn = { 20, 0, -40 }, Color = "Lava", Material = "Neon", Mirror = true },
 				{ Joint = "Body", Shape = "ell", At = { -0.75, 7.3, -4.35 }, Size = { 0.25, 1.0, 0.35 }, Turn = { 20, 0, 45 }, Color = "Lava", Material = "Neon", Mirror = true },
@@ -829,13 +834,15 @@ return {
 				{ Joint = "Head", Shape = "ell", At = { 0, 13.9, -3.2 }, Size = { 0.5, 1.3, 1.0 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Head", Shape = "ell", At = { 0, 14.85, -6.4 }, Size = { 0.4, 0.3, 3.4 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Head", Shape = "ell", At = { -0.9, 14.55, -5.0 }, Size = { 0.3, 0.25, 1.6 }, Turn = { 0, 30, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -2.4, 13.0, -5.0 }, Size = { 0.3, 0.3, 1.9 }, Turn = { 35, 0, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -1.5, 12.3, -9.4 }, Size = { 0.28, 0.28, 1.6 }, Turn = { -30, 0, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.45, 11.05, -10.8 }, Size = { 0.45, 0.75, 0.45 }, Color = "Tooth", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.25, 11.0, -12.2 }, Size = { 0.5, 0.8, 0.5 }, Color = "Tooth", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -0.95, 10.95, -13.4 }, Size = { 0.5, 0.8, 0.5 }, Color = "Tooth", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -0.45, 10.95, -14.3 }, Size = { 0.45, 0.75, 0.45 }, Color = "Tooth", Mirror = true },
 
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 10.9, -10.6 }, Size = { 3.2, 1.4, 7.6 }, Color = "Rock" },
-				{ Joint = "Jaw", Shape = "ell", At = { 0, 11.3, -11.0 }, Size = { 2.6, 0.5, 6.6 }, Color = "Mouth" },
+				{ Joint = "Jaw", Shape = "ell", At = { 0, 11.3, -11.0 }, Size = { 2.6, 0.5, 6.6 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 11.2, -10.6 }, Size = { 1.6, 0.4, 3.4 }, Color = "Tongue" },
 				{ Joint = "Jaw", Shape = "ell", At = { -1.05, 11.4, -12.6 }, Size = { 0.45, 0.7, 0.45 }, Color = "Tooth", Mirror = true },
 				{ Joint = "Jaw", Shape = "ell", At = { -0.5, 11.4, -13.7 }, Size = { 0.45, 0.7, 0.45 }, Color = "Tooth", Mirror = true },
@@ -886,6 +893,8 @@ return {
 		-- A gentle blue whale floating over a bed of cloud, with cloud puff fins and little glowing stars on its back. It swims slow and sweeps its tail.
 		sky_whale = {
 			Name = "Sky Whale",
+			-- Its cloud bed sat on the ground and did not read as floating (G12.5 guardian round 4).
+			RaiseStuds = 2.5,
 			ReachStuds = 11,
 			Call = "whale_call",
 			Lunge = "guardian_lunge",
@@ -899,7 +908,7 @@ return {
 				Star = "#FFE27A",
 				EyeWhite = "#FFF6E8",
 				Mouth = "#2E4A80",
-				Brow = "#4A6FB0",
+				Brow = "#2A4272",
 			},
 			Joints = {
 				Body = { Pivot = { 0, 10.5, 0.5 } },
@@ -941,6 +950,11 @@ return {
 				{ Joint = "Body", Shape = "ell", At = { -3.4, 5.6, 3.6 }, Size = { 4.0, 2.6, 4.0 }, Color = "Cloud" },
 				{ Joint = "Body", Shape = "ell", At = { 3.6, 5.6, -2.4 }, Size = { 4.0, 2.6, 4.0 }, Color = "Cloud" },
 				{ Joint = "Body", Shape = "ell", At = { 0, 3.8, 0.8 }, Size = { 8.0, 1.6, 11 }, Color = "CloudShade" },
+				-- A flat bed alone read as a puddle on the floor (G12.5 guardian round 4): round puffs along its rim.
+				{ Joint = "Body", Shape = "ball", At = { -7.6, 5.4, -1.4 }, Size = { 2.6 }, Color = "Cloud" },
+				{ Joint = "Body", Shape = "ball", At = { 7.4, 5.3, 3.2 }, Size = { 2.4 }, Color = "Cloud" },
+				{ Joint = "Body", Shape = "ball", At = { -4.6, 5.5, -6.6 }, Size = { 2.2 }, Color = "Cloud" },
+				{ Joint = "Body", Shape = "ball", At = { 4.4, 5.4, 8.6 }, Size = { 2.4 }, Color = "Cloud" },
 
 				-- As wide and tall as the body, so the two read as one shape: smaller, it pinched a waist between them.
 				{ Joint = "Head", Shape = "ell", At = { 0, 10.2, -3.2 }, Size = { 11, 9.6, 13 }, Color = "Body" },
@@ -949,13 +963,16 @@ return {
 				{ Joint = "Head", Shape = "ell", At = { -3.58, 10.75, -8.45 }, Size = { 0.8, 1.0, 0.4 }, Turn = { 0, 35, 0 }, Color = "Shade", Mirror = true },
 				{ Joint = "Head", Shape = "ball", At = { -3.72, 11.1, -8.6 }, Size = { 0.3 }, Color = "Paper", Mirror = true },
 				-- Blush and a small smile read as gentle, not a guard: brows down over the eyes and a wider mouth.
-				{ Joint = "Head", Shape = "ell", At = { -3.35, 12.0, -8.3 }, Size = { 1.9, 0.5, 0.55 }, Turn = { 0, 35, -16 }, Color = "Brow", Mirror = true },
+				-- Thin pale brows read as worried, not dangerous (G12.5 guardian round 4): heavy, dark and steep.
+				{ Joint = "Head", Shape = "ell", At = { -3.3, 12.1, -8.35 }, Size = { 2.4, 0.75, 0.7 }, Turn = { 0, 35, -26 }, Color = "Brow", Mirror = true },
 				{ Joint = "Head", Shape = "ball", At = { -1.2, 14.3, -6.4 }, Size = { 0.4 }, Color = "Star", Material = "Neon", Mirror = true },
 
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 7.9, -8.8 }, Size = { 5.4, 1.6, 2.4 }, Color = "Belly" },
 				-- A red lip read as a catfish (G12.5 guardian round 1): a wide dark grin turned up at the corners, and throat grooves under it.
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 8.7, -9.45 }, Size = { 6.2, 0.6, 0.6 }, Color = "Mouth" },
 				{ Joint = "Jaw", Shape = "ell", At = { -3.25, 9.05, -8.55 }, Size = { 1.3, 0.5, 0.5 }, Turn = { 0, 30, 28 }, Color = "Mouth", Mirror = true },
+				-- An underbite: two blunt teeth over the grin.
+				{ Joint = "Jaw", Shape = "ell", At = { -1.3, 9.15, -9.55 }, Size = { 0.6, 0.85, 0.45 }, Color = "EyeWhite", Mirror = true },
 				{ Joint = "Jaw", Shape = "ell", At = { 0, 7.2, -9.3 }, Size = { 0.3, 1.8, 0.3 }, Turn = { -20, 0, 0 }, Color = "Groove" },
 				{ Joint = "Jaw", Shape = "ell", At = { -1.3, 7.25, -9.15 }, Size = { 0.3, 1.7, 0.3 }, Turn = { -20, 0, 0 }, Color = "Groove", Mirror = true },
 				{ Joint = "Jaw", Shape = "ell", At = { -2.5, 7.4, -8.7 }, Size = { 0.3, 1.5, 0.3 }, Turn = { -20, 0, 0 }, Color = "Groove", Mirror = true },
@@ -967,7 +984,9 @@ return {
 				{ Joint = "Wing", Shape = "ball", At = { -7.0, 6.4, -4.0 }, Size = { 1.2 }, Color = "CloudShade", Mirror = true },
 
 				-- Level behind the body the flukes were hidden from the front: the tail lifts and the flukes spread past the body's sides.
-				{ Joint = "Tail", Shape = "ell", At = { 0, 11.6, 11.4 }, Size = { 4.6, 4.0, 6.4 }, Turn = { -20, 0, 0 }, Color = "Body" },
+				-- A thin stalk left the flukes looking detached (G12.5 guardian round 4): a thick stock that tapers into them.
+				{ Joint = "Tail", Shape = "ell", At = { 0, 11.4, 11.0 }, Size = { 6.4, 5.4, 7.4 }, Turn = { -20, 0, 0 }, Color = "Body" },
+				{ Joint = "Tail", Shape = "ell", At = { 0, 12.8, 13.8 }, Size = { 3.8, 2.6, 4.4 }, Turn = { -25, 0, 0 }, Color = "Body" },
 				{ Joint = "Tail", Shape = "ell", At = { -3.8, 13.6, 14.8 }, Size = { 7.6, 1.3, 4.4 }, Turn = { 0, -25, -10 }, Color = "Body", Mirror = true },
 				{ Joint = "Tail", Shape = "ball", At = { -6.0, 14.0, 15.6 }, Size = { 1.6 }, Color = "Cloud", Mirror = true },
 				{ Joint = "Tail", Shape = "ball", At = { -4.2, 13.9, 16.0 }, Size = { 1.3 }, Color = "Cloud", Mirror = true },
@@ -998,9 +1017,10 @@ return {
 		sky_whale_calf = {
 			Base = "sky_whale",
 			Scale = 0.5,
-			RaiseStuds = 2.5,
-			JointScales = { Head = 1.45, Wing = 0.65 },
-			Colors = { Body = "#7FB2EE", Brow = "#4F7FC8" },
+			RaiseStuds = 1.25,
+			-- A long tail behind a small head still read as a copy (G12.5 guardian round 4): a bigger head, a shorter tail.
+			JointScales = { Head = 1.6, Wing = 0.65, Tail = 0.75 },
+			Colors = { Body = "#7FB2EE", Brow = "#3A5C9C" },
 			Name = "Sky Whale Calf",
 			ReachStuds = 6,
 		},
