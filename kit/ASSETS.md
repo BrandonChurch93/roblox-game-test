@@ -85,6 +85,9 @@ The ids live in `src/replicated/Shared/Config/Audio.luau` (`Tracks`). Source APM
 | steam_hiss | 9113073932 | Air Regulator Scuba Tank 4 | ProSoundEffects | A flame goes out, 0.25 s to 2.25 s | 2026-12-08 |
 | sneak_alert | 9119197913 | Slide Whistle 2 | ProSoundEffects | A Sneak flees or bolts | 2026-12-08 |
 | lost_pet_cry | 9113951726 | Coyote Cu Whimpering Yelping Crying 6 | ProSoundEffects | A lost pet's cry, looped | 2026-12-08 |
+| cicadas_loop | 9112757161 | Cicadas Constant 1 | ProSoundEffects | Heatwave bed, looped 0.5 s to 55.5 s | 2026-12-09 |
+| foghorn | 9114406660 | Ferry Boat Horn Medium Cu Clean Twice 1 | ProSoundEffects | A far horn now and then in fog, first 7 s | 2026-12-09 |
+| aurora_chimes_loop | 9120750072 | Wind Chimes 2 | ProSoundEffects | Aurora bed, looped 0.25 s to 30.8 s | 2026-12-09 |
 
 ## Generated meshes
 
