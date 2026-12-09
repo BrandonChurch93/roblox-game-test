@@ -73,6 +73,95 @@ In order. Roblox rules and numbers change; the ones below were read from the off
 
 Builder fills this in Phase 15 with the `printCatalog` command: every pass, product and the membership with its filled in name, description, reference price and the Config field its id goes in. Then every badge with its name and description.
 
+From `printCatalog`, 2026-12-09. Create each item in Creator Hub with this name, description and price, then paste its id into the field named. Passes go in `src/replicated/Shared/Config/Monetization.luau`, `Passes`, the row with that id, field `GamePassId`. Products go in the same file, `Products`, field `ProductId`. The membership goes in `Subscription.SubscriptionId`.
+
+**Passes** (Creator Hub: your game, Monetization, Passes, Create a Pass)
+
+| Id | Name | Description | Robux |
+|---|---|---|---|
+| vip | VIP | A crown on your nameplate, 20 percent more cash, the Goldline car, the VIP rooftop lounge and a second daily gift. | 599 |
+| cash_x2 | Double Cash | Your pets and jobs earn 2 times as much. | 399 |
+| fast_hatch | Fast Hatch | Eggs hatch 2 times as fast. | 349 |
+| lucky_hatcher | Lucky Hatcher | 25 percent more luck on every egg you hatch. Odds on screen update to show it. | 449 |
+| entourage | Entourage | 3 more pets can follow you. | 199 |
+| fast_travel | Fast Travel | Travel between the stations of districts you have unlocked. | 299 |
+| supercars | Supercar Pack | The Prism, Umbra and Halcyon supercars. | 899 |
+| designer_homes | Designer Homes | Extra exterior styles for every home tier and the Royal decor theme. | 499 |
+| incubators | Extra Incubators | 2 more incubators at your home. | 299 |
+
+**Developer products** (Creator Hub: your game, Monetization, Developer Products, Create a Developer Product)
+
+| Id | Name | Description | Robux |
+|---|---|---|---|
+| cash_s | Pocket Change | Cash worth 20 minutes of your own income. | 49 |
+| cash_m | Payday | Cash worth 60 minutes of your own income. | 99 |
+| cash_l | Windfall | Cash worth 4 hours of your own income. | 249 |
+| cash_xl | Fortune | Cash worth 12 hours of your own income. | 499 |
+| cash_xxl | Treasury | Cash worth 36 hours of your own income. | 999 |
+| royal_egg_1 | Royal Egg | Royal pets earn at your furthest district. Check Details for the chances. | 99 |
+| royal_egg_3 | Royal Egg x3 | Royal pets earn at your furthest district. Check Details for the chances. | 249 |
+| royal_egg_10 | Royal Egg x10 | Royal pets earn at your furthest district. Check Details for the chances. | 799 |
+| festival_egg_1 | Festival Egg | Festival pets earn at your furthest district. Also earned with Festival Tokens. Check Details for the chances. | 79 |
+| festival_egg_3 | Festival Egg x3 | Festival pets earn at your furthest district. Also earned with Festival Tokens. Check Details for the chances. | 199 |
+| festival_egg_10 | Festival Egg x10 | Festival pets earn at your furthest district. Also earned with Festival Tokens. Check Details for the chances. | 649 |
+| lucky_hour | Lucky Hour | Players on this server get 100 percent more luck for 15 minutes, wherever luck boosts are allowed. | 149 |
+| luck_boost | Luck Boost | 100 percent more luck for 30 minutes of play. | 79 |
+| cash_boost | Cash Boost | Earn 2 times the cash for 30 minutes of play. | 79 |
+| party_cash | Party Cash | Everyone here earns 2 times the cash for 15 minutes. Runs on this server. | 129 |
+| hatch_now_1 | Hatch Now (15 min or less) | Finishes every egg with 15 minutes or less to go. | 19 |
+| hatch_now_2 | Hatch Now (60 min or less) | Finishes every egg with 60 minutes or less to go. | 39 |
+| hatch_now_3 | Hatch Now (4 hours or less) | Finishes every egg with 4 hours or less to go. | 79 |
+| hatch_now_4 | Hatch Now (any) | Finishes every egg in your incubators. | 149 |
+| sprint_shake | Sprint Shake | Gain 3 Sprint levels at once. | 59 |
+| lockdown | Gate Lockdown | Locks your gate for 10 minutes. | 39 |
+| showcase_slot | Showcase Stand | Adds a showcase stand to your home. Yours for good. | 199 |
+| pet_storage | Pet Storage +5 | Room for 5 more pets in storage. Yours for good. | 99 |
+| starter_pack | Starter Pack | The Lucky Hatchling pet, 9 Sprint levels, 2 times the cash for 60 minutes and Metallic paint. | 149 |
+| bay_pass | Bay Pass | Unlocks the premium track of this season's Bay Pass. | 449 |
+| bay_pass_tiers | Bay Pass +10 Tiers | Adds 10 Bay Pass tiers. Festival Tokens and Luck Potions on those tiers still need their XP. | 199 |
+| gift_vip | Gift: VIP | Gives VIP to a player in your server. | 599 |
+| gift_cash_x2 | Gift: Double Cash | Gives Double Cash to a player in your server. | 399 |
+| gift_fast_hatch | Gift: Fast Hatch | Gives Fast Hatch to a player in your server. | 349 |
+| gift_entourage | Gift: Entourage | Gives Entourage to a player in your server. | 199 |
+| ad_double_offline | Ad Reward: Double Welcome Back | Watch a short video to double your Welcome Back cash. | No price. Create it only when you turn on rewarded ads (`Monetization.RewardedAdsEnabled`, `09-MONETIZATION.md` section 8 step 6); the ad grants this product |
+
+**Membership** (Creator Hub: your game, Monetization, Subscriptions, Create a Subscription)
+
+| Id | Name | Description | Price |
+|---|---|---|---|
+| key_to_the_city | Key to the City | A daily Key Chest: 30 minutes of cash and 25 gems. Extra incubators: 1. Extra followers: 1. Welcome Back pays 100 percent of your income for 2 times the hours. The Keymaster car and the Key Keeper pet, yours to keep. A gold key on your nameplate and the Key Holder title. | $2.99 a month (local currency), or 299 Robux if you choose Robux pricing (`Subscription.PriceKind`) |
+
+**Badges** (Creator Hub: your game, Engagement, Badges, Create a Badge). Paste each id into `src/replicated/Shared/Config/Badges.luau`, `List`, the row with that id, field `BadgeId`.
+
+| Id | Name | Description |
+|---|---|---|
+| welcome | New in Town | Join the game. |
+| first_hatch | First Hatch | Hatch your first egg. |
+| first_car | Keys in Hand | Buy your first car. |
+| first_home | Moving Up | Upgrade your home. |
+| d2 | Beach Day | Hatch an egg from Boardwalk Beach. |
+| d3 | Dock Worker | Hatch an egg from Harbor Docks. |
+| d4 | City Lights | Hatch an egg from Downtown. |
+| d5 | Hill Climber | Hatch an egg from Uptown Hills. |
+| d6 | Arcade Star | Hatch an egg from Neon Arcade. |
+| d7 | Cleared for Takeoff | Hatch an egg from Skyport. |
+| d8 | Hot Stuff | Hatch an egg from Ember Isle. |
+| d9 | Above the Clouds | Hatch an egg from Cloud Garden. |
+| legendary | Legendary | Hatch a Legendary pet. |
+| mythic | Mythic | Hatch a Mythic pet. |
+| secret | Secret Keeper | Hatch a Secret pet. |
+| rainbow | Full Spectrum | Own a Rainbow pet. |
+| huge | Big Friend | Hatch a Huge pet. |
+| rank1 | Local | Reach Rank 1. |
+| rank5 | Collector | Reach Rank 5. |
+| rank10 | Champion | Reach Rank 10. |
+| index_half | Halfway There | Discover 63 pets. |
+| index_full | Curator | Discover every district pet. |
+| gold_all | Road King | Earn a gold medal on every route. |
+| good_neighbor | Good Neighbor | Save 50 pets from carriers or raccoons. |
+
+After pasting ids: set `Monetization.Enabled` to true, press Play in Studio, and read the Output line "Catalog sync check". It counts the items still without an id and the live prices more than `Monetization.SyncPriceTolerance` (20 percent) away from the reference above.
+
 ## 5. What the game contains (for the questionnaire)
 
 Builder: confirm each line against the finished game and correct it.

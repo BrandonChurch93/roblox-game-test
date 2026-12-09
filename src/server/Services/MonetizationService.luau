@@ -819,16 +819,18 @@ local function registerCommands()
 				into[prefix] = value
 			end
 		end
-		local function snapshot(): { [string]: any }
+		local recipient = if arguments.Recipient then AdminService.target({ Target = arguments.Recipient }, nil) else nil
+		local function snapshot(who: Actor?): { [string]: any }
+			local subject = who or actor
 			local flat = {}
-			flatten(actor.Data, "Data", flat)
-			flatten(StateService.get(actor, { "Session" }), "Session", flat)
-			local free, bought, total = IncubatorService.luck(actor)
-			flat["Probe.Multiplier"] = EconomyService.multiplier(actor)
+			flatten(subject.Data, "Data", flat)
+			flatten(StateService.get(subject, { "Session" }), "Session", flat)
+			local free, bought, total = IncubatorService.luck(subject)
+			flat["Probe.Multiplier"] = EconomyService.multiplier(subject)
 			flat["Probe.Luck"] = `{free}/{bought}/{total}`
-			flat["Probe.Followers"] = PetService.followerCap(actor)
-			flat["Probe.Incubators"] = IncubatorService.slotCount(actor)
-			flat["Probe.HatchSeconds"] = IncubatorService.duration(actor, tostring(arguments.Egg or "green_egg"))
+			flat["Probe.Followers"] = PetService.followerCap(subject)
+			flat["Probe.Incubators"] = IncubatorService.slotCount(subject)
+			flat["Probe.HatchSeconds"] = IncubatorService.duration(subject, tostring(arguments.Egg or "green_egg"))
 			return flat
 		end
 		local function changes(before: { [string]: any }, after: { [string]: any }): { string }
@@ -864,9 +866,18 @@ local function registerCommands()
 			end
 		end
 		for _, row in Monetization.Products do
+			local gift = row.Kind == "gift_pass" and recipient ~= nil
+			if gift then
+				StateService.set(actor, { "Purchases", "GiftTo", row.Id }, (recipient :: Actor).UserId)
+			end
 			local before = snapshot()
+			local recipientBefore = if gift then snapshot(recipient) else nil
 			local result = MonetizationService.receipt(actor, row.Id, `grant_table_{row.Id}_{os.clock()}`, tonumber(arguments.Wait))
-			table.insert(rows, { Id = row.Id, Kind = row.Kind, Result = result, Changes = changes(before, snapshot()) })
+			local entry: any = { Id = row.Id, Kind = row.Kind, Result = result, Changes = changes(before, snapshot()) }
+			if recipientBefore then
+				entry.RecipientChanges = changes(recipientBefore, snapshot(recipient))
+			end
+			table.insert(rows, entry)
 		end
 		local before = snapshot()
 		MonetizationService.setSubscribed(actor, true)
