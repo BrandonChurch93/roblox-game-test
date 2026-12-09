@@ -17,6 +17,7 @@ local ORDER = {
 	"BuildTestTrack",
 	"BuildTerrain",
 	"BuildRoads",
+	"BuildPaths",
 	"BuildPlots",
 	"BuildHabitats",
 	"BuildProps",

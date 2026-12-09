@@ -25,7 +25,11 @@ local function modules(ctx: Ctx)
 		Ground = ctx.load(Build.Ground),
 		Kit = ctx.load(Build.Kit),
 		Layout = ctx.load(Shared.RoadLayout),
+		PathRoads = ctx.load(Shared.PathRoads),
 		Decks = {} :: { any },
+		Paths = {} :: { [string]: any },
+		Holes = {} :: { any },
+		Notch = nil :: any,
 	}
 	local ids: { string } = {}
 	local Plan = ctx.load(Shared.RoadPlan)
@@ -33,6 +37,10 @@ local function modules(ctx: Ctx)
 		table.insert(ids, row.Id)
 	end
 	m.Decks = m.Layout.decks(m.World, ids, Plan.PointLimits)
+	m.Paths = m.PathRoads.build(m.World, Plan)
+	m.PathRoads.clip(m.Decks, m.Paths)
+	m.Holes = m.PathRoads.holes(m.World, m.Paths)
+	m.Notch = m.PathRoads.notch(m.World, m.Paths)
 	return m
 end
 
@@ -120,13 +128,30 @@ local function writeChunk(m: any, x0: number, z0: number, x1: number, z1: number
 			table.insert(near, deck)
 		end
 	end
+	local PathRoads = m.PathRoads
+	local paths: { [string]: any } = {}
+	local anyPath = false
+	for id, path in m.Paths do
+		local b = path.Bounds
+		if x0 < b[3] and x1 > b[1] and z0 < b[4] and z1 > b[2] then
+			paths[id] = path
+			anyPath = true
+		end
+	end
+	local graded = anyPath or #m.Holes > 0 or m.Notch ~= nil
 	for ix = 1, nx do
 		local x = x0 + (ix - 0.5) * VOXEL
 		local hs, ms = table.create(nz), table.create(nz)
 		for iz = 1, nz do
 			local z = z0 + (iz - 0.5) * VOXEL
 			local height, name, land = Ground.surfaceAt(World, x, z)
-			if land and #near > 0 then
+			local shaped = height
+			if land and graded then
+				shaped = PathRoads.ground(World, paths, m.Holes, m.Notch, x, z, height)
+			end
+			if shaped ~= height then
+				height = shaped
+			elseif land and #near > 0 then
 				height -= Layout.cutAt(World, near, x, z)
 			end
 			local material = cache[name]

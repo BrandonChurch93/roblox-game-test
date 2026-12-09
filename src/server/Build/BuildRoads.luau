@@ -19,8 +19,10 @@ local function modules(ctx: Ctx)
 		Plan = ctx.load(Shared.RoadPlan),
 		Props = ctx.load(Build.Props),
 		Ground = ctx.load(Build.Ground),
+		PathRoads = ctx.load(Shared.PathRoads),
 		Decks = {} :: { Deck },
 		Zones = {} :: { [string]: string },
+		Holes = {} :: { any },
 	}
 	local ids: { string } = {}
 	for _, row in m.Plan.Roads do
@@ -28,7 +30,21 @@ local function modules(ctx: Ctx)
 		m.Zones[row.Id] = row.Zone
 	end
 	m.Decks = m.Layout.decks(m.World, ids, m.Plan.PointLimits)
+	local paths = m.PathRoads.build(m.World, m.Plan)
+	m.PathRoads.clip(m.Decks, paths)
+	m.Holes = m.PathRoads.holes(m.World, paths)
 	return m
+end
+
+local function inHole(m: any, deck: Deck, side: number, from: number, to: number): boolean
+	local lo, hi = math.min(from, to), math.max(from, to)
+	for _, hole in m.Holes do
+		local stretch = m.Layout.chord(deck, side, deck.Half, deck.Half + m.World.SidewalkWidth, hole.X, hole.Z, hole.Radius + m.World.PathBuild.MouthExtraStuds)
+		if stretch and stretch[1] < hi and stretch[2] > lo then
+			return true
+		end
+	end
+	return false
 end
 
 local function pieces(from: number, to: number, longest: number): { { number } }
@@ -128,6 +144,70 @@ local function keptClear(World: any, id: string, x: number, z: number): boolean
 	return false
 end
 
+-- Runway and taxiway paint: edge lines, a dashed or solid center line, threshold bars, and low edge lights. No crossings.
+local function runwayMarks(m: any, deck: Deck, junctions: { any }, marks: Instance)
+	local World, Layout, Palette = m.World, m.Layout, m.Palette
+	local config = World.RoadBuild.Runway
+	local level = Layout.levels(World)
+	local thickness = World.MarkingThicknessStuds
+	local half = deck.Half
+	local wide = half * 2 >= config.WideStuds
+	local color = if wide then Palette.LanePaint else Palette.TaxiLine
+	local function mark(name: string, t0: number, t1: number, o0: number, o1: number)
+		span(m, deck, t0, t1, o0, o1, level.MarkTop, thickness, { Name = name, Color = color, Decor = true, CastShadow = false, Parent = marks })
+	end
+	local cuts: { { number } } = {}
+	for _, junction in junctions do
+		table.insert(cuts, { junction.From, junction.To })
+	end
+	local clear = Layout.subtract(deck.T0, deck.T1, cuts)
+	local edge = half - config.EdgeInsetStuds
+	local line = config.CenterWidthStuds
+	for _, stretch in clear do
+		for _, piece in pieces(stretch[1], stretch[2], World.RoadBuild.SectionStuds) do
+			for _, side in { -1, 1 } do
+				mark("EdgeLine", piece[1], piece[2], side * edge - line / 2, side * edge + line / 2)
+			end
+			if not wide then
+				mark("CenterLine", piece[1], piece[2], -line / 2, line / 2)
+			end
+		end
+		if wide then
+			local dash = config.CenterDashStuds
+			for _, at in spread(stretch[1] + dash / 2 + config.Threshold.ClearStuds, stretch[2] - dash / 2 - config.Threshold.ClearStuds, dash + config.CenterGapStuds) do
+				mark("CenterDash", at - dash / 2, at + dash / 2, -line / 2, line / 2)
+			end
+		end
+		local lightEvery = config.LightEveryStuds
+		local lightColor = if wide then Palette.RunwayLight else Palette.TaxiLight
+		for index, at in spread(stretch[1] + lightEvery / 2, stretch[2] - lightEvery / 2, lightEvery) do
+			for _, side in { -1, 1 } do
+				local x, z = Layout.point(deck, at, side * (half - config.LightOutStuds))
+				m.Kit.column(Vector3.new(x, level.DeckTop, z), config.LightStuds[2], config.LightStuds[1], {
+					Name = "EdgeLight",
+					Color = lightColor,
+					Material = Enum.Material.Neon,
+					Decor = true,
+					CastShadow = false,
+					Parent = marks,
+				})
+			end
+			if index % 40 == 0 then
+				task.wait()
+			end
+		end
+	end
+	local threshold = config.Threshold
+	for _, ending in config.ThresholdEnds[deck.Id] or {} do
+		local from = if ending == 1 then deck.T0 + threshold.SetbackStuds else deck.T1 - threshold.SetbackStuds - threshold.LengthStuds
+		local width = (edge * 2 - threshold.MarginStuds * 2) / (threshold.Stripes * 2 - 1)
+		for index = 0, threshold.Stripes - 1 do
+			local o0 = -edge + threshold.MarginStuds + index * 2 * width
+			mark("Threshold", from, from + threshold.LengthStuds, o0, o0 + width)
+		end
+	end
+end
+
 local function straight(m: any, id: string)
 	local World, Kit, Layout, Palette = m.World, m.Kit, m.Layout, m.Palette
 	local build = World.RoadBuild
@@ -149,7 +229,7 @@ local function straight(m: any, id: string)
 		end
 		local half = deck.Half
 		local junctions = Layout.junctions(World, m.Decks, deck)
-		local strips = Layout.strips(World, deck, junctions)
+		local strips = Layout.strips(World, deck, junctions, m.Holes)
 		local laneInner, laneOuter = Layout.lanes(World, deck)
 		local right = Layout.rightOfPlus(deck)
 
@@ -170,7 +250,7 @@ local function straight(m: any, id: string)
 			local walkOut = side * (half + World.SidewalkWidth)
 			for _, ending in { { deck.End0, deck.T0, -1 }, { deck.End1, deck.T1, 1 } } do
 				local corner = ending[1]
-				if corner and corner.Side == side then
+				if corner and corner.Side == side and not inHole(m, deck, side, ending[2], ending[2] + ending[3] * (corner.Reach + World.SidewalkWidth)) then
 					local at, toward = ending[2], ending[3]
 					span(m, deck, at, at + toward * corner.Reach, curbIn, curbOut, level.CurbTop, level.CurbThickness, {
 						Name = "Curb",
@@ -275,6 +355,12 @@ local function straight(m: any, id: string)
 			end
 		end
 
+		if deck.Kind == "runway" then
+			runwayMarks(m, deck, junctions, marks)
+			task.wait()
+			continue
+		end
+
 		local clear = Layout.clear(World, deck, junctions)
 		for _, stretch in clear do
 			for _, piece in pieces(stretch[1], stretch[2], section) do
@@ -370,6 +456,8 @@ local function ring(m: any, id: string)
 		end
 	end
 	assert(deck, `BuildRoads: {id} is not a ring`)
+	local settings = build.Rings[id]
+	assert(settings, `BuildRoads: no RoadBuild.Rings entry for {id}`)
 	local center = Vector3.new(deck.CX, 0, deck.CZ)
 
 	local function sector(parent: Instance, inner: number, outer: number, fromDeg: number, toDeg: number, top: number, height: number, props: { [string]: any })
@@ -407,6 +495,17 @@ local function ring(m: any, id: string)
 		table.insert(mouthCuts, { mouth.BearingDeg, mouth.HalfDeg })
 		table.insert(lineCuts, { mouth.BearingDeg, mouth.LineHalfDeg })
 	end
+	-- A far road's pad over the ring cuts the outer sidewalk and edge line round it.
+	for _, hole in m.Holes do
+		local dx, dz = hole.X - deck.CX, hole.Z - deck.CZ
+		local distance = math.sqrt(dx * dx + dz * dz)
+		local reach = hole.Radius + World.PathBuild.MouthExtraStuds
+		if math.abs(distance - deck.Outer) < reach + walk then
+			local bearing = math.deg(math.atan2(dx, -dz)) % 360
+			table.insert(mouthCuts, { bearing, math.deg(math.asin(math.min(1, reach / deck.Outer))) })
+			table.insert(lineCuts, { bearing, math.deg(math.asin(math.min(1, hole.Radius / deck.Outer))) })
+		end
+	end
 	local outerArcs = Layout.arcs(mouthCuts)
 	for _, arc in outerArcs do
 		sector(roads, deck.Outer, deck.Outer + curb, arc[1], arc[2], level.CurbTop, level.CurbThickness, { Name = "Curb", Color = Palette.Curb })
@@ -416,7 +515,7 @@ local function ring(m: any, id: string)
 
 	local crossingHalf = build.ZebraLengthStuds / 2 + build.StopBarGapStuds + build.StopBarWidthStuds + build.ZebraInsetStuds
 	local crossingCuts: { { number } } = {}
-	for _, bearing in build.RingCrossingBearingsDeg do
+	for _, bearing in settings.CrossingBearingsDeg do
 		table.insert(crossingCuts, { bearing, math.deg(crossingHalf / deck.Radius) })
 		table.insert(lineCuts, { bearing, math.deg(crossingHalf / deck.Radius) })
 	end
@@ -435,7 +534,7 @@ local function ring(m: any, id: string)
 		sector(marks, outer - line / 2, outer + line / 2, arc[1], arc[2], level.MarkTop, thickness, paint(m, { Name = "EdgeLine" }))
 	end
 	local stripe = build.ZebraStripeStuds
-	for _, bearing in build.RingCrossingBearingsDeg do
+	for _, bearing in settings.CrossingBearingsDeg do
 		for _, radius in spread(deck.Inner + build.ZebraInsetStuds + stripe / 2, deck.Outer - build.ZebraInsetStuds - stripe / 2, stripe + build.ZebraGapStuds) do
 			tile(marks, radius, bearing, build.ZebraLengthStuds, stripe, paint(m, { Name = "Zebra" }))
 		end
@@ -479,7 +578,10 @@ local function ring(m: any, id: string)
 				m.Props.lamp(m, kit, `Lamp_{id}_{lamps}`, at, bearing + 180, propsFolder)
 			end
 		end
-		local treeRadius = build.LoopTreeRadius
+		local treeRadius = settings.TreeRadius
+		if not treeRadius then
+			continue
+		end
 		local treeClear = math.deg(build.TreeJunctionClearStuds / treeRadius)
 		local treeStride = math.deg(World.TreeSpacing / treeRadius)
 		for _, wanted in spread(arc[1] + treeClear, arc[2] - treeClear, treeStride) do
@@ -490,7 +592,7 @@ local function ring(m: any, id: string)
 				m.Props.palm(m, kit, `Palm_{id}_{palms}`, Vector3.new(at.X, World.GroundY, at.Z), math.round(at.X * 31 + at.Z * 17), natureFolder)
 			end
 		end
-		for _, seam in plotSeams(World) do
+		for _, seam in if settings.PlotSeams then plotSeams(World) else {} do
 			for _, bearing in { seam - 360, seam, seam + 360 } do
 				if bearing >= arc[1] + treeClear and bearing <= arc[2] - treeClear then
 					local at = center + Kit.direction(bearing) * treeRadius

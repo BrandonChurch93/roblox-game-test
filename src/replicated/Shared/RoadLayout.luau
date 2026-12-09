@@ -60,7 +60,7 @@ export type Corner = {
 
 export type Mouth = { BearingDeg: number, HalfDeg: number, LineHalfDeg: number, Deck: Deck }
 
-local STRAIGHT_KINDS = { street = true, boulevard = true, hill = true, pier = true }
+local STRAIGHT_KINDS = { street = true, boulevard = true, hill = true, pier = true, runway = true }
 
 -- limits: for a road built only in part, how many of its points the build has reached.
 function RoadLayout.decks(world: any, ids: { string }, limits: { [string]: number }?): { Deck }
@@ -452,8 +452,22 @@ function RoadLayout.junctions(world: any, decks: { Deck }, deck: Deck): { Juncti
 	return list
 end
 
+-- Where a circle crosses the band of a deck's side between two offsets: the stretch along the deck, or nil.
+function RoadLayout.chord(deck: Deck, side: number, near: number, far: number, x: number, z: number, radius: number): { number }?
+	local t = if deck.Axis == "x" then x else z
+	local across = (if deck.Axis == "x" then z else x) - deck.Mid
+	local lo, hi = math.min(side * near, side * far), math.max(side * near, side * far)
+	local gap = math.max(lo - across, 0, across - hi)
+	if gap >= radius then
+		return nil
+	end
+	local reach = math.sqrt(radius * radius - gap * gap)
+	return { t - reach, t + reach }
+end
+
 -- The stretches of sidewalk along each side: [-1] the side of smaller offset, [1] the other.
-function RoadLayout.strips(world: any, deck: Deck, junctions: { Junction }): { [number]: { { number } } }
+-- Holes are the level pads where a far road leaves this one: the sidewalk stops around each.
+function RoadLayout.strips(world: any, deck: Deck, junctions: { Junction }, holes: { { X: number, Z: number, Radius: number } }?): { [number]: { { number } } }
 	local radius = world.CurbCornerRadius
 	local result: { [number]: { { number } } } = {}
 	for _, side in { -1, 1 } do
@@ -463,6 +477,12 @@ function RoadLayout.strips(world: any, deck: Deck, junctions: { Junction }): { [
 				table.insert(cuts, { junction.LowFrom - radius, junction.LowTo + radius })
 			elseif side > 0 and junction.High then
 				table.insert(cuts, { junction.HighFrom - radius, junction.HighTo + radius })
+			end
+		end
+		for _, hole in holes or {} do
+			local stretch = RoadLayout.chord(deck, side, deck.Half, deck.Half + world.SidewalkWidth, hole.X, hole.Z, hole.Radius + world.PathBuild.MouthExtraStuds)
+			if stretch then
+				table.insert(cuts, stretch)
 			end
 		end
 		result[side] = RoadLayout.subtract(deck.T0, deck.T1, cuts)

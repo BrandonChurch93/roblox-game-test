@@ -140,13 +140,29 @@ return {
 		MedianBreakStuds = 14,
 		MedianInlayInsetStuds = 1,
 		MedianInlayLiftStuds = 0.12,
-		RingCrossingBearingsDeg = { 45, 135, 225, 315 },
+		-- Per ring: where pedestrians cross, and the ring of trees outside it. Sunset Loop's trees stand on the plot seams too.
+		Rings = {
+			sunset_loop = { CrossingBearingsDeg = { 45, 135, 225, 315 }, TreeRadius = 220, PlotSeams = true },
+			neon_ring = { CrossingBearingsDeg = { 135, 225, 315 } },
+		},
+		Runway = {
+			WideStuds = 60,
+			EdgeInsetStuds = 2,
+			CenterWidthStuds = 1.2,
+			CenterDashStuds = 24,
+			CenterGapStuds = 16,
+			LightEveryStuds = 30,
+			LightOutStuds = 0.8,
+			LightStuds = { 0.9, 0.5 },
+			Threshold = { Stripes = 8, LengthStuds = 30, SetbackStuds = 8, MarginStuds = 4, ClearStuds = 50 },
+			-- The east end of the runway is the Sky Launch cradle, so only the west end is marked.
+			ThresholdEnds = { runway = { 1 } },
+		},
 		RingMouthZebraBackStuds = 2,
 		GateCorridorHalfStuds = 6,
 		LampSetbackStuds = 2,
 		LampJunctionClearStuds = 4,
 		TreeJunctionClearStuds = 10,
-		LoopTreeRadius = 220,
 		LoopTreeClearStuds = 9,
 		DeckTag = "RoadDeck",
 		SidewalkKinds = { street = true, boulevard = true },
@@ -170,6 +186,55 @@ return {
 			BinStepStuds = 4.6,
 			Bunting = { AttachStuds = 14, SagStuds = 3, EveryStuds = 2.2, SizeStuds = { 1.4, 1.8, 0.1 }, WireStuds = 0.08, Wire = "MetalDark", Colors = { "Awning.1", "Awning.2", "Awning.3", "Awning.4" } },
 		},
+	},
+	-- Roads that are not axis-aligned streets (Shared/PathRoads, BuildPaths): the bridges, Redwood Road past its flat piece, the landing link and Caldera Road.
+	PathBuild = {
+		SampleStuds = 2,
+		-- A deck box ends where the heading has turned, the grade changed or the bank changed this much, so its seams stay under DeckSeamMaxStuds.
+		BoxTurnDeg = 3,
+		BoxGradeStep = 0.004,
+		BoxBankStepDeg = 0.3,
+		BoxMaxStuds = 120,
+		-- Bend radii by kind; a bend that does not fit between its neighbours is tightened, and on the hill never under HillBendRadius.
+		BendRadiusStuds = { hill = 70, bridge = 400, link = 40 },
+		VerticalCurveStuds = 48,
+		-- Hill bends lean in by this much, eased in and out along BankRampStuds.
+		BankDeg = 3,
+		BankRampStuds = 24,
+		-- Locate looks this far from a centerline; the hill's banks reach the furthest.
+		ReachStuds = 90,
+		GridStuds = 32,
+		DeckThicknessStuds = { bridge = 2, hill = 1, link = 1, spiral = 1.4 },
+		-- What a path end meets: "continue" abuts a deck that goes on in its line; "pad" lays a level disc over the meeting and cuts the sidewalks around it.
+		Ends = {
+			hill_rd = { "continue", "pad" },
+			neon_causeway = { "pad", "pad" },
+			skyport_bridge = { "continue", "continue" },
+			ember_bridge = { "pad", "pad" },
+			ember_landing = { "pad", "pad" },
+			ember_spiral = { "pad", "notch" },
+		},
+		Paths = {
+			hill_rd = { From = 2 },
+		},
+		PadExtraStuds = 4,
+		MouthExtraStuds = 2,
+		-- On the hill the ground beside the deck is graded flat this far out before the bank; under a bridge end the ground is filled up to the deck while the gap is under this.
+		EmbankMaxStuds = 5,
+		Girder = { WidthShare = 0.55, DepthStuds = 3.5, Color = "Concrete" },
+		Parapet = { WidthStuds = 1.4, HeightStuds = 1.6, Color = "Concrete", Cap = "Curb", CapStuds = 0.3 },
+		GuardRail = { InsetStuds = 1, PostStuds = 0.45, PostEveryStuds = 8, PostHeightStuds = 2.6, BeamStuds = { 0.3, 0.9 }, BeamHeightStuds = 2, Post = "MetalDark", Beam = "Concrete" },
+		Pier = { EveryStuds = 72, DiameterStuds = 6, InsetShare = 0.3, CapStuds = { 2.4, 2 }, MinClearStuds = 3, SinkStuds = 2, Color = "Concrete" },
+		LampEveryStuds = { bridge = 60, hill = 70, link = 60, spiral = 80 },
+		LampInsetStuds = 2,
+		-- Walls as wide as the cut band, so the 4 stud voxels of the cut never show between wall and deck.
+		Spiral = { WallThicknessStuds = 6, UphillLipStuds = 1.5, DownhillSinkStuds = 2, CutBandStuds = 6, Wall = "Terrain.Basalt", Cap = "Rock" },
+		-- The notch is paved from the road's end to the crater's edge; its pad stops short of the edge so it never overhangs the drop.
+		Notch = { RadiusStuds = 20, WidthStuds = 30, Land = "ember_cone" },
+		-- The stair runs clockwise down the crater wall from a landing across the notch's mouth.
+		Stair = { WidthStuds = 6, RiseStuds = 1, TreadStuds = 2, SinkStuds = 1, Color = "Rock", RailInsetStuds = 0.4, RailHeightStuds = 3, RailPostStuds = 0.4, RailBarStuds = 0.3, RailStepDeg = 4 },
+		-- Pads sit just above the markings of the road they cover.
+		PadLiftStuds = 0.12,
 	},
 	StreetLamp = {
 		-- At street level a taller, thicker lamp outweighed the homes beside it.

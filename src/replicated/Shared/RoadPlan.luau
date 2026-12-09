@@ -26,7 +26,20 @@ return {
 		{ Id = "market_row", Zone = "westside" },
 		{ Id = "coast_rd", Zone = "westside" },
 		{ Id = "pier", Zone = "boardwalk" },
+		{ Id = "neon_ring", Zone = "neon" },
+		{ Id = "terminal_rd", Zone = "skyport" },
+		{ Id = "runway", Zone = "skyport" },
+		{ Id = "runway_link", Zone = "skyport" },
 	},
-	-- Roads built only in part: how many of their points are built. Phase 7 builds the flat piece of Redwood Road up to the Hills gate.
+	-- Roads built only in part as axis-aligned decks: how many of their points. Redwood Road's flat piece up to the Hills gate is a deck; the rest of it is a path.
 	PointLimits = { hill_rd = 2 },
+	-- Roads built from Shared/PathRoads: curved, sloped or diagonal.
+	Paths = {
+		{ Id = "hill_rd", Zone = "hills" },
+		{ Id = "neon_causeway", Zone = "neon" },
+		{ Id = "skyport_bridge", Zone = "skyport" },
+		{ Id = "ember_bridge", Zone = "ember" },
+		{ Id = "ember_landing", Zone = "ember" },
+		{ Id = "ember_spiral", Zone = "ember" },
+	},
 }

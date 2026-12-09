@@ -4,6 +4,9 @@
 return {
 	Asphalt = "#555D6E",
 	LanePaint = "#F4F1E6",
+	TaxiLine = "#FFD23F",
+	RunwayLight = "#FFE2A0",
+	TaxiLight = "#5BB8FF",
 	Sidewalk = "#D9D4C7",
 	Curb = "#BEB8A9",
 	Concrete = "#C9CCD3",
