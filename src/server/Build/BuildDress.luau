@@ -353,8 +353,19 @@ local function pockets(m: any, fill: any): { Pocket }
 	local overlap = OverlapParams.new()
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
 	overlap.FilterDescendantsInstances = { workspace.Terrain }
+	local groundNames: { [string]: boolean } = {}
+	for _, name in fill.GroundParts or {} do
+		groundNames[name] = true
+	end
+	local ignore: { [string]: boolean } = table.clone(groundNames)
+	for _, name in fill.IgnoreParts or {} do
+		ignore[name] = true
+	end
 	local box = CFrame.new(cx, fill.GroundY[1] + fill.ObstacleHeightStuds / 2, cz)
 	for _, part in workspace:GetPartBoundsInBox(box, Vector3.new(radius * 2, fill.ObstacleHeightStuds, radius * 2), overlap) do
+		if ignore[part.Name] then
+			continue
+		end
 		local half = part.Size / 2
 		local ex = math.abs(part.CFrame.RightVector.X) * half.X + math.abs(part.CFrame.UpVector.X) * half.Y + math.abs(part.CFrame.LookVector.X) * half.Z
 		local ez = math.abs(part.CFrame.RightVector.Z) * half.X + math.abs(part.CFrame.UpVector.Z) * half.Y + math.abs(part.CFrame.LookVector.Z) * half.Z
@@ -405,8 +416,13 @@ local function pockets(m: any, fill: any): { Pocket }
 	end
 	local random = Random.new(fill.Seed)
 	local ground = RaycastParams.new()
-	ground.FilterType = Enum.RaycastFilterType.Include
-	ground.FilterDescendantsInstances = { workspace.Terrain }
+	if fill.GroundParts then
+		ground.FilterType = Enum.RaycastFilterType.Exclude
+		ground.FilterDescendantsInstances = {}
+	else
+		ground.FilterType = Enum.RaycastFilterType.Include
+		ground.FilterDescendantsInstances = { workspace.Terrain }
+	end
 	local list: { Pocket } = {}
 	local tries = 0
 	while #list < fill.MaxPockets and tries < fill.MaxPockets * 6 do
@@ -425,7 +441,8 @@ local function pockets(m: any, fill: any): { Pocket }
 		local x, z = x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell
 		local hit = workspace:Raycast(Vector3.new(x, fill.GroundY[2] + 50, z), Vector3.new(0, -100, 0), ground)
 		local used = room
-		if hit and hit.Position.Y >= fill.GroundY[1] and hit.Position.Y <= fill.GroundY[2] then
+		local onGround = hit ~= nil and (if fill.GroundParts then groundNames[hit.Instance.Name] == true else true)
+		if hit and onGround and hit.Position.Y >= fill.GroundY[1] and hit.Position.Y <= fill.GroundY[2] then
 			local kinds = {}
 			for _, row in fill.Kinds do
 				if room >= row[2] then
@@ -594,9 +611,95 @@ local function neon(m: any, kit: any, b: any): { [string]: number }
 	return kinds
 end
 
+-- A gold lantern: a Lamp the night switch lights in its own warm color (WorldFx keeps NightColor).
+local function goldLantern(m: any, spec: any, parent: Instance, base: Vector3)
+	local Kit = m.Kit
+	local model = Kit.group("GoldLantern", parent)
+	local gold = m.Props.colorOf(m.Palette, spec.Post)
+	Kit.column(base, spec.HeightStuds, spec.PostStuds, { Name = "Post", Color = gold, Material = Enum.Material.Metal, Parent = model })
+	local head = base + UP * (spec.HeightStuds + spec.GlowStuds / 2)
+	for _, sign in { -1, 1 } do
+		Kit.column(head + UP * sign * (spec.GlowStuds / 2), 0.3, spec.GlowStuds + 0.6, { Name = "Cap", Color = gold, Material = Enum.Material.Metal, Decor = true, CastShadow = false, Parent = model })
+	end
+	local bulb = Kit.ball(head, spec.GlowStuds, { Name = "Bulb", Color = m.Props.colorOf(m.Palette, spec.Glow), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
+	bulb:SetAttribute("NightColor", bulb.Color)
+	local light = Instance.new("PointLight")
+	light.Name = "Light"
+	light.Enabled = false
+	light.Shadows = false
+	light.Color = bulb.Color
+	light:SetAttribute("Range", spec.Light.Range)
+	light:SetAttribute("Brightness", spec.Light.Brightness)
+	light.Parent = bulb
+	model.PrimaryPart = bulb
+	model:AddTag("Lamp")
+end
+
+local function puffs(m: any, spec: any, parent: Instance, frame: CFrame, reach: number, random: Random)
+	local tones = spec.Colors
+	for k = 1, random:NextInteger(spec.Count[1], spec.Count[2]) do
+		local size = random:NextNumber(spec.SizeStuds[1], spec.SizeStuds[2])
+		local spot = frame * CFrame.new(m.Kit.direction(random:NextNumber(0, 360)) * random:NextNumber(reach * 0.4, reach))
+		m.Kit.ball(spot.Position + UP * size * (0.5 - spec.SinkShare), size, { Name = "Puff", Color = m.Props.colorOf(m.Palette, tones[(k - 1) % #tones + 1]), CastShadow = false, Parent = parent })
+	end
+end
+
+local function starTree(m: any, tree: any, parent: Instance, foot: Vector3, height: number, index: number)
+	local Kit = m.Kit
+	local function color(path: string): string
+		return m.Props.colorOf(m.Palette, path)
+	end
+	local lean = Kit.direction(index * 71) * tree.Bend
+	local mid = foot + UP * height * 0.55 + lean * 0.4
+	local top = foot + UP * height + lean
+	Kit.rod(foot - UP * 0.5, mid, tree.TrunkStuds * 1.2, { Name = "StarTrunk", Color = color(tree.Bark), Parent = parent })
+	Kit.rod(mid, top, tree.TrunkStuds, { Name = "StarTrunk", Color = color(tree.Bark), Parent = parent })
+	for k, size in tree.CrownStuds do
+		local offset = Kit.direction(index * 50 + k * 120) * (if k == 1 then 0 else size * 0.45)
+		Kit.ball(top + offset + UP * (k - 1) * 1.6, size, { Name = "StarCrown", Color = color(tree.Crown[(k + index) % #tree.Crown + 1]), CanCollide = false, Tag = m.World.Canopy.Tag, Parent = parent })
+	end
+	for star = 1, tree.Stars do
+		local spot = top + Kit.direction(star * 360 / tree.Stars + index * 13) * tree.CrownStuds[1] * 0.48 + UP * ((star % 3) - 1) * 1.4
+		Kit.ball(spot, tree.StarStuds, { Name = "Star", Color = color(tree.Star), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = parent })
+	end
+	Kit.ball(top + UP * (tree.CrownStuds[1] * 0.5 + 1.8), tree.TopStuds, { Name = "TopStar", Color = color(tree.Star), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = parent })
+end
+
+local function cloud(m: any, kit: any, b: any): { [string]: number }
+	local Kit = m.Kit
+	local folder = Kit.folder("cloud", "Dress")
+	local model = Kit.static(kit:model("Meadow", nil))
+	local list = pockets(m, b.Fill)
+	local random = Random.new(b.Fill.Seed + 1)
+	local tree = m.World.HabitatBuild.Far.cloud.StarTree
+	local made: { [string]: number } = { Pockets = #list }
+	for _, pocket in list do
+		local group = Kit.group(`Pocket{pocket.Index}`, model)
+		local f = pocket.Frame
+		if pocket.Kind == "grove" then
+			starTree(m, tree, group, f.Position, random:NextNumber(b.Grove.HeightStuds[1], b.Grove.HeightStuds[2]), pocket.Index)
+			goldLantern(m, b.Lantern, group, (f * CFrame.new(b.Grove.LanternStuds, 0, -b.Grove.LanternStuds)).Position)
+			puffs(m, b.Puffs, group, f, pocket.R, random)
+		elseif pocket.Kind == "rest" then
+			m.Props.bench(m, group, f)
+			for _, side in { -1, 1 } do
+				goldLantern(m, b.Lantern, group, (f * CFrame.new(side * b.Rest.LanternStuds, 0, 0.5)).Position)
+			end
+			puffs(m, b.Puffs, group, f * CFrame.new(0, 0, b.Rest.PuffBackStuds), pocket.R * 0.6, random)
+		else
+			goldLantern(m, b.Lantern, group, f.Position)
+			puffs(m, b.Puffs, group, f, pocket.R, random)
+		end
+		made[pocket.Kind] = (made[pocket.Kind] or 0) + 1
+	end
+	model.Parent = folder
+	return made
+end
+
 local builders: { [string]: (m: any, kit: any, b: any) -> { [string]: number } } = {
 	ember = ember,
 	neon = neon,
+	cloud = cloud,
 }
 
 local function steps(ctx: Ctx): { Args }

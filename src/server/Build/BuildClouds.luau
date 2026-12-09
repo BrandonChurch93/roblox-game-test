@@ -196,6 +196,7 @@ local function bridges(m: any)
 					Name = "Rail",
 					Color = gold,
 					CastShadow = false,
+					Tag = "NeonSign",
 					Parent = model,
 				})
 				Kit.column(p0 + edge, railLook.HeightStuds, railLook.PostStuds, { Name = "Post", Color = gold, CastShadow = false, Parent = model })

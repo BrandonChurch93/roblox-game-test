@@ -3131,6 +3131,29 @@ return {
 			Vending = { Count = 2, GapStuds = 0.6, Body = { 4, 7.5, 3 }, Color = "Neon.Cabinet", Fronts = { "Neon.Accent", "Neon.Pink", "Neon.Lime", "Neon.Orange" }, Panel = { 3, 4.6, 0.3 }, PanelY = 2.2, Slot = { 2.4, 0.8, 0.3 }, SlotY = 1, SlotColor = "Neon.Night" },
 			Planter = { Size = { 6, 1.6, 3 }, Color = "Neon.Trim" },
 		},
+		cloud = {
+			-- The outer ring round the Star Nursery read as bare cloud ground and went dark at night (G12.4 round 1).
+			Fill = {
+				Center = { 2400, -1320 },
+				RadiusStuds = 192,
+				GroundParts = { "Top" },
+				IgnoreParts = { "Belly", "Net" },
+				CellStuds = 3,
+				GroundY = { 649, 660 },
+				ObstacleHeightStuds = 60,
+				GapStuds = 4,
+				MinRadiusStuds = 5,
+				MaxRadiusStuds = 14,
+				MaxPockets = 30,
+				KeepOff = { Tags = { "DoorPoint" }, Studs = 12, Circles = { { 2400, -1320, 124 } } },
+				Kinds = { { "grove", 10, 14 }, { "rest", 8, 10 }, { "lantern", 5, 6 } },
+				Seed = 9401,
+			},
+			Grove = { HeightStuds = { 14, 20 }, LanternStuds = 4 },
+			Rest = { LanternStuds = 3.6, PuffBackStuds = 3 },
+			Lantern = { Post = "Gold", HeightStuds = 7, PostStuds = 0.5, GlowStuds = 1.4, Glow = "CloudTemple.Star", Light = { Range = 16, Brightness = 1.2 } },
+			Puffs = { Count = { 3, 5 }, SizeStuds = { 2.5, 6 }, SinkShare = 0.4, Colors = { "Cloud", "CloudShade", "CloudTemple.Marble" } },
+		},
 	},
 	Callouts = {
 		SneakPoints = {

@@ -744,7 +744,7 @@ local function cloud(s: Site): { [string]: number }
 		local each = (to - from) / count
 		for step = 1, count do
 			local trimRadius = radius - 2 - hedge.SizeStuds[1] / 2
-			h.arcBox(Kit, s.center, trimRadius, from + (step - 0.5) * each, h.chord(trimRadius, each), hedge.TrimStuds[2], ground(s, 0, 0), hedge.TrimStuds[1], { Name = "GoldTrim", Color = color(s, hedge.Trim), Material = Enum.Material.Metal, Decor = true, CastShadow = false, Parent = model })
+			h.arcBox(Kit, s.center, trimRadius, from + (step - 0.5) * each, h.chord(trimRadius, each), hedge.TrimStuds[2], ground(s, 0, 0), hedge.TrimStuds[1], { Name = "GoldTrim", Color = color(s, hedge.Trim), Material = Enum.Material.Metal, Decor = true, CastShadow = false, Tag = "NeonSign", Parent = model })
 		end
 	end
 
