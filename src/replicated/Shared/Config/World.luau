@@ -485,7 +485,8 @@ return {
 				Fence = { PostEveryStuds = 9, PostStuds = { 1.2, 4.2 }, Rails = { 1.6, 3.4 }, RailStuds = 0.8, Color = "Hills.RedwoodDark", Rail = "Wood" },
 				-- x, z, trunk diameter, height
 				Redwoods = { { -40, -38, 11, 80 }, { 36, -52, 9, 70 }, { 58, 30, 12, 86 }, { -12, 48, 10, 74 }, { -70, 8, 8, 64 }, { 8, -26, 13, 92 }, { -48, -80, 9, 66 }, { 74, -56, 8, 62 }, { 20, 80, 9, 68 } },
-				Redwood = { FlareShare = 1.7, FlareStuds = 3, Roots = 5, RootStuds = { 7, 1.6 }, CrownFromShare = 0.42, Tiers = 6, TierShare = { 2.6, 1.1 }, Bark = "Hills.Redwood", BarkDark = "Hills.RedwoodDark", Needles = "Hills.Needle" },
+				-- Wide flat tiers read as a stack of pancakes, and a trunk to the full height poked out of the top tier (round 1).
+				Redwood = { FlareShare = 1.7, FlareStuds = 3, Roots = 5, RootStuds = { 7, 1.6 }, CrownFromShare = 0.42, TrunkShare = 0.86, Tiers = 7, TierShare = { 2.2, 0.55 }, TierHeightShare = 2.1, Bark = "Hills.Redwood", BarkDark = "Hills.RedwoodDark", Needles = "Hills.Needle" },
 				Creek = { Points = { { 112, -32 }, { 60, -12 }, { 24, 4 }, { -8, 10 }, { -44, 30 }, { -80, 50 }, { -112, 40 } }, WidthStuds = 9, LiftStuds = 0.15, BankStuds = 1.6, BankLiftStuds = 0.5, Bank = "Stone", Color = "Water", Deep = "WaterShallow", Transparency = 0.2, Stones = 18, StoneStuds = { 1.4, 3 }, StoneColors = { "Rock", "RockWet", "Stone" }, Seed = 5311 },
 				Log = { From = { -33, 8 }, To = { -19, 32 }, DiameterStuds = 3.6, Color = "Hills.RedwoodDark", Stubs = 3 },
 				Ferns = { Count = 46, Fronds = 6, FrondStuds = { 3.4, 0.25, 1.1 }, LiftDeg = 35, Colors = "Hills.Fern", Seed = 5321, FromCenterStuds = 10 },
@@ -502,7 +503,8 @@ return {
 				Block = { Facades = "Neon.Facade", Trim = "Neon.Trim", Bands = { "Neon.Accent", "Neon.Pink", "Neon.Yellow", "Neon.Lime" }, BandStuds = 0.7, WindowRows = 2, WindowStuds = { 5, 2.2 }, WindowEveryStuds = 8, Window = "WindowLitNeon", Shutter = "Neon.Cabinet", ShutterStuds = { 9, 7 }, SignStuds = { 2.4, 9, 0.6 }, Signs = { "Neon.Pink", "Neon.Accent", "Neon.Yellow", "Neon.Lime" } },
 				Wall = { ArcHalfDeg = 30, HeightStuds = 3, ThicknessStuds = 1.4, SegmentDeg = 10, Color = "Neon.Trim", Cap = "Neon.Accent", CapStuds = 0.4 },
 				-- Lantern strings across each lane, at these distances from the middle.
-				Lanterns = { AtStuds = { 24, 50 }, HeightStuds = 13, SagStuds = 1.6, EveryStuds = 3, BulbStuds = 1.1, WireStuds = 0.15, Wire = "Neon.Night", Bulbs = { "Neon.Pink", "Neon.Yellow", "Neon.Accent", "Neon.Orange" } },
+				-- Each string carries a warm light under its middle: without it the lane floor was black at dusk (round 1).
+				Lanterns = { AtStuds = { 24, 50 }, HeightStuds = 13, SagStuds = 1.6, EveryStuds = 3, BulbStuds = 1.1, WireStuds = 0.15, Wire = "Neon.Night", Bulbs = { "Neon.Pink", "Neon.Yellow", "Neon.Accent", "Neon.Orange" }, Light = { Color = "WindowLit", Range = 22, Brightness = 1.3 } },
 				Canopy = { AtStuds = { 34, 44 }, HeightStuds = 15, ThicknessStuds = 0.4, Colors = { "Neon.Violet", "Neon.Primary" }, Transparency = 0.35 },
 				-- bearing, distance from the middle, which side of the lane (1 or -1)
 				Vending = { { 40, 30, 1 }, { 130, 32, -1 }, { 220, 28, 1 }, { 310, 34, -1 }, { 40, 46, -1 }, { 220, 46, -1 } },
@@ -517,7 +519,7 @@ return {
 				Arcs = { { 300, 350 }, { 10, 60 }, { 150, 172 }, { 188, 210 } },
 				Barrier = { SegmentStuds = 6, HeightStuds = 2.6, WidthStuds = { 2.2, 1 }, Colors = { "Sky.Orange", "BuildingWhite" } },
 				Apron = { RadiusStuds = 74, LiftStuds = 0.06, Color = "Sky.Apron", Ring = "Sky.Orange", RingRadiusStuds = 28, RingStuds = 1.2, Line = "Sky.Line", LineStuds = 0.8 },
-				Biplane = { At = { 0, -48 }, YawDeg = 90, Body = "Sky.Orange", Trim = "BuildingWhite", Dark = "Sky.SteelDark", LengthStuds = 22, BodyStuds = { 3.6, 3.8 }, WingStuds = { 30, 0.5, 5 }, WingGapStuds = 4.4, TailStuds = { 10, 0.4, 3.6 }, FinStuds = { 0.4, 4, 3.4 }, PropStuds = { 0.4, 9, 0.8 }, WheelStuds = 2.6 },
+				Biplane = { At = { 0, -48 }, YawDeg = 90, Body = "Sky.Orange", Trim = "BuildingWhite", Dark = "Sky.SteelDark", LengthStuds = 22, BodyStuds = { 3.6, 3.8 }, WingStuds = { 30, 0.5, 5 }, WingGapStuds = 4.4, TailStuds = { 10, 0.4, 3.6 }, FinStuds = { 0.4, 4, 3.4 }, PropStuds = { 0.4, 9, 0.8 }, WheelStuds = 2.6, BodyLiftStuds = 4.8, GearStuds = 1.6 },
 				-- x, z, yaw
 				Crates = { { -22, 56, 10 }, { 22, 58, -15 }, { -22, -14, 80 }, { 50, -10, 0 }, { -48, -4, 30 } },
 				Catwalk = { From = { -34, 66 }, To = { 34, 66 }, HeightStuds = 14, WidthStuds = 4, PostEveryStuds = 17, PostStuds = 0.8, RailStuds = 3.4, Deck = "Sky.SteelDark", Frame = "Sky.Steel", Rail = "Sky.Orange", LadderStuds = 3 },
@@ -530,7 +532,7 @@ return {
 				Boulders = { RadiusStuds = 107, EveryStuds = 6.5, SizeStuds = { 4, 7.5 }, SquashShare = 0.7, Colors = { "Ember.Obsidian", "Ember.ObsidianLight", "Ember.Stone" }, Seed = 8101 },
 				-- x, z, radius
 				Pools = { { -40, -20, 14 }, { 30, 30, 16 }, { 52, -42, 10 }, { -20, 55, 11 }, { -70, 40, 9 } },
-				Pool = { RimStuds = 2.2, RimLiftStuds = 0.9, Rim = "Ember.Obsidian", Glow = "Ember.Glow", Core = "Ember.Hot", CoreShare = 0.55, LiftStuds = 0.1, Tag = "Lava", SegmentDeg = 24 },
+				Pool = { RimStuds = 2.2, RimLiftStuds = 0.9, Rim = "Ember.Obsidian", Glow = "Ember.Hot", Core = "Ember.Glow", CoreShare = 0.55, LiftStuds = 0.1, Tag = "Lava", SegmentDeg = 24 },
 				-- x, z, columns, tallest
 				Columns = { { -76, -44, 7, 16 }, { 72, 8, 8, 20 }, { 0, -78, 6, 12 }, { -60, 84, 5, 10 }, { 86, -62, 5, 12 } },
 				Column = { DiameterStuds = { 3, 5 }, SpreadStuds = 6, Colors = { "Ember.Obsidian", "Ember.ObsidianLight", "Ember.Stone" }, Cap = "Ember.StoneLight", Seed = 8111 },
@@ -541,13 +543,14 @@ return {
 			},
 			cloud = {
 				Gaps = { { 0, 18 }, { 90, 18 }, { 180, 18 }, { 270, 18 } },
-				Hedge = { EveryStuds = 7, SizeStuds = { 6, 8.5 }, SinkShare = 0.35, Colors = { "Cloud", "CloudShade" }, Trim = "Gold", TrimStuds = { 0.5, 0.6 }, Seed = 9101 },
+				Hedge = { EveryStuds = 7, SizeStuds = { 6, 8.5 }, SinkShare = 0.35, Colors = { "Cloud", "CloudShade" }, Trim = "Gold", TrimStuds = { 0.9, 1.2 }, Seed = 9101 },
 				-- x, z, height
 				StarTrees = { { -60, -50, 18 }, { 50, -72, 20 }, { 82, 20, 17 }, { 20, 78, 19 }, { -46, 62, 16 }, { -92, 0, 18 }, { 0, -100, 15 }, { 92, -58, 16 } },
-				StarTree = { TrunkStuds = 1.4, Bend = 2.4, Bark = "CloudTemple.Bark", Crown = { "CloudTemple.Marble", "Cloud", "CloudTemple.MarbleShade" }, CrownStuds = { 9, 6.5, 5.5 }, Stars = 7, StarStuds = 1.3, Star = "CloudTemple.Star", TopStuds = 2.2 },
+				-- White crowns and thin pale arches vanished against the cloud ground and the sky (round 1): pastel crowns, bigger stars, thicker crystal.
+				StarTree = { TrunkStuds = 1.4, Bend = 2.4, Bark = "CloudTemple.Bark", Crown = { "CloudTemple.Slide", "CloudTemple.Crystal.1", "CloudTemple.Crystal.2" }, CrownStuds = { 9, 6.5, 5.5 }, Stars = 9, StarStuds = 1.8, Star = "CloudTemple.Star", TopStuds = 3 },
 				-- x, z, bearing, span, height
 				Arches = { { -20, -30, 30, 16, 14 }, { 42, 44, 120, 14, 12 }, { -72, 30, 80, 12, 11 } },
-				Arch = { Pieces = 9, ThicknessStuds = 1.6, DepthStuds = 1.4, Colors = "CloudTemple.Crystal", Transparency = 0.25, FootStuds = 3 },
+				Arch = { Pieces = 9, ThicknessStuds = 2.4, DepthStuds = 1.4, Colors = "CloudTemple.Crystal", Transparency = 0.1, FootStuds = 3.4 },
 				Tufts = { Count = 70, SizeStuds = { 2, 5 }, SinkShare = 0.45, Colors = { "Cloud", "CloudShade", "CloudTemple.Marble" }, Seed = 9111 },
 				Flowers = { Count = 44, SizeStuds = { 0.8, 1.4 }, Colors = { "Gold", "CloudTemple.Star", "Blossom.3", "CloudTemple.Slide" }, Seed = 9121 },
 				Nests = { { 20, -12 }, { -18, 16 }, { 48, -28 }, { -38, -16 }, { 58, 52 }, { -12, 46 }, { 10, -62 }, { -64, -82 }, { 92, -12 }, { -88, 40 }, { 30, 100 }, { -30, 92 } },

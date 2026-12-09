@@ -223,7 +223,7 @@ local function hills(s: Site): { [string]: number }
 	for index, row in b.Redwoods do
 		local x, z, d, height = row[1], row[2], row[3], row[4]
 		local foot = at(s, x, z, -1)
-		Kit.column(foot, height, d, { Name = "Redwood", Color = color(s, tree.Bark), Material = Enum.Material.Wood, Parent = model })
+		Kit.column(foot, height * tree.TrunkShare, d, { Name = "Redwood", Color = color(s, tree.Bark), Material = Enum.Material.Wood, Parent = model })
 		Kit.column(foot, tree.FlareStuds + 1, d * tree.FlareShare, { Name = "RootFlare", Color = color(s, tree.BarkDark), Material = Enum.Material.Wood, Parent = model })
 		for root = 1, tree.Roots do
 			local bearing = root * 360 / tree.Roots + index * 23
@@ -239,7 +239,7 @@ local function hills(s: Site): { [string]: number }
 			local width = d * (tree.TierShare[1] + (tree.TierShare[2] - tree.TierShare[1]) * share)
 			h.rounded(Kit.part({
 				Name = "Needles",
-				Size = Vector3.new(width, tierHeight * 1.5, width),
+				Size = Vector3.new(width, tierHeight * tree.TierHeightShare, width),
 				CFrame = CFrame.new(foot.X, crownFrom + (tier - 0.5) * tierHeight, foot.Z) * CFrame.Angles(0, math.rad(tier * 37), 0),
 				Color = needles[(tier + index) % #needles + 1],
 				CanCollide = false,
@@ -408,6 +408,13 @@ local function neon(s: Site): { [string]: number }
 		for _, distance in lanterns.AtStuds do
 			local mid = s.center + dir * distance + UP * (floor + lanterns.HeightStuds)
 			m.Props.festoon(m, model, mid - across * halfLane, mid + across * halfLane, lanterns)
+			local glow = Kit.part({ Name = "LaneLight", Size = Vector3.new(0.4, 0.4, 0.4), CFrame = CFrame.new(mid - UP * (lanterns.SagStuds + 1)), Transparency = 1, Decor = true, CastShadow = false, Parent = model })
+			local light = Instance.new("PointLight")
+			light.Color = Kit.color(color(s, lanterns.Light.Color))
+			light.Range = lanterns.Light.Range
+			light.Brightness = lanterns.Light.Brightness
+			light.Shadows = false
+			light.Parent = glow
 		end
 		local canopy = b.Canopy
 		local roofs = colors(s, canopy.Colors)
@@ -485,7 +492,7 @@ local function skyport(s: Site): { [string]: number }
 	local body, trim, dark = color(s, plane.Body), color(s, plane.Trim), color(s, plane.Dark)
 	local px, pz = plane.At[1], plane.At[2]
 	table.insert(s.obstacles, { X = px, Z = pz, R = plane.WingStuds[1] / 2, What = "the biplane" })
-	local base = at(s, px, pz, plane.WheelStuds)
+	local base = at(s, px, pz, plane.BodyLiftStuds)
 	local frame = Kit.facing(base, plane.YawDeg) * CFrame.Angles(math.rad(7), 0, 0)
 	local length = plane.LengthStuds
 	local function piece(name: string, size: Vector3, offset: CFrame, tone: string, decor: boolean?)
@@ -498,9 +505,8 @@ local function skyport(s: Site): { [string]: number }
 	local nose = (frame * CFrame.new(0, 0, -length * 0.4)).Position
 	Kit.rod(nose, nose + frame.LookVector * 2, plane.BodyStuds[2] * 1.05, { Name = "Cowl", Color = dark, Parent = model })
 	local hub = nose + frame.LookVector * 2.3
-	for blade = 0, 1 do
-		Kit.part({ Name = "Prop", Size = Vector3.new(plane.PropStuds[3], plane.PropStuds[2], plane.PropStuds[1]), CFrame = CFrame.lookAt(hub, hub + frame.LookVector) * CFrame.Angles(0, 0, math.rad(35 + blade * 90)), Color = color(s, "Wood"), Decor = true, Parent = model })
-	end
+	Kit.part({ Name = "Prop", Size = Vector3.new(plane.PropStuds[3], plane.PropStuds[2], plane.PropStuds[1]), CFrame = CFrame.lookAt(hub, hub + frame.LookVector) * CFrame.Angles(0, 0, math.rad(35)), Color = color(s, "Wood"), Decor = true, Parent = model })
+	Kit.ball(hub + frame.LookVector * 0.3, 1.4, { Name = "Spinner", Color = trim, Decor = true, CastShadow = false, Parent = model })
 	local wing = plane.WingStuds
 	for tier = 0, 1 do
 		local y = -plane.BodyStuds[2] / 2 + tier * plane.WingGapStuds
@@ -512,7 +518,7 @@ local function skyport(s: Site): { [string]: number }
 			local high = frame * Vector3.new(side * x, -plane.BodyStuds[2] / 2 + plane.WingGapStuds, -length * 0.18)
 			Kit.rod(low, high, 0.35, { Name = "Strut", Color = dark, Decor = true, CastShadow = false, Parent = model })
 		end
-		local wheelAt = frame * Vector3.new(side * 1.8, -plane.BodyStuds[2] / 2 - plane.WheelStuds * 0.7, -length * 0.22)
+		local wheelAt = frame * Vector3.new(side * 1.8, -plane.BodyStuds[2] / 2 - plane.GearStuds, -length * 0.22)
 		Kit.rod(wheelAt - frame.RightVector * 0.3, wheelAt + frame.RightVector * 0.3, plane.WheelStuds, { Name = "Wheel", Color = dark, Parent = model })
 		Kit.rod(frame * Vector3.new(side * 0.8, -plane.BodyStuds[2] / 2, -length * 0.22), wheelAt, 0.3, { Name = "Gear", Color = dark, Decor = true, CastShadow = false, Parent = model })
 	end
