@@ -269,6 +269,16 @@ local function layoutQuick()
 		local reach = radius + HUD.QuickArcGap + size / 2
 		local step = 2 * math.asin(math.min(1, (size + Theme.Space.L) / (2 * reach)))
 		local angle = math.rad(HUD.QuickArcStartDegrees)
+		-- A phone's jump button sits close to the right edge, so the sweep slides down, and tightens last, to keep every button on screen.
+		local highest = math.acos(math.clamp((center.X - inner.X + size / 2) / reach, -1, 1))
+		local lowest = math.asin(math.clamp((center.Y - inner.Y + size / 2) / reach, -1, 1))
+		local span = math.max(0, #shown - 1) * step
+		if angle + span > highest then
+			angle = math.max(lowest, highest - span)
+			if span > 0 and angle + span > highest then
+				step = (highest - angle) / (#shown - 1)
+			end
+		end
 		for _, holder in shown do
 			holder.Position = UDim2.fromOffset(center.X - math.cos(angle) * reach, center.Y - math.sin(angle) * reach)
 			angle += step
