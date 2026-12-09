@@ -57,10 +57,9 @@ local function box(parent: Instance, name: string, center: Vector2, size: Vector
 end
 
 -- North is up on every board, so a player reads one map the same way at any station.
-local function islandMap(m: any, gui: SurfaceGui, here: { number })
+local function islandMap(m: any, gui: SurfaceGui, here: { number }, map: any)
 	local World = m.World
 	local c = World.StationBuild
-	local map = c.Map
 	local rect = map.Rect
 	local canvas = Vector2.new(c.BoardStuds[1], c.BoardStuds[2]) * c.BoardPixelsPerStud
 	local spanX, spanZ = rect[3] - rect[1], rect[4] - rect[2]
@@ -76,11 +75,19 @@ local function islandMap(m: any, gui: SurfaceGui, here: { number })
 	local lands: { { number } } = {}
 	for _, pair in map.Land do
 		for _, entry in World.Land do
-			if entry.Id == pair[1] then
+			if entry.Id ~= pair[1] then
+				continue
+			end
+			if entry.Rect then
 				local r = entry.Rect
 				table.insert(lands, r)
-				local land = box(holder, "Land", (at(r[1], r[2]) + at(r[3], r[4])) / 2, Vector2.new(r[3] - r[1], r[4] - r[2]) * scale, colorOf(m,pair[2]))
+				local land = box(holder, "Land", (at(r[1], r[2]) + at(r[3], r[4])) / 2, Vector2.new(r[3] - r[1], r[4] - r[2]) * scale, colorOf(m, pair[2]))
 				round(land, UDim.new(0, (entry.CornerRadius or 0) * scale))
+			else
+				local circle = entry.Circle
+				table.insert(lands, { circle[1] - circle[3], circle[2] - circle[3], circle[1] + circle[3], circle[2] + circle[3] })
+				local land = box(holder, "Land", at(circle[1], circle[2]), Vector2.one * (circle[3] * 2 * scale), colorOf(m, pair[2]))
+				round(land, UDim.new(0.5, 0))
 			end
 		end
 	end
@@ -143,7 +150,7 @@ local function islandMap(m: any, gui: SurfaceGui, here: { number })
 	stroke.Parent = dot
 end
 
-local function board(m: any, model: Model, frame: CFrame, name: string, here: { number })
+local function board(m: any, model: Model, frame: CFrame, name: string, here: { number }, map: any)
 	local Kit, Palette, Theme = m.Kit, m.Palette, m.Theme
 	local c = m.World.StationBuild
 	local size = c.BoardStuds
@@ -177,7 +184,7 @@ local function board(m: any, model: Model, frame: CFrame, name: string, here: { 
 	title.TextColor3 = Kit.color(Palette.SignText)
 	title.FontFace = Font.fromName(Theme.Font.Family, (Enum.FontWeight :: any)[Theme.Font.Display])
 	title.Parent = gui
-	islandMap(m, gui, here)
+	islandMap(m, gui, here, map)
 end
 
 local function station(m: any, kit: any, zone: string)
@@ -231,7 +238,7 @@ local function station(m: any, kit: any, zone: string)
 		Parent = model,
 	})
 	m.Props.bench(m, model, frame * CFrame.new(-3, 0, pz - 1.5))
-	board(m, model, frame * CFrame.new(px - 3.5, 0, -pz + 1), row.Name, row.Position)
+	board(m, model, frame * CFrame.new(px - 3.5, 0, -pz + 1), row.Name, row.Position, if extra.WorldMap then c.WorldMap else c.Map)
 	m.Props.lantern(m, model, frame * Vector3.new(-px - 2, 0, -pz - 1))
 
 	local path = extra.Path

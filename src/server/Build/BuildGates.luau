@@ -15,6 +15,8 @@ local function modules(ctx: Ctx)
 		Theme = ctx.load(Shared.Config.Theme),
 		Kit = ctx.load(Build.Kit),
 		Layout = ctx.load(Shared.RoadLayout),
+		PathRoads = ctx.load(Shared.PathRoads),
+		RoadPlan = ctx.load(Shared.RoadPlan),
 	}
 end
 
@@ -120,19 +122,44 @@ local function gate(m: any, kit: any, district: string)
 	assert(info, `BuildGates: no district {district}`)
 	local road = roadOf(World, row.Road)
 	local level = m.Layout.levels(World)
-	local ground = World.GroundY
+	-- A gate on a bridge ramp stands at the deck's height there; its pylons stand on plinths hung from the deck's sides.
+	local rise = 0
+	local path = m.PathRoads.build(World, m.RoadPlan)[row.Road]
+	if path then
+		local found = m.PathRoads.locate(path, row.Position[1], row.Position[2])
+		assert(found and found.Beyond == 0, `BuildGates: the {district} gate is not on {row.Road}`)
+		rise = found.Y
+	end
+	local ground = World.GroundY + rise
 	local frame = Kit.facing(Vector3.new(row.Position[1], ground, row.Position[2]), row.FacingDeg)
 	local folder = Kit.folder(district, "Props")
 	local model = Kit.static(kit:model(`Gate_{district}`, nil))
 	model:SetAttribute("District", district)
 	model:AddTag(c.Tag)
 
-	local half = road.Width / 2
+	local half = (row.Width or road.Width) / 2
 	local pylon = c.PylonStuds
 	local inner = half + c.PylonGapStuds
 	local px = inner + pylon[1] / 2
 	local body, trim = colorOf(m, c.Body), colorOf(m, c.Trim)
 	local primary = info.Palette.Primary
+	if path and path.Kind == "bridge" then
+		local plinth = c.Plinth
+		local thickness = World.PathBuild.DeckThicknessStuds.bridge
+		for _, side in { -1, 1 } do
+			local x0, x1 = half - plinth.InsetStuds, px + pylon[1] / 2 + plinth.MarginStuds
+			local depth = pylon[2] + plinth.MarginStuds * 2
+			local top = level.DeckTop
+			local bottom = top - thickness - plinth.DropStuds
+			Kit.part({
+				Name = "Plinth",
+				Size = Vector3.new(x1 - x0, top - bottom, depth),
+				CFrame = frame * CFrame.new(side * (x0 + x1) / 2, (top + bottom) / 2, 0),
+				Color = colorOf(m, plinth.Color),
+				Parent = model,
+			})
+		end
+	end
 	for _, side in { -1, 1 } do
 		local root = Kit.part({
 			Name = "Pylon",

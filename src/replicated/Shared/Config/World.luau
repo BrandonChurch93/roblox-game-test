@@ -481,7 +481,8 @@ return {
 			ClearStuds = 7,
 			-- The flat piece by its points; the climb past it by its path, whose bends cut inside the corners.
 			KeepOff = { Road = "hill_rd", FromPoint = 1, ToPoint = 2, MarginStuds = 12 },
-			KeepOut = { { -1285, -835, -1055, -665 } },
+			-- The vineyard, and the view from Bay Lookout down to the city (W19 round 1: crowns stood in front of its rail).
+			KeepOut = { { -1285, -835, -1055, -665 }, { -1400, -830, -1240, -620 } },
 			ConiferAboveY = 40,
 			BushShare = 0.2,
 			BushOffsetStuds = { 5, 9 },
@@ -501,7 +502,7 @@ return {
 			SinkStuds = 0.6,
 			ClearStuds = 7,
 			KeepOff = { Road = "hill_rd", FromPoint = 1, ToPoint = 1, MarginStuds = 12 },
-			KeepOut = { { -1652, -942, -1478, -758 }, { -1458, -820, -1372, -712 } },
+			KeepOut = { { -1652, -942, -1478, -758 }, { -1462, -830, -1360, -700 } },
 			KeepOutCircles = { { -1790, -960, 150 }, { -1620, -1300, 132 } },
 			ConiferAboveY = 40,
 			BushShare = 0.25,
@@ -908,8 +909,9 @@ return {
 		},
 	},
 	GateBuild = {
-		-- Phase 12 adds the bridge and runway gates once their roads exist.
-		Districts = { "hills" },
+		Districts = { "hills", "neon", "skyport", "ember", "cloud" },
+		-- Under each pylon of a gate on a bridge: from just inside the deck's edge to past the pylon, down below the deck.
+		Plinth = { InsetStuds = 1, MarginStuds = 0.6, DropStuds = 4, Color = "Concrete" },
 		-- A locked player is set down this far out from the gate's middle, on the side away from the district.
 		ReturnStuds = 26,
 		ReturnLiftStuds = 3,
@@ -1096,12 +1098,45 @@ return {
 			StationPixels = 7,
 			StationColor = "Awning.3",
 		},
+		-- A far station's board shows the whole bay, islands included, so its own dot is on the map.
+		WorldMap = {
+			Rect = { -2050, -1700, 2750, 1650 },
+			Land = {
+				{ "main_west", "Foliage.1" },
+				{ "main_east", "Foliage.1" },
+				{ "beach", "Sand" },
+				{ "hills_slope", "Foliage.2" },
+				{ "hills_plateau", "Foliage.2" },
+				{ "neon_isle", "Concrete" },
+				{ "skyport_isle", "Concrete" },
+				{ "ember_isle", "Terrain.Basalt" },
+				{ "cloud_main", "Cloud" },
+			},
+			Water = "Water",
+			Road = "Asphalt",
+			SkipKinds = { "bridge" },
+			HeightShare = 0.7,
+			CenterShare = 0.6,
+			CornerPixels = 4,
+			RoadMinPixels = 1,
+			HerePixels = 12,
+			HereStrokePixels = 2,
+			HereColor = "Awning.1",
+			HereStroke = "BuildingWhite",
+			StationPixels = 6,
+			StationColor = "Awning.3",
+		},
 		Rows = {
 			loop = { FacingDeg = 225, Path = { { 300, -300 }, { 261, -348.6 }, { 334.5, -422.1 }, { 358.4, -446.5 } } },
 			downtown = { FacingDeg = 180, BaseY = 0.3, Path = {} },
 			boardwalk = { FacingDeg = 0, BaseY = 0.24, Path = {} },
 			harbor = { FacingDeg = 270, Path = { { 540, 40 }, { 514.5, 40 } } },
 			westside = { FacingDeg = 180, BaseY = 0.24, Path = {} },
+			hills = { FacingDeg = 108, WorldMap = true, Path = { { -1425, -800 }, { -1374, -812 } } },
+			neon = { FacingDeg = 270, WorldMap = true, Path = {} },
+			skyport = { FacingDeg = 180, WorldMap = true, Path = {} },
+			ember = { FacingDeg = 90, WorldMap = true, Path = {} },
+			cloud = { FacingDeg = 216, WorldMap = true, Path = {} },
 		},
 	},
 	PlotBuild = {
