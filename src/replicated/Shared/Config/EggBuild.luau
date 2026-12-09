@@ -225,6 +225,124 @@ return {
 				Light = { Range = 10, Brightness = 1.4, ColorHex = "#FFC870" },
 			},
 		},
+		hills = {
+			-- A forest green shell with two rings of cream dots and a little pine tree on top.
+			Day = {
+				BodyHex = "#2E9E6B",
+				Skin = false,
+				Light = { Range = 6, Brightness = 1, ColorHex = "#E8FFE0", LiftStuds = 1.6 },
+				Bands = {
+					{ Pitch = 34, Count = 6, Studs = 0.24, ColorHex = "#F4E3C1" },
+					{ Pitch = 10, Count = 6, Studs = 0.24, ColorHex = "#F4E3C1", YawOffset = 30 },
+				},
+				Crown = {
+					{ At = { 0, 0.1, 0 }, Size = { 0.24, 0.5, 0.24 }, ColorHex = "#7A4E30", Block = true },
+					{ At = { 0, 0.45, 0 }, Size = { 1.0, 0.5, 1.0 }, ColorHex = "#4FA84A" },
+					{ At = { 0, 0.8, 0 }, Size = { 0.75, 0.45, 0.75 }, ColorHex = "#62BD55" },
+					{ At = { 0, 1.12, 0 }, Size = { 0.48, 0.42, 0.48 }, ColorHex = "#7FD36B" },
+				},
+			},
+			Night = {
+				BodyHex = "#1F6E5A",
+				SpeckleHex = "#E8FFD8",
+				Light = { Range = 10, Brightness = 1.4, ColorHex = "#B8FFC8" },
+			},
+		},
+		neon = {
+			-- A violet shell ringed with glowing cyan and pink dots under an arcade joystick.
+			Day = {
+				BodyHex = "#7A3CFF",
+				Skin = false,
+				Light = { Range = 6, Brightness = 1.1, ColorHex = "#D8C8FF", LiftStuds = 1.6 },
+				Bands = {
+					{ Pitch = 18, Count = 8, Studs = 0.22, ColorHex = "#00E5FF", Glow = true },
+					{ Pitch = 40, Count = 8, Studs = 0.2, ColorHex = "#FF4FD8", Glow = true, YawOffset = 22 },
+				},
+				Crown = {
+					{ At = { 0, 0.0, 0 }, Size = { 0.9, 0.3, 0.9 }, ColorHex = "#2A2440", Block = true },
+					{ At = { 0, 0.45, 0 }, Size = { 0.16, 0.8, 0.16 }, ColorHex = "#3A3550" },
+					{ At = { 0, 0.9, 0 }, Size = { 0.52, 0.52, 0.52 }, ColorHex = "#FF3B5C" },
+					{ At = { 0.28, 0.2, -0.28 }, Size = { 0.18, 0.12, 0.18 }, ColorHex = "#00E5FF", Glow = true },
+				},
+			},
+			Night = {
+				BodyHex = "#4B1FA8",
+				SpeckleHex = "#7DF9FF",
+				Light = { Range = 10, Brightness = 1.4, ColorHex = "#B07CFF" },
+			},
+		},
+		skyport = {
+			-- An airliner: a white shell with a row of slate windows, an orange stripe and a tail fin on top.
+			Day = {
+				BodyHex = "#EEF2F7",
+				Skin = false,
+				Light = { Range = 6, Brightness = 1, ColorHex = "#FFF2E0", LiftStuds = 1.4 },
+				Bands = {
+					{ Pitch = 30, Count = 8, Studs = 0.24, ColorHex = "#3B4B63" },
+				},
+				Belts = {
+					{ Studs = 0.3, OverhangStuds = 0.03, ColorHex = "#FF7A1A", LiftStuds = 0.5, Fit = true },
+				},
+				Crown = {
+					{ At = { 0, 0.3, 0.2 }, Size = { 0.14, 0.95, 0.75 }, Turn = { -22, 0, 0 }, ColorHex = "#FF7A1A" },
+					{ At = { 0, 0.02, 0.32 }, Size = { 0.7, 0.1, 0.34 }, ColorHex = "#3B4B63", Ring = 2, Yaw = 90 },
+				},
+			},
+			Night = {
+				BodyHex = "#4A5A78",
+				SpeckleHex = "#FFD8A8",
+				Light = { Range = 10, Brightness = 1.4, ColorHex = "#FFC48A" },
+			},
+		},
+		ember = {
+			-- A warm basalt shell with glowing ember dots and a little volcano on top, its lava cap and drips aglow.
+			Day = {
+				BodyHex = "#5A4A55",
+				Skin = false,
+				Light = { Range = 7, Brightness = 1.3, ColorHex = "#FFB070", LiftStuds = 1.2 },
+				Bands = {
+					{ Pitch = 26, Count = 7, Studs = 0.22, ColorHex = "#FF6A2B", Glow = true },
+					{ Pitch = 6, Count = 7, Studs = 0.2, ColorHex = "#FFD23F", Glow = true, YawOffset = 25 },
+				},
+				Crown = {
+					{ At = { 0, 0.12, 0 }, Size = { 1.15, 0.75, 1.15 }, ColorHex = "#7A5A4E" },
+					{ At = { 0, 0.46, 0 }, Size = { 0.62, 0.24, 0.62 }, ColorHex = "#FF6A2B", Glow = true },
+					{ At = { 0, 0.24, 0.36 }, Size = { 0.18, 0.5, 0.18 }, Turn = { 28, 0, 0 }, ColorHex = "#FF8A2A", Glow = true, Ring = 3 },
+				},
+			},
+			Night = {
+				BodyHex = "#3A2E3E",
+				SpeckleHex = "#FFB070",
+				Light = { Range = 10, Brightness = 1.5, ColorHex = "#FF8A4A" },
+			},
+		},
+		cloud = {
+			-- A periwinkle shell resting in a ring of cloud puffs, a glowing gold star standing on top.
+			Day = {
+				BodyHex = "#AFC6FF",
+				Skin = false,
+				Light = { Range = 6, Brightness = 1.1, ColorHex = "#FFF4D0", LiftStuds = 1.6 },
+				Bands = {
+					{ Pitch = 12, Count = 5, Studs = 0.7, ColorHex = "#FDFBF6" },
+					{ Pitch = 18, Count = 5, Studs = 0.5, ColorHex = "#FDFBF6", YawOffset = 30 },
+				},
+				-- Five points turned in the face plane so the star stands up and reads from the side.
+				Crown = {
+					{ At = { 0, 0.15, 0 }, Size = { 0.1, 0.5, 0.1 }, ColorHex = "#E0B040" },
+					{ At = { 0, 0.6, 0 }, Size = { 0.38, 0.38, 0.2 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { 0, 0.9, 0 }, Size = { 0.22, 0.42, 0.14 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { 0.285, 0.693, 0 }, Size = { 0.22, 0.42, 0.14 }, Turn = { 0, 0, -72 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { 0.176, 0.357, 0 }, Size = { 0.22, 0.42, 0.14 }, Turn = { 0, 0, -144 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { -0.176, 0.357, 0 }, Size = { 0.22, 0.42, 0.14 }, Turn = { 0, 0, 144 }, ColorHex = "#FFD86B", Glow = true },
+					{ At = { -0.285, 0.693, 0 }, Size = { 0.22, 0.42, 0.14 }, Turn = { 0, 0, 72 }, ColorHex = "#FFD86B", Glow = true },
+				},
+			},
+			Night = {
+				BodyHex = "#7C8FD8",
+				SpeckleHex = "#FFF2B8",
+				Light = { Range = 10, Brightness = 1.4, ColorHex = "#FFE9A0" },
+			},
+		},
 	},
 
 	-- Glowing cracks walk the shell in short straight steps from a start point, turning by Zig each step (sign alternating) around a Heading (0 up the shell, 90 toward rising yaw), and thin out by CrackTaper along the way.
