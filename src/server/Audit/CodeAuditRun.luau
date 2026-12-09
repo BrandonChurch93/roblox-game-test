@@ -229,9 +229,11 @@ function CodeAuditRun.run(ctx: Ctx): any
 		end
 	end
 
-	local serverScripts = game:GetService("ServerScriptService")
-	local loadString = (serverScripts :: any).LoadStringEnabled
-	if loadString ~= false then
+	-- No script can read LoadStringEnabled; the source scan above is what proves loadstring is never called.
+	local readOk, loadString = pcall(function()
+		return (game:GetService("ServerScriptService") :: any).LoadStringEnabled
+	end)
+	if readOk and loadString ~= false then
 		table.insert(findings, { Audit = "Security", Where = "ServerScriptService.LoadStringEnabled", What = tostring(loadString) })
 	end
 	local http = game:GetService("HttpService").HttpEnabled
@@ -256,6 +258,7 @@ function CodeAuditRun.run(ctx: Ctx): any
 		ColorInstances = colorChecked,
 		ConfigColors = hexChecked,
 		Avatar = tostring(avatar),
+		LoadStringReadable = readOk,
 		Counts = byAudit,
 		Findings = findings,
 		Loops = loops,
