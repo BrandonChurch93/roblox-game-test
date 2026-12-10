@@ -235,6 +235,7 @@ return {
 		ShowcaseCardHeight = 218,
 		ShowcasePreviewHeight = 118,
 		WidePreviewWidth = 290,
+		WideTextMinWidth = 170,
 		-- Two rows of free cells fill the tab, so a short list reads as room to grow; a faint tint with no outline, since solid or outlined cells read as loading blocks.
 		StorageGhostRows = 2,
 		GhostFillTransparency = 0.45,

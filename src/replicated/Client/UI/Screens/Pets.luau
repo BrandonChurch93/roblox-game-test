@@ -315,13 +315,15 @@ local function build(context: { close: () -> (), args: any })
 		-- The row always fits the panel: on a phone four cards at the usual minimum width ran the last one off the edge (loop pass 1).
 		local fitted = math.floor((panel:contentWidth() - (showcaseCount - 1) * gap) / math.max(showcaseCount, 1))
 		local showcaseWidth = math.clamp(fitted, math.min(COMPONENT.CardWidth, fitted), COMPONENT.ShowcaseCardMaxWidth)
+		-- Side by side only when the card holds the preview and a text column: narrower, the preview spilled past the card (loop pass 1, phone and desktop).
+		local wide = showcaseWidth >= COMPONENT.WidePreviewWidth + COMPONENT.WideTextMinWidth
 		for index = 1, showcaseCount do
 			local uid = taken[`showcase_{index}`]
 			if uid then
 				petCard(uid, pets[uid], {
 					Width = showcaseWidth,
 					Height = COMPONENT.ShowcaseCardHeight,
-					Wide = true,
+					Wide = wide,
 					TagBand = false,
 					Selected = selectedSlot ~= nil and selectedSlot.Uid == uid,
 					Parent = showcase,
