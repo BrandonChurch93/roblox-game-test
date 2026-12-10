@@ -459,6 +459,26 @@ local function walls(m: any)
 						Parent = model,
 					})
 				end
+				-- Rough stone at the foot of the wall: a bare white wall straight into the sea read as unfinished from the bridge.
+				local riprap = config.Riprap
+				if riprap and table.find(riprap.Lands, entry.Id) then
+					local random = Random.new(riprap.Seed + index * 97 + math.floor(piece[1]))
+					local span = (pb - pa).Magnitude
+					local count = math.max(1, math.floor(span / riprap.EveryStuds))
+					for step = 1, count do
+						local size = random:NextNumber(riprap.SizeStuds[1], riprap.SizeStuds[2])
+						local spot = pa + along * (span * (step - random:NextNumber()) / count) + out * (shift + config.ThicknessStuds / 2 + size * riprap.OutShare)
+						Kit.part({
+							Name = "Riprap",
+							Size = Vector3.new(size, size * riprap.HeightShare, size * 0.85),
+							CFrame = CFrame.new(spot.X, World.WaterY + riprap.LiftStuds, spot.Z)
+								* CFrame.Angles(random:NextNumber(-0.35, 0.35), random:NextNumber(0, 2 * math.pi), random:NextNumber(-0.35, 0.35)),
+							Color = Palette[riprap.Colors[random:NextInteger(1, #riprap.Colors)]],
+							Material = Enum.Material.Slate,
+							Parent = model,
+						})
+					end
+				end
 			end
 			segments += 1
 		end

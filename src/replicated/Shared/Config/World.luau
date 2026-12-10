@@ -121,6 +121,8 @@ return {
 		PostStuds = 1.2,
 		SegmentStuds = 40,
 		ArcSegmentDeg = 5,
+		-- Stone at the waterline in front of the wall, for the land listed (Skyport's island read as a slab dropping into the sea).
+		Riprap = { Lands = { "skyport_isle" }, EveryStuds = 5, SizeStuds = { 5, 9 }, HeightShare = 0.7, OutShare = 0.35, LiftStuds = 0.6, Colors = { "Sand", "PalmTrunk", "TreeTrunk" }, Seed = 7301 },
 		-- A road that crosses the wall (Skyport Bridge onto its island) gets an opening this much wider than the road on each side.
 		RoadGapStuds = 2,
 		-- A road this far above the rail's top passes over the wall, which stays whole under it.
@@ -1121,9 +1123,22 @@ return {
 				{ "ball", { 0, 117.4, 0 }, 1.6, "Sky.Orange", "Neon" },
 			},
 			cloud_main = {
-				{ "cyl", { 0, -40, 0 }, 12, 360, "CloudShade" },
+				{ "cyl", { 0, -48, 0 }, 20, 380, "CloudShade" },
 				{ "cyl", { 0, -30, 0 }, 22, 460, "Cloud" },
-				{ "ballring", { 0, -14, 0 }, 200, 10, 100, "Cloud" },
+				-- From the runway below, ten equal puffs round a flat disc read as a placeholder (loop pass 1):
+				-- puffs of mixed size and height round the rim, and lobes under the island for a soft belly.
+				{ "ball", { 0, -16, 205 }, 112, "Cloud" },
+				{ "ball", { 145, -6, 145 }, 82, "Cloud" },
+				{ "ball", { 212, -20, 0 }, 98, "Cloud" },
+				{ "ball", { 148, -4, -148 }, 72, "Cloud" },
+				{ "ball", { 0, -14, -215 }, 120, "Cloud" },
+				{ "ball", { -150, -10, -150 }, 86, "Cloud" },
+				{ "ball", { -208, -22, 0 }, 104, "Cloud" },
+				{ "ball", { -146, -8, 146 }, 76, "Cloud" },
+				{ "ball", { 100, -95, 60 }, 150, "CloudShade" },
+				{ "ball", { -110, -90, -40 }, 140, "CloudShade" },
+				{ "ball", { 20, -120, -90 }, 120, "CloudShade" },
+				{ "ball", { -40, -115, 110 }, 110, "CloudShade" },
 				{ "ball", { 90, 8, 110 }, 80, "Cloud" },
 				{ "ball", { -110, 12, -30 }, 70, "Cloud" },
 				{ "ball", { 120, 4, -90 }, 56, "Cloud" },
@@ -3063,7 +3078,7 @@ return {
 		{ Id = "proxy_control_tower", For = "control_tower", MaxParts = 8 },
 		{ Id = "proxy_hills", For = "hills_plateau", MaxParts = 16 },
 		{ Id = "proxy_volcano", For = "ember_cone", MaxParts = 20 },
-		{ Id = "proxy_cloud", For = "cloud_main", MaxParts = 24 },
+		{ Id = "proxy_cloud", For = "cloud_main", MaxParts = 30 },
 	},
 	Stations = {
 		{ Zone = "loop", Name = "Loop Station", Position = { 300, -300 } },
