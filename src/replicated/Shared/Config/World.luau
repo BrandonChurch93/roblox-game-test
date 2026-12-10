@@ -3172,7 +3172,8 @@ return {
 			Road = "ember_spiral",
 			-- Persistent: the volcano reads from the city only if its glow and plume never stream out.
 			Persistent = true,
-			Rim = { RadiusStuds = 122, EveryDeg = 6, WidthStuds = 3, ThickStuds = 1, SinkStuds = 0.4, Color = "Ember.Glow" },
+			-- Hot orange: the Glow yellow rim read as a flat lemon band (W28, loop pass 2).
+			Rim = { RadiusStuds = 122, EveryDeg = 6, WidthStuds = 3, ThickStuds = 1, SinkStuds = 0.4, Color = "Ember.Hot" },
 			-- bearing, length in radial studs down from the rim
 			Seams = { { 8, 230 }, { 36, 150 }, { 64, 220 }, { 94, 180 }, { 122, 235 }, { 150, 160 }, { 178, 225 }, { 250, 170 }, { 276, 230 }, { 302, 190 }, { 330, 225 }, { 352, 150 } },
 			-- The band repaints the cone's own material under each seam, so the flow reads by day where the glowing core dips into the voxel steps.

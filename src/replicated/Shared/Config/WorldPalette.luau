@@ -30,7 +30,8 @@ return {
 		-- Warm sandstone rock: at #8F97A3 the plateau's cliff read as a flat grey slab (W16, W17) and the tide pool spit as grey faceted rock (W11, loop pass 2).
 		Rock = "#B09276",
 		Pavement = "#C9CCD3",
-		Basalt = "#3B3F4A",
+		-- Warm dark brown: at #3B3F4A the cone and the caldera floor read near black at night (Ember, loop pass 2).
+		Basalt = "#4E3D36",
 		CrackedLava = "#FF6A2B",
 		Ground = "#B08A5E",
 		Cobblestone = "#34374E",
