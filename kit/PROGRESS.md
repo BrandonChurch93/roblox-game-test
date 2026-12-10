@@ -91,6 +91,8 @@ Step 8, source part, done 2026-12-09 (`server/Audit/CodeAuditRun.luau`, fa26746;
 Full suite at a6f0e72: **958 passed, 0 failed, 130 suites**.
 Step 7 done 2026-12-09 (b0fbb19): the store migration test and `saveStats`; the autosave gaps are measured in the soak. Step 5 done 2026-12-09 (6ce3c3c, 34f895a): the contrast table, the lookup and scrim searches, Reduce Motion live, the flash limit (decision 14). Evidence under Gate evidence, Phase 16. Next: step 8 (copy audit), then 2, 3, 4, 9, the gate.
 
+Phase: 17 (The quality loop), started 2026-12-09 19:28 MST. Phase 16 closed 2026-12-09 (917bebc). Read first done from disk: `13-QUALITY-BAR.md` (whole), `kit/addenda/01-solo-calls.md` section 17; `05-ART-DIRECTION.md` and `08-UI-UX.md` read per surface as it is worked. Limit 36 hours (Quality loop log). Critics: P7 says the capture tool gives a file, so each capture is copied to `kit/captures/17/<shot>.jpg` and a fresh Opus critic reads only that file, the checklist and the scale (`13-QUALITY-BAR.md` section 10, case 1). Pass 1 order: the carried surfaces lowest first, then every other surface of section 2 and addendum 01 section 17.
+
 **Handoff, 2026-12-09 17:13 MST.** The build was paused here on purpose so that a new session, on another account, can go on from the repo alone. Nothing was built after this note. Read this block, then the resume order in `CLAUDE.md`.
 
 - Where: Phase 16 (Hardening), between step 2 (done) and step 3 (not started). Status line `BUILDING Phase 16`. Step order for this phase (set at the survey above): 1, 6, 7, 5, 8, 2, 3, 4, 9, gate.
@@ -2132,6 +2134,9 @@ Addendum 01 gate lines (section 19):
 | G10.9 Resident homes (tiers 2, 4, 5), rounds 1 to 5 | 7 | `r5_resident_t2`, `t4`, `t5` | 6 | 6 | 6, carried | Dev's plate cut by his porch roof; residents plain and idle at railings |
 | G10.9 Snatch alert, rounds 1 to 5 | 7 | `r5_snatch_alert` | 7 | 6 | 6, carried | The gold drake outshines the thief; label collisions; the Corgi reads as a rabbit |
 | G10.9 Carrier, rounds 1 to 5 | 7 | `r5_carrier` | 7 | 6 | 6, carried | The Corgi a brown blob overhead; dark legs lost on the road; no lamp pools |
+| Loop pass 1 · W33 top_down (morning, haze off for the map shot) | 17 | `kit/captures/17/W33_top_down_p1.jpg` | 7 | 6 | 6 (from 4) | The Downtown service row reads from above as bare cream pads with identical flat roofs; the Hills plateau ends in sheer rock walls into the sea and the beach edges are straight and notched. Also: the Ember rock reads near black; the sea's west edge shows at the frame edge |
+| Loop pass 1 · W03 plot_front (golden, night; Play, the test player's tier 1 home) | 17 | `kit/captures/17/W03_plot_front_golden_p1.jpg`, `_night_p1.jpg` | 7, 7 | 6, 6 | 6, 6 (from 5) | Bare road fills the lower 40 percent of the frame and the plot's game objects (stands, incubators, mailbox) are too small to read. Golden reads as midday with short shadows; at night the tower windows are one blown grid and the lawns go murky. Also: the neighbour's bright orange Gate Lock fence and the plain asphalt |
+| Loop pass 1 · W36 fire_station (golden, night, interior; Play) | 17 | `kit/captures/17/W36_golden_p1.jpg`, `_night_p1.jpg`, `_interior_p1.jpg` | 6, 6, 5 | 6, 6, 4 | 6, 6, 4 | The engine bay is empty: the parked engine of round 5 is no longer in either bay (a regression to trace), so the room has no hero and the street view shows two empty bays. The facade is one flat box (no cornice, reveals or door frames). Also: about 40 percent of the street frame is bare apron and road; the signs do not glow at night; the interior brick reads orange against the red outside; a teal duct ends at the frame edge |
 | G6.1 Slice sound, rounds 1 to 8 | 6 | No shots: the mix sheet `kit/quality/sound-g6.md` (measured levels, clipping, loop seams, play counts) | 7 | 7 | 7, carried | No build-up before the reveal (the crack lands 0.15 s before the sting); the getaway shares the UI success sparkle; the tier steps small (126 to 280, the clip limit holds the top); nitro (152) over the rewards; not heard by a person. Per round in `kit/quality/findings-6.md` |
 
 Final is the lower of the two scores, or `Accepted by Brandon` with the date after a quality hold.
@@ -2587,9 +2592,16 @@ One line per capture: shot name, phase, what is in it, verdict, score.
 
 ## Quality loop log
 
-Quality loop limit, in hours: (write the limit from `13-QUALITY-BAR.md` section 11 when the loop starts; add any hours Brandon grants after a hold, with the date)
+Quality loop limit, in hours: 36 (`13-QUALITY-BAR.md` section 11), started 2026-12-09 19:28 MST.
 
 Time stamps: one when a session of the loop starts, one after every change, one at the end of every pass (`13-QUALITY-BAR.md` section 11). Hours used so far, worked out from the stamps. What changed in each pass.
+
+Hours used: 0.0 (sessions: none closed yet).
+
+Session 1, 2026-12-09 (second account):
+- 19:28 MST · loop start. Pass 1 begins with the surfaces under "Carried to the quality loop", lowest first: W33 top_down (4); W03 plot_front, W36 interior, home tiers (5); then the 6s.
+- 19:29 MST · pass 1 rescore: W33 6 (mine 7, critic 6). No change made; the gain is the world built since Phase 3.
+- 19:44 MST · pass 1 rescore: W03 6, 6 (from 5); W36 6, 6, 4 (the interior fell: the parked engine is gone); home tiers captured at one fixed street camera and one inside camera for all ten tiers (`kit/captures/17/tiers/`), critic running. World shots in Play use `shared.Shot` (a client RenderStepped pin, so the camera holds past Studio's reset) and `shared.ShotStand` (the player 40 studs behind the camera so the view streams in).
 
 ## Balance notes for Brandon
 
