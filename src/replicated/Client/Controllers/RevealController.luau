@@ -157,15 +157,16 @@ local function showNext()
 
 	local root = Make.frame({ Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 5 }, Layers.root("Overlays"))
 	local scrim = Make.fill("Scrim", { Name = "Scrim", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, root)
-	Motion.tween(scrim, Theme.Motion.Base, { BackgroundTransparency = COMPONENT.RevealScrimTransparency })
+	-- An auto hatch can land while a screen is open: a deeper scrim sinks the menu so it does not compete with the pet.
+	-- Hiding the screen instead left its pet viewports blank once shown again (a still ViewportFrame does not redraw).
+	local overScreen = #Layers.root("Screens"):GetChildren() > 0
+	Motion.tween(scrim, Theme.Motion.Base, {
+		BackgroundTransparency = if overScreen then COMPONENT.RevealScrimOverScreen else COMPONENT.RevealScrimTransparency,
+	})
 	HudController.setHidden(HUD_KEY, true)
 	Sfx.duck(HUD_KEY, true)
 	hideAvatar(true)
 	hideWorldGuis(true)
-	-- An auto hatch can land while a screen is open; the screen waits under the reveal instead of competing with the pet.
-	Layers.gui("Screens").Enabled = false
-	local scrimGui = Layers.scrim("Scrim"):FindFirstAncestorOfClass("ScreenGui") :: ScreenGui
-	scrimGui.Enabled = false
 	local blur = Instance.new("BlurEffect")
 	blur.Name = "RevealBlur"
 	blur.Size = 0
@@ -450,8 +451,6 @@ local function showNext()
 				Sfx.duck(HUD_KEY, false)
 				hideAvatar(false)
 				hideWorldGuis(false)
-				Layers.gui("Screens").Enabled = true
-				scrimGui.Enabled = true
 			end
 			showNext()
 		end)

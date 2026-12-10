@@ -75,6 +75,8 @@ local guideHolds: { [string]: boolean } = {}
 local function guideHidden(): boolean
 	return holding or next(guideHolds) ~= nil or (driving and Layers.isSheet())
 end
+-- A phone turned or a sheet change while driving flips the rule above, so layout checks it again.
+local guideWasHidden = false
 local marker: Vector2? = nil
 local edges: Frame
 local guideEdge: EdgeMark.EdgeMark
@@ -355,6 +357,10 @@ local function layout()
 	goal:set(if compact or next(guideHolds) ~= nil then nil else goalData)
 	drive:layout(touch, root.AbsoluteSize / Layers.scale() - Vector2.new(2, 2) * Theme.Layout.HudMargin, sheet)
 	drive:setExitHint(InputController.hint("ExitCar"))
+	if guideHidden() ~= guideWasHidden then
+		guideWasHidden = guideHidden()
+		guide:set(if guideWasHidden then nil else guideData)
+	end
 	layoutQuick()
 	refreshToasts()
 end
@@ -376,7 +382,8 @@ local function refreshCarry()
 	local wasHolding = holding
 	holding = inHand > 0 and not driving
 	if holding ~= wasHolding then
-		guide:set(if guideHidden() then nil else guideData)
+		guideWasHidden = guideHidden()
+		guide:set(if guideWasHidden then nil else guideData)
 	end
 end
 
@@ -501,7 +508,8 @@ end
 function HudController.setGuide(data: Guide.Data?)
 	local ended = guideData ~= nil and data == nil
 	guideData = data
-	guide:set(if guideHidden() then nil else data)
+	guideWasHidden = guideHidden()
+	guide:set(if guideWasHidden then nil else data)
 	if ended then
 		goal:pop()
 	end
@@ -513,7 +521,8 @@ function HudController.holdGuide(key: string, on: boolean)
 	local held = next(guideHolds) ~= nil
 	guideHolds[key] = if on then true else nil
 	if guideHidden() ~= was then
-		guide:set(if guideHidden() then nil else guideData)
+		guideWasHidden = guideHidden()
+		guide:set(if guideWasHidden then nil else guideData)
 	end
 	if (next(guideHolds) ~= nil) ~= held then
 		goal:set(if next(guideHolds) ~= nil or (driving and Layers.isSheet()) then nil else goalData)
@@ -565,7 +574,8 @@ function HudController.setDriving(car: DriveHud.Car?)
 	refreshCarry()
 	refreshShown()
 	if guideHidden() ~= wasHidden then
-		guide:set(if guideHidden() then nil else guideData)
+		guideWasHidden = guideHidden()
+		guide:set(if guideWasHidden then nil else guideData)
 	end
 end
 

@@ -155,7 +155,7 @@ local function build(context: { close: () -> (), args: any })
 		Make.corner(frame, "Medium")
 		if item.Kind == "product" and item.Row.Kind == EGG_KIND then
 			keep(Viewport3D.new({ Model = Preview.egg(item.Row.Payload.Egg), Fallback = "egg", FallbackOn = fill, Turning = true, Parent = frame }))
-		elseif item.Kind == "product" and item.Row.Payload and item.Row.Payload.Pet then
+		elseif item.Kind == "product" and type(item.Row.Payload) == "table" and item.Row.Payload.Pet then
 			-- A pack that gives a pet shows the pet: three glyph tiles side by side read as one placeholder.
 			keep(Viewport3D.new({ Model = Preview.pet(item.Row.Payload.Pet), Fallback = ShopView.glyph(item), FallbackOn = fill, Turning = true, Parent = frame }))
 		else

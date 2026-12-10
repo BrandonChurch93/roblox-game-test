@@ -679,6 +679,7 @@ return {
 		},
 		-- A light scrim keeps the bright town showing behind the reveal, as on reference board 06; a dark one made every tier gloomy.
 		RevealScrimTransparency = 0.55,
+		RevealScrimOverScreen = 0.18,
 		RevealRingStroke = 6,
 		RevealRingFrom = 0.5,
 		RevealRingTo = 1.15,
