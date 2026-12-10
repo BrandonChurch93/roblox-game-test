@@ -737,6 +737,16 @@ function Custom.promenade(lot: Lot, _helpers: Helpers)
 		if index % 4 == 2 then
 			Kit.ball(onSand(lot, sx - 3, sz - 4, beach.BallStuds / 2 - 0.1), beach.BallStuds, { Name = "BeachBall", Color = lot.color(if index % 8 == 2 then "Awning.4" else "Blossom.2"), Parent = lot.model })
 		end
+		-- A tiki torch by some umbrellas; the flame is a NeonSign, lit at night.
+		local torch = beach.Torch
+		if torch and index % torch.Every == 0 then
+			local tx, tz = sx + torch.Offset[1], sz + torch.Offset[2]
+			local foot = onSand(lot, tx, tz, -torch.SinkStuds)
+			Kit.column(foot, torch.PoleStuds[2], torch.PoleStuds[1], { Name = "TorchPole", Color = lot.color(torch.Pole), Parent = lot.model })
+			local cup = foot + Vector3.yAxis * torch.PoleStuds[2]
+			Kit.column(cup, torch.CupStuds[2], torch.CupStuds[1], { Name = "TorchCup", Color = lot.color(torch.Cup), Decor = true, Parent = lot.model })
+			Kit.ball(cup + Vector3.yAxis * (torch.CupStuds[2] + torch.FlameStuds * 0.3), torch.FlameStuds, { Name = "TorchFlame", Color = lot.color(torch.Flame), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = lot.model })
+		end
 	end
 	lot.model:SetAttribute("BeachSpots", #spots)
 end

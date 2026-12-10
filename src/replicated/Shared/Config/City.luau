@@ -878,6 +878,8 @@ return {
 				Lounger = { 2.6, 0.9, 6.4 },
 				Castle = { { 2.6, 1.6 }, { 1.8, 1.2 }, { 1, 0.9 } },
 				BallStuds = 1.6,
+				-- The sand had no light after dark (W10 night, loop pass 2): a torch by every Every'th umbrella.
+				Torch = { Every = 5, Offset = { 3.6, 3.2 }, SinkStuds = 0.8, PoleStuds = { 0.45, 6.5 }, CupStuds = { 1, 0.7 }, FlameStuds = 1.3, Pole = "PalmTrunk", Cup = "MetalDark", Flame = "Blossom.1" },
 			},
 		},
 		beach_parking = {
