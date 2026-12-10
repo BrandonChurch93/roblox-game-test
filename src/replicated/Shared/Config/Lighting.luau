@@ -115,7 +115,9 @@ return {
 			ProbeStuds = 40,
 		},
 	},
-	LitWindowShare = { Min = 0.75, Max = 0.9 },
+	-- At 0.75 to 0.9 in one tint, towers read as light boxes of one near white (Downtown night, loop pass 2): about a third stay dark, and each lit window keeps one of LitWindowTints, warm ambers and one soft cool, deep enough that Neon does not blow it to white.
+	LitWindowShare = { Min = 0.6, Max = 0.78 },
+	LitWindowTints = { "#E6A877", "#D98E55", "#E8B565", "#C9805C", "#B7A3D9" },
 	NightSwitchStaggerSeconds = 1.5,
 	LampRefreshSeconds = 0.5,
 	-- At 0.15 a near window bloomed to a flat white block and hid its frame.

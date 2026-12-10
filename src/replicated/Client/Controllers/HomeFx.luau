@@ -23,6 +23,10 @@ type Look = { Material: Enum.Material, Color: Color3, Transparency: number }
 local WINDOW_TAG = "LitWindow"
 -- Neon draws brighter than its color, so this deeper tone renders as the kit's warm lit glass under night bloom.
 local LIT_COLOR = Color3.fromHex(Palette.WindowLitNeon)
+local TINTS: { Color3 } = {}
+for _, hex in Config.LitWindowTints do
+	table.insert(TINTS, Color3.fromHex(hex))
+end
 
 local dayLook: { [BasePart]: Look } = {}
 local litNow: { [BasePart]: boolean } = {}
@@ -45,6 +49,15 @@ function HomeFx.buildingKey(part: Instance): string
 		node = node.Parent
 	end
 	return if part.Parent then part.Parent:GetFullName() else part.Name
+end
+
+-- A window keeps its tint from night to night; AlwaysLit glass (shop fronts, signs) keeps the house tint.
+function HomeFx.tintOf(part: BasePart): Color3
+	if part:GetAttribute("AlwaysLit") == true then
+		return LIT_COLOR
+	end
+	local index = 1 + math.floor(NightPick.value(HomeFx.buildingKey(part) .. "|tint|" .. NightPick.positionKey(part.Position), 0) * #TINTS)
+	return TINTS[math.min(index, #TINTS)]
 end
 
 local function shouldLight(part: BasePart, night: number): boolean
@@ -73,7 +86,7 @@ local function apply(item: Instance)
 	local look = day :: Look
 	litNow[part] = on
 	part.Material = if on then Enum.Material.Neon else look.Material
-	part.Color = if on then LIT_COLOR else look.Color
+	part.Color = if on then HomeFx.tintOf(part) else look.Color
 	local litTransparency = if part:GetAttribute("Storefront") == true then Config.StorefrontLitTransparency else Config.LitWindowTransparency
 	part.Transparency = if on then litTransparency else look.Transparency
 end
