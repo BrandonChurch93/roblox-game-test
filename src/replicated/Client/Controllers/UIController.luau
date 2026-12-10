@@ -516,6 +516,35 @@ local function registerCommands()
 		GuiService.SelectedObject = nil
 		return { Hits = #hits, Selected = selectedOk, MissingRing = missing, UnderTouchMin = small }
 	end)
+	ClientTestBus.register("hudAudit", function()
+		local root = Layers.root("Hud")
+		local result = audit(root)
+		local touch = Theme.Layout.TouchTargetMin * Layers.scale()
+		local small, onJump = {}, {}
+		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+		local touchGui = playerGui:FindFirstChild("TouchGui")
+		local jump = touchGui and touchGui:FindFirstChild("JumpButton", true) :: GuiObject?
+		local jumpRect = if jump and jump.Visible and touchGui and (touchGui :: ScreenGui).Enabled then rectOf(jump) else nil
+		local shown = 0
+		for _, hit in hitsUnder(root) do
+			local rect = seen(hit, root:FindFirstAncestorOfClass("ScreenGui") :: Instance)
+			if not rect then
+				continue
+			end
+			shown += 1
+			if hit.AbsoluteSize.X < touch - 1 or hit.AbsoluteSize.Y < touch - 1 then
+				table.insert(small, hit:GetFullName())
+			end
+			if jumpRect and clip(rect, jumpRect) then
+				table.insert(onJump, hit:GetFullName())
+			end
+		end
+		result.Buttons = shown
+		result.UnderTouchMin = small
+		result.OnJump = onJump
+		result.Jump = jumpRect ~= nil
+		return result
+	end)
 	ClientTestBus.register("uiAudit", function()
 		local root: Instance? = if modal then modal.Instance
 			elseif sheet then sheet.Panel.Instance
