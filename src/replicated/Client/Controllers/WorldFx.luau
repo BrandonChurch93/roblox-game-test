@@ -270,14 +270,18 @@ local function setSign(sign: Instance, on: boolean)
 		end
 	end
 	if guis == 0 and sign:IsA("BasePart") and found[sign] == nil then
-		found[sign] = sign.Material
+		found[sign] = { sign.Material, sign.Color, sign.Transparency }
 	end
 	for item, value in found do
 		if item:IsA("SurfaceGui") then
 			item.LightInfluence = if on then 0 else value[1]
 			item.Brightness = if on then Config.SignNightBrightness else value[2]
 		elseif item:IsA("BasePart") then
-			item.Material = if on then Enum.Material.Neon else value
+			-- A sign may carry its own night tint and see-through share: a solid glowing cloud belly read as four lamps (Skyport night, loop pass 2).
+			local nightColor, nightShare = item:GetAttribute("NightColor"), item:GetAttribute("NightTransparency")
+			item.Material = if on then Enum.Material.Neon else value[1]
+			item.Color = if on and typeof(nightColor) == "Color3" then nightColor else value[2]
+			item.Transparency = if on and type(nightShare) == "number" then nightShare else value[3]
 		end
 	end
 end

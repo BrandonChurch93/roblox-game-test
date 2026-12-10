@@ -63,7 +63,16 @@ local function shapes(m: any, model: Model, frame: CFrame, list: { any })
 		elseif kind == "cyl" then
 			Kit.column(at(shape[2]), shape[3], shape[4], look(m, shape[5], shape[6], model))
 		elseif kind == "ball" then
-			Kit.ball(at(shape[2]), shape[3], look(m, shape[4], shape[5], model))
+			local ball = Kit.ball(at(shape[2]), shape[3], look(m, shape[4], shape[5], model))
+			local night = shape[6]
+			if night then
+				if night.Color then
+					ball:SetAttribute("NightColor", Color3.fromHex(colorOf(m.Palette, night.Color)))
+				end
+				if night.Transparency then
+					ball:SetAttribute("NightTransparency", night.Transparency)
+				end
+			end
 		elseif kind == "rod" then
 			Kit.rod(at(shape[2]), at(shape[3]), shape[4], look(m, shape[5], shape[6], model))
 		elseif kind == "ring" then
