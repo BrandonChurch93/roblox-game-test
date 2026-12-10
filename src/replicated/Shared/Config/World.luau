@@ -3197,9 +3197,10 @@ return {
 					Count = 3,
 					SizeStuds = { 20, 30 },
 					Color = "Ember.Glow",
-					Transparency = 0.82,
+					-- 0.82 still bloomed to a white sun over the W28 camera at night (loop pass 2).
+					Transparency = 0.94,
 					LightRange = 60,
-					LightBrightness = 4,
+					LightBrightness = 3,
 					-- At LightEmission 0.6 the haze bloomed to a white blob over the W28 camera at night (loop pass 2).
 					Haze = { Rate = 3, LifetimeSeconds = { 4, 6 }, SpeedStuds = { 2, 4 }, SizeStuds = { 18, 34 }, Transparency = { 0.65, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Glow", LightEmission = 0.25, LightInfluence = 0 },
 				},
