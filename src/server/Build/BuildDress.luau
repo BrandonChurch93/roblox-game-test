@@ -201,14 +201,20 @@ local function plume(m: any, spec: any, cone: any, model: Model): number
 		for each = 1, spec.PerLevel do
 			local turn = Kit.direction(level * 47 + each * 360 / spec.PerLevel + random:NextNumber(-25, 25))
 			local spot = center + turn * size * spread * random:NextNumber(0.6, 1) + UP * size * random:NextNumber(-0.15, 0.15)
-			Kit.ball(spot, size * random:NextNumber(spec.PuffShare[1], spec.PuffShare[2]), {
+			local lit = spec.Night and level <= spec.Night.Levels
+			local puff = Kit.ball(spot, size * random:NextNumber(spec.PuffShare[1], spec.PuffShare[2]), {
 				Name = "Plume",
 				Color = m.Props.colorOf(m.Palette, colors[math.min(#colors, 1 + math.floor(t * #colors))]),
 				Transparency = lerp(spec.Transparency[1], spec.Transparency[2], t),
+				Tag = if lit then "NeonSign" else nil,
 				Decor = true,
 				CastShadow = false,
 				Parent = model,
 			})
+			if lit then
+				puff:SetAttribute("NightColor", Color3.fromHex(m.Props.colorOf(m.Palette, spec.Night.Color)))
+				puff:SetAttribute("NightTransparency", lerp(spec.Night.Transparency[1], spec.Night.Transparency[2], (level - 1) / math.max(1, spec.Night.Levels - 1)))
+			end
 			made += 1
 		end
 	end

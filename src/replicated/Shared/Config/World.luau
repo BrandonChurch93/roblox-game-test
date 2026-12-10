@@ -3181,7 +3181,8 @@ return {
 			Seam = { StartRadiusStuds = 125, StepStuds = 7, BandStuds = { 16, 8 }, BandDepthStuds = 6, BandMaterial = "CrackedLava", WidthStuds = { 4, 1.4 }, ThickStuds = 2, SinkStuds = 0.1, MeanderDeg = 2.5, MaxStepDropStuds = 14, Colors = { "Ember.Hot", "Ember.Glow" }, Seed = 8201 },
 			Plume = {
 				-- 55 over the rim (160): from 172 the glow puffs hung at eye level over the caldera floor (129) and hid its nests (G12.4 round 2).
-				BaseY = 215,
+				-- At 215 the lowest puffs hung lit across the top of the W28 frame at night (loop pass 2).
+				BaseY = 245,
 				TopY = 430,
 				Levels = 10,
 				PerLevel = 4,
@@ -3194,6 +3195,8 @@ return {
 				-- Softer puffs in thicker drift smoke: the round 3 critic read the plume as a stack of hard spheres.
 				Transparency = { 0.15, 0.4 },
 				Colors = { "Ember.Stone", "Ember.Ash", "Ember.Smoke" },
+				-- The lowest levels glow lit from the crater at night: from the approach the cone and its grey plume read near black (Ember night, loop pass 2). Transparency bottom to top of those levels.
+				Night = { Levels = 3, Color = "Ember.Glow", Transparency = { 0.45, 0.7 } },
 				-- Seen from under the plume, a glow ball at 0.45 showed as a hard yellow crescent behind the first smoke ring (G12.4 round 4): the balls are faint and a lit haze carries the glow.
 				Glow = {
 					Count = 3,
