@@ -114,6 +114,8 @@ return {
 		FallSharpness = 14,
 		-- Over a pillar or a planter the ground ray finds its top: at 2.2 a flyer sank onto a pillar's ball cap.
 		HoverLiftStuds = 3.4,
+		-- Fliers ride at the owner's shoulder and swimmers at the hip, so each reads as its own kind of follower (loop pass 1, follower motion 6).
+		HoverLiftByRig = { hover = 5.2, fish = 2.6 },
 		TurnSharpness = 9,
 		RayUpStuds = 4,
 		RayDownStuds = 24,

@@ -27,6 +27,7 @@ type Follower = {
 	HopStart: number?,
 	StepPhase: number,
 	Hover: boolean,
+	HoverLift: number,
 	Rainbow: boolean,
 	NextTint: number,
 	Hidden: boolean,
@@ -128,6 +129,7 @@ local function build(want: Want, at: Vector3): Follower?
 		HopStart = nil,
 		StepPhase = rng:NextNumber(),
 		Hover = floats,
+		HoverLift = FOLLOW.HoverLiftByRig[model:GetAttribute("Rig") :: string] or FOLLOW.HoverLiftStuds,
 		Rainbow = entry.Finish == "Rainbow",
 		NextTint = 0,
 		Hidden = false,
@@ -256,7 +258,7 @@ local function step(follower: Follower, now: number, dt: number)
 	local speed = follower.Velocity.Magnitude
 	local moving = speed > FOLLOW.MoveSpeedMin
 	if follower.Hover then
-		lift = FOLLOW.HoverLiftStuds + math.sin((now + follower.Seed) * TAU * MOTION.HoverHz) * MOTION.HoverStuds
+		lift = follower.HoverLift + math.sin((now + follower.Seed) * TAU * MOTION.HoverHz) * MOTION.HoverStuds
 	else
 		local hopStart = follower.HopStart
 		if hopStart then
