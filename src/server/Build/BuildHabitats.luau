@@ -46,11 +46,23 @@ end
 local function nest(m: any, kit: any, district: string, index: number, at: Vector3, parent: Instance)
 	local Kit, Palette = m.Kit, m.Palette
 	local config = m.World.HabitatBuild.Nest
+	-- A district may dress its nests in its own colors (palette paths); wooden trays read as crates on the cloud.
+	local look = (config.Looks or {})[district] or {}
+	local function tone(path: string?, default: any): any
+		if not path then
+			return default
+		end
+		local value: any = Palette
+		for key in string.gmatch(path, "[^%.]+") do
+			value = value[tonumber(key) or key]
+		end
+		return value
+	end
 	local model: Model = kit:model(`Nest{index}`, nil)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local base = Kit.column(at, config.BaseStuds[2], config.BaseStuds[1], {
 		Name = "Base",
-		Color = Palette.Wood,
+		Color = tone(look.Base, Palette.Wood),
 		CastShadow = false,
 		Tag = "Nest",
 		Parent = model,
@@ -59,7 +71,7 @@ local function nest(m: any, kit: any, district: string, index: number, at: Vecto
 	base:SetAttribute("Index", index)
 	Kit.column(at + UP * config.BaseStuds[2], config.StrawStuds[2], config.StrawStuds[1], {
 		Name = "Straw",
-		Color = Palette.Sand,
+		Color = tone(look.Straw, Palette.Sand),
 		Decor = true,
 		CastShadow = false,
 		Parent = model,
@@ -73,7 +85,7 @@ local function nest(m: any, kit: any, district: string, index: number, at: Vecto
 			Name = "Twig",
 			Size = Vector3.new(twig[1], twig[2], twig[3]),
 			CFrame = Kit.facing(position, bearing) * CFrame.Angles(0, 0, math.rad(if step % 2 == 0 then 12 else -10)),
-			Color = if step % 2 == 0 then Palette.PalmTrunk else Palette.Wood,
+			Color = if step % 2 == 0 then tone(look.TwigA, Palette.PalmTrunk) else tone(look.TwigB, Palette.Wood),
 			Decor = true,
 			CastShadow = false,
 			Parent = model,

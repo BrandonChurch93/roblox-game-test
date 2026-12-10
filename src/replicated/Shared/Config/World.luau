@@ -356,7 +356,11 @@ return {
 	HabitatBuild = {
 		RootSizeStuds = 4,
 		Blocker = { HeightStuds = 14, ThicknessStuds = 2, SegmentDeg = 15 },
-		Nest = { BaseStuds = { 6.2, 0.6 }, Twigs = 10, TwigStuds = { 2.6, 1.1, 0.9 }, StrawStuds = { 4.8, 0.35 }, EggLiftStuds = 1.0, EggYawStepDeg = 47 },
+		Nest = {
+			BaseStuds = { 6.2, 0.6 }, Twigs = 10, TwigStuds = { 2.6, 1.1, 0.9 }, StrawStuds = { 4.8, 0.35 }, EggLiftStuds = 1.0, EggYawStepDeg = 47,
+			-- Palette paths by district; a district not listed keeps wood and straw.
+			Looks = { cloud = { Base = "CloudTemple.MarbleShade", Straw = "Cloud", TwigA = "CloudTemple.Crystal.1", TwigB = "CloudTemple.Crystal.2" } },
+		},
 		PostSizeStuds = 2,
 		green = {
 			Pond = { RadiusStuds = 40, RimWidthStuds = 2.5, RimLiftStuds = 0.7, WaterLiftStuds = 0.35, BedLiftStuds = 0.1, WaterTransparency = 0.4, WaterReflectance = 0.22, RimSegmentDeg = 10, DeepShare = 0.72, DeepLiftStuds = 0.05 },
@@ -596,7 +600,7 @@ return {
 				StarTree = { TrunkStuds = 1.4, Bend = 2.4, Bark = "CloudTemple.Bark", Crown = { "CloudTemple.Slide", "CloudTemple.Crystal.1", "CloudTemple.Crystal.2" }, CrownStuds = { 9, 6.5, 5.5 }, Stars = 9, StarStuds = 1.8, Star = "CloudTemple.Star", TopStuds = 3 },
 				-- x, z, bearing, span, height
 				Arches = { { -20, -30, 30, 16, 14 }, { 42, 44, 120, 14, 12 }, { -72, 30, 80, 12, 11 } },
-				Arch = { Pieces = 9, ThicknessStuds = 2.4, DepthStuds = 1.4, Colors = "CloudTemple.Crystal", Transparency = 0.1, FootStuds = 3.4 },
+				Arch = { Pieces = 9, ThicknessStuds = 2.4, DepthStuds = 1.4, Colors = "CloudTemple.Crystal", Transparency = 0.1, FootStuds = 3.4, JointShare = 1.12 },
 				Tufts = { Count = 70, SizeStuds = { 2, 5 }, SinkShare = 0.45, Colors = { "Cloud", "CloudShade", "CloudTemple.Marble" }, Seed = 9111 },
 				Flowers = { Count = 44, SizeStuds = { 0.8, 1.4 }, Colors = { "Gold", "CloudTemple.Star", "Blossom.3", "CloudTemple.Slide" }, Seed = 9121 },
 				Nests = { { 20, -12 }, { -18, 16 }, { 48, -28 }, { -38, -16 }, { 58, 52 }, { -12, 46 }, { 10, -62 }, { -64, -82 }, { 92, -12 }, { -88, 40 }, { 30, 100 }, { -30, 92 } },

@@ -799,6 +799,10 @@ local function cloud(s: Site): { [string]: number }
 		for piece = 1, arch.Pieces do
 			local a0, a1 = point((piece - 1) / arch.Pieces), point(piece / arch.Pieces)
 			Kit.rod(a0, a1 + (a1 - a0).Unit * 0.4, arch.ThicknessStuds, { Name = "Crystal", Color = crystal[(piece + index) % #crystal + 1], Material = Enum.Material.Glass, Transparency = arch.Transparency, Parent = model })
+			-- A bead at each joint: the square ends of the rods showed as seams round the bend.
+			if piece < arch.Pieces then
+				Kit.ball(a1, arch.ThicknessStuds * arch.JointShare, { Name = "CrystalJoint", Color = crystal[(piece + index + 1) % #crystal + 1], Material = Enum.Material.Glass, Transparency = arch.Transparency, Decor = true, Parent = model })
+			end
 		end
 		for _, side in { -1, 1 } do
 			local foot = base + right * side * span / 2
