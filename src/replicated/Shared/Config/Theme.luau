@@ -389,7 +389,8 @@ return {
 		GarageCardMinWidth = 440,
 		GarageStageWidth = 168,
 		GarageViewportFill = 0.92,
-		GarageStatHeight = 20,
+		-- The line height of Body text: at 20 the labels ran 2 px past their line on desktop (Phase 16 device matrix).
+		GarageStatHeight = 22,
 		GarageBarHeight = 8,
 		GarageGateBarWidth = 160,
 		GarageActive = "Teal",
