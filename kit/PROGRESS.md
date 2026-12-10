@@ -1,6 +1,6 @@
 # PROGRESS
 
-STATUS: BUILDING Phase 16
+STATUS: BUILDING Phase 17
 
 This file is the Builder's memory. Read it first, every session. Update it after every step that changes the place, the repo or a decision. Write like a lab notebook: what you did, what you measured, what you decided, with dates. Newest entries go at the bottom of each section.
 
@@ -72,7 +72,7 @@ On resume, in this order: `list_roblox_studios` (the id changes after a restart)
 | 13 | Sky and events | done | 2026-12-09 | Addendum 01 A13.1, A13.2, GA13.1 to GA13.3. Weather, five city events, specials 7 or more, token eggs, event strip 8, admin panel 8. 835 tests |
 | 14 | The long game | done | 2026-12-09 | Addendum 01 A14.1, GA14.1, GA14.2. Stats, Rank, quests, Bay Pass, daily and playtime gifts, codes, potions, titles, badges, trading, boards, photo mode, What is new, nameplates. Phone and tablet screens 7 to 8. 912 tests |
 | 15 | Monetization | done | 2026-12-09 | Shop, receipts, policy, membership, gifts, fast travel, Designer styles, copy audit 0 findings. G15.1 table of 41 items plus gifts. Shop and in-context screens 7 to 8 at three sizes. 935 tests |
-| 16 | Hardening | doing | | Addendum 01. Steps 1, 2, 5, 6, 7, 8 done; 3, 4, 9 and the gate to go |
+| 16 | Hardening | done | 2026-12-09 | Addendum 01 A16.1, GA16.1 to GA16.3. Security table, performance table, soak (run 2), audits 0, device matrix 3 sizes, contrast, migration. Far station respawn, deep water, touch targets, pad focus. 963 tests |
 | 17 | The quality loop | todo | | Addendum 01 |
 | 18 | Gauntlet and handoff | todo | | Addendum 01 |
 
@@ -1981,9 +1981,20 @@ Evidence, 2026-12-09:
   - No instance leak: `Workspace.Runtime` at minute 5 10,600 (Vehicles 156, Eggs 5,796, Guardians 16, Residents 1, Homes 4,604, Calls 20 with a fire running) and at minute 30 10,436 (Vehicles 156, Eggs 5,652, Guardians 16, Residents 1, Homes 4,604, Calls 0). Every folder but Eggs is equal; nest eggs swap between day and night models of different sizes. GA16.2: `Runtime.Calls` children 1 at minute 5 (a fire set), 0 at minute 30.
   - Calls answered throughout by the holders: fire 16 started, 16 done; Sneak 10 and 9; lost pet 12 and 11; 0 missed; one Sneak and one lost pet cancelled as their resident's plot was taken by a new player (the call's rule), 36 done in all, every one staffed.
   - Client (`SceneAnalysisService`): unparented 15 at minute 1, 23 at minute 10, 28 at minute 30, none held by `WorldFx` (decision 27); `Sfx` 11 (one per key). Script memory 18.1 MB, then 17.8. Pet rigs 88.
-  - Autosave (step 7): 17 saves, gaps 110 to 125 s for `Balance.AutosaveSeconds` 120 (the first gap of 10 s is the save at the first purchase grant after join).
+  - Autosave (step 7): 17 saves, gaps 110 to 125 s for `Balance.AutosaveSeconds` 120, after a first gap of 10 s between two saves at the start of the session.
   - Server send: the network row of G16.2.
-  - Bot: `jobs_delivery` done in 141 s, `jobs_taxi` done in 98 s, then `jobs_rescue` drew a stray in the Hills, which the test player has not opened, and walked at it for the rest of the run. Far strays are out of a new player's reach by design (Phase 12 decision 5); the bot now skips a stray in a zone the player cannot enter (decision 28). With run 1 (`growth`, `beach`) the bot played grabs in four districts, guardian bonks, hatches, Sprint, driving, the home, deliveries and taxi fares; races, trading, the Bay Pass and purchases have their own gate evidence in Phases 11, 14 and 15 and run again in the gauntlet.
+  - Bot (run 2): `jobs_delivery` done in 141 s, `jobs_taxi` done in 98 s, then `jobs_rescue` drew a stray in the Hills, which the test player has not opened, and walked at it for the rest of the run. Far strays are out of a new player's reach by design (Phase 12 decision 5); the bot now skips a stray in a zone the player cannot enter (decision 28). With run 1 (`growth`, `beach`) the bot played grabs in four districts, guardian bonks, hatches, Sprint, driving, the home, deliveries and taxi fares; races, trading, the Bay Pass and purchases have their own gate evidence in Phases 11, 14 and 15 and run again in the gauntlet.
+
+- The gate, 2026-12-09, at 534e139 (`tree` reports `files=399 same=398` with `BotService` pulled, `cksum` 1787829859 46124 equal to disk):
+  - G16.1 The security table above, every line pass. Every test it names passed again in the full run below (Security checklist 8, Call security 3, Move check 5, Net validators 8, Net remotes 3, Receipts 6, Trading 5, Admin panel 6).
+  - G16.2 The performance table above: every row measured, the four soak rows from run 2. All pass; client memory is recorded as Studio's process (the row says why).
+  - G16.3 Soak run 2 above: zero errors, zero warnings of ours, heartbeat inside budget in all 180 windows, memory at start and end, `Workspace.Runtime` at minute 5 and 30 with no leak.
+  - G16.4 The audits of step 8, run again after the last code change: code audit (`CodeAuditRun`, Edit, kit/12 loader) 396 scripts, Security 0, Deprecated 0, R15 0, Color 0 (96,451 color instances, 1,696 Config colors, 1,476 lights off); the five `while true do` loops as listed in step 8 (BotService's is now line 817); copy audit (`CopyAuditRun`) 54 modules, 17,207 Config strings (459 skipped by `NotPlayerFacing`), 143 client scripts, 166 literals, **0 findings**.
+  - G16.5 The device matrix and the contrast table above: every screen at three sizes pass, every pair at or above its minimum.
+  - G16.6 The migration test passes (live `dataMigration`: Stored 2 from 1, Loaded 2, the test field stored and read back, no differences; `Data migrations` 5 of 5). Full suite: **963 passed, 0 failed, 130 suites** (72 s). The warnings in that run's console come from tests that provoke them (a refused admin, a failed load, the offline catalog, a flagged teleport).
+  - GA16.1 The call lines of the security table and the three call events, pass (above).
+  - GA16.2 Soak run 2 with one simulated holder of each call role answering throughout: zero errors, heartbeat inside budget, `Runtime.Calls` 1 at minute 5 and 0 at minute 30.
+  - GA16.3 The copy audit and the color audit over `Config/Callouts`, the new Text lines and every part: 0 findings (G16.4).
 
 ### Phase 17
 
@@ -2670,3 +2681,4 @@ One line per session or per gate: date, what was finished, the commit hash, the 
 - 2026-12-09 13:04 MST · Phase 15 gate passed: G15.1 to G15.8 plus the GA8.1, G14.1 and fast travel lines. Live today: the unknown policy, a restricted potion reward paying 60 gems, the Egg Lab Lucky Charm row hidden while restricted, the Coming soon sweep of every Shop tab, and the tablet and phone captures (all 7 or more). Map hint follows the input type. 935 tests, 0 failed. Status set to BUILDING Phase 16.
 - 2026-12-09 13:38 MST · Phase 16 steps 1 and 6 and the source audit: AntiExploit, the security table with the call lines (GA16.1), analytics events and the progression funnel, LiveConfig, the restart and maintenance banners, the code audit at 0 findings. 958 tests, 0 failed.
 - 2026-12-09 17:13 MST · Handoff for a new session on another account: Phase 16 steps 5, 7, 8 and 2 done (87e79b0), the G16.2 table written. State and the next three actions are under "Current step". No build work in this session. Studio in Edit, last saved 13:38.
+- 2026-12-09 19:27 MST · Phase 16 gate passed (G16.1 to G16.6, GA16.1 to GA16.3) on the second account: streaming 151 far moves, the device matrix at three sizes, soak run 2 clean, audits 0, 963 tests, 0 failed. Status set to BUILDING Phase 17.
