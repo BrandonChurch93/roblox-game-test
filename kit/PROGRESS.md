@@ -2635,6 +2635,7 @@ Session 1, 2026-12-09 (second account):
 - 20:10 MST · change 1: W36 interior 4 to 5 (the station engine back, gray beams; commit 75faf89, fire_station lot rebuilt, place saved). Tests 963 passed. Next lowest: the 5s (Skyport, Cloud, home interiors, Shop, Reveal, Leaderboards, driving HUD, W36 interior).
 - 20:26 MST · changes 2 to 7: driving HUD 5 to 7 (1e6bd9e, 247b474, 7bb46a7); Leaderboards 5 to 6 and Shop 5 to 6 (1e6bd9e, 247b474); Reveal 5 to 6 in two attempts (e25eced, 98422ef). Tests 963 passed after each Play restart. Next: Cloud (5, 5), then Skyport (5, 5), home interiors (5), W36 interior (5).
 - 20:37 MST · changes 8 to 10: Cloud 5, 5 to 6, 6 (3493c59, 2c23d0c); Skyport 5, 5 to 6, 6 (7a00351); home interiors 5 to 6 by restaging (no build change); W36 interior dressing round 2 (d1d4c37) with its critic. Place saved after each rebuild.
+- 20:45 MST · W36 interior rounds 2 and 3 held at 5 (logged). Pet contact sheets recaptured for all nine districts and the 30 specials (`kit/captures/17/sheet_*_p1.jpg`), three critics running. Change 11: Scout Beagle given a saddle and cap (be70068): it was the same model as Shelter Mutt in a near tan.
 
 ## Balance notes for Brandon
 
