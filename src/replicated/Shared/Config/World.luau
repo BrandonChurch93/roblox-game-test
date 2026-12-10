@@ -346,6 +346,8 @@ return {
 		},
 	},
 	StreetLamp = {
+		-- Deep navy: in MetalDark the posts washed to a default grey in golden light (Boardwalk, Harbor, Skyport critics, loop pass 2).
+		PostColor = "SignBoard",
 		-- At street level a taller, thicker lamp outweighed the homes beside it.
 		HeightStuds = 18,
 		BaseDiameterStuds = 1.6,

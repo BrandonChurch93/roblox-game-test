@@ -10,19 +10,20 @@ local UP = Vector3.yAxis
 function Props.lamp(m: Modules, kit: any, name: string, base: Vector3, bearingDeg: number, parent: Instance): Model
 	local Kit, palette = m.Kit, m.Palette
 	local config, light = m.World.StreetLamp, m.Lighting.Lamp
+	local metal = Props.colorOf(palette, config.PostColor)
 	local model: Model = kit:model(name, nil)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local out = Kit.direction(bearingDeg)
 
 	Kit.column(base, config.BaseHeightStuds, config.BaseDiameterStuds, {
 		Name = "Base",
-		Color = palette.MetalDark,
+		Color = metal,
 		CastShadow = false,
 		Parent = model,
 	})
 	local post = Kit.column(base, config.HeightStuds, config.PostDiameterStuds, {
 		Name = "Post",
-		Color = palette.MetalDark,
+		Color = metal,
 		Parent = model,
 	})
 	local head = config.HeadSizeStuds
@@ -30,7 +31,7 @@ function Props.lamp(m: Modules, kit: any, name: string, base: Vector3, bearingDe
 	local top = base + UP * (config.HeightStuds - config.ArmThicknessStuds / 2)
 	Kit.beam(top - out * (config.PostDiameterStuds / 2), top + out * config.ArmLengthStuds, config.ArmThicknessStuds, config.ArmThicknessStuds, {
 		Name = "Arm",
-		Color = palette.MetalDark,
+		Color = metal,
 		Decor = true,
 		CastShadow = false,
 		Parent = model,
@@ -41,7 +42,7 @@ function Props.lamp(m: Modules, kit: any, name: string, base: Vector3, bearingDe
 		Name = "Head",
 		Size = Vector3.new(head[1], head[2], head[3]),
 		CFrame = headFrame,
-		Color = palette.MetalDark,
+		Color = metal,
 		Decor = true,
 		CastShadow = false,
 		Parent = model,
