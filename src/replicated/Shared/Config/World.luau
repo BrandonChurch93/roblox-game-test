@@ -3176,9 +3176,10 @@ return {
 			-- Hot orange: the Glow yellow rim read as a flat lemon band (W28, loop pass 2).
 			Rim = { RadiusStuds = 122, EveryDeg = 6, WidthStuds = 3, ThickStuds = 1, SinkStuds = 0.4, Color = "Ember.Hot" },
 			-- bearing, length in radial studs down from the rim
-			Seams = { { 8, 230 }, { 36, 150 }, { 64, 220 }, { 94, 180 }, { 122, 235 }, { 150, 160 }, { 178, 225 }, { 250, 170 }, { 276, 230 }, { 302, 190 }, { 330, 225 }, { 352, 150 } },
+			-- Twelve thin seams left the cone's lower flank near black from the approach at night (Ember night, loop pass 2): twenty, wider.
+			Seams = { { 8, 230 }, { 22, 190 }, { 36, 150 }, { 50, 210 }, { 64, 220 }, { 94, 180 }, { 108, 215 }, { 122, 235 }, { 150, 160 }, { 178, 225 }, { 200, 195 }, { 225, 220 }, { 250, 170 }, { 276, 230 }, { 289, 205 }, { 302, 190 }, { 316, 232 }, { 330, 225 }, { 341, 200 }, { 352, 150 } },
 			-- The band repaints the cone's own material under each seam, so the flow reads by day where the glowing core dips into the voxel steps.
-			Seam = { StartRadiusStuds = 125, StepStuds = 7, BandStuds = { 16, 8 }, BandDepthStuds = 6, BandMaterial = "CrackedLava", WidthStuds = { 4, 1.4 }, ThickStuds = 2, SinkStuds = 0.1, MeanderDeg = 2.5, MaxStepDropStuds = 14, Colors = { "Ember.Hot", "Ember.Glow" }, Seed = 8201 },
+			Seam = { StartRadiusStuds = 125, StepStuds = 7, BandStuds = { 16, 8 }, BandDepthStuds = 6, BandMaterial = "CrackedLava", WidthStuds = { 5.5, 2.4 }, ThickStuds = 2, SinkStuds = 0.1, MeanderDeg = 2.5, MaxStepDropStuds = 14, Colors = { "Ember.Hot", "Ember.Glow" }, Seed = 8201 },
 			Plume = {
 				-- 55 over the rim (160): from 172 the glow puffs hung at eye level over the caldera floor (129) and hid its nests (G12.4 round 2).
 				-- At 215 the lowest puffs hung lit across the top of the W28 frame at night; at 245 a gap opened over the crater from the approach (loop pass 2).

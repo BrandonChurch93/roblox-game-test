@@ -355,7 +355,7 @@ return {
 				WallHeights = { 9, 10.5, 8, 11.5 },
 				SinkStuds = 1.5,
 				Walls = { "Ember.HutWall.1", "Ember.HutWall.2", "Ember.HutWall.3", "Ember.HutWall.4" },
-				Band = { Studs = 0.5, BelowStuds = 0.6, ProudStuds = 0.3, Color = "Ember.Glow" },
+				Band = { Studs = 0.9, BelowStuds = 0.6, ProudStuds = 0.3, Color = "Ember.Glow" },
 				Material = "Slate",
 				-- Roof shapes by hut: one stepped cap on every hut read as one silhouette stamped (G12.4 round 4).
 				-- Tiers: share of the diameter, height, color. Dome: a ball of this share of the diameter, half sunk into the top tier.
@@ -366,7 +366,8 @@ return {
 				},
 				Crown = { Studs = 1.4, Color = "Ember.Glow" },
 				Door = { WidthStuds = 3.6, HeightStuds = 6.5, Color = "Ember.Obsidian", Frame = "Ember.Glow", FrameStuds = 0.5 },
-				Windows = { AtDeg = { 70, -70 }, Size = { 2, 2 }, Y = 4.6, Color = "Ember.Glow" },
+				-- Two 2 stud windows a hut read as pinhead dots from the approach at night (Ember night, loop pass 2).
+				Windows = { AtDeg = { 70, -70, 145, -145 }, Size = { 3, 3.2 }, Y = 4.6, Color = "Ember.Glow" },
 			},
 			Plaza = { RadiusStuds = 18, ThicknessStuds = 0.6, Color = "Ember.Ash", Ring = "Ember.Stone", RingStuds = 1.2 },
 			FirePit = { RadiusStuds = 3.6, Stones = 10, StoneStuds = 1.6, Stone = "Ember.Stone", Coal = "Ember.Hot", Lamp = { BulbStuds = 2.4, Color = "Ember.Glow", Range = 34, Brightness = 2.6 } },
