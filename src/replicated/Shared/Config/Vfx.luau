@@ -197,7 +197,8 @@ return {
 		RingEverySeconds = 1.2,
 		RingStuds = 11,
 		RingThickScale = 3,
-		RingLiftStuds = 26,
+		-- Over the roofs: at 26 studs a ring cut through a tier 5 roof and read as a stray pink bar (loop pass 1).
+		RingLiftStuds = 48,
 	},
 	-- Glyph stars on billboards: balls, small or large, read as a glow or as orbs, never as stars (G6.1 grab rounds 1 and 2).
 	-- Sized in studs and edged in Ink like the bonk pop and the hatch stars: at a fixed 56 px, 1.8 studs over the head,
