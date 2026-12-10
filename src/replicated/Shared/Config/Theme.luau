@@ -355,7 +355,8 @@ return {
 		DealerPanelWidth = 1040,
 		DealerPanelHeight = 800,
 		DealerListWidth = 280,
-		DealerRowHeight = 68,
+		-- At least Layout.TouchTargetMin: at 68 a row was 51 px tall on a tablet (Phase 16 device matrix).
+		DealerRowHeight = 72,
 		DealerStageHeight = 236,
 		DealerStageFill = "Sand",
 		-- A pale wall above a sand floor gives the car a studio to stand in; a flat fill read as an empty box (G9.6 round 1).

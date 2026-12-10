@@ -286,7 +286,8 @@ local function build(context: { close: () -> (), args: any })
 		Make.corner(card, "Medium")
 		Make.stroke(card, "Thin", LINE)
 		Make.padding(card, Theme.Space.L, Theme.Space.M)
-		Make.list(card, "V", Theme.Space.S)
+		-- Run and the controls under it each grow to a touch target; at S apart their hits shared a band on a tablet.
+		Make.list(card, "V", Theme.Space.XL)
 		if action.Flag then
 			flagRow(action, card, words)
 			return
