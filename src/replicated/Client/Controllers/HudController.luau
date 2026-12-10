@@ -70,13 +70,6 @@ local guide: Guide.Guide
 local guideData: Guide.Data? = nil
 local holding = false
 local guideHolds: { [string]: boolean } = {}
-
--- On a phone the guide sat over the road ahead while driving (it lifts above the dial); the minimap marker still points the way.
-local function guideHidden(): boolean
-	return holding or next(guideHolds) ~= nil or (driving and Layers.isSheet())
-end
--- A phone turned or a sheet change while driving flips the rule above, so layout checks it again.
-local guideWasHidden = false
 local marker: Vector2? = nil
 local edges: Frame
 local guideEdge: EdgeMark.EdgeMark
@@ -87,6 +80,13 @@ local guideTarget: Vector3? = nil
 local quick: QuickButtons.QuickButtons
 local drive: DriveHud.DriveHud
 local driving = false
+
+-- On a phone the guide sat over the road ahead while driving (it lifts above the dial); the minimap marker still points the way.
+local function guideHidden(): boolean
+	return holding or next(guideHolds) ~= nil or (driving and Layers.isSheet())
+end
+-- A phone turned or a sheet change while driving flips the rule above, so layout checks it again.
+local guideWasHidden = false
 local goalData: NextGoal.Goal? = nil
 -- The trunk belongs to the car out in the world, which the server sizes by its own id, not by the Active choice.
 local drivenId: string? = nil
