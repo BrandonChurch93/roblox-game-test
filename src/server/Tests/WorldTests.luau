@@ -20,6 +20,10 @@ local FAR = 100000
 local SAMPLE_STEP = 350
 -- Config gives plot points to one decimal, so two rounded values can differ by this much.
 local ROUNDING = 0.2
+-- Measured in the built place (Phase 16 step 3): sea floor at -42, the beach shelf at -8, the harbor pier deck at -0.8.
+local OPEN_SEA = { { 0, 1400 }, { 1500, 0 } }
+local SHALLOW_BEACH = { -300, 840 }
+local PIER_DECK = { 900, 2.2, 0 }
 
 local function land(id: string): any
 	for _, entry in World.Land do
@@ -485,6 +489,17 @@ return function(t: Runner.Context)
 			ZoneService.Changed:Fire(actor, "green", "neon")
 			task.wait()
 			t.expect(PlotService.respawnStation(actor)).equal(nil)
+		end)
+
+		t.test("open sea is deep water, a shallow beach and a pier deck are not", function()
+			local swim = World.WaterY - 1
+			for _, point in OPEN_SEA do
+				t.expect(PlotService.isDeepWater(Vector3.new(point[1], swim, point[2]))).equal(true)
+			end
+			t.expect(PlotService.isDeepWater(Vector3.new(SHALLOW_BEACH[1], swim, SHALLOW_BEACH[2]))).equal(false)
+			t.expect(PlotService.isDeepWater(Vector3.new(PIER_DECK[1], PIER_DECK[2], PIER_DECK[3]))).equal(false)
+			local spawn = PlotService.spawnFrame(1) :: CFrame
+			t.expect(PlotService.isDeepWater(spawn.Position)).equal(false)
 		end)
 	end)
 

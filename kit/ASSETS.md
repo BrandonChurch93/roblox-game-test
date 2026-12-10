@@ -88,6 +88,8 @@ The ids live in `src/replicated/Shared/Config/Audio.luau` (`Tracks`). Source APM
 | cicadas_loop | 9112757161 | Cicadas Constant 1 | ProSoundEffects | Heatwave bed, looped 0.5 s to 55.5 s | 2026-12-09 |
 | foghorn | 9114406660 | Ferry Boat Horn Medium Cu Clean Twice 1 | ProSoundEffects | A far horn now and then in fog, first 7 s | 2026-12-09 |
 | aurora_chimes_loop | 9120750072 | Wind Chimes 2 | ProSoundEffects | Aurora bed, looped 0.25 s to 30.8 s | 2026-12-09 |
+| gate_lock_on | 9114524164 | Force Field Constant Sci Fi 1 | ProSoundEffects | Gate Lock turns on, first 1.4 s | 2026-12-09 |
+| gate_lock_off | 9117869243 | Power Down 1 | ProSoundEffects | Gate Lock turns off | 2026-12-09 |
 
 ## Generated meshes
 

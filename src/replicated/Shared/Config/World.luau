@@ -897,6 +897,9 @@ return {
 		NamePlateTextWidthShare = 0.82,
 		CharacterWaitSeconds = 10,
 		ArrivedAttribute = "ArrivedAt",
+		-- On foot in deep water (03-GAME-DESIGN section 24): the root at the water line with no floor within DepthStuds under the surface,
+		-- for Seconds without a break, sets the player down where a respawn would.
+		DeepWater = { CheckSeconds = 0.5, Seconds = 3, DepthStuds = 6, AboveWaterStuds = 3, ProbeStuds = 80 },
 		ArrivalCamera = { BackStuds = 16, UpStuds = 7, AheadStuds = 10 },
 		PhotoCamera = {
 			RadiusStuds = 60,

@@ -1,6 +1,7 @@
 --!strict
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
@@ -40,6 +41,7 @@ local BUSY_PATH = { "Session", "Busy" }
 local GO_HOME_PATH = { "Session", "GoHomeAt" }
 local STATION_TAG = "Station"
 local ZONE_ATTRIBUTE = "Zone"
+local DEEP = World.Runtime.DeepWater
 
 PlotService.Claimed = Signal.new() :: Signal.Signal<number, Actor>
 PlotService.Freed = Signal.new() :: Signal.Signal<number>
@@ -49,6 +51,7 @@ local plotOfUser: { [number]: number } = {}
 local homes: { [number]: Model } = {}
 local spawnHooks: { [number]: RBXScriptConnection } = {}
 local farStation: { [number]: string } = {}
+local deepSince: { [number]: number } = {}
 local connections: { RBXScriptConnection } = {}
 
 local function runtimeFolder(name: string): Instance
@@ -294,6 +297,49 @@ local function onZone(actor: Actor, zone: string)
 	farStation[actor.UserId] = if row and row.Far then zone else nil
 end
 
+local waterParams = RaycastParams.new()
+waterParams.FilterType = Enum.RaycastFilterType.Exclude
+waterParams.IgnoreWater = true
+
+-- Whether someone at this position is swimming over water too deep to stand in.
+function PlotService.isDeepWater(position: Vector3, ignore: { Instance }?): boolean
+	if position.Y > World.WaterY + DEEP.AboveWaterStuds then
+		return false
+	end
+	waterParams.FilterDescendantsInstances = ignore or {}
+	local hit = workspace:Raycast(position, Vector3.new(0, -DEEP.ProbeStuds, 0), waterParams)
+	return hit == nil or hit.Position.Y < World.WaterY - DEEP.DepthStuds
+end
+
+local function checkWater()
+	local now = os.clock()
+	for _, actor in ActorService.all() do
+		local index = plotOfUser[actor.UserId]
+		local player = actor.Player
+		local character = player and player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not index or not character or not humanoid or humanoid.SeatPart or not root or not root:IsA("BasePart") then
+			deepSince[actor.UserId] = nil
+			continue
+		end
+		if not PlotService.isDeepWater(root.Position, { character, workspace:FindFirstChild(World.Runtime.Root) :: Instance }) then
+			deepSince[actor.UserId] = nil
+			continue
+		end
+		local since = deepSince[actor.UserId]
+		if not since then
+			deepSince[actor.UserId] = now
+		elseif since > 0 and now - since >= DEEP.Seconds then
+			deepSince[actor.UserId] = -1
+			task.spawn(function()
+				respawn(actor, index)
+				deepSince[actor.UserId] = nil
+			end)
+		end
+	end
+end
+
 -- Why the player may not go home now, as a notice key, or nil. Jobs and races add their own busy mark later.
 function PlotService.goHomeBlock(actor: Actor): string?
 	if StateService.get(actor, CARRYING_PATH) ~= nil then
@@ -440,6 +486,7 @@ function PlotService.release(actor: Actor)
 		spawnHooks[actor.UserId] = nil
 	end
 	farStation[actor.UserId] = nil
+	deepSince[actor.UserId] = nil
 	if not index then
 		return
 	end
@@ -519,6 +566,14 @@ function PlotService.start()
 		PlotService.release(actor)
 	end))
 	table.insert(connections, ZoneService.Changed:Connect(onZone))
+	local waterElapsed = 0
+	table.insert(connections, RunService.Heartbeat:Connect(function(dt: number)
+		waterElapsed += dt
+		if waterElapsed >= DEEP.CheckSeconds then
+			waterElapsed = 0
+			checkWater()
+		end
+	end))
 	for _, actor in ActorService.all() do
 		PlotService.assign(actor)
 	end

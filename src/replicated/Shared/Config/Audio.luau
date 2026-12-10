@@ -181,6 +181,9 @@ return {
 		sneak_alert = { AssetId = 9119197913, Title = "Slide Whistle 2", Source = "ProSoundEffects", Volume = 5 },
 		-- No licensed puppy whine turned up in the store; a small canine whimper, kept soft because it loops near the pet.
 		lost_pet_cry = { AssetId = 9113951726, Title = "Coyote Cu Whimpering Yelping Crying 6", Source = "ProSoundEffects", Volume = 0.7, Loop = { 0.25, 3.75 } },
+		-- No licensed power-up one shot turned up for the laser fence; the start of a buzzy force field hum stands in (12-STUDIO-WORKFLOW section 7).
+		gate_lock_on = { AssetId = 9114524164, Title = "Force Field Constant Sci Fi 1", Source = "ProSoundEffects", Volume = 0.8, Region = { 0, 1.4 } },
+		gate_lock_off = { AssetId = 9117869243, Title = "Power Down 1", Source = "ProSoundEffects", Volume = 0.8 },
 	},
 	SearchNeeded = {
 		"footstep_pavement",
@@ -190,8 +193,6 @@ return {
 		"raccoon_chitter",
 		"treadmill_loop",
 		"rank_up_fanfare",
-		"gate_lock_on",
-		"gate_lock_off",
 		"quest_complete",
 		"notification_soft",
 		"waves_loop",
