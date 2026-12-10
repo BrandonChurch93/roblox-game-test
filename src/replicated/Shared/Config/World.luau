@@ -562,7 +562,7 @@ return {
 				-- Solid: at 0.35 the slab read as a see-through strip cutting the windows (W22 night, loop pass 2).
 				Canopy = { AtStuds = { 12, 60 }, HeightStuds = 15, ThicknessStuds = 0.4, Colors = { "Neon.Violet", "Neon.Primary" }, Transparency = 0 },
 				-- An arch with the alley's name over every lane mouth: nothing marked where the habitat began (W22 night, loop pass 2).
-				Arch = { InsetStuds = 3, HeightStuds = 17, PostStuds = 1.4, BeamStuds = { 1.2, 1.6 }, SignStuds = { 18, 3.2, 0.5 }, Post = "Neon.Trim", Beam = "Neon.Pink", Board = "Neon.Night" },
+				Arch = { InsetStuds = 14, HeightStuds = 17, PostStuds = 1.4, BeamStuds = { 1.2, 1.6 }, SignStuds = { 18, 3.2, 0.5 }, Post = "Neon.Trim", Beam = "Neon.Pink", Board = "Neon.Night" },
 				-- bearing, distance from the middle, which side of the lane (1 or -1)
 				Vending = { { 40, 30, 1 }, { 130, 32, -1 }, { 220, 28, 1 }, { 310, 34, -1 }, { 40, 46, -1 }, { 220, 46, -1 } },
 				VendingStuds = { 4, 7, 3 },

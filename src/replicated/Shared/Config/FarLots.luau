@@ -39,7 +39,7 @@ return {
 			Terrace = { RadiusStuds = 50, ThicknessStuds = 3, Color = "Hills.Stone", Edge = "Hills.StoneDark", EdgeStuds = 1.2 },
 			Rail = { HeightStuds = 3.2, PostEveryDeg = 10, PostStuds = 0.5, BarStuds = 0.35, Color = "BuildingWhite", GapDeg = 14 },
 			-- GlowRing: a NeonSign band at the dome's foot, so the landmark reads at night.
-			Drum = { RadiusStuds = 19, HeightStuds = 18, Color = "BuildingWhite", Band = "Hills.Terracotta", BandStuds = 1.6, Cornice = "Hills.Cream", CorniceStuds = 1.4, GlowRing = { Studs = 0.6, Color = "WindowLit" } },
+			Drum = { RadiusStuds = 19, HeightStuds = 18, Color = "BuildingWhite", Band = "Hills.Terracotta", BandStuds = 1.6, Cornice = "Hills.Cream", CorniceStuds = 1.4, GlowRing = { Studs = 1.4, Color = "WindowLit" } },
 			Dome = { Color = "Hills.Dome", Slit = "Hills.Slit", SlitWidthStuds = 5, SlitYawDeg = 150, SlitFromDeg = 8, SlitPieces = 9 },
 			Scope = { PitchDeg = 38, LengthStuds = 26, DiameterStuds = 4.4, Color = "Hills.Cream", Ring = "Gold", RingStuds = 5.4 },
 			Door = { WidthStuds = 7, HeightStuds = 10, Color = "Hills.Primary", Frame = "Hills.Cream" },
