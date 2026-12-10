@@ -1208,16 +1208,18 @@ function Custom.wheel(lot: Lot, helpers: Helpers)
 	for _, sz in { -1, 1 } do
 		Kit.rod(lot.at(0, hy, sz * rz - disc[2] / 2), lot.at(0, hy, sz * rz + disc[2] / 2), disc[1], { Name = "HubDisc", Color = lot.color(hub.Color), Decor = true, Parent = rotor })
 	end
-	local function ring(radius: number, segments: number, size: { number }, color: string, light: string?)
+	-- `light` is one color or a list the lit segments cycle through.
+	local function ring(radius: number, segments: number, size: { number }, color: string, light: any)
+		local lights: { string }? = if type(light) == "table" then light elseif type(light) == "string" then { light } else nil
 		for _, sz in { -1, 1 } do
 			for index = 0, segments - 1 do
 				local theta = (index + 0.5) * 2 * math.pi / segments
-				local lit = light ~= nil and index % 2 == 1
+				local lit = lights ~= nil and index % 2 == 1
 				rotorPart({
 					Name = "Rim",
 					Size = Vector3.new(2 * (radius + size[1] / 2) * math.tan(math.pi / segments), size[1], size[2]),
 					CFrame = tangent(radius, theta, sz * rz),
-					Color = lot.color(if lit then light :: string else color),
+					Color = lot.color(if lit and lights then lights[(index // 2) % #lights + 1] else color),
 					Tag = if lit then "NeonSign" else nil,
 				})
 			end
@@ -1229,9 +1231,10 @@ function Custom.wheel(lot: Lot, helpers: Helpers)
 	for _, sz in { -1, 1 } do
 		for index = 0, w.Spokes - 1 do
 			local theta = index * 2 * math.pi / w.Spokes
+			local spokes = if type(w.Spoke) == "table" then w.Spoke else { w.Spoke }
 			Kit.rod(point(hubRadius, theta, sz * rz), point(R - w.RimStuds[1] / 2, theta, sz * rz), w.SpokeStuds, {
 				Name = "Spoke",
-				Color = lot.color(w.Spoke),
+				Color = lot.color(spokes[index % #spokes + 1]),
 				Decor = true,
 				Tag = "NeonSign",
 				Parent = rotor,

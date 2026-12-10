@@ -433,13 +433,14 @@ return {
 		boardwalk = {
 			-- The spit's rock rises and falls by up to a stud, so the shelf is a slab lifted clear of it.
 			-- Grey slate on grey rock read as a stamped platform; sandstone ties the shelf to the beach (W11, Phase 7).
-			Shelf = { RadiusStuds = 80, LiftStuds = 0.9, ThicknessStuds = 3, Color = "Rock", Material = "Slate" },
+			-- Warm tan slate: the cool grey shelf filled the lower 40 percent of W11 (loop pass 1); the edge rocks stay grey so the ring still reads as stone.
+			Shelf = { RadiusStuds = 80, LiftStuds = 0.9, ThicknessStuds = 3, Color = "PathEdge", Material = "Slate" },
 			-- A ring of wedges that slopes from the shelf's lip into the rock: the bare disc edge read as a built wall (W11, Phase 7).
 			-- In rock, not sand: a sand skirt on the grey spit read as a pie crust.
 			Skirt = { ReachStuds = 8, DropStuds = 4.5, SegmentDeg = 6, Color = "Rock", Material = "Slate" },
 			Terraces = { { -34, 22, 22, 0.5 }, { 36, -26, 18, 0.4 }, { 30, 40, 14, 0.3 } },
 			-- Grey rock with sandy terraces: an all sand shelf read as a pancake on the rocks.
-			TerraceColor = "SandstoneDark",
+			TerraceColor = "Sand",
 			-- No pale stone in the rocks: rounded pale rocks read as eggs on the shelf (G7.4 round 3).
 			EdgeRocks = { Count = 110, RadiusStuds = 80, SizeStuds = { 6, 12 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "RockWet" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
 			-- A second, sparser ring of big stones breaks the shelf's round outline.
