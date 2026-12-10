@@ -313,6 +313,8 @@ function Far.observatory(lot: Lot, _helpers: Helpers)
 	Kit.column(center + UP * (top - 0.2), d.BandStuds, d.RadiusStuds * 2 + 0.6, { Name = "DrumBand", Color = lot.color(d.Band), Parent = lot.model })
 	local domeY = top + d.HeightStuds
 	Kit.column(center + UP * (domeY - d.CorniceStuds / 2), d.CorniceStuds, d.RadiusStuds * 2 + 1.2, { Name = "Cornice", Color = lot.color(d.Cornice), Parent = lot.model })
+	local ring = d.GlowRing
+	Kit.column(center + UP * (domeY + d.CorniceStuds / 2 - ring.Studs - 0.05), ring.Studs, d.RadiusStuds * 2 + 1.4, { Name = "GlowRing", Color = lot.color(ring.Color), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = lot.model })
 	local dome = spec.Dome
 	Kit.ball(center + UP * domeY, d.RadiusStuds * 2 - 0.2, { Name = "Dome", Color = lot.color(dome.Color), Parent = lot.model })
 	local domeFrame = lot.frame * CFrame.new(0, domeY, 0)
@@ -325,14 +327,17 @@ function Far.observatory(lot: Lot, _helpers: Helpers)
 		local b, nb = Kit.onEllipsoid(domeFrame, radii, dome.SlitYawDeg, p1)
 		local normal = (na + nb).Unit
 		local middle = (a + b) / 2 + normal * 0.15
-		Kit.part({
+		-- Lit every night: the dome was the one dark shape on the skyline (Hills night, loop pass 2).
+		local slit = Kit.part({
 			Name = "Slit",
 			Size = Vector3.new(dome.SlitWidthStuds, 0.6, (b - a).Magnitude + 0.3),
 			CFrame = CFrame.lookAt(middle, middle + (b - a), normal),
 			Color = lot.color(dome.Slit),
 			Decor = true,
+			Tag = "LitWindow",
 			Parent = lot.model,
 		})
+		slit:SetAttribute("AlwaysLit", true)
 	end
 	local s = spec.Scope
 	local inside, out = Kit.onEllipsoid(domeFrame, radii, dome.SlitYawDeg, s.PitchDeg)
