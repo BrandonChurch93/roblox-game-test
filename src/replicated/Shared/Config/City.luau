@@ -303,7 +303,10 @@ return {
 			SideBays = { { 1, -20, 22, 13 } },
 			-- side, z from, z to
 			SideGlass = { { 1, -50, 40 }, { -1, -50, 40 } },
-			Sign = { 50, 5 },
+			-- A big sign on the roof and a striped canopy over the door: a flat glass box with a small sign read as generic (W06, loop pass 2).
+			Sign = { 72, 8 },
+			SignAbove = true,
+			Awning = { -14, 14 },
 			Counter = { 0, 36, 20, 3 },
 			Turntables = { { -50, -26 }, { 0, -26 }, { 50, -26 }, { -50, 14 }, { 0, 14 }, { 50, 14 } },
 			Extras = {
@@ -321,12 +324,19 @@ return {
 				{ "box", { 45.7, 4, -61 }, { 3, 12.6, 0.15 }, "Awning.2", { Name = "FeatherFlag", Shadow = false, Wind = true } },
 				{ "cyl", { 72, 0, -61 }, 17, 0.5, "MetalDark", { Name = "FlagPole" } },
 				{ "box", { 73.7, 4, -61 }, { 3, 12.6, 0.15 }, "Awning.1", { Name = "FeatherFlag", Shadow = false, Wind = true } },
+				-- Two cars on podiums out front, where benches left the forecourt a bare band (W06, loop pass 2).
+				{ "cyl", { -30, 0, -64.5 }, 0.4, 15, "BuildingWhite", { Name = "Podium" } },
+				{ "cyl", { -30, 0.4, -64.5 }, 0.06, 15.6, "Awning.1", { Name = "PodiumRim", Decor = true, Shadow = false } },
+				{ "car", { -30, 0.46, -64.5 }, 90, "gull_gt", { Name = "DisplayCar" } },
+				{ "cyl", { 30, 0, -64.5 }, 0.4, 15, "BuildingWhite", { Name = "Podium" } },
+				{ "cyl", { 30, 0.4, -64.5 }, 0.06, 15.6, "Awning.1", { Name = "PodiumRim", Decor = true, Shadow = false } },
+				{ "car", { 30, 0.46, -64.5 }, 90, "ridgeback", { Name = "DisplayCar" } },
 			},
 			-- Strings of pennants between the flag poles' tops, { x0, x1 } at PennantZ.
 			Pennants = { Spans = { { -72, -44 }, { -44, -16 }, { 16, 44 }, { 44, 72 } }, Z = -61, Y = 16.6, SagStuds = 2.2, EveryStuds = 2, SizeStuds = { 1.3, 1.6, 0.1 }, WireStuds = 0.08, Wire = "MetalDark", Colors = { "Awning.1", "Awning.3", "Awning.2", "Awning.4" } },
 			-- The Main Street side (local +x) gets planters, a bench and a bin, clear of the side bay and its test drive pad.
 			Planters = { { -60, -66 }, { 60, -66 }, { 85, -48 }, { 85, 10 }, { 85, 38 } },
-			Benches = { { -30, -66, 0 }, { 30, -66, 0 }, { 85, 24, 270 } },
+			Benches = { { 85, 24, 270 } },
 			Bins = { { 85, -2 } },
 		},
 		job_center = {
@@ -428,8 +438,9 @@ return {
 			PadRect = { -110, -20, 110, 65 },
 			Body = { -100, -15, 100, 52 },
 			GroundStoryStuds = 16,
-			Wall = "BuildingWhite",
-			Trim = "Stone",
+			-- Warm sandstone under white trim and a blue pediment to match the dome: white walls with gray trim read as a near default gray facade (W09, loop pass 2).
+			Wall = "Sandstone",
+			Trim = "BuildingWhite",
 			Glass = { -24, 24 },
 			Door = { 0, 10 },
 			Sign = { 36, 5 },
@@ -447,7 +458,7 @@ return {
 				{ "cyl", { 18, 1.6, -19 }, 30, 4, "BuildingWhite", { Name = "Column" } },
 				{ "cyl", { 30, 1.6, -19 }, 30, 4, "BuildingWhite", { Name = "Column" } },
 				{ "box", { 0, 31.6, -19 }, { 72, 4, 10 }, "BuildingWhite", { Name = "Entablature" } },
-				{ "box", { 0, 35.6, -19 }, { 60, 4, 8 }, "Stone", { Name = "Pediment" } },
+				{ "box", { 0, 35.6, -19 }, { 60, 4, 8 }, "Awning.4", { Name = "Pediment" } },
 				{ "box", { 0, 40, 18 }, { 30, 34, 30 }, "BuildingWhite", { Name = "ClockTower" } },
 				{ "cyl", { 0, 62, 2.9 }, 0.6, 21, "Stone", { Name = "ClockRim", Axis = "z" } },
 				-- A white face on the white tower read as a blank disc; the hands sat above it (W09, Phase 7).
