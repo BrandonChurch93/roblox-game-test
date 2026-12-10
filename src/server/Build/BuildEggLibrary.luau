@@ -65,12 +65,12 @@ local function topper(config: any, crown: { any }, rule: any): { any }
 		if piece.At[2] >= config.Toppers.ScaleAboveStuds then
 			copy.At = { piece.At[1] * rule.Scale, piece.At[2] * rule.Scale, piece.At[3] * rule.Scale }
 			copy.Size = { piece.Size[1] * rule.Scale, piece.Size[2] * rule.Scale, piece.Size[3] * rule.Scale }
-		end
-		if rule.ColorHex then
-			copy.ColorHex = rule.ColorHex
-		end
-		if rule.Glow ~= nil then
-			copy.Glow = rule.Glow
+			if rule.ColorHex then
+				copy.ColorHex = rule.ColorHex
+			end
+			if rule.Glow ~= nil then
+				copy.Glow = rule.Glow
+			end
 		end
 		table.insert(list, copy)
 	end
