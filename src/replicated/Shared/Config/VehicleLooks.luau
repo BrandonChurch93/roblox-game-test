@@ -147,6 +147,11 @@ return {
 		-- Panel: a painted box over the rear Panel share of a van's cabin, PanelProudStuds proud of the glass, with one window each side PanelWindow { height share, length share, middle at height share }. An all glass van read as a greenhouse.
 		PanelProudStuds = 0.05,
 		PanelWindow = { 0.4, 0.45, 0.62 },
+		-- A bare glass slab on a flat side read as a placeholder box (loop pass 1, vans): a trim frame round the window, a sliding door seam
+		-- AlongShare of the panel from its rear, and a beltline stripe in the accent color GapStuds under the frame.
+		PanelFrameStuds = 0.15,
+		PanelSeam = { Studs = 0.08, HeightShare = 0.85, LiftShare = 0.05, AlongShare = 0.62 },
+		PanelBelt = { Studs = 0.25, GapStuds = 0.15 },
 		-- Fairing: a hump behind each front seat FairingStuds { diameter, length, axis lift over the deck }; FoldedTop: a stowed hood FoldedTopStuds across behind the seats. At 1.4 on the deck the humps hid behind the rear fender from the side.
 		FairingStuds = { 1.9, 3.6, 0.45 },
 		-- Teardrop canopy: arched along the car down to EndShare of its height and across by SideDropStuds.

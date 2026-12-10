@@ -551,13 +551,35 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		local len = z1 - pz
 		add({ Name = "Panel", Size = Vector3.new(cabinW + 2 * proud, h, len), CFrame = CFrame.new(0, yb + h / 2, (pz + z1) / 2), Color = paint }, "Paint")
 		local win = common.PanelWindow
+		local frame, seam, belt = common.PanelFrameStuds, common.PanelSeam, common.PanelBelt
+		local winH, winL, winY = h * win[1], len * win[2], yb + h * win[3]
 		for _, side in { -1, 1 } do
+			local face = side * (cabinW / 2 + proud)
+			add({
+				Name = "PanelFrame",
+				Size = Vector3.new(0.08, winH + 2 * frame, winL + 2 * frame),
+				CFrame = CFrame.new(face + side * 0.04, winY, (pz + z1) / 2),
+				Color = colors.Trim,
+			}, "Trim")
 			add({
 				Name = "PanelWindow",
-				Size = Vector3.new(0.1, h * win[1], len * win[2]),
-				CFrame = CFrame.new(side * (cabinW / 2 + proud + 0.04), yb + h * win[3], (pz + z1) / 2),
+				Size = Vector3.new(0.1, winH, winL),
+				CFrame = CFrame.new(face + side * 0.07, winY, (pz + z1) / 2),
 				Color = colors.Glass,
+				Reflectance = looks.GlassReflectance,
 			}, "Trim")
+			add({
+				Name = "PanelSeam",
+				Size = Vector3.new(0.06, h * seam.HeightShare, seam.Studs),
+				CFrame = CFrame.new(face + side * 0.03, yb + h * seam.HeightShare / 2 + h * seam.LiftShare, z1 - len * seam.AlongShare),
+				Color = colors.Trim,
+			}, "Trim")
+			add({
+				Name = "PanelBelt",
+				Size = Vector3.new(0.06, belt.Studs, len),
+				CFrame = CFrame.new(face + side * 0.03, winY - winH / 2 - frame - belt.GapStuds - belt.Studs / 2, (pz + z1) / 2),
+				Color = look.Accent,
+			}, "Accent")
 		end
 	end
 	local pillar = common.PillarStuds
