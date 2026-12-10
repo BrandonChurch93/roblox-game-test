@@ -85,7 +85,8 @@ function EventProps.crate(district: string?, smoke: boolean): Model
 		emitter.Parent = attachment
 	end
 	model:PivotTo(CFrame.new(0, s / 2, 0))
-	model.WorldPivot = CFrame.new()
+	-- With a PrimaryPart the model's pivot is that part's pivot, not WorldPivot: placed by its middle the crate sat half under the ground (loop pass 1).
+	body.PivotOffset = CFrame.new(0, -s / 2, 0)
 	return model
 end
 
