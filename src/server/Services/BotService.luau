@@ -32,6 +32,7 @@ local RoleService = require(script.Parent.RoleService)
 local SprintService = require(script.Parent.SprintService)
 local UpgradeService = require(script.Parent.UpgradeService)
 local VehicleService = require(script.Parent.VehicleService)
+local ZoneService = require(script.Parent.ZoneService)
 
 local BotService = {}
 
@@ -1187,7 +1188,10 @@ scripts.jobs_rescue = function(actor: Actor, run: Run)
 	for _ = 1, JOB_RESCUE_ATTEMPTS do
 		local wanted: string?, any: string? = nil, nil
 		for strayId, stray in JobService.strays() do
-			if not stray.Carrier and not stray.ReturnAt then
+			-- A far stray in a district the player has not opened is out of reach by design (Phase 12 decision 5).
+			local zone = ZoneService.zoneAt(stray.Position)
+			local reachable = zone == nil or ZoneService.canEnter(actor, zone)
+			if reachable and not stray.Carrier and not stray.ReturnAt then
 				any = any or strayId
 				if not done[stray.Challenge] and table.find(JOB_CHALLENGES, stray.Challenge) then
 					wanted = strayId
