@@ -478,6 +478,25 @@ local function neon(s: Site): { [string]: number }
 		})
 	end
 
+	local arch = b.Arch
+	for turn = 0, 3 do
+		local dir = Kit.direction(b.LaneDeg + turn * 90)
+		local across = Kit.direction(b.LaneDeg + turn * 90 + 90)
+		local mouth = s.center + dir * (radius - arch.InsetStuds)
+		for _, side in { -1, 1 } do
+			local foot = mouth + across * side * (halfLane + arch.PostStuds / 2)
+			Kit.column(Vector3.new(foot.X, floor, foot.Z), arch.HeightStuds, arch.PostStuds, { Name = "ArchPost", Color = color(s, arch.Post), Parent = model })
+		end
+		local beamAt = Vector3.new(mouth.X, floor + arch.HeightStuds + arch.BeamStuds[1] / 2, mouth.Z)
+		Kit.part({ Name = "ArchBeam", Size = Vector3.new(halfLane * 2 + arch.PostStuds * 3, arch.BeamStuds[1], arch.BeamStuds[2]), CFrame = CFrame.lookAt(beamAt, beamAt + dir), Color = color(s, arch.Beam), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
+		local sign = arch.SignStuds
+		local signAt = beamAt + UP * (arch.BeamStuds[1] / 2 + sign[2] / 2)
+		local board = Kit.part({ Name = "ArchSign", Size = Vector3.new(sign[1], sign[2], sign[3]), CFrame = CFrame.lookAt(signAt, signAt + dir), Color = color(s, arch.Board), Tag = "NeonSign", Parent = model })
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			m.Props.signFace(m, board, face, s.habitat.Name, m.Palette.SignText)
+		end
+	end
+
 	local function againstWall(row: { number }, depth: number): (CFrame, number, number)
 		local bearing, distance, side = row[1], row[2], row[3]
 		local dir, across = Kit.direction(bearing), Kit.direction(bearing + 90)

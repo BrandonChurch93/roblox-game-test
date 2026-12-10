@@ -140,6 +140,17 @@ local function setTarget(g: Guardian, userId: number?)
 	g.Root:SetAttribute("Target", userId or 0)
 end
 
+-- Moves g to the ground under target unless that means climbing a wall; false when blocked.
+local function stepTo(g: Guardian, target: Vector3): boolean
+	local landing = groundAt(target)
+	if landing.Y - g.Position.Y > Balance.GuardianClimbMaxStuds then
+		return false
+	end
+	g.Position = landing
+	return true
+end
+
+-- True once at the goal, or when a wall stands in the way so the caller can pick another goal.
 local function moveToward(g: Guardian, goal: Vector3, speed: number, dt: number): boolean
 	local offset = flat(goal - g.Position)
 	local distance = offset.Magnitude
@@ -148,8 +159,10 @@ local function moveToward(g: Guardian, goal: Vector3, speed: number, dt: number)
 	end
 	local stepLength = math.min(distance, speed * dt)
 	local direction = offset / distance
-	g.Position = groundAt(g.Position + direction * stepLength)
 	g.Facing = math.atan2(-direction.X, -direction.Z)
+	if not stepTo(g, g.Position + direction * stepLength) then
+		return true
+	end
 	return distance - stepLength <= Balance.GuardianArriveStuds
 end
 
@@ -287,7 +300,7 @@ local function step(g: Guardian, actors: { Actor }, dt: number)
 				g.Until = now + Balance.GuardianLungeSeconds
 			end
 		elseif state == "lunge" then
-			g.Position = groundAt(g.Position + g.LungeDirection * g.Speed * Balance.GuardianLungeSpeedFactor * dt)
+			stepTo(g, g.Position + g.LungeDirection * g.Speed * Balance.GuardianLungeSpeedFactor * dt)
 			if now >= g.Until then
 				setState(g, "chase")
 				g.NextLunge = now + Balance.GuardianLungeEverySeconds

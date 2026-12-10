@@ -61,6 +61,8 @@ return {
 	GuardianChaseRestSeconds = 3,
 	GuardianArriveStuds = 1.5,
 	GuardianGroundProbeStuds = 40,
+	-- A guardian never steps up more than this: walking straight at a goal through a Glow Alley block put the lucky cat on its roof (loop pass 2).
+	GuardianClimbMaxStuds = 3,
 	TrunkStashRangeStuds = 12,
 	DealershipRangeStuds = 100,
 	TurntablePromptStuds = 18,
