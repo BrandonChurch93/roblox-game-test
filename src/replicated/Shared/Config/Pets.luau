@@ -2022,10 +2022,10 @@ return {
 			Scales = false,
 			Bonded = false,
 			PaidSource = false,
-			-- A crested newt: an orange body with the same crown as Salamander King read as one flat pet twice (loop pass 1).
-			Body = "#6B3524",
-			Accent = "#FF8A1F",
-			Belly = "#FFB347",
+			-- A crest along the back tells it from Salamander King (crown and frills); the two read as one flat pet twice (loop pass 1).
+			Body = "#FF5A2E",
+			Accent = "#B32A0F",
+			Belly = "#FFD2B8",
 			Ears = "none",
 			Tail = "long",
 			Extras = { "spikes" },
