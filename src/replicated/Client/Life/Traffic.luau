@@ -58,6 +58,9 @@ type Car = {
 	Fade: number,
 	Leaving: boolean,
 	Ghost: boolean,
+	-- Leaving to give way to the player fades at once; any other leave holds solid while near and in view.
+	ForPlayer: boolean,
+	InView: boolean,
 }
 
 type Parked = { Spot: TrafficLanes.Spot, Part: BasePart, Fade: number, Leaving: boolean }
@@ -117,7 +120,32 @@ local function newPart(rng2: Random, folder: Folder): (BasePart?, string)
 	if not template then
 		return nil, name
 	end
-	local part = template:Clone()
+	local part: BasePart
+	local tints = CONFIG.Tints
+	if CONFIG.TintModels[name] and template:IsA("MeshPart") then
+		-- The pack's cars share one texture atlas, so a MeshPart cannot be repainted; a file mesh's VertexColor tints it.
+		-- Four in five blue cars read as one car repeated (loop pass 1, life 5).
+		local tint = tints[rng2:NextInteger(1, #tints)]
+		local shell = Instance.new("Part")
+		shell.Name = template.Name
+		shell.Size = template.Size
+		shell.Anchored = true
+		shell.CanCollide = template.CanCollide
+		shell.CanQuery = template.CanQuery
+		shell.CanTouch = false
+		shell.CastShadow = template.CastShadow
+		shell.Material = template.Material
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.FileMesh
+		mesh.MeshId = template.MeshId
+		mesh.TextureId = template.TextureID
+		mesh.Scale = template.Size / template.MeshSize
+		mesh.VertexColor = Vector3.new(tint[1], tint[2], tint[3])
+		mesh.Parent = shell
+		part = shell
+	else
+		part = template:Clone()
+	end
 	part.Transparency = 1
 	part.Parent = folder
 	return part, name
@@ -131,12 +159,13 @@ local function release(car: Car)
 	car.Held = nil
 end
 
-local function leave(car: Car, ghost: boolean)
+local function leave(car: Car, ghost: boolean, forPlayer: boolean?)
 	if car.Leaving then
 		return
 	end
 	car.Leaving = true
 	car.Ghost = ghost
+	car.ForPlayer = forPlayer == true
 	release(car)
 	if ghost then
 		car.Part.CanCollide = false
@@ -176,7 +205,7 @@ end
 
 local function laneClear(at: Vector2, except: Car): boolean
 	for _, other in cars do
-		if other ~= except and not other.Leaving and (other.Position - at).Magnitude < CONFIG.ExitClearStuds then
+		if other ~= except and not (other.Leaving and other.Fade > 0) and (other.Position - at).Magnitude < CONFIG.ExitClearStuds then
 			return false
 		end
 	end
@@ -290,7 +319,8 @@ local function clearAhead(car: Car, obstacles: { LifeCommon.Obstacle }): (number
 	local forward = car.Forward
 	local across = Vector2.new(-forward.Y, forward.X)
 	for _, other in cars do
-		if other == car or other.Leaving or other.Ghost then
+		-- A leaving car still drawn solid stays an obstacle, so no one drives through it while it waits to fade out of view.
+		if other == car or ((other.Leaving or other.Ghost) and other.Fade > 0) then
 			continue
 		end
 		local offset = other.Position - car.Position
@@ -341,7 +371,10 @@ end
 
 local function stepCar(car: Car, dt: number, now: number, obstacles: { LifeCommon.Obstacle })
 	if car.Leaving then
-		car.Fade = LifeCommon.fadeStep(car.Fade, 1, dt)
+		-- A car fading in plain view drew half see through with doubled outlines (loop pass 1, life 5): unless it gives way to the player, it waits until it is out of view.
+		if car.ForPlayer or not car.InView then
+			car.Fade = LifeCommon.fadeStep(car.Fade, 1, dt)
+		end
 		car.Speed = math.max(0, car.Speed - CONFIG.BrakeStuds * dt)
 	else
 		car.Fade = LifeCommon.fadeStep(car.Fade, 0, dt)
@@ -385,7 +418,7 @@ local function stepCar(car: Car, dt: number, now: number, obstacles: { LifeCommo
 		end
 		local yielded, crowded = car.YieldSince, car.CrowdSince
 		if (crowded and now - crowded > CONFIG.YieldSeconds) or (yielded and now - yielded > CONFIG.YieldSeconds) then
-			leave(car, true)
+			leave(car, true, true)
 		elseif now - car.StillSince > CONFIG.StuckSeconds then
 			leave(car, true)
 		end
@@ -478,6 +511,8 @@ local function spawnCar(camera: CFrame, folder: Folder): Car?
 			Fade = 1,
 			Leaving = false,
 			Ghost = false,
+			ForPlayer = false,
+			InView = false,
 		}
 		planDrive(car)
 		table.insert(cars, car)
@@ -590,6 +625,8 @@ function Traffic.step(dt: number, now: number)
 	table.clear(frameCFrames)
 	for index = #cars, 1, -1 do
 		local car = cars[index]
+		local at = Vector3.new(car.Position.X, deckTop, car.Position.Y)
+		car.InView = LifeCommon.flatDistance(at, camera.Position) < Life.SpawnInViewStuds and LifeCommon.inView(camera, at)
 		stepCar(car, dt, now, obstacles)
 		local distance = (car.Position - Vector2.new(camera.Position.X, camera.Position.Z)).Magnitude
 		if distance > CONFIG.DespawnStuds and not car.Leaving then

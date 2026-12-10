@@ -17,6 +17,9 @@ return {
 		Models = { "Car_Medium_01", "Car_Taxi_01", "Car_Small_01", "Car_Sedan_01", "Car_Van_01", "Car_Muscle_01", "Car_Ambo_01", "Car_Police_01" },
 		-- How often each model is picked, by its place in Models. Service vans are rare.
 		Weights = { 5, 4, 5, 5, 3, 2, 1, 1 },
+		-- The blue bodied models take a tint, a VertexColor multiplier over the shared atlas: the pack's blue, violet, sea green, sage, warm olive.
+		TintModels = { Car_Medium_01 = true, Car_Small_01 = true, Car_Sedan_01 = true },
+		Tints = { { 1, 1, 1 }, { 1.3, 0.82, 1.08 }, { 0.62, 1.18, 0.95 }, { 0.8, 1.28, 0.75 }, { 1.35, 1.15, 0.7 } },
 		-- Turns the mesh so its nose leads. The Synty car meshes already face the part's LookVector (checked by capture).
 		NoseYawDeg = 0,
 		CruiseStuds = 30,
