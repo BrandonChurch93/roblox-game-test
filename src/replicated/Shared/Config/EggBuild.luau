@@ -151,11 +151,12 @@ return {
 	},
 
 	-- A district's Golden, Moonlit and Meteor eggs wear its Day egg's topper in place of the kind's own crown: with one crown per kind the 39 eggs read as about fifteen (loop pass 1 egg sheet, 5).
-	-- The shell, belt, bands, lumps, cracks and effects still say the kind. The Moonlit topper glows in moonlight cream. Pieces lower than ScaleAboveStuds under the top (leaves at the nest) keep their place.
+	-- The shell, belt, bands, lumps, cracks and effects still say the kind. The Moonlit topper is moonlight cream. Pieces lower than ScaleAboveStuds under the top (leaves at the nest) keep their place.
 	Toppers = {
 		ScaleAboveStuds = -1,
 		Golden = { Scale = 1.2 },
-		Night = { Scale = 1.2, ColorHex = "#F4E9B8", Glow = true },
+		-- A Neon topper bloomed into a white blob on the sheet: matte cream, lit by the egg's own light.
+		Night = { Scale = 1.2, ColorHex = "#EFE4B8", Glow = false },
 		Meteor = { Scale = 1.2 },
 	},
 
