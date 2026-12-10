@@ -229,7 +229,7 @@ local function objectiveFor(current: any): string
 			end
 			return Copy.named(if isRacer(info) then lines.grand_prix_ready else lines.grand_prix, { route = info.Name or "" })
 		elseif current.Id == "raccoon_raid" then
-			return lines.raccoon_raid
+			return Copy.named(lines.raccoon_raid, { bonked = number(info.Bonked), total = number(info.Total) })
 		elseif current.Id == "guardian_rampage" then
 			return Copy.named(lines.guardian_rampage, { guardian = info.Guardian or "", bonks = number(info.Bonks), need = number(info.Need) })
 		end

@@ -1189,7 +1189,7 @@ return {
 			grand_prix = "Drive into the start grid on {route} to join",
 			grand_prix_ready = "You are on the grid for {route} · stay in your car",
 			grand_prix_racing = "Race the Grand Prix on {route}",
-			raccoon_raid = "Bonk the raccoons before they reach the sewers",
+			raccoon_raid = "Bonk the raccoons before they reach the sewers · {bonked} of {total}",
 			raccoon_stash = "Bonk the raccoon stash to free {pet} · {left} to go",
 			guardian_rampage = "Bonk {guardian} in Trading Plaza · {bonks} of {need}",
 		},
