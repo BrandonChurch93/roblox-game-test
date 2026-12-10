@@ -263,12 +263,13 @@ end
 function Props.lantern(m: Modules, parent: Instance, base: Vector3): Model
 	local c, palette, Kit = m.World.ParkProps.Lantern, m.Palette, m.Kit
 	local light = m.Lighting.Lamp
+	local metal = Props.colorOf(palette, c.PostColor)
 	local model = begin(m, "Lantern", parent)
-	Kit.column(base, c.BaseStuds[2], c.BaseStuds[1], { Name = "Base", Color = palette.MetalDark, CastShadow = false, Parent = model })
-	local post = Kit.column(base, c.HeightStuds, c.PostStuds, { Name = "Post", Color = palette.MetalDark, Parent = model })
+	Kit.column(base, c.BaseStuds[2], c.BaseStuds[1], { Name = "Base", Color = metal, CastShadow = false, Parent = model })
+	local post = Kit.column(base, c.HeightStuds, c.PostStuds, { Name = "Post", Color = metal, Parent = model })
 	local center = base + UP * (c.HeightStuds + c.GlobeStuds * 0.4)
 	local bulb = Kit.ball(center, c.GlobeStuds, { Name = "Bulb", Color = palette.LampOff, Decor = true, CastShadow = false, Parent = model })
-	Kit.column(center + UP * (c.GlobeStuds * 0.38), c.CapStuds[2], c.CapStuds[1], { Name = "Cap", Color = palette.MetalDark, Decor = true, CastShadow = false, Parent = model })
+	Kit.column(center + UP * (c.GlobeStuds * 0.38), c.CapStuds[2], c.CapStuds[1], { Name = "Cap", Color = metal, Decor = true, CastShadow = false, Parent = model })
 	local point = Instance.new("PointLight")
 	point.Name = "Light"
 	point.Enabled = false

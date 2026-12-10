@@ -442,20 +442,20 @@ return {
 			-- The shelf's own slate: a grey skirt on the warm spit read as a blue grey band round a platter (W11, loop pass 2).
 			Skirt = { ReachStuds = 8, DropStuds = 4.5, SegmentDeg = 6, Color = "PathEdge", Material = "Slate" },
 			Terraces = { { -34, 22, 22, 0.5 }, { 36, -26, 18, 0.4 }, { 30, 40, 14, 0.3 } },
-			-- A paler warm sand than the shelf: Sand terraces read as grey concrete circles in the low sun (loop pass 2).
-			TerraceColor = "SandstoneDark",
+			-- Darker wet sand than the shelf: paler terraces read as grey concrete pads in the low sun (loop pass 2). Rocks, rims and boulders in warm browns on the warm spit, not grey (the ring read off palette).
+			TerraceColor = "PalmTrunk",
 			-- A driftwood arch with the habitat's name where the walkway lands: the boardwalk ran into the rocks with no way in (W11, loop pass 2).
 			Arch = { RadiusStuds = 74, BearingDeg = 0, GapStuds = 12, PostStuds = 1.3, HeightStuds = 11, BeamStuds = { 1, 1.4 }, SignStuds = { 14, 2.6, 0.5 }, Post = "PalmTrunk", Beam = "Wood", Board = "SignBoard", LightBar = "WindowLit", LightBarStuds = 0.3 },
 			-- No pale stone in the rocks: rounded pale rocks read as eggs on the shelf (G7.4 round 3).
-			EdgeRocks = { Count = 110, RadiusStuds = 80, SizeStuds = { 6, 12 }, SquashShare = 0.5, Seed = 51, Colors = { "Rock", "RockWet" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
+			EdgeRocks = { Count = 110, RadiusStuds = 80, SizeStuds = { 6, 12 }, SquashShare = 0.5, Seed = 51, Colors = { "TreeTrunk", "PalmTrunk" }, Material = "Slate", GapBearingsDeg = { 0 }, GapDeg = 9, BearingJitterDeg = 4, RadialJitterStuds = { -4, 1 }, TiltDeg = 24, SinkShare = 0.45 },
 			-- A second, sparser ring of big stones breaks the shelf's round outline.
-			Boulders = { Count = 22, RadiusStuds = 77, SizeStuds = { 9, 15 }, SquashShare = 0.55, Seed = 53, Colors = { "Rock", "RockWet" }, GapBearingsDeg = { 0 }, GapDeg = 14, BearingJitterDeg = 8, RadialJitterStuds = { -6, 2 }, TiltDeg = 18, SinkShare = 0.5 },
+			Boulders = { Count = 22, RadiusStuds = 77, SizeStuds = { 9, 15 }, SquashShare = 0.55, Seed = 53, Colors = { "TreeTrunk", "PalmTrunk" }, GapBearingsDeg = { 0 }, GapDeg = 14, BearingJitterDeg = 8, RadialJitterStuds = { -6, 2 }, TiltDeg = 18, SinkShare = 0.5 },
 			-- x, z, radius
 			Pools = { { -18, -22, 13 }, { 26, 12, 10 }, { -40, 34, 9 }, { 8, 46, 8 }, { 46, -36, 9 }, { -8, 16, 6 } },
 			-- Park lanterns inside the rock ring, two flanking the way in: the shelf was one blue wash at night (G7.4 round 4).
 			Lanterns = { RadiusStuds = 66, BearingsDeg = { 12, 348, 80, 150, 210, 280 }, PoolClearStuds = 3 },
 			-- Rim rocks are low, dark and squashed: tall pale round ones read as marbles round a bowl.
-			Pool = { RimStuds = 1.6, RimLiftStuds = 0.2, Rim = "RockWet", WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 16, RimRockStuds = { 1.4, 3.2 }, RimRockColors = { "Rock", "RockWet" }, Seed = 61 },
+			Pool = { RimStuds = 1.6, RimLiftStuds = 0.2, Rim = "TreeTrunk", WaterLiftStuds = 0.06, BedLiftStuds = 0.02, DeepShare = 0.6, Transparency = 0.25, Color = "WaterShallow", Deep = "Water", RimRocks = 16, RimRockStuds = { 1.4, 3.2 }, RimRockColors = { "TreeTrunk", "PalmTrunk" }, Seed = 61 },
 			Anemones = { PerPool = 5, SizeStuds = { 0.7, 1.3 }, Colors = { "Blossom.1", "Awning.1", "Blossom.3", "Awning.3" } },
 			Shells = { Count = 44, SizeStuds = { 0.6, 1.3 }, Seed = 71, Colors = { "Blossom.3", "Blossom.4", "Sand", "Blossom.1" } },
 			-- x, z, yaw
@@ -702,7 +702,7 @@ return {
 		PavingThicknessStuds = 0.5,
 		Bench = { LengthStuds = 6.4, DepthStuds = 2, SeatHeightStuds = 1.7, SeatStuds = 0.35, BackHeightStuds = 1.8, BackStuds = 0.3, BackTiltDeg = 12, LegStuds = 0.45 },
 		Bin = { DiameterStuds = 1.8, HeightStuds = 2.6, LidStuds = 0.3, LidLipStuds = 0.2 },
-		Lantern = { HeightStuds = 9, PostStuds = 0.5, BaseStuds = { 1.3, 1.4 }, GlobeStuds = 1.9, CapStuds = { 1.5, 0.35 } },
+		Lantern = { PostColor = "SignBoard", HeightStuds = 9, PostStuds = 0.5, BaseStuds = { 1.3, 1.4 }, GlobeStuds = 1.9, CapStuds = { 1.5, 0.35 } },
 		PicnicTable = { TopStuds = { 7, 0.35, 3.2 }, TopHeightStuds = 2.6, SeatStuds = { 7, 0.3, 1.1 }, SeatHeightStuds = 1.5, SeatOffsetStuds = 2.5, LegStuds = 0.4, LegInsetStuds = 0.8 },
 		-- A shipping container: long along the frame's x, the doors at +x. Ribs on the long sides catch the light like corrugation.
 		Container = { SizeStuds = { 24, 9, 9 }, RibEveryStuds = 3, RibStuds = { 0.3, 0.2 }, RibInsetStuds = 0.6, DoorBarStuds = { 0.25, 0.2 }, DoorBar = "MetalDark", Door = { Share = 0.22, ProudStuds = 0.08, SeamStuds = 0.15, BarsAt = { -0.375, -0.125, 0.125, 0.375 } }, Deepen = { Saturation = 1.25, Value = 0.88 }, Frame = { Studs = 0.55, ProudStuds = 0.25, Toward = "MetalDark", Share = 0.4 }, Colors = { "Awning.1", "Awning.2", "Awning.3", "Awning.4", "Blossom.1" } },
@@ -1293,19 +1293,21 @@ return {
 		},
 		Looks = {
 			wood = { Body = "Wood", Material = "WoodPlanks", Stripe = "Awning.1" },
+			-- Teal with a yellow stripe: dark wood ramps on the sand read as two unexplained brown slabs (W10, loop pass 2).
+			beach = { Body = "Awning.2", Material = "SmoothPlastic", Stripe = "Blossom.2" },
 			steel = { Body = "MetalDark", Material = "DiamondPlate", Stripe = "Awning.3" },
 			dirt = { Body = "PathGravel", Material = "Ground", Stripe = "Awning.3" },
 		},
 		StripeStuds = { 1, 0.2 },
 		Lane = { RunUpStuds = 60, RunOutStuds = 60, SideStuds = 2, LiftStuds = 1, HeightStuds = 6, Ignore = { "Curb", "Sidewalk", "RoadDeck" } },
 		Jumps = {
-			{ Id = "beach_kicker", Zone = "boardwalk", Kind = "kicker", Look = "wood", At = { -400, 730 }, FacingDeg = 270 },
-			{ Id = "beach_tabletop", Zone = "boardwalk", Kind = "tabletop", Look = "wood", At = { 250, 730 }, FacingDeg = 270 },
+			{ Id = "beach_kicker", Zone = "boardwalk", Kind = "kicker", Look = "beach", At = { -400, 730 }, FacingDeg = 270 },
+			{ Id = "beach_tabletop", Zone = "boardwalk", Kind = "tabletop", Look = "beach", At = { 250, 730 }, FacingDeg = 270 },
 			{ Id = "yard_gap", Zone = "harbor", Kind = "gap", Look = "steel", At = { 926, -157 }, FacingDeg = 180 },
 			{ Id = "yard_kicker", Zone = "harbor", Kind = "kicker", Look = "steel", At = { 930, 287 }, FacingDeg = 90 },
 			{ Id = "shore_kicker", Zone = "harbor", Kind = "kicker", Look = "dirt", At = { 600, -550 }, FacingDeg = 90 },
 			{ Id = "lot_tabletop", Zone = "westside", Kind = "tabletop", Look = "steel", At = { -986, -108 }, FacingDeg = 90 },
-			{ Id = "dune_gap", Zone = "boardwalk", Kind = "gap", Look = "wood", At = { -200, 730 }, FacingDeg = 270 },
+			{ Id = "dune_gap", Zone = "boardwalk", Kind = "gap", Look = "beach", At = { -200, 730 }, FacingDeg = 270 },
 		},
 	},
 	-- Start arches and checkpoint volumes of the routes in Races.Routes whose roads are built (BuildRaces).
