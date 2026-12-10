@@ -30,6 +30,7 @@ local Controllers = UI.Parent.Controllers
 local T = Text.DealershipScreen
 local COMPONENT = Theme.Component
 local SHEET = COMPONENT.DealerSheet
+local TOUCH: number = Theme.Layout.TouchTargetMin
 local FILL = "Paper"
 local LINE = "Ink"
 local MUTED = "TextMuted"
@@ -287,7 +288,8 @@ local function build(context: { close: () -> (), args: any })
 			check.Parent = inner
 		end
 		Make.label(row.Name, { Size = "Body", Font = "Heading", Text = "Ink", On = fill }, { LayoutOrder = 2 }, inner)
-		local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 4 }, frame)
+		local hit = Make.hit({ Name = "Hit", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 4 }, frame)
+		Make.new("UISizeConstraint", { MinSize = Vector2.new(TOUCH, TOUCH) }, hit)
 		pressable(hit, scale, function()
 			pick(id)
 		end)
@@ -464,7 +466,8 @@ local function build(context: { close: () -> (), args: any })
 			Name = "Picker",
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Size = UDim2.new(1, 0, 0, SHEET.PickerHeight + 2 * Theme.Stroke.Heavy),
+			-- As tall as a touch target, so the chips' hits are not cut by the strip.
+			Size = UDim2.new(1, 0, 0, math.max(SHEET.PickerHeight + 2 * Theme.Stroke.Heavy, TOUCH)),
 			CanvasSize = UDim2.new(),
 			AutomaticCanvasSize = Enum.AutomaticSize.X,
 			ScrollingDirection = Enum.ScrollingDirection.X,

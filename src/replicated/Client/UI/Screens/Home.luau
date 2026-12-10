@@ -29,6 +29,7 @@ local Controllers = UI.Parent.Controllers
 
 local T = Text.HomeScreen
 local COMPONENT = Theme.Component
+local TOUCH: number = Theme.Layout.TouchTargetMin
 local FILL = "Paper"
 local WELL = "Sand"
 local LINE = "Ink"
@@ -327,7 +328,9 @@ local function build(context: { close: () -> (), args: any })
 			TextWrapped = twoLines == true,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		}, holder)
-		local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 4 }, holder)
+		-- A phone swatch is narrower than a touch target; its hit reaches into the gap on both sides.
+		local hit = Make.hit({ Name = "Hit", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(1, 1), ZIndex = 4 }, holder)
+		Make.new("UISizeConstraint", { MinSize = Vector2.new(TOUCH, 0) }, hit)
 		Focus.attach(hit, "Medium")
 		for _, connection in Motion.pressable(hit, scale) do
 			table.insert(connections, connection)

@@ -364,13 +364,14 @@ local function build(context: { close: () -> (), args: any })
 	end
 
 	local function categoryRow(parent: Instance)
-		local row = instanceOwned(Make.frame({ Name = "Categories", Size = UDim2.new(1, 0, 0, COMPONENT.ButtonHeight.Medium), LayoutOrder = 1 }, parent))
+		local row = instanceOwned(Make.frame({ Name = "Categories", Size = UDim2.new(1, 0, 0, math.max(TOUCH, COMPONENT.ButtonHeight.Medium)), LayoutOrder = 1 }, parent))
 		Make.list(row, "H", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		-- The chips share the row evenly, so every category shows at every width (a row of natural widths ran past the edge, round 1).
 		for index, categoryId in Outfits.Order do
 			local entry = Outfits.Categories[categoryId]
 			local chosen = categoryId == category
-			local holder = Make.frame({ Name = categoryId, Size = UDim2.fromOffset(math.max(TOUCH, COMPONENT.ButtonHeight.Medium), COMPONENT.ButtonHeight.Medium), LayoutOrder = index }, row)
+			-- The holder is the touch target; the chip keeps its button height, centred in it.
+			local holder = Make.frame({ Name = categoryId, Size = UDim2.fromOffset(math.max(TOUCH, COMPONENT.ButtonHeight.Medium), math.max(TOUCH, COMPONENT.ButtonHeight.Medium)), LayoutOrder = index }, row)
 			Make.flex(holder, Enum.UIFlexMode.Fill)
 			local chip = keep(Chip.new({
 				Text = if sheet then nil else entry.Name,
@@ -382,7 +383,9 @@ local function build(context: { close: () -> (), args: any })
 				Name = "Chip",
 			}))
 			chip.Instance.AutomaticSize = Enum.AutomaticSize.None
-			chip.Instance.Size = UDim2.fromScale(1, 1)
+			chip.Instance.AnchorPoint = Vector2.new(0.5, 0.5)
+			chip.Instance.Position = UDim2.fromScale(0.5, 0.5)
+			chip.Instance.Size = UDim2.new(1, 0, 0, COMPONENT.ButtonHeight.Medium)
 			for _, child in chip.Instance:GetChildren() do
 				if child:IsA("UIPadding") then
 					child.PaddingLeft = UDim.new(0, Theme.Space.XS)

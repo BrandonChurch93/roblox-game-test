@@ -445,7 +445,7 @@ return {
 		QuestClaimedFill = "Sand",
 		RewardsPanelWidth = 1040,
 		RewardsPanelHeight = 820,
-		RewardTileHeight = 144,
+		RewardTileHeight = 160,
 		RewardTodayFill = "Sun",
 		RewardDoneFill = "Sand",
 		RewardLaterFill = "Mist",
@@ -568,7 +568,8 @@ return {
 		IndexPreviewHeight = 136,
 		IndexMilestoneHeight = 176,
 		IndexMilestoneWell = 44,
-		IndexPageHeight = 60,
+		-- At least Layout.TouchTargetMin: at 60 a page chip was 37 px tall on a phone (Phase 16 device matrix).
+		IndexPageHeight = 72,
 		IndexPageRows = 2,
 		-- An undiscovered pet is painted this one tone: the shape reads, its colors do not.
 		IndexSilhouette = "Shade",
