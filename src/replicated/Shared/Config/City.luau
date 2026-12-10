@@ -738,8 +738,8 @@ return {
 			Stand = {
 				Body = { -15, -4, 15, 12 },
 				HeightStuds = 10,
-				-- Strawberry pink with white trim: a white box read as a plain kiosk from along the promenade (W12, loop pass 1).
-				Wall = "Blossom.3",
+				-- Coral with white trim: a white box read as a plain kiosk from along the promenade (W12, loop pass 1), and the pale Blossom pink washed to white in the golden sun.
+				Wall = "Awning.1",
 				Trim = "BuildingWhite",
 				Window = { -11, 11, 3.6, 8.2 },
 				Counter = { ReachStuds = 1.4, ThicknessStuds = 0.4 },
