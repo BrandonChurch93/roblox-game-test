@@ -1148,10 +1148,11 @@ return {
 				{ "ball", { -150, -10, -150 }, 86, "Cloud" },
 				{ "ball", { -208, -22, 0 }, 104, "Cloud" },
 				{ "ball", { -146, -8, 146 }, 76, "Cloud" },
-				{ "ball", { 100, -95, 60 }, 150, "CloudShade" },
-				{ "ball", { -110, -90, -40 }, 140, "CloudShade" },
-				{ "ball", { 20, -120, -90 }, 120, "CloudShade" },
-				{ "ball", { -40, -115, 110 }, 110, "CloudShade" },
+				-- The belly lobes glow at night (Glow: NeonSign), so the landmark is not a dead lavender blob after dark (Skyport night, loop pass 2).
+				{ "ball", { 100, -95, 60 }, 150, "CloudShade", "Glow" },
+				{ "ball", { -110, -90, -40 }, 140, "CloudShade", "Glow" },
+				{ "ball", { 20, -120, -90 }, 120, "CloudShade", "Glow" },
+				{ "ball", { -40, -115, 110 }, 110, "CloudShade", "Glow" },
 				{ "ball", { 90, 8, 110 }, 80, "Cloud" },
 				{ "ball", { -110, 12, -30 }, 70, "Cloud" },
 				{ "ball", { 120, 4, -90 }, 56, "Cloud" },
@@ -3200,8 +3201,9 @@ return {
 					Color = "Ember.Glow",
 					-- 0.82 still bloomed to a white sun over the W28 camera at night (loop pass 2).
 					Transparency = 0.94,
+					-- At 3 the light blew the nearest smoke puffs to a white sun over the caldera camera.
 					LightRange = 60,
-					LightBrightness = 3,
+					LightBrightness = 1.2,
 					-- At LightEmission 0.6 the haze bloomed to a white blob over the W28 camera at night (loop pass 2).
 					Haze = { Rate = 3, LifetimeSeconds = { 4, 6 }, SpeedStuds = { 2, 4 }, SizeStuds = { 18, 34 }, Transparency = { 0.65, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Glow", LightEmission = 0.25, LightInfluence = 0 },
 				},
