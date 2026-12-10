@@ -2028,7 +2028,7 @@ return {
 			Belly = "#FFB347",
 			Ears = "none",
 			Tail = "long",
-			Extras = { "spots", "spikes" },
+			Extras = { "spikes" },
 			Vfx = "flame",
 			Prompt = "a red orange newt",
 			District = "ember",
