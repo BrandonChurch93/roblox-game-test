@@ -405,6 +405,8 @@ local function build(context: { close: () -> (), args: any })
 		say(T.PinSet)
 	end))
 
+	-- On a phone sheet the map shows near half size, so places and the player's dot draw larger to read and to tap (loop pass 1, phone Map 5).
+	local sheetBoost: number = if Layers.isSheet() then MAP.SheetDotScale else 1
 	local placesLayer = Make.frame({ Name = "Places", Size = UDim2.fromScale(1, 1), ZIndex = Z.Places }, canvas)
 	local blocked: { Box } = {}
 	for _, item in MinimapController.places() do
@@ -431,9 +433,11 @@ local function build(context: { close: () -> (), args: any })
 		end
 		local point = toCanvas(item.At.X, item.At.Y)
 		local small = KINDS[kind].Small == true
-		local width = (if small then MAP.SmallGlyphDot else MAP.Dot) + 2 * MAP.ChipGap
+		local dotSize = math.floor((if small then MAP.SmallGlyphDot else MAP.Dot) * sheetBoost)
+		local glyphSize = math.floor((if small then MAP.SmallGlyph else MAP.Glyph) * sheetBoost)
+		local width = dotSize + 2 * MAP.ChipGap
 		table.insert(blocked, box(point, Vector2.new(width, width)))
-		local dot = disc(fill, glyph, if small then MAP.SmallGlyphDot else MAP.Dot, if small then MAP.SmallGlyph else MAP.Glyph, {
+		local dot = disc(fill, glyph, dotSize, glyphSize, {
 			Name = kind .. "_" .. item.Id,
 			Position = at(point),
 			ZIndex = if small then Z.Places else Z.Places + 1,
@@ -551,13 +555,14 @@ local function build(context: { close: () -> (), args: any })
 	table.insert(connections, MinimapController.Changed:Connect(drawMarks) :: any)
 	table.insert(connections, HudController.MarkerChanged:Connect(drawMarks) :: any)
 
-	local you = disc(KINDS.You.Fill, nil, MAP.You, MAP.Glyph, { Name = "You", ZIndex = Z.You, Visible = false }, canvas)
+	local youSize = math.floor(MAP.You * sheetBoost * MAP.SheetYouExtra)
+	local you = disc(KINDS.You.Fill, nil, youSize, MAP.Glyph, { Name = "You", ZIndex = Z.You, Visible = false }, canvas)
 	local heading: CanvasGroup = Make.new("CanvasGroup", {
 		Name = "Heading",
 		BackgroundTransparency = 1,
 		AnchorPoint = MIDDLE,
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(MAP.You, MAP.You),
+		Size = UDim2.fromOffset(youSize, youSize),
 		ZIndex = Z.You,
 	}, you)
 	local arrow = Glyph.new("heading", MAP.Glyph + Theme.Space.XS, Theme.textOn(KINDS.You.Fill))

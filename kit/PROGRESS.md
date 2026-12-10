@@ -2703,7 +2703,7 @@ Session 1, 2026-12-09 (second account):
 - 00:14 MST · Life recaptured, 5 (from 7); attempt 1 (no in-view fade except giving way, tinted blue models; e89b149) 6. G11.4 give way rechecked. The Studio viewport had gone 369 by 797, so captures now run at HD 1080 through the Device Simulator (set in Edit; `StopSimulationAsync` to undo). `runTests` 963 passed, 0 failed (fresh Play). Place saved 00:14. Next: cars in motion and driving feel, follower motion, sound, performance.
 - 00:33 MST · Cars in motion recaptured 6 (driving feel 6 carried, all ten telemetry tests pass for the Riptide); attempts 1 to 3 (speed lines, FOV, goal card held in a race, staggered rival tags and grid; 8e1ca6a, f9076b2, be84f74, 7d0a10b) held 6: set aside. Known flake: the raccoon flow-stats test can report `cannot_run` right after boot; it passed on the next fresh Play (963 of 963). Next: follower motion (critic running), sound, performance.
 - 00:44 MST · Follower motion 6, attempts 1 to 3 held 6 (set aside). Sound 6 (no critic) from 5 with district ambient beds (7d2fac7, 1da8e4d). `runTests` 963 passed, 0 failed (fresh Play). Place saved 00:44. Next: performance, then the remaining 5s (phone Map 5, W36 interior 5 set aside) and the 6s with attempts left.
-- 00:50 MST · Performance measured, 7 (every budget inside). Every surface of section 2 now has a pass 1 score. Pass 1 continues with the lowest: phone Map 5 (attempt 2).
+- 00:45 MST · Performance measured, 7 (every budget inside). Every surface of section 2 now has a pass 1 score. Pass 1 continues with the lowest: phone Map 5 (attempt 2).
 
 ## Balance notes for Brandon
 

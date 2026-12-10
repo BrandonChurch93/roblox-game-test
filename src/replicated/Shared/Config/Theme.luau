@@ -807,6 +807,9 @@ return {
 		-- The map is drawn once at this width and scaled to fit the panel, so a road keeps its angle on any screen.
 		CanvasWidth = 1000,
 		FitWidthBelowScale = 0.45,
+		SheetDotScale = 1.4,
+		-- The player's own dot a step larger again, so it sits on top of a cluster of places.
+		SheetYouExtra = 1.1,
 		-- The sky launch rail is a ride, not a road, and the spiral has no point list.
 		RoadKinds = { "street", "boulevard", "hill", "bridge", "link", "pier", "runway" },
 		-- Where a zone's name sits when its middle is taken: the Loop shares its middle with The Green, Skyport's chip met Cloud Garden's.
