@@ -538,6 +538,19 @@ local function board(actor: Actor, run: Run): any
 end
 
 -- The car's own parts block a route that starts at the car, so the route starts beside it, ahead first.
+-- The server's own habitat rule for a driven car (VehicleService): a gliding bot car passes no barrier, so a path that
+-- cuts across a habitat would be flagged and set back (seen once in the Phase 16 soak).
+local function inHabitat(point: Vector3): boolean
+	for _, habitat in World.Habitats do
+		local dx, dz = point.X - habitat.Center[1], point.Z - habitat.Center[2]
+		local radius = habitat.Radius - VehiclePhysics.Server.HabitatMarginStuds
+		if dx * dx + dz * dz < radius * radius then
+			return true
+		end
+	end
+	return false
+end
+
 local function carRoute(chassis: BasePart, goal: Vector3, stopAt: (Vector3) -> boolean): { Vector3 }?
 	local frame = chassis.CFrame
 	local ahead = Vector3.new(frame.LookVector.X, 0, frame.LookVector.Z).Unit
@@ -549,13 +562,20 @@ local function carRoute(chassis: BasePart, goal: Vector3, stopAt: (Vector3) -> b
 		end)
 		if ok and path.Status == Enum.PathStatus.Success then
 			local points: { Vector3 } = { frame.Position }
+			local clear = true
 			for _, waypoint in path:GetWaypoints() do
+				if inHabitat(waypoint.Position) then
+					clear = false
+					break
+				end
 				table.insert(points, waypoint.Position)
 				if stopAt(waypoint.Position) then
 					break
 				end
 			end
-			return points
+			if clear then
+				return points
+			end
 		end
 	end
 	return nil

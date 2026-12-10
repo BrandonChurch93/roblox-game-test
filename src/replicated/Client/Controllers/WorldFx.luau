@@ -30,6 +30,8 @@ local LAMP_COLOR = Color3.fromHex(Config.Lamp.Color)
 local SPOT_COLOR = Color3.fromHex(Config.Lamp.Spot.Color)
 local POOL = Config.Lamp.Pool
 local POOL_COLOR = Color3.fromHex(POOL.Color)
+local DAY_MATERIAL = "DayMaterial"
+local DAY_COLOR = "DayColor"
 
 local prepared = DayCycle.prepare(Config)
 local targets: DayCycle.Targets? = nil
@@ -54,7 +56,6 @@ local gradeTo: any = nil
 local gradeStart = 0
 
 local lampState: { [Instance]: boolean } = {}
-local bulbDay: { [BasePart]: Look } = {}
 local signState: { [Instance]: boolean } = {}
 local signDay: { [Instance]: { [Instance]: any } } = {}
 local lit: { [Light]: true } = {}
@@ -212,6 +213,19 @@ local function dropPool(lamp: Instance)
 	poolShown[lamp] = nil
 end
 
+-- The bulb keeps its day look in attributes, not in a table: a bulb streamed out before its lamp model stayed held
+-- by the table after the lamp left (Phase 16 soak, up to 333 unparented parts).
+local function dayLook(bulb: BasePart): Look
+	local material = bulb:GetAttribute(DAY_MATERIAL)
+	local color = bulb:GetAttribute(DAY_COLOR)
+	if type(material) == "string" and typeof(color) == "Color3" then
+		return { Material = (Enum.Material :: any)[material], Color = color }
+	end
+	bulb:SetAttribute(DAY_MATERIAL, bulb.Material.Name)
+	bulb:SetAttribute(DAY_COLOR, bulb.Color)
+	return { Material = bulb.Material, Color = bulb.Color }
+end
+
 local function setLamp(lamp: Instance, on: boolean)
 	if lampState[lamp] == on or lamp.Parent == nil then
 		return
@@ -221,12 +235,7 @@ local function setLamp(lamp: Instance, on: boolean)
 		return
 	end
 	lampState[lamp] = on
-	local day = bulbDay[bulb]
-	if not day then
-		day = { Material = bulb.Material, Color = bulb.Color }
-		bulbDay[bulb] = day
-	end
-	local look = day :: Look
+	local look = dayLook(bulb)
 	bulb.Material = if on then Enum.Material.Neon else look.Material
 	local nightColor = bulb:GetAttribute("NightColor")
 	bulb.Color = if not on then look.Color elseif typeof(nightColor) == "Color3" then nightColor else LAMP_COLOR
@@ -290,7 +299,6 @@ end
 local function forget(lamp: Instance)
 	local bulb = bulbOf(lamp)
 	if bulb then
-		bulbDay[bulb] = nil
 		local light = bulb:FindFirstChild("Light", true)
 		if light and light:IsA("Light") then
 			lit[light] = nil

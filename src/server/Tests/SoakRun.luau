@@ -22,7 +22,7 @@ local BotService = require(Services.BotService)
 local CalloutService = require(Services.CalloutService)
 local JobService = require(Services.JobService)
 local PetService = require(Services.PetService)
-local PlotService = require(Services.PlotService)
+local ResidentService = require(Services.ResidentService)
 local RoleService = require(Services.RoleService)
 local ShowcaseService = require(Services.ShowcaseService)
 local ZoneService = require(Services.ZoneService)
@@ -40,7 +40,8 @@ local BOT_GAP_SECONDS = 4
 local PETS_EACH = 10
 local FOLLOWERS_EACH = 2
 local MAIN_DISTRICTS = { green = true, boardwalk = true, harbor = true, downtown = true }
-local BOTS = { "growth", "beach", "drive", "jobs_delivery", "jobs_taxi", "jobs_rescue", "jobs_patrol" }
+-- The short runs first: the growth run takes most of half an hour on its own.
+local BOTS = { "jobs_delivery", "jobs_taxi", "jobs_rescue", "jobs_patrol", "drive", "beach", "growth" }
 -- Lines the engine or Studio writes, never ours.
 local NOT_OURS = { "Assistant plugin", "ConfigService", "Roblox API services unavailable" }
 
@@ -117,8 +118,7 @@ end
 local function residents(): number
 	local count = 0
 	for index = 1, #World.Plots do
-		local home = PlotService.homeOf(index)
-		if home and home:GetAttribute("Resident") then
+		if ResidentService.at(index) ~= nil then
 			count += 1
 		end
 	end

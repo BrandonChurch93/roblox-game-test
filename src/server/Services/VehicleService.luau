@@ -564,7 +564,8 @@ end
 
 local function violate(car: Car, reason: string)
 	car.Violations += 1
-	Log.warn(TAG, "%s's car broke a rule: %s (%d so far)", car.Actor.Name, reason, car.Violations)
+	local at = car.Chassis.Position
+	Log.warn(TAG, "%s's car broke a rule: %s (%d so far) at %.0f, %.0f, %.0f", car.Actor.Name, reason, car.Violations, at.X, at.Y, at.Z)
 	AnalyticsHub.custom(car.Actor, Physics.Server.ViolationEvent, car.Violations, { reason })
 	VehicleService.Violation:Fire(car.Actor, reason)
 	local last = car.History[#car.History]
