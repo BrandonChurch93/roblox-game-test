@@ -102,12 +102,20 @@ local function standTick(): number
 	local reach = StateController.get("Reach") or 1
 	local multiplier = StateController.get({ "Session", "Multiplier" }) or 1
 	local shown = 0
-	for _, record in pets do
+	-- The public slots leave out a pet that is being carried away, so its empty stand earns no tick (loop pass 1: a "+$30" on a robbed stand).
+	local onStands = StateController.getPublic(player.UserId, { "Slots" }) or {}
+	local standing: { [string]: boolean } = {}
+	for _, row in onStands do
+		if type(row) == "table" and row.Uid then
+			standing[row.Uid] = true
+		end
+	end
+	for uid, record in pets do
 		if shown >= config.MaxPerTick then
 			break
 		end
 		local slot = type(record) == "table" and record.Slot
-		if slot and slot.Kind == SHOWCASE then
+		if slot and slot.Kind == SHOWCASE and standing[uid] then
 			local stand = slotModel(home, STAND, slot.Index)
 			local point = stand and stand:FindFirstChild("PetPoint", true)
 			if point and point:IsA("Attachment") and (point.WorldPosition - from).Magnitude <= config.RangeStuds then

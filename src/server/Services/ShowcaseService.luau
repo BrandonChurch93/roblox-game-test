@@ -408,6 +408,8 @@ local function beginCarry(actor: Actor, channel: Channel)
 		StartedAt = now,
 	}
 	carries[actor.UserId] = carry
+	-- Once the pet leaves its stand the carrier's marker and the alert lead: a beam still on the empty stand read as a second alarm (loop pass 1, 5).
+	StateService.setWorld({ WORLD_PATH, plotKey(channel.Plot), "Alarm" }, nil)
 	if owner then
 		PetService.setAway(owner, pet.Uid, true)
 	else

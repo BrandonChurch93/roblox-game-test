@@ -22,7 +22,7 @@ local DEFAULT_ROLE: string = Roles.Order[1]
 local GLYPHS: { [string]: string } = Theme.Component.RoleGlyphs
 local CROWN = "crown"
 local KEY = "key"
-local WATCHED: { [string]: boolean } = { Role = true, Title = true, Vip = true, Member = true }
+local WATCHED: { [string]: boolean } = { Role = true, Title = true, Vip = true, Member = true, Carrying = true }
 
 type Plate = { Name: string, Role: string, Title: string?, Vip: boolean, Member: boolean }
 type Tag = { Board: BillboardGui, Plate: Plate, Head: BasePart }
@@ -182,6 +182,8 @@ function refresh()
 					drop(key)
 					tags[key] = { Board = make(head, plate), Plate = plate, Head = head }
 				end
+				-- A pet held overhead covered the plate (loop pass 1, snatch alert 5); while it is carried its marker names it, so the plate steps aside.
+				tags[key].Board.Enabled = entry.Carrying == nil
 			end
 		end
 	end
