@@ -1081,35 +1081,89 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 		add({ Name = "Band", Size = Vector3.new(bw + box.ProudStuds, box.BandStuds, zb - za + box.ProudStuds), CFrame = CFrame.new(0, bandY + box.BandStuds / 2, mid), Color = look.Accent }, "Accent")
 		local doorBottom, doorTop = bandY + box.BandStuds + box.MarginStuds, top - box.MarginStuds
 		local doorsFrom = za + box.MarginStuds
+		-- Pieces welded into one part keep their own colors (UsePartColor stays false).
+		local function weld(name: string, pieces: { BasePart })
+			local made = union(table.remove(pieces, 1) :: BasePart, pieces)
+			made.Name = name
+			finish(made, "Trim")
+		end
 		if body.HoseReels then
-			local reel = common.Reel
-			local reelZ = za + box.MarginStuds + reel.DiameterStuds / 2
-			local reelY = doorBottom + reel.DiameterStuds / 2
+			local pump = common.Pump
+			local pz = za + box.MarginStuds + pump.LengthStuds / 2
+			local h = doorTop - doorBottom
 			for _, side in { -1, 1 } do
 				local face = side * bw / 2
-				trimRod("HoseReel", Vector3.new(face - side * 0.1, reelY, reelZ), Vector3.new(face + side * reel.WidthStuds, reelY, reelZ), reel.DiameterStuds, colors.Trim)
-				trimRod("HoseReelHub", Vector3.new(face, reelY, reelZ), Vector3.new(face + side * (reel.WidthStuds + 0.1), reelY, reelZ), reel.DiameterStuds * reel.HubShare, colors.Rim)
+				local out = face + side * pump.PlateStuds
+				local pieces: { BasePart } = {
+					Kit.part({ Size = Vector3.new(pump.PlateStuds, h, pump.LengthStuds), CFrame = CFrame.new(face + side * pump.PlateStuds / 2, (doorTop + doorBottom) / 2, pz), Color = colors[pump.PlateColor] }),
+				}
+				local gy = doorBottom + h * pump.GaugeLiftShare
+				for i = 1, pump.Gauges do
+					local gz = pz - pump.LengthStuds / 2 + pump.LengthStuds * (i - 0.5) / pump.Gauges
+					table.insert(pieces, Kit.rod(Vector3.new(out - side * 0.05, gy, gz), Vector3.new(out + side * pump.GaugeRingStuds, gy, gz), pump.GaugeStuds + pump.GaugeRingStuds, { Color = colors[pump.GaugeRing] }))
+					table.insert(pieces, Kit.rod(Vector3.new(out, gy, gz), Vector3.new(out + side * (pump.GaugeRingStuds + 0.04), gy, gz), pump.GaugeStuds, { Color = colors[pump.GaugeFace] }))
+				end
+				local hy = doorBottom + h * pump.HoseLiftShare
+				for row = 1, pump.HoseRows do
+					local y = hy + (row - (pump.HoseRows + 1) / 2) * pump.HoseGapStuds
+					table.insert(pieces, Kit.rod(Vector3.new(out, y, pz - pump.LengthStuds / 2), Vector3.new(out, y, pz + pump.LengthStuds / 2), pump.HoseStuds, { Color = colors[pump.HoseColor] }))
+				end
+				local vy = doorBottom + h * pump.ValveLiftShare
+				for i = 1, pump.Valves do
+					local vz = pz - pump.LengthStuds / 2 + pump.LengthStuds * (i - 0.5) / pump.Valves
+					table.insert(pieces, Kit.rod(Vector3.new(out - side * 0.05, vy, vz), Vector3.new(out + side * pump.ValveDepthStuds, vy, vz), pump.ValveStuds, { Color = colors[pump.ValveColor] }))
+				end
+				weld("PumpPanel", pieces)
 			end
-			doorsFrom = reelZ + reel.DiameterStuds / 2 + box.MarginStuds
+			doorsFrom = pz + pump.LengthStuds / 2 + box.MarginStuds
 		end
 		local doorsTo = zb - box.MarginStuds
 		local doorLen = (doorsTo - doorsFrom - (box.Doors - 1) * box.DoorGapStuds) / box.Doors
+		local doorH = doorTop - doorBottom
 		for _, side in { -1, 1 } do
+			local dx = side * (bw / 2 + box.DoorProudStuds / 2)
 			for i = 1, box.Doors do
 				local z = doorsFrom + doorLen / 2 + (i - 1) * (doorLen + box.DoorGapStuds)
-				add({ Name = "RollDoor", Size = Vector3.new(box.DoorProudStuds, doorTop - doorBottom, doorLen), CFrame = CFrame.new(side * (bw / 2 + box.DoorProudStuds / 2), (doorTop + doorBottom) / 2, z), Color = paint }, "Paint")
+				local pieces: { BasePart } = {
+					Kit.part({ Size = Vector3.new(box.DoorProudStuds, doorH, doorLen), CFrame = CFrame.new(dx, (doorTop + doorBottom) / 2, z), Color = colors[box.DoorColor] }),
+				}
+				for s = 1, box.Slats do
+					local y = doorBottom + doorH * s / (box.Slats + 1)
+					table.insert(pieces, Kit.part({ Size = Vector3.new(box.DoorProudStuds + 2 * box.SlatStuds, box.SlatStuds, doorLen), CFrame = CFrame.new(dx, y, z), Color = colors[box.SlatColor] }))
+				end
+				local hs = box.HandleStuds
+				table.insert(pieces, Kit.part({ Size = Vector3.new(box.DoorProudStuds + 2 * hs[2], hs[1], doorLen * box.HandleShare), CFrame = CFrame.new(dx, doorBottom + hs[1], z), Color = colors[box.HandleColor] }))
+				weld("RollDoor", pieces)
 			end
 		end
 		-- Chevrons on the back, each stripe rising toward the middle.
 		local ch = common.Chevrons
 		local reach = ch.Studs[2] / 2 * math.sqrt(0.5)
 		local y = bottom + (top - bottom) * ch.HeightShare
+		local stripes: { BasePart } = {}
 		for _, side in { -1, 1 } do
 			for i = 1, ch.PerSide do
 				local x = side * bw / 2 * (i - 0.5) / ch.PerSide
-				local stripe = Kit.beam(Vector3.new(x + side * reach, y - reach, zb + 0.03), Vector3.new(x - side * reach, y + reach, zb + 0.03), 0.06, ch.Studs[1], { Name = "Chevron", Color = roleHex })
-				finish(stripe, "Trim")
+				table.insert(stripes, Kit.beam(Vector3.new(x + side * reach, y - reach, zb + 0.03), Vector3.new(x - side * reach, y + reach, zb + 0.03), 0.06, ch.Studs[1], { Color = roleHex }))
 			end
+		end
+		weld("Chevron", stripes)
+		do
+			local rl = common.RearLadder
+			local rz = zb + rl.ProudStuds
+			local rx = bw / 2 - rl.SideInsetStuds - rl.WidthStuds / 2
+			local ya, yb2 = bottom + rl.BottomStuds, top
+			local pieces: { BasePart } = {}
+			for _, s in { -1, 1 } do
+				local x = rx + s * rl.WidthStuds / 2
+				table.insert(pieces, Kit.rod(Vector3.new(x, ya, rz), Vector3.new(x, yb2, rz), rl.RailStuds, { Color = colors.Rim }))
+				table.insert(pieces, Kit.rod(Vector3.new(x, yb2, zb - 0.05), Vector3.new(x, yb2, rz), rl.RailStuds, { Color = colors.Rim }))
+			end
+			for i = 1, rl.Rungs do
+				local ry = ya + (yb2 - ya) * (i - 0.5) / rl.Rungs
+				table.insert(pieces, Kit.rod(Vector3.new(rx - rl.WidthStuds / 2, ry, rz), Vector3.new(rx + rl.WidthStuds / 2, ry, rz), rl.RungStuds, { Color = colors.Rim }))
+			end
+			weld("RearLadder", pieces)
 		end
 		if body.RoofLadder then
 			local lad = common.Ladder
@@ -1117,13 +1171,15 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 			local ly = top + lad.LiftStuds
 			local la = barZ + bar.Studs[3] / 2 + lad.EndInsetStuds
 			local lb = zb + lad.OverhangStuds
+			local pieces: { BasePart } = {}
 			for _, side in { -1, 1 } do
-				trimRod("Ladder", Vector3.new(side * lx, ly, la), Vector3.new(side * lx, ly, lb), lad.RailStuds, colors.Rim)
+				table.insert(pieces, Kit.rod(Vector3.new(side * lx, ly, la), Vector3.new(side * lx, ly, lb), lad.RailStuds, { Color = colors.Rim }))
 			end
 			for i = 1, lad.Rungs do
 				local z = la + (lb - la) * (i - 0.5) / lad.Rungs
-				trimRod("Ladder", Vector3.new(-lx, ly, z), Vector3.new(lx, ly, z), lad.RungStuds, colors.Rim)
+				table.insert(pieces, Kit.rod(Vector3.new(-lx, ly, z), Vector3.new(lx, ly, z), lad.RungStuds, { Color = colors.Rim }))
 			end
+			weld("Ladder", pieces)
 			for _, z in { la + lad.FootStuds, zb - lad.FootStuds } do
 				add({ Name = "LadderFoot", Size = Vector3.new(2 * lx + lad.RailStuds, lad.LiftStuds, lad.FootStuds), CFrame = CFrame.new(0, top + lad.LiftStuds / 2, z), Color = colors.Trim }, "Trim")
 			end

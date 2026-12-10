@@ -168,10 +168,15 @@ return {
 		Engine = { BlockShare = { 0.42, 0.62 }, BlockStuds = 1.1, HeadStuds = 0.45, HeadShare = 0.3, CleanerStuds = { 1.5, 0.45 }, Headers = 3, HeaderStuds = 0.28 },
 		FrontWheelShare = 0.72,
 		-- Fire engine: a box body behind the crew cab, roll doors above a pale band, a ladder on the roof, a hose reel each side, chevrons at the back.
-		-- Four rungs, two doors a side and no roll door lines keep the engine inside Budgets.CarPartsMax. With the box level with the cab and pale doors it read as a bus: the box stands RiseStuds over the cab and its doors are body color.
-		Box = { GapStuds = 0.3, DropStuds = 0.6, RiseStuds = 1.6, ProudStuds = 0.05, Doors = 2, DoorGapStuds = 0.3, DoorProudStuds = 0.08, BandShare = 0.12, BandStuds = 0.6, MarginStuds = 0.4 },
-		Ladder = { RailStuds = 0.4, Rungs = 4, RungStuds = 0.2, WidthShare = 0.42, LiftStuds = 0.8, EndInsetStuds = 0.6, OverhangStuds = 1.6, FootStuds = 0.5 },
+		-- With the box level with the cab and pale doors it read as a bus: the box stands RiseStuds over the cab.
+		-- Body color doors and a thin four rung ladder read as a van (W36 interior critic): each roll door is now a metal shutter with Slats lines and a Handle bar, welded with them into one union, and the ladder's rails and rungs are one union, which keeps the engine inside Budgets.CarPartsMax.
+		Box = { GapStuds = 0.3, DropStuds = 0.6, RiseStuds = 1.6, ProudStuds = 0.05, Doors = 3, DoorGapStuds = 0.35, DoorProudStuds = 0.08, BandShare = 0.12, BandStuds = 0.6, MarginStuds = 0.4, DoorColor = "Rim", Slats = 5, SlatStuds = 0.09, SlatColor = "Hub", HandleStuds = { 0.22, 0.18 }, HandleShare = 0.6, HandleColor = "Trim" },
+		Ladder = { RailStuds = 0.5, Rungs = 9, RungStuds = 0.26, WidthShare = 0.42, LiftStuds = 0.8, EndInsetStuds = 0.6, OverhangStuds = 1.6, FootStuds = 0.5 },
+		-- HoseReels: a side reel read as a spare wheel on its side, so each side carries a pump panel in its place: a metal plate, round gauges over red valve wheels, and a pale hose folded across it; one union a side.
 		Reel = { DiameterStuds = 2.4, WidthStuds = 0.7, HubShare = 0.4 },
+		Pump = { LengthStuds = 3, PlateStuds = 0.12, PlateColor = "Rim", Gauges = 2, GaugeStuds = 0.8, GaugeRingStuds = 0.2, GaugeFace = "Tape", GaugeRing = "Trim", GaugeLiftShare = 0.78, Valves = 2, ValveStuds = 0.7, ValveDepthStuds = 0.18, ValveLiftShare = 0.22, ValveColor = "Taillight", HoseStuds = 0.42, HoseRows = 2, HoseGapStuds = 0.5, HoseLiftShare = 0.5, HoseColor = "Tape" },
+		-- A ladder up the back, right of the chevrons: one union.
+		RearLadder = { RailStuds = 0.22, Rungs = 5, RungStuds = 0.16, WidthStuds = 1.4, SideInsetStuds = 1, ProudStuds = 0.35, BottomStuds = 0.6 },
 		Chevrons = { PerSide = 2, Studs = { 0.5, 2.2 }, HeightShare = 0.35 },
 		BellStuds = 0.8,
 		-- The roof light bar: a housing in the role color under Lenses Neon lenses that alternate the car's SirenColors (default Colors); each lens's Phase is 1 or 2.
