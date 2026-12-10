@@ -566,6 +566,10 @@ local function registerCommands()
 		end
 		result.Tabs = tabs
 		result.Sheet = Layers.isSheet()
+		-- What a pad lands on when this screen opens (focus() runs only when the engine reports a pad).
+		local target: GuiObject? = if open and not modal and not sheet then open.View.FirstFocus or open.View.Panel.Close.Hit else nil
+		result.Focus = if target then target:GetFullName() else nil
+		result.FocusReady = target ~= nil and (target :: any).Selectable == true and shownUnder(target, root :: Instance)
 		return result
 	end)
 	ClientTestBus.register("uiSelect", function(arguments: ClientTestBus.Arguments)
