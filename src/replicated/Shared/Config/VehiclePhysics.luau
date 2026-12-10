@@ -82,7 +82,8 @@ return {
 		LandRingFade = { { 0, 0.3 }, { 0.6, 0.55 }, { 1, 1 } },
 		LandRingDrag = 4,
 		LaunchPuffCount = 8,
-		StreakFromShare = 0.75,
+		-- From half of top speed: from 0.75, 123 MPH in a race read as cruising (loop pass 1, cars in motion 6).
+		StreakFromShare = 0.5,
 		SquashMaxStuds = 2.4,
 		SquashPerSpeed = 0.07,
 		SpringHz = 3,
@@ -147,8 +148,8 @@ return {
 		GroundFollowResponse = 12,
 		Stiffness = 9,
 		FovBase = 70,
-		-- Past about 78 the frame edges stretch palms and lamps at top speed.
-		FovMax = 78,
+		-- Past about 78 the frame edges stretch palms and lamps at top speed; 81 with the earlier speed lines reads as fast (loop pass 1).
+		FovMax = 81,
 		FovNitroKick = 6,
 		FovResponse = 3,
 		CollisionPadStuds = 1,

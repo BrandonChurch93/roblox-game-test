@@ -327,6 +327,8 @@ local function refreshTracker(current: any)
 		trackerKey = made
 		lastTracker = data
 		HudController.setTrackerFor(TRACKER_ID, data)
+		-- The goal card and guide wait out the race: they covered the road beside the race panel (loop pass 1, cars in motion 6).
+		HudController.holdGuide(TRACKER_ID, true)
 	end
 end
 
@@ -490,6 +492,7 @@ end
 local function endRace(endedKey: string, routeId: string)
 	MinimapController.setMarker(MARKER_ID, nil)
 	HudController.setTrackerFor(TRACKER_ID, nil)
+	HudController.holdGuide(TRACKER_ID, false)
 	trackerKey = ""
 	lastTracker = nil
 	clearArch()
@@ -616,6 +619,7 @@ function RaceController.stop()
 	end
 	table.clear(connections)
 	HudController.setTrackerFor(TRACKER_ID, nil)
+	HudController.holdGuide(TRACKER_ID, false)
 	MinimapController.setMarker(MARKER_ID, nil)
 	if race then
 		resetLights(race.Route)

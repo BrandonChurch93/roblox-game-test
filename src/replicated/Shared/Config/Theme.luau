@@ -795,10 +795,10 @@ return {
 			StreakCount = 28,
 			StreakWidth = 5,
 			StreakLength = { 50, 160 },
-			StreakInner = 0.9,
+			StreakInner = 0.78,
 			StreakOuter = 1.4,
 			StreakRate = 2.4,
-			StreakOpacity = 0.55,
+			StreakOpacity = 0.7,
 		},
 	},
 	-- The Map screen. It draws `World.Bounds`, so every district and the sea between them fits, north up.
