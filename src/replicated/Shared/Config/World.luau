@@ -3200,7 +3200,8 @@ return {
 					Transparency = 0.82,
 					LightRange = 60,
 					LightBrightness = 4,
-					Haze = { Rate = 3, LifetimeSeconds = { 4, 6 }, SpeedStuds = { 2, 4 }, SizeStuds = { 18, 34 }, Transparency = { 0.5, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Glow", LightEmission = 0.6, LightInfluence = 0 },
+					-- At LightEmission 0.6 the haze bloomed to a white blob over the W28 camera at night (loop pass 2).
+					Haze = { Rate = 3, LifetimeSeconds = { 4, 6 }, SpeedStuds = { 2, 4 }, SizeStuds = { 18, 34 }, Transparency = { 0.65, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Glow", LightEmission = 0.25, LightInfluence = 0 },
 				},
 				Drift = { Rate = 4, LifetimeSeconds = { 10, 14 }, SpeedStuds = { 6, 9 }, SizeStuds = { 34, 64 }, Transparency = { 0.45, 1 }, Texture = "rbxasset://textures/particles/smoke_main.dds", Color = "Ember.Smoke" },
 				Seed = 8211,
