@@ -33,6 +33,10 @@ return {
 		ParkFullStuds = 120,
 		ParkNoneStuds = 200,
 		StreetInParkShare = 0.25,
+		-- A district bed over the street bed, by the player's zone: every district outside the Green sounded like the same city (loop pass 1, sound).
+		-- Neon and Skyport keep the street bed: the licensed library has no arcade or airport ambience.
+		Zones = { boardwalk = "waves_loop", harbor = "harbor_loop", ember = "lava_rumble_loop", cloud = "wind_high_loop", hills = "ambient_birds" },
+		StreetUnderZone = 0.35,
 		FadeSeconds = 1.5,
 		RefreshSeconds = 0.5,
 	},
@@ -116,6 +120,10 @@ return {
 		-- The first birds bed measured a mean of 9 against 25 for the city bed; this one measures 15 over its whole length (G6.1 sound rounds 1 and 6).
 		ambient_city = { AssetId = 9112758500, Title = "City Ambience 3", Source = "ProSoundEffects", Volume = 1.5, Loop = { 0.25, 47.95 } },
 		ambient_city_night = { AssetId = 9112759731, Title = "City Night Ambience 3", Source = "ProSoundEffects", Loop = { 0.25, 62.05 } },
+		waves_loop = { AssetId = 9119677305, Title = "Surf Ocean Wave Impact On Zuma Beach 4", Source = "ProSoundEffects", Volume = 1, Loop = { 0.25, 40 } },
+		harbor_loop = { AssetId = 9112791885, Title = "Harbor Constant Water Lap 2", Source = "ProSoundEffects", Volume = 1, Loop = { 0.25, 57.6 } },
+		lava_rumble_loop = { AssetId = 9112823197, Title = "Lava Rumble 1", Source = "ProSoundEffects", Volume = 1, Loop = { 0.25, 50.8 } },
+		wind_high_loop = { AssetId = 9125515917, Title = "Eastern Wind Constant Resonant Humming Ambience 1", Source = "ProSoundEffects", Volume = 1, Loop = { 0.25, 35.8 } },
 		ambient_birds = { AssetId = 9117064941, Title = "Neighborhood Quiet Suburbs Happy Birds 1", Source = "ProSoundEffects", Volume = 2.1, Loop = { 0.5, 115.2 } },
 		rain = { AssetId = 9112852836, Title = "Rain Continuous Drizzle 2", Source = "ProSoundEffects" },
 		thunder = { AssetId = 9120016037, Title = "Thunder Cracks Big Rumbling Blasts Booming 1", Source = "ProSoundEffects" },
@@ -195,10 +203,8 @@ return {
 		"rank_up_fanfare",
 		"quest_complete",
 		"notification_soft",
-		"waves_loop",
-		"wind_high_loop",
+		-- No match in the ProSoundEffects library (searched 2026-12-10: arcade, pinball, airport, terminal, airliner).
 		"arcade_ambience",
 		"airport_ambience",
-		"lava_rumble_loop",
 	},
 }

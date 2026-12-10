@@ -20,6 +20,7 @@ local SoundController = {}
 type Bed = { Key: string, Sound: Sound }
 
 local BEDS = Audio.Beds
+local ZONE_PATH = { "Session", "Zone" }
 local LEVEL_KEYS = { "Master", "Music", "Effects" }
 
 local player = Players.LocalPlayer
@@ -126,12 +127,28 @@ local function refreshBeds()
 		return
 	end
 	local mix = SoundMix.beds(at.X, at.Z, WorldFx.isNight())
-	for slot, pair in { Park = { mix.ParkKey, mix.Park }, Street = { mix.StreetKey, mix.Street } } do
+	local zone = StateController.get(ZONE_PATH)
+	local zoneKey: string? = if type(zone) == "string" then BEDS.Zones[zone] else nil
+	local streetShare = if zoneKey then BEDS.StreetUnderZone else 1
+	for slot, pair in { Park = { mix.ParkKey, mix.Park }, Street = { mix.StreetKey, mix.Street * streetShare } } do
 		local sound = bedFor(slot, pair[1])
 		if sound then
 			local full = sound:GetAttribute("Full")
 			fade(sound, (if type(full) == "number" then full else 1) * pair[2], BEDS.RefreshSeconds)
 		end
+	end
+	if zoneKey then
+		local sound = bedFor("Zone", zoneKey)
+		if sound then
+			local full = sound:GetAttribute("Full")
+			fade(sound, if type(full) == "number" then full else 1, BEDS.RefreshSeconds)
+		end
+	elseif beds.Zone then
+		local old = beds.Zone.Sound
+		beds.Zone = nil
+		fade(old, 0, BEDS.FadeSeconds).Completed:Once(function()
+			old:Destroy()
+		end)
 	end
 end
 
