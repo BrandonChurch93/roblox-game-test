@@ -269,6 +269,15 @@ local function eye(p: Pet, placed: Placed, shareX: number, shareY: number, eyes:
 	table.insert(p.Eyes, { Frame = frame, Side = if shareX > 0 then 1 else -1 })
 	make(p, { Role = "Eye", Color = eyes.Color, Neon = eyes.Neon }, "Eye", frame, size, "ell")
 	local config = p.Build.Eyes
+	-- On a near black body the dark eye vanished (Ember, Neon sheets): a pale rim behind it keeps the face.
+	local body = p.Row.Body
+	local rim = config.DarkRim
+	if rim and not eyes.Color and type(body) == "string" and string.sub(body, 1, 1) == "#" then
+		local c = Color3.fromHex(body)
+		if 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B < rim.BelowLuma then
+			make(p, { Role = "Paper", Color = rim.Color }, "EyeRim", frame * CFrame.new(0, 0, size.Z * 0.35), size * rim.Scale, "ell")
+		end
+	end
 	local ox, oy = config.ShineOffset[1], config.ShineOffset[2]
 	local depth = size.Z / 2 * math.sqrt(math.max(0, 1 - (ox / (size.X / 2)) ^ 2 - (oy / (size.Y / 2)) ^ 2))
 	make(p, { Role = "Shine" }, "Shine", frame * CFrame.new(ox, oy, -depth), Vector3.one * config.ShineStuds, "ball")

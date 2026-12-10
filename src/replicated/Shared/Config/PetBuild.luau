@@ -249,6 +249,8 @@ return {
 		ShineStuds = 0.13,
 		ShineOffset = { 0.07, 0.12 },
 		Inset = 0.02,
+		-- A pale oval behind each eye on a body darker than BelowLuma (0 to 1).
+		DarkRim = { BelowLuma = 0.2, Scale = Vector3.new(1.3, 1.24, 0.6), Color = "#E9E2F2" },
 	},
 	Rigs = {
 		quad = {
