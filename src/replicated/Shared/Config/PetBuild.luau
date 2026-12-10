@@ -2307,8 +2307,11 @@ return {
 			Pieces = { Muzzle = { Role = "Accent", Size = { 0.95, 0.6, 0.4 } } },
 		},
 		downtown_raccoon = {
-			RemoveExtras = { "stripes" },
+			RemoveExtras = { "stripes", "mask" },
 			Add = {
+				-- A small patch round each eye left a grey body that read as a mouse, at the Raccoon Raid most of all (loop pass 1): one wide bandit band across both eyes.
+				{ Name = "Mask", Shape = "ell", Anchor = "Eye", At = { -0.08, 0.02, 0.06 }, Size = { 0.95, 0.72, 0.14 }, Role = "Accent" },
+				{ Name = "Mask", Shape = "ell", Anchor = "Snout", At = { 0, 0.42, 0.2 }, Size = { 0.7, 0.36, 0.3 }, Role = "Accent" },
 				{ Name = "Band", Shape = "ell", Anchor = "Tail", At = { 0, 0.6, 0.5 }, Size = { 1.15, 0.3, 1.1 }, Turn = { 22, 0, 0 }, Role = "Accent" },
 				{ Name = "Band", Shape = "ell", Anchor = "Tail", At = { 0, 1.25, 0.78 }, Size = { 1.12, 0.3, 1.08 }, Turn = { 26, 0, 0 }, Role = "Accent" },
 				{ Name = "Band", Shape = "ell", Anchor = "Tail", At = { 0, 2.05, 1.12 }, Size = { 0.9, 0.42, 1.0 }, Turn = { 30, 0, 0 }, Role = "Accent" },
