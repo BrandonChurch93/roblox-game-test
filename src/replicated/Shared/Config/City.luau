@@ -1047,7 +1047,7 @@ return {
 				{ "ball", { 22, 4.1, 8 }, 1.4, "WaterShallow", { Name = "CoolerJug" } },
 				-- Warm floor: cool Concrete went blue gray in the shade under the ceiling (W36 interior critic, pass 2).
 				{ "box", { -18.5, 0, 0 }, { 71, 0.02, 88 }, "Sidewalk", { Name = "BayFloor", Decor = true, Shadow = false } },
-				{ "box", { -33, 0, -19 }, { 12.5, 0.05, 31 }, "Curb", { Name = "EngineStand", Decor = true, Shadow = false } },
+				{ "box", { -33, 0, -19 }, { 10, 0.05, 27 }, "Curb", { Name = "EngineStand", Decor = true, Shadow = false } },
 				-- The east bay as a marked stall with a wheel stop, so its open floor reads as kept for a car.
 				{ "box", { -16, 0, -6 }, { 0.5, 0.04, 64 }, "Blossom.2", { Name = "StallLine", Decor = true, Shadow = false } },
 				{ "box", { 6, 0, -6 }, { 0.5, 0.04, 64 }, "Blossom.2", { Name = "StallLine", Decor = true, Shadow = false } },
