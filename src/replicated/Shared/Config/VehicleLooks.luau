@@ -51,7 +51,8 @@ return {
 	GlassMaterial = "SmoothPlastic",
 	-- At 0.35 the glass read as an empty frame; at 0.2 the seats showed through as floating cubes.
 	GlassTransparency = 0.1,
-	GlassReflectance = 0.3,
+	-- At 0.3 the sky washed the darker glass back to pale cyan on the sheet (loop pass 1).
+	GlassReflectance = 0.15,
 	-- A low screen is a thin plate with nothing behind it, so it can be clearer than a cabin.
 	ScreenTransparency = 0.45,
 	Common = {
@@ -242,7 +243,7 @@ return {
 		cargo_king = { Grille = "mesh", Lights = "square", Stripe = "side", Paint = "Peach", Accent = "#2F5BEA", Body = { Size = { 24.5, 11.5, 11, 4.4 }, Hood = 0.16, RoofRack = true, Panel = 0.5, DoorLines = true } },
 		switchback_xr = { Grille = "mesh", Lights = "twin", Stripe = "hood", Paint = "Lime", Accent = "#4A4C55", Body = { Size = { 22, 12.5, 11, 6 }, Wheelbase = 0.66, Belt = 0.6, Hood = 0.32, Cabin = 0.56, RoofShare = 0.9, Windshield = 0.14, Sill = true } },
 		undertow = { Grille = "mesh", Lights = "square", Stripe = "side", Paint = "Forest", Accent = "#F0E4C8", Body = { Wing = "small", Cabin = 0.42, RoofShare = 0.25, RearGlass = 0.9 } },
-		riptide = { Grille = "slot", Lights = "slit", Stripe = "racing", Paint = "Aqua", Accent = "#1B2238", Body = { Size = { 21, 12, 7.4, 4.4 }, Cabin = 0.52, RoofShare = 0.75, RearGlass = 0.15 } },
+		riptide = { Grille = "slot", Lights = "slit", Stripe = "racing", Paint = "Aqua", Accent = "#1B2238", Body = { Size = { 21, 12, 7.0, 4.4 }, Cabin = 0.5, RoofShare = 0.3, Windshield = 0.4, RearGlass = 0.9 } },
 		glowline = { Grille = "mesh", Lights = "slit", Stripe = "side", Paint = "Lilac", Accent = "#39D5E6", Body = { Size = { 20, 11.5, 7.6, 4.2 }, Cabin = 0.52, RoofShare = 0.62, Windshield = 0.3, RearGlass = 0.14 } },
 		glider = { Grille = "slot", Lights = "twin", Stripe = "side", TwoTone = true, Paint = "Cloud", Accent = "#5BB8FF", Body = { Size = { 23, 12, 6, 4.4 }, Hood = 0.44, Wing = false, OpenTop = true, LowScreen = true, Fairing = true, RoofShare = 0 } },
 		rampart = { Grille = "split", Lights = "slit", Stripe = "none", Paint = "Slate", Accent = "#B6F03B", Body = { Size = { 23, 12.5, 10.5, 5.8 }, RoofRack = false, Skirts = true, Wing = "small" } },
@@ -264,7 +265,7 @@ return {
 		rescue_rover = { Grille = "round", Lights = "round", Stripe = "side", Sign = "paw", Paint = "Mint", Accent = "#F4F6F9", Body = { RoofRack = false } },
 		circuit_racer = { Grille = "mesh", Lights = "slit", Stripe = "racing", Sign = "roundel", Paint = "Cherry", Accent = "#F4F6F9", Body = { Wing = "big" } },
 		fire_engine = { Grille = "wide", Lights = "square", Stripe = "none", SirenColors = { "Taillight", "Headlight" }, Paint = "Cherry", Accent = "#F0E4C8", Body = { Size = { 30, 12, 10, 4.8 } } },
-		goldline = { Grille = "slot", Lights = "slit", Bumper = "Accent", Stripe = "side", Paint = "Lemon", Accent = "#7A4F2E", Body = { Size = { 22.5, 12, 6.2, 4.4 }, Hood = 0.42, Cabin = 0.32, Wing = false, Fin = true, Fenders = true } },
+		goldline = { Grille = "slot", Lights = "slit", Bumper = "Accent", Stripe = "side", Paint = "Lemon", Accent = "#7A4F2E", Body = { Size = { 22.5, 12, 7.2, 4.4 }, Hood = 0.38, Cabin = 0.42, RoofShare = 0.45, Wing = false, Fin = true, Fenders = true } },
 		prism = { Grille = "slot", Lights = "twin", Stripe = "racing", TwoTone = true, Paint = "Peach", Accent = "#39D5E6", Body = { Cabin = 0.52, RoofShare = 0.2, Windshield = 0.5, RearGlass = 0.95, Fin = "twin", Splitter = true, Intakes = false } },
 		umbra = { Grille = "mesh", Lights = "slit", Stripe = "none", Hubs = "Accent", Paint = "Graphite", Accent = "#E63946", Body = { Wing = "tall", Fin = true } },
 		halcyon = { Grille = "split", Lights = "slit", Stripe = "racing", Paint = "Bubblegum", Accent = "#F4F6F9", Body = { Size = { 22, 13.5, 6.4, 4.8 }, Hood = 0.22, Wing = false, Fin = true, Splitter = true, Skirts = true } },
