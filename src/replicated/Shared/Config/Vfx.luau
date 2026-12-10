@@ -591,7 +591,9 @@ return {
 			Pet = "downtown_raccoon",
 			Scale = 2,
 			Sack = "#C9A46B",
-			SackStuds = 1.1,
+			-- At 1.1 the sack was a lump on its back that no one saw (loop pass 1).
+			SackStuds = 1.6,
+			GroundProbeStuds = 6,
 			TiptoeHz = 2.4,
 			RunHz = 5,
 			BobStuds = 0.35,

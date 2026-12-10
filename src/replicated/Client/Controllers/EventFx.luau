@@ -63,6 +63,9 @@ local PATROL = "patrol"
 
 local connections: { any } = {}
 local folder: Folder? = nil
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+groundParams.FilterDescendantsInstances = { workspace.Terrain, workspace:WaitForChild("World") }
 local beacon: Part? = nil
 local runKey = ""
 local stork: StorkView? = nil
@@ -652,6 +655,11 @@ local function renderRaccoon(view: RaccoonView, data: any, dt: number, clock: nu
 	end
 	local base = if view.Base then view.Base:Lerp(target, 1 - math.exp(-dt * look.FollowSharpness)) else target
 	view.Base = base
+	-- The route's height sits over the road in places and the raccoon floated half a body up (loop pass 1, Raccoon Raid 5): its feet go to the ground under it.
+	local hit = workspace:Raycast(base.Position + Vector3.new(0, look.GroundProbeStuds, 0), Vector3.new(0, -2 * look.GroundProbeStuds, 0), groundParams)
+	if hit then
+		base = base - Vector3.new(0, base.Position.Y - hit.Position.Y, 0)
+	end
 	local since = clock - view.PhaseSince
 	local still = Motion.isReduced()
 	local body = base
