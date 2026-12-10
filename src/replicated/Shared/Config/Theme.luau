@@ -909,7 +909,7 @@ return {
 		Lights = { Count = "Coral", Go = "Mint", OffTransparency = 0 },
 		Countdown = { Px = 150, Fill = "Paper", GoFill = "Mint", PopScale = 1.25, GoHoldSeconds = 0.9 },
 		Result = { Width = 440, Seconds = 9, MedalPx = 64, GlyphShare = 0.6, GemMark = "Violet", CashMark = "SunDeep" },
-		Rival = { TagPx = { 110, 30 }, TagLiftStuds = 3, TagStaggerStuds = 1.8, TagMaxDistanceStuds = 220 },
+		Rival = { TagPx = { 110, 30 }, TagLiftStuds = 3, TagStaggerStuds = 3.5, TagMaxDistanceStuds = 220 },
 		-- How long the rivals wait for the result after the race ends: without one the player left, and they go.
 		ResultGraceSeconds = 0.5,
 	},
