@@ -135,7 +135,8 @@ return {
 			-- At Brightness -1 with a #D9D0F2 tint the noon sky still read as the city's bright blue (G12.4 round 5): the air and the horizon carry the violet too.
 			Day = { Brightness = -1.4, OutdoorAmbient = "#4C4A78", BloomThreshold = -0.35, Tint = "#CCC1EC", AtmosphereColor = "#9C90D0", AtmosphereDecay = "#6E5FA8", Density = 0.08, Haze = 0.6 },
 		},
-		ember = { Tint = "#FFE6D2" },
+		-- A grade's Night table applies only outside the day window: at the city's night the basalt cone, the island and the caldera floor read near black (Ember night, loop pass 2).
+		ember = { Tint = "#FFE6D2", Night = { Brightness = 0.6, OutdoorAmbient = "#A99CC6", Tint = "#F4E8F0" } },
 		cloud = { Brightness = 0.3, BloomIntensity = 0.15 },
 	},
 	ZoneBlendSeconds = 1,

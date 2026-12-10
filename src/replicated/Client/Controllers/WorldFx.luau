@@ -400,6 +400,8 @@ local function refresh()
 	values = DayCycle.grade(values, gradeTo, share)
 	values = DayCycle.grade(values, gradeFrom and gradeFrom.Day, (1 - share) * day)
 	values = DayCycle.grade(values, gradeTo and gradeTo.Day, share * day)
+	values = DayCycle.grade(values, gradeFrom and gradeFrom.Night, (1 - share) * (1 - day))
+	values = DayCycle.grade(values, gradeTo and gradeTo.Night, share * (1 - day))
 	local cover, density, cloudColor = cloudBase.Cover, cloudBase.Density, cloudBase.Color
 	local weatherLamps = false
 	for id, weatherShare in WorldFx.weatherShares() do
