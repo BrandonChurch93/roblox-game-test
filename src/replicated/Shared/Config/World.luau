@@ -468,9 +468,10 @@ return {
 		-- the containers turned across (yaw 90) close a corridor in places and make the maze.
 		harbor = {
 			-- A painted slate yard: on concrete Dock 9 read as one more lot of the quay (G7.4 round 2).
-			Ground = { RadiusStuds = 94, LiftStuds = 0.06, ThicknessStuds = 0.4, Color = "MetalDark", Line = "Blossom.2", LineRadiusStuds = 90, LineStuds = 0.8, LineSegmentDeg = 6 },
+			-- Warm sandstone with red lines: the slate yard read as more asphalt beside the quay (W13, loop pass 1).
+			Ground = { RadiusStuds = 94, LiftStuds = 0.06, ThicknessStuds = 0.4, Color = "SandstoneDark", Line = "Awning.1", LineRadiusStuds = 90, LineStuds = 0.8, LineSegmentDeg = 6 },
 			-- Dashed lines down the middle of each aisle between container rows.
-			AlleyLines = { Z = { -49.5, -16.5, 16.5, 49.5 }, X = { -80, 80 }, DashStuds = { 4, 3 }, WidthStuds = 0.5, Color = "Blossom.2" },
+			AlleyLines = { Z = { -49.5, -16.5, 16.5, 49.5 }, X = { -80, 80 }, DashStuds = { 4, 3 }, WidthStuds = 0.5, Color = "Awning.1" },
 			-- The way in faces Dock Road (west); the board carries the habitat's Name.
 			Gate = { BearingDeg = 270, RadiusStuds = 94, GapStuds = 20, Tiers = 3, Colors = { "Awning.1", "Awning.3", "Awning.4" }, BeamStuds = { 1.8, 2.4 }, Beam = "MetalDark", SignStuds = { 34, 7, 0.8 }, Board = "SignBoard", LightBarStuds = 0.5, LightBar = "Blossom.2" },
 			-- Post and rail ring round the yard, open across the gate (the stacks reach 20 degrees either side of it).
