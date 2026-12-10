@@ -452,6 +452,32 @@ local function posts(m: any, kit: any, habitat: any, list: { { number } }, lawn:
 	end
 end
 
+-- Two posts over an opening of width gap at bearing on the ring of radius, a beam, and the habitat's name on a lit board above it.
+local function nameArch(m: any, habitat: any, center: Vector3, radius: number, bearing: number, gap: number, floorY: number, arch: any, parent: Instance)
+	local Kit = m.Kit
+	local function color(path: string): string
+		return colorOf(m.Palette, path)
+	end
+	local outward = Kit.direction(bearing)
+	local tangent = UP:Cross(outward).Unit
+	local mouth = center + outward * radius
+	local halfSpan = gap / 2 + arch.PostStuds / 2
+	for _, side in { -1, 1 } do
+		local foot = mouth + tangent * side * halfSpan
+		Kit.column(Vector3.new(foot.X, floorY, foot.Z), arch.HeightStuds, arch.PostStuds, { Name = "ArchPost", Color = color(arch.Post), Parent = parent })
+	end
+	local beamAt = Vector3.new(mouth.X, floorY + arch.HeightStuds + arch.BeamStuds[1] / 2, mouth.Z)
+	Kit.part({ Name = "ArchBeam", Size = Vector3.new(halfSpan * 2 + arch.PostStuds * 2, arch.BeamStuds[1], arch.BeamStuds[2]), CFrame = CFrame.lookAt(beamAt, beamAt + outward), Color = color(arch.Beam), Parent = parent })
+	local s = arch.SignStuds
+	local signAt = beamAt + UP * (arch.BeamStuds[1] / 2 + s[2] / 2)
+	local board = Kit.part({ Name = "ArchSign", Size = Vector3.new(s[1], s[2], s[3]), CFrame = CFrame.lookAt(signAt, signAt + outward), Color = color(arch.Board), Tag = "NeonSign", Parent = parent })
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		m.Props.signFace(m, board, face, habitat.Name, m.Palette.SignText)
+	end
+	local barAt = signAt + UP * (s[2] / 2 + arch.LightBarStuds / 2)
+	Kit.part({ Name = "ArchLightBar", Size = Vector3.new(s[1], arch.LightBarStuds, s[3] * 0.6), CFrame = CFrame.lookAt(barAt, barAt + outward), Color = color(arch.LightBar), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = parent })
+end
+
 -- Skyline Garden: a lawn inside a planter edge on the tower roof, beds, a pergola, the water tank, pigeon lofts.
 local function downtown(m: any, kit: any, habitat: any, folder: Instance)
 	local World, Kit, Palette = m.World, m.Kit, m.Palette
@@ -521,26 +547,8 @@ local function downtown(m: any, kit: any, habitat: any, folder: Instance)
 		end
 	end
 
-	local arch = build.Arches
 	for _, bearing in edge.GapBearingsDeg do
-		local outward = Kit.direction(bearing)
-		local tangent = UP:Cross(outward).Unit
-		local mouth = center + outward * edge.RadiusStuds
-		local halfSpan = edge.GapStuds / 2 + arch.PostStuds / 2
-		for _, side in { -1, 1 } do
-			local foot = mouth + tangent * side * halfSpan
-			Kit.column(Vector3.new(foot.X, lawn, foot.Z), arch.HeightStuds, arch.PostStuds, { Name = "ArchPost", Color = color(arch.Post), Parent = garden })
-		end
-		local beamAt = Vector3.new(mouth.X, lawn + arch.HeightStuds + arch.BeamStuds[1] / 2, mouth.Z)
-		Kit.part({ Name = "ArchBeam", Size = Vector3.new(halfSpan * 2 + arch.PostStuds * 2, arch.BeamStuds[1], arch.BeamStuds[2]), CFrame = CFrame.lookAt(beamAt, beamAt + outward), Color = color(arch.Beam), Parent = garden })
-		local s = arch.SignStuds
-		local signAt = beamAt + UP * (arch.BeamStuds[1] / 2 + s[2] / 2)
-		local board = Kit.part({ Name = "ArchSign", Size = Vector3.new(s[1], s[2], s[3]), CFrame = CFrame.lookAt(signAt, signAt + outward), Color = color(arch.Board), Tag = "NeonSign", Parent = garden })
-		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-			m.Props.signFace(m, board, face, habitat.Name, Palette.SignText)
-		end
-		local barAt = signAt + UP * (s[2] / 2 + arch.LightBarStuds / 2)
-		Kit.part({ Name = "ArchLightBar", Size = Vector3.new(s[1], arch.LightBarStuds, s[3] * 0.6), CFrame = CFrame.lookAt(barAt, barAt + outward), Color = color(arch.LightBar), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = garden })
+		nameArch(m, habitat, center, edge.RadiusStuds, bearing, edge.GapStuds, lawn, build.Arches, garden)
 	end
 
 	local cat = build.CatBed
@@ -724,6 +732,8 @@ local function boardwalk(m: any, kit: any, habitat: any, folder: Instance)
 	local model: Model = kit:model("TidePools", nil)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local base = Kit.disc(cx, cz, shelf.RadiusStuds, top, shelf.ThicknessStuds, { Name = "Shelf", Color = color(shelf.Color), Material = slate, Parent = model })
+	local gate = build.Arch
+	nameArch(m, habitat, center, gate.RadiusStuds, gate.BearingDeg, gate.GapStuds, top, gate, model)
 	for _, terrace in build.Terraces do
 		Kit.disc(cx + terrace[1], cz + terrace[2], terrace[3], top + terrace[4], terrace[4] + 0.2, { Name = "Terrace", Color = color(build.TerraceColor), Material = slate, Parent = model })
 	end
