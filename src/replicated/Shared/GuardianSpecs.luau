@@ -7,7 +7,8 @@
 -- A variant's Colors replace the base's colors of the same name only.
 local GuardianSpecs = {}
 
-local VARIANT_KEYS = { Base = true, Scale = true, RaiseStuds = true, JointScales = true }
+-- AddPieces are a variant's own pieces, in its final frame (after scale, lift and growth), added to the base's.
+local VARIANT_KEYS = { Base = true, Scale = true, RaiseStuds = true, JointScales = true, AddPieces = true }
 
 local function around(point: { number }?, pivot: { number }, grow: number): { number }?
 	if not point then
@@ -131,6 +132,11 @@ local function build(guardians: { [string]: any }, kind: string): { [string]: an
 			end
 		end
 		pieces[index] = copy
+	end
+	if base ~= row and row.AddPieces then
+		for _, piece in row.AddPieces do
+			table.insert(pieces, piece)
+		end
 	end
 	spec.Pieces = pieces
 	spec.Motion = scaleMotion(base.Motion, scale)

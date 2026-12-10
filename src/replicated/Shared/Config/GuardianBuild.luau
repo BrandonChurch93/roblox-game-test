@@ -716,14 +716,17 @@ return {
 				-- Folded at its sides the wings read as rounded blobs on a turkey (G12.5 guardian rounds 1 to 3): spread half open,
 				-- flat and swept back, ending in stepped feather fingers, with a zigzag bolt along the top.
 				-- Level out to the sides they read as arms (G12.5 guardian round 4): raised into a V, broader, with bigger bolts.
-				{ Joint = "Wing", Shape = "ell", At = { -4.51, 10.8, 0.4 }, Size = { 3.6, 1.3, 3.8 }, Turn = { 0, 20, -28 }, Color = "Body", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -6.18, 11.71, 1.2 }, Size = { 6.0, 0.9, 5.2 }, Turn = { 0, 20, -28 }, Color = "Wing", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -5.5, 10.98, 3.2 }, Size = { 5.0, 0.7, 2.8 }, Turn = { 0, 30, -28 }, Color = "Wing", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -9.3, 13.45, 1.0 }, Size = { 3.0, 0.55, 1.0 }, Turn = { 0, 5, -28 }, Color = "Tip", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -9.1, 13.3, 2.3 }, Size = { 3.0, 0.55, 1.0 }, Turn = { 0, 22, -28 }, Color = "TipLight", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -8.6, 13.0, 3.5 }, Size = { 2.8, 0.55, 1.0 }, Turn = { 0, 40, -28 }, Color = "Tip", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -5.15, 11.88, 0.9 }, Size = { 3.0, 0.35, 0.8 }, Turn = { 0, -10, -28 }, Color = "Bolt", Material = "Neon", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -6.92, 12.8, 1.7 }, Size = { 3.0, 0.35, 0.8 }, Turn = { 0, 45, -28 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				-- Flat panels in a V showed their thin edge from the front: stick wings with a gap at the shoulder (loop pass 1, 5). Mantled now: thick coverts
+				-- close the shoulder, and the panels stand with their broad face forward, swept back 25 degrees, so the wings frame the body in a threat display.
+				{ Joint = "Wing", Shape = "ell", At = { -4.2, 10.7, 0.5 }, Size = { 3.6, 4.0, 2.8 }, Turn = { 0, 20, -24 }, Color = "Body", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -6.5, 11.6, 1.4 }, Size = { 6.6, 5.8, 1.1 }, Turn = { 0, 25, -28 }, Color = "Wing", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -5.8, 9.2, 1.9 }, Size = { 5.0, 3.6, 0.9 }, Turn = { 0, 30, -12 }, Color = "BodyDark", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -9.6, 14.4, 2.3 }, Size = { 3.2, 1.1, 0.6 }, Turn = { 0, 25, -50 }, Color = "Tip", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -10.2, 13.1, 2.6 }, Size = { 3.2, 1.1, 0.6 }, Turn = { 0, 25, -30 }, Color = "TipLight", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -10.3, 11.7, 2.8 }, Size = { 3.0, 1.1, 0.6 }, Turn = { 0, 25, -10 }, Color = "Tip", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -5.7, 12.3, 0.85 }, Size = { 2.8, 0.5, 0.3 }, Turn = { 0, 25, -60 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -6.7, 11.4, 1.3 }, Size = { 2.6, 0.5, 0.3 }, Turn = { 0, 25, 10 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -7.7, 10.5, 1.75 }, Size = { 2.6, 0.5, 0.3 }, Turn = { 0, 25, -60 }, Color = "Bolt", Material = "Neon", Mirror = true },
 
 				{ Joint = "Tail", Shape = "ell", At = { 0, 7.2, 4.4 }, Size = { 3.2, 2.4, 3.0 }, Color = "Body" },
 				{ Joint = "Tail", Shape = "ell", At = { 0, 6.6, 6.4 }, Size = { 1.6, 0.5, 5.2 }, Turn = { 18, 0, 0 }, Color = "Head" },
@@ -1020,7 +1023,18 @@ return {
 			RaiseStuds = 1.25,
 			-- A long tail behind a small head still read as a copy (G12.5 guardian round 4): a bigger head, a shorter tail.
 			JointScales = { Head = 1.6, Wing = 0.65, Tail = 0.75 },
-			Colors = { Body = "#7FB2EE", Brow = "#3A5C9C" },
+			Colors = { Body = "#7FB2EE", Brow = "#3A5C9C", Cheek = "#FF9DB5" },
+			-- The half size bed hid under its belly, so it read as the Whale scaled down and hovering (loop pass 1, 5): a cloud of its own,
+			-- wider than the calf, with puffs round the rim, and blushing cheeks under the eyes.
+			AddPieces = {
+				{ Joint = "Body", Shape = "ell", At = { 0, 4.6, 0.6 }, Size = { 8.5, 2.6, 10 }, Color = "Cloud" },
+				{ Joint = "Body", Shape = "ell", At = { 0, 3.7, 0.6 }, Size = { 6.0, 1.4, 8.0 }, Color = "CloudShade" },
+				{ Joint = "Body", Shape = "ball", At = { -4.4, 5.0, -1.0 }, Size = { 2.4 }, Color = "Cloud" },
+				{ Joint = "Body", Shape = "ball", At = { 4.2, 4.9, 2.2 }, Size = { 2.2 }, Color = "Cloud" },
+				{ Joint = "Body", Shape = "ball", At = { -2.6, 5.1, -4.6 }, Size = { 2.0 }, Color = "CloudShade" },
+				{ Joint = "Body", Shape = "ball", At = { 2.4, 5.0, 5.4 }, Size = { 2.2 }, Color = "Cloud" },
+				{ Joint = "Head", Shape = "ell", At = { -2.9, 6.9, -5.2 }, Size = { 1.0, 0.7, 0.4 }, Turn = { 0, 35, 0 }, Color = "Cheek", Mirror = true },
+			},
 			Name = "Sky Whale Calf",
 			ReachStuds = 6,
 		},
