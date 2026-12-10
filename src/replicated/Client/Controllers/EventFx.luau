@@ -73,6 +73,8 @@ local stork: StorkView? = nil
 local crates: { [number]: Faller } = {}
 local meteors: { [number]: Streak } = {}
 local grid: Model? = nil
+local gridLamps: { Part } = {}
+local gridLit = ""
 local raccoons: { [number]: RaccoonView } = {}
 local raccoonSync: { [number]: CFrame } = {}
 local markerIds: { [string]: boolean } = {}
@@ -558,6 +560,82 @@ end
 -- Grand Prix: the start grid
 --------------------------------------------------------------------------------
 
+local function slotNumber(pad: Part, index: number)
+	local look = LOOK.Grid.Pad
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = look.PixelsPerStud
+	gui.Parent = pad
+	Make.new("TextLabel", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Text = tostring(index),
+		FontFace = Theme.font(look.Font),
+		TextSize = look.NumberPx,
+		TextColor3 = Theme.color(look.Number),
+	}, gui)
+end
+
+-- A pennant points down: two right-angled wedge halves meet on its center line.
+local function pennant(at: CFrame, tint: Color3, parent: Instance)
+	local size = LOOK.Grid.Bunting.PennantStuds
+	local half = Vector3.new(size[1], size[2], size[3] / 2)
+	for _, side in { 1, -1 } do
+		local turn = if side > 0 then CFrame.Angles(math.pi, 0, 0) else CFrame.Angles(0, 0, math.pi)
+		piece("Pennant", half, tint, parent, { Shape = Enum.PartType.Wedge, CFrame = at * CFrame.new(0, -size[2] / 2, side * size[3] / 4) * turn })
+	end
+end
+
+local function flag(base: Vector3, inward: Vector3, facing: Vector3, parent: Instance)
+	local look = LOOK.Grid.Flag
+	local pole = look.PoleStuds
+	piece("FlagPole", Vector3.new(pole[2], pole[1], pole[1]), color(look.Pole), parent, {
+		Shape = Enum.PartType.Cylinder,
+		CFrame = CFrame.new(base + Vector3.new(0, pole[2] / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+	})
+	local square = look.SquareStuds
+	local dark, light = color(look.Dark), color(look.Light)
+	for r = 1, look.Squares[2] do
+		for c = 1, look.Squares[1] do
+			local at = base + Vector3.new(0, pole[2] - (r - 0.5) * square, 0) + inward * (pole[1] / 2 + (c - 0.5) * square)
+			piece("Check", Vector3.new(square, square, 0.1), if (r + c) % 2 == 0 then dark else light, parent, { CFrame = CFrame.lookAt(at, at + facing) })
+		end
+	end
+end
+
+local function startLights(base: Vector3, inward: Vector3, facing: Vector3, parent: Instance)
+	local look = LOOK.Grid.Lights
+	local size = look.HousingStuds
+	local center = base + Vector3.new(0, LOOK.Grid.Flag.PoleStuds[2] * look.AtShare, 0) + inward * (LOOK.Grid.Flag.PoleStuds[1] / 2 + size[1] / 2)
+	piece("Lights", Vector3.new(size[1], size[2], size[3]), color(look.Housing), parent, { CFrame = CFrame.lookAt(center, center + facing) })
+	for index = 1, look.Lamps do
+		local at = center - facing * (size[3] / 2) + Vector3.new(0, size[2] / 2 - (index - 0.5) * size[2] / look.Lamps, 0)
+		table.insert(gridLamps, piece("Lamp", Vector3.one * look.LampStuds, color(look.Off), parent, { Shape = Enum.PartType.Ball, CFrame = CFrame.new(at) }))
+	end
+end
+
+local function bunting(from: Vector3, back: Vector3, spans: number, parent: Instance)
+	local look = LOOK.Grid.Bunting
+	local post = look.PostStuds
+	local up = Vector3.new(0, post[2], 0)
+	local count = 0
+	for span = 1, spans do
+		local a = from + back * ((span - 1) / spans) + up
+		local b = from + back * (span / spans) + up
+		piece("Post", Vector3.new(post[2], post[1], post[1]), color(look.Post), parent, {
+			Shape = Enum.PartType.Cylinder,
+			CFrame = CFrame.new(b - up / 2) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		piece("String", Vector3.new(look.LineStuds, look.LineStuds, (b - a).Magnitude), color(look.Post), parent, { CFrame = CFrame.lookAt((a + b) / 2, b) })
+		for step = 1, look.Pennants do
+			count += 1
+			local at = a:Lerp(b, (step - 0.5) / look.Pennants)
+			pennant(CFrame.lookAt(at, b), color(look.Colors[(count - 1) % #look.Colors + 1]), parent)
+		end
+	end
+end
+
 local function buildGrid(info: any): Model?
 	local data = info.Grid
 	if type(data) ~= "table" then
@@ -567,6 +645,7 @@ local function buildGrid(info: any): Model?
 	local play = PLAY.GrandPrix
 	local ground = Vector3.new(data[1], data[2], data[3])
 	local facing = Vector3.new(data[4], 0, data[5]).Unit
+	local right = facing:Cross(Vector3.yAxis).Unit
 	local model = Instance.new("Model")
 	model.Name = "StartGrid"
 	local line = color(look.Line)
@@ -579,9 +658,54 @@ local function buildGrid(info: any): Model?
 			piece("Side", Vector3.new(look.LineStuds, 0.1, length), line, model, { CFrame = frame * CFrame.new(side * width / 2, 0, 0) })
 		end
 		piece("Front", Vector3.new(width, 0.1, look.LineStuds), line, model, { CFrame = frame * CFrame.new(0, 0, -length / 2) })
+		local pad = piece("Pad", Vector3.new(width, 0.04, length), Theme.color(look.Pad.Fill), model, { CFrame = frame * CFrame.new(0, -0.04, 0), Transparency = look.Pad.Transparency })
+		slotNumber(pad, index)
+	end
+	local rows = math.ceil(play.MaxRacers / play.GridColumns)
+	local outer = (play.GridColumns - 1) / 2 * play.GridAcrossStuds + width / 2 + look.OutsideStuds
+	local depth = play.GridBackStuds + (rows - 1) * play.GridRowStuds + length / 2
+	for _, side in { -1, 1 } do
+		local base = ground + right * side * outer
+		flag(base, -right * side, facing, model)
+		if side < 0 then
+			startLights(base, -right * side, facing, model)
+		end
+		bunting(base, -facing * depth, rows, model)
 	end
 	model.Parent = folder
 	return model
+end
+
+local function lightGrid(info: any, now: number)
+	local look = LOOK.Grid.Lights
+	local lit, tint = look.Lamps, look.Ready
+	if info.Phase == "racing" and type(info.GoAt) == "number" then
+		if now >= info.GoAt then
+			tint = look.Go
+		else
+			lit = math.clamp(look.Lamps - math.ceil(info.GoAt - now) + 1, 0, look.Lamps)
+			tint = look.Count
+		end
+	end
+	local key = `{lit}{tint}`
+	if key == gridLit then
+		return
+	end
+	gridLit = key
+	for index, lamp in gridLamps do
+		local on = index <= lit
+		lamp.Color = color(if on then tint else look.Off)
+		lamp.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	end
+end
+
+local function dropGrid()
+	if grid then
+		grid:Destroy()
+		grid = nil
+	end
+	table.clear(gridLamps)
+	gridLit = ""
 end
 
 local function renderGrid(info: any, now: number)
@@ -589,8 +713,10 @@ local function renderGrid(info: any, now: number)
 	if keep and not grid then
 		grid = buildGrid(info)
 	elseif not keep and grid then
-		grid:Destroy()
-		grid = nil
+		dropGrid()
+	end
+	if grid then
+		lightGrid(info, now)
 	end
 end
 
@@ -802,10 +928,7 @@ local function clearViews()
 		end
 	end
 	table.clear(meteors)
-	if grid then
-		grid:Destroy()
-		grid = nil
-	end
+	dropGrid()
 	for _, view in raccoons do
 		view.Model:Destroy()
 	end

@@ -618,6 +618,13 @@ return {
 			Lift = 0.06,
 			SlotShare = { 0.75, 0.8 },
 			KeepAfterGoSeconds = 4,
+			-- Theme roles, so the pads match the Grand Prix pill.
+			Pad = { Fill = "Sun", Number = "Ink", Transparency = 0.2, Font = "Display", PixelsPerStud = 20, NumberPx = 150 },
+			-- Flags and bunting stand this far outside the outer slot edge.
+			OutsideStuds = 3,
+			Flag = { PoleStuds = { 0.5, 18 }, Pole = "#F2EDE4", Squares = { 5, 3 }, SquareStuds = 1.5, Dark = "#2B2D3A", Light = "#F2EDE4" },
+			Lights = { HousingStuds = { 1.8, 5.4, 1.2 }, Housing = "#2B2D3A", AtShare = 0.55, LampStuds = 1.3, Lamps = 3, Off = "#5A4652", Ready = "#FF4A4A", Count = "#FFB23D", Go = "#4ADE80" },
+			Bunting = { PostStuds = { 0.3, 6.5 }, Post = "#F2EDE4", LineStuds = 0.12, Pennants = 4, PennantStuds = { 0.08, 1.6, 1.3 }, Colors = { "#FFD23F", "#FF6B5B", "#5BB8FF", "#4FD67B" } },
 		},
 		Marker = {
 			BeaconHeightStuds = 260,
