@@ -90,6 +90,51 @@ function EventProps.crate(district: string?, smoke: boolean): Model
 	return model
 end
 
+-- A scorched disc ringed with rocks, a few glowing embers and a tall beacon round a landed meteor egg; pivot is the ground at its middle.
+function EventProps.crater(): Model
+	local c = LOOK.Crater
+	local model = Instance.new("Model")
+	model.Name = "Crater"
+	local scorch = part("Scorch", Vector3.new(c.ScorchStuds[2], c.ScorchStuds[1], c.ScorchStuds[1]), c.Scorch, model, {
+		CFrame = CFrame.new(0, c.ScorchStuds[2] / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		CastShadow = false,
+		CanQuery = false,
+	})
+	scorch.Shape = Enum.PartType.Cylinder
+	model.PrimaryPart = scorch
+	scorch.PivotOffset = CFrame.Angles(0, 0, -math.pi / 2) * CFrame.new(0, -c.ScorchStuds[2] / 2, 0)
+	local reach = c.ScorchStuds[1] / 2
+	for index = 1, c.RimRocks do
+		local angle = (index - 1) / c.RimRocks * 2 * math.pi
+		local size = c.RockStuds[1 + (index - 1) % #c.RockStuds]
+		local rock = part("Rim", Vector3.new(size, size * 0.7, size), c.Rim, model, {
+			CFrame = CFrame.new(math.cos(angle) * reach, size * 0.2, math.sin(angle) * reach) * CFrame.Angles(0, angle, 0.3),
+			CanQuery = false,
+		})
+		ellipsoid(rock)
+	end
+	for index = 1, c.Embers do
+		local angle = (index - 0.5) / c.Embers * 2 * math.pi
+		local ember = part("Ember", Vector3.one * c.EmberStuds, c.Ember, model, {
+			CFrame = CFrame.new(math.cos(angle) * reach * 0.55, c.EmberStuds * 0.3, math.sin(angle) * reach * 0.55),
+			Material = Enum.Material.Neon,
+			CastShadow = false,
+			CanQuery = false,
+		})
+		ellipsoid(ember)
+	end
+	local beam = c.Beacon
+	local beacon = part("Beacon", Vector3.new(beam.HeightStuds, beam.Studs, beam.Studs), c.Ember, model, {
+		CFrame = CFrame.new(0, beam.HeightStuds / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		Material = Enum.Material.Neon,
+		Transparency = beam.Transparency,
+		CastShadow = false,
+		CanQuery = false,
+	})
+	beacon.Shape = Enum.PartType.Cylinder
+	return model
+end
+
 -- A striped canopy of panels round a top, with cords down to where the crate hangs; pivot is the hang point.
 function EventProps.parachute(): Model
 	local p = LOOK.Parachute

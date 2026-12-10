@@ -32,7 +32,7 @@ local World = require(Config.World) :: any
 local EventFx = {}
 
 type Faller = { Model: Model, Chute: Model?, Landed: boolean, Gone: boolean }
-type Streak = { Head: Part, Landed: boolean }
+type Streak = { Head: Part, Landed: boolean, Crater: Model? }
 type RaccoonView = {
 	Id: number,
 	Model: Model,
@@ -505,7 +505,20 @@ local function renderMeteors(info: any, now: number)
 	for index, meteor in info.Meteors or {} do
 		local from, to = vector(meteor.From), vector(meteor.To)
 		local view = meteors[index]
-		if not (from and to) or now < meteor.FallAt or (view and view.Landed) then
+		-- A landed, untaken meteor egg sits in a scorched crater under a beacon: alone on the road it read as nothing (loop pass 1, Meteor Shower 5).
+		if view and view.Landed then
+			if meteor.Taken and view.Crater then
+				view.Crater:Destroy()
+				view.Crater = nil
+			elseif not meteor.Taken and not view.Crater and to then
+				local crater = EventProps.crater()
+				crater:PivotTo(CFrame.new(to))
+				crater.Parent = folder
+				view.Crater = crater
+			end
+			continue
+		end
+		if not (from and to) or now < meteor.FallAt then
 			continue
 		end
 		if not view then
@@ -757,6 +770,9 @@ local function clearViews()
 	table.clear(crates)
 	for _, streak in meteors do
 		streak.Head:Destroy()
+		if streak.Crater then
+			streak.Crater:Destroy()
+		end
 	end
 	table.clear(meteors)
 	if grid then

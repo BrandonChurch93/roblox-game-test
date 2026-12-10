@@ -528,6 +528,18 @@ return {
 			Beacon = { HeightStuds = 40, Studs = 1.4, Transparency = 0.55 },
 			Smoke = { Rate = 5, SizeStuds = { 2.5, 7 }, LifeSeconds = { 3, 4.2 }, Speed = { 7, 10 }, Transparency = { 0.25, 1 }, Spread = 12 },
 		},
+		-- The ground round a landed meteor egg until it is taken: a scorched disc, rim rocks, glowing embers and a beacon to find it by.
+		Crater = {
+			Scorch = "#3A3340",
+			ScorchStuds = { 9, 0.12 },
+			Rim = "#6B5A52",
+			RimRocks = 7,
+			RockStuds = { 1.4, 1.0, 1.2 },
+			Ember = "#FF7A2A",
+			Embers = 4,
+			EmberStuds = 0.6,
+			Beacon = { HeightStuds = 40, Studs = 1.4, Transparency = 0.55 },
+		},
 		Parachute = {
 			Panels = 8,
 			RadiusStuds = 5,
