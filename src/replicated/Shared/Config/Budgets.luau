@@ -10,7 +10,8 @@ return {
 	PetsRenderedMax = 120,
 	-- Followers of other players beyond this many are not built; the local player's own always are.
 	FollowersRenderedMax = 24,
-	PetParts = { Min = 14, Max = 28, HighMax = 40, HighRarities = { Mythic = true, Secret = true } },
+	-- Max 30 from 28: the eye rim on near black pets adds two small parts (Phase 17).
+	PetParts = { Min = 14, Max = 30, HighMax = 42, HighRarities = { Mythic = true, Secret = true } },
 	EggParts = { Max = 32 },
 	GuardianParts = { Min = 60, Max = 140 },
 	PersonParts = { Min = 16, Max = 48 },
