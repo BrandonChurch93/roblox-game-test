@@ -262,7 +262,10 @@ local function showNext()
 		{ Width = 1, Transparency = COMPONENT.RevealRayBaseTransparency },
 		{ Width = COMPONENT.RevealRayCoreWidth / COMPONENT.RevealRayWidth, Transparency = 0 },
 	}
+	local prism: { string }? = COMPONENT.RevealPrismRoles[rarity]
 	for index = 1, rayCount do
+		-- Secret's violet light alone read close to Epic's; its rays run through the palette so it outranks every tier.
+		local rayColor = if prism then Theme.color(prism[(index - 1) % #prism + 1]) else rarityColor
 		local holder = Make.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -286,7 +289,7 @@ local function showNext()
 					AnchorPoint = Vector2.new(0.5, if top then 1 else 0),
 					Position = UDim2.fromScale(0.5, if top then 1 else 0),
 					Size = UDim2.fromScale(piece.Width, 1),
-					BackgroundColor3 = rarityColor,
+					BackgroundColor3 = rayColor,
 					BackgroundTransparency = piece.Transparency,
 					BorderSizePixel = 0,
 				}, beam)

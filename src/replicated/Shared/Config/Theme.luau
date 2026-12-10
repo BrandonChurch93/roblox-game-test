@@ -681,6 +681,7 @@ return {
 		RevealScrimTransparency = 0.55,
 		-- The reveal's rays, halo, rings and rim by rarity, where the rarity's pill color would read as gray light.
 		RevealGlowRoles = { Secret = "Violet" },
+		RevealPrismRoles = { Secret = { "Coral", "Sun", "Mint", "Sky", "Violet" } },
 		RevealRingStroke = 6,
 		RevealRingFrom = 0.5,
 		RevealRingTo = 1.15,
