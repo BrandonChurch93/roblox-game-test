@@ -67,6 +67,9 @@ local function topper(config: any, crown: { any }, rule: any): { any }
 			copy.Size = { piece.Size[1] * rule.Scale, piece.Size[2] * rule.Scale, piece.Size[3] * rule.Scale }
 			if rule.ColorHex then
 				copy.ColorHex = rule.ColorHex
+			elseif rule.Dim and piece.ColorHex then
+				local h, s, v = Color3.fromHex(piece.ColorHex):ToHSV()
+				copy.ColorHex = "#" .. Color3.fromHSV(h, s, v * rule.Dim):ToHex()
 			end
 			if rule.Glow ~= nil then
 				copy.Glow = rule.Glow
@@ -84,7 +87,18 @@ local function districtLook(config: any, district: string, kind: string): any
 		return look
 	end
 	look = table.clone(look)
-	look.Crown = topper(config, lookOf(config, district, "Day").Crown or {}, rule)
+	local day = lookOf(config, district, "Day")
+	look.Crown = topper(config, day.Crown or {}, rule)
+	if rule.BeltFromDay and look.Belt and day.BodyHex then
+		look.Belt = table.clone(look.Belt)
+		look.Belt.ColorHex = day.BodyHex
+	end
+	if rule.Shell and day.BodyHex then
+		look.BodyHex = "#" .. Color3.fromHex(day.BodyHex):Lerp(Color3.fromHex(rule.Shell.MixHex), rule.Shell.Share):ToHex()
+	end
+	if rule.CrackFromNight then
+		look.CrackHex = lookOf(config, district, "Night").SpeckleHex or look.CrackHex
+	end
 	return look
 end
 
@@ -338,7 +352,7 @@ local function build(m: any, kit: any, id: string, kind: string, look: any, pale
 			beam.Transparency = NumberSequence.new(keys)
 			beam.Width0 = shaft.Width[1]
 			beam.Width1 = shaft.Width[2]
-			beam.LightEmission = 1
+			beam.LightEmission = shaft.LightEmission
 			beam.FaceCamera = true
 			beam.Segments = 1
 			beam.Parent = hub

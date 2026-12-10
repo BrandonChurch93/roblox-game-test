@@ -116,7 +116,8 @@ return {
 			Light = { Range = 10, Brightness = 1.3, LiftStuds = 1.1, ColorHex = "#FFD45A" },
 			Sparkle = { Rate = 6, Lifetime = { 0.8, 1.4 }, Speed = { 0.6, 1.4 }, Size = { 0.3, 0 } },
 			-- Wider, brighter shafts outshone the egg up close; at widths 1 to 2 and 70 studs tall they washed out every egg beside a Golden one (loop pass 1).
-			Shaft = { Count = 3, HeightStuds = 40, LeanDeg = 10, Width = { 0.35, 0.9 }, Transparency = { 0.55, 0.85, 1 }, ColorHex = "#FFC21A", SpinSeconds = 6 },
+			-- At 40 studs, 0.9 wide and fully lit the shafts still greyed the eggs behind them (attempt 1): inside the egg's width, half as tall, softer.
+			Shaft = { Count = 3, HeightStuds = 22, LeanDeg = 10, Width = { 0.3, 0.7 }, Transparency = { 0.62, 0.88, 1 }, LightEmission = 0.6, ColorHex = "#FFC21A", SpinSeconds = 6 },
 		},
 		Meteor = {
 			-- Basalt read as a real rock among toy eggs, warm charcoal as chocolate, plum brown as black at night, #74485E as mud, and #7E3A8E as plain purple by day and the Night egg's blue at night: a true magenta under slate rock lumps.
@@ -151,13 +152,15 @@ return {
 	},
 
 	-- A district's Golden, Moonlit and Meteor eggs wear its Day egg's topper in place of the kind's own crown: with one crown per kind the 39 eggs read as about fifteen (loop pass 1 egg sheet, 5).
-	-- The shell, belt, bands, lumps, cracks and effects still say the kind. The Moonlit topper is moonlight cream. Pieces lower than ScaleAboveStuds under the top (leaves at the nest) keep their place and color.
+	-- The shell, belt, bands, lumps, cracks and effects still say the kind. Dim scales the topper's brightness; ColorHex would paint it one color. Pieces lower than ScaleAboveStuds under the top (leaves at the nest) keep their place and color.
 	Toppers = {
 		ScaleAboveStuds = -1,
-		Golden = { Scale = 1.2 },
-		-- A Neon topper bloomed into a white blob on the sheet: matte cream, lit by the egg's own light.
-		Night = { Scale = 1.2, ColorHex = "#EFE4B8", Glow = false },
-		Meteor = { Scale = 1.2 },
+		-- With the topper alone the Golden and Meteor eggs were one egg in every district (attempt 1, 6): the Golden belt takes the Day shell's color,
+		-- the Meteor shell is the Day shell darkened toward night slate, and its cracks glow in the district's Moonlit star color.
+		Golden = { Scale = 1.2, BeltFromDay = true },
+		-- A Neon topper bloomed into a white blob; one cream lost the skyline, the tree and the flame: the topper keeps its colors, dimmed for the night.
+		Night = { Scale = 1.2, Dim = 0.7 },
+		Meteor = { Scale = 1.2, Shell = { MixHex = "#2A2638", Share = 0.5 }, CrackFromNight = true },
 	},
 
 	-- Every Moonlit egg's shell, stars and light take the district's night tone.
@@ -283,9 +286,10 @@ return {
 			},
 		},
 		skyport = {
-			-- An airliner: a white shell with a row of slate windows, an orange stripe and a tail fin on top.
+			-- An airliner: a sky blue shell with a row of slate windows, an orange stripe and a tail fin on top.
+			-- White #EEF2F7 washed out on the cream sheet floor and the topper read as nothing (attempt 1).
 			Day = {
-				BodyHex = "#EEF2F7",
+				BodyHex = "#6FB2F2",
 				Skin = false,
 				Light = { Range = 6, Brightness = 1, ColorHex = "#FFF2E0", LiftStuds = 1.4 },
 				Bands = {
@@ -335,7 +339,8 @@ return {
 		cloud = {
 			-- A periwinkle shell resting in a ring of cloud puffs, a glowing gold star standing on top.
 			Day = {
-				BodyHex = "#AFC6FF",
+				-- #AFC6FF read as a pale fogged lavender (attempt 1).
+				BodyHex = "#86A6FF",
 				Skin = false,
 				Light = { Range = 6, Brightness = 1.1, ColorHex = "#FFF4D0", LiftStuds = 1.6 },
 				-- Two rings of even puffs read as pearls: three overlapping rings low on the shell make one cloud collar.
