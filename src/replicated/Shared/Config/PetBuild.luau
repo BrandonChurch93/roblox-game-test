@@ -97,9 +97,10 @@ return {
 	Follow = {
 		Formation = { { -1, 1 }, { 1, 1 }, { 0, 2 }, { -1, 3 }, { 1, 3 }, { 0, 4 }, { -1, 5 } },
 		BehindStuds = 4.5,
-		SideStuds = 3.2,
+		-- A little wider and a little quicker: the pets drew level or trailed off to one side as a loose group (loop pass 1, follower motion 6).
+		SideStuds = 3.8,
 		RowStuds = 4,
-		Spring = { Hz = 1.6, Damping = 0.8 },
+		Spring = { Hz = 2, Damping = 0.8 },
 		MaxSpeed = 70,
 		SnapStuds = 60,
 		MoveSpeedMin = 1.2,
@@ -111,7 +112,8 @@ return {
 		HopStuds = 1.4,
 		HopSeconds = 0.32,
 		FallSharpness = 14,
-		HoverLiftStuds = 2.2,
+		-- Over a pillar or a planter the ground ray finds its top: at 2.2 a flyer sank onto a pillar's ball cap.
+		HoverLiftStuds = 3.4,
 		TurnSharpness = 9,
 		RayUpStuds = 4,
 		RayDownStuds = 24,
