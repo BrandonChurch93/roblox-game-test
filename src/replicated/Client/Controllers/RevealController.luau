@@ -38,7 +38,8 @@ local TAU = 2 * math.pi
 local GLOW_EGG_SHARE: number = COMPONENT.RevealGlowEggShare
 local START_ANGLE = math.rad(COMPONENT.ViewportStartAngle)
 local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
-local TIERS: { { Rays: number, RayLength: number, Glow: number, Rings: number, Sparks: number, Rim: boolean, Spill: boolean, WideBanner: boolean } } = COMPONENT.RevealTiers
+local TIERS: { { Rays: number, RayLength: number, RayWidth: number, Glow: number, Rings: number, Sparks: number, Rim: boolean, Spill: boolean, WideBanner: boolean, Scrim: number } } =
+	COMPONENT.RevealTiers
 local ROOM: number = COMPONENT.RevealViewportRoom
 local MAX_GLOW = 0
 for _, row in TIERS do
@@ -184,7 +185,8 @@ local function showNext()
 		screens.Visible = false
 		heldScreens = true
 	end
-	Motion.tween(scrim, Theme.Motion.Base, { BackgroundTransparency = COMPONENT.RevealScrimTransparency })
+	local tier = TIERS[math.clamp(Preview.rarityOrder(hatch.Pet), 1, #TIERS)]
+	Motion.tween(scrim, Theme.Motion.Base, { BackgroundTransparency = tier.Scrim })
 	HudController.setHidden(HUD_KEY, true)
 	Sfx.duck(HUD_KEY, true)
 	hideAvatar(true)
@@ -204,7 +206,6 @@ local function showNext()
 	}, root)
 	Make.list(column, "V", COMPONENT.RevealStageGap, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
-	local tier = TIERS[math.clamp(Preview.rarityOrder(hatch.Pet), 1, #TIERS)]
 	local fieldSize: number = COMPONENT.RevealGlowSize
 	local stageSize: number = fieldSize * tier.Glow * COMPONENT.RevealModelDiscShare
 	-- The layout box holds the largest tier's field and halo, so the card sits in the same place for every tier; only the long rays pass behind it.
@@ -269,7 +270,7 @@ local function showNext()
 		local holder = Make.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(COMPONENT.RevealRayWidth, (inner + rayLength) * 2),
+			Size = UDim2.fromOffset(COMPONENT.RevealRayWidth * tier.RayWidth, (inner + rayLength) * 2),
 			Rotation = (index - 1) * 180 / rayCount,
 		}, rays)
 		for _, top in { true, false } do

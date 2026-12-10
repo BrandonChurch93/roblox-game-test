@@ -668,17 +668,17 @@ return {
 		RevealFuseTurns = 1.25,
 		RevealContinueSeconds = 0.6,
 		RevealGlowEggShare = 0.6,
+		-- Common to Secret. A light scrim keeps the bright town showing behind the reveal, as on reference board 06; a dark one made every tier gloomy.
+		-- So the scrim deepens and the rays thicken a step per tier: with one scrim and one ray width Mythic read weaker than Legendary (loop pass 1, reveal Mythic 5).
 		RevealTiers = {
-			{ Rays = 0, RayLength = 0, Glow = 0.82, Rings = 0, Sparks = 0, Rim = true, Spill = false, WideBanner = false },
-			{ Rays = 0, RayLength = 0, Glow = 0.85, Rings = 0, Sparks = 0, Rim = true, Spill = false, WideBanner = false },
-			{ Rays = 4, RayLength = 110, Glow = 0.9, Rings = 1, Sparks = 0, Rim = true, Spill = false, WideBanner = false },
-			{ Rays = 6, RayLength = 220, Glow = 0.95, Rings = 1, Sparks = 10, Rim = true, Spill = false, WideBanner = false },
-			{ Rays = 6, RayLength = 300, Glow = 1, Rings = 2, Sparks = 16, Rim = true, Spill = true, WideBanner = true },
-			{ Rays = 7, RayLength = 340, Glow = 1, Rings = 3, Sparks = 20, Rim = true, Spill = true, WideBanner = true },
-			{ Rays = 8, RayLength = 380, Glow = 1, Rings = 3, Sparks = 24, Rim = true, Spill = true, WideBanner = true },
+			{ Rays = 0, RayLength = 0, RayWidth = 1, Glow = 0.82, Rings = 0, Sparks = 0, Rim = true, Spill = false, WideBanner = false, Scrim = 0.62 },
+			{ Rays = 0, RayLength = 0, RayWidth = 1, Glow = 0.85, Rings = 0, Sparks = 0, Rim = true, Spill = false, WideBanner = false, Scrim = 0.6 },
+			{ Rays = 4, RayLength = 110, RayWidth = 1, Glow = 0.9, Rings = 1, Sparks = 0, Rim = true, Spill = false, WideBanner = false, Scrim = 0.55 },
+			{ Rays = 6, RayLength = 220, RayWidth = 1.1, Glow = 0.95, Rings = 1, Sparks = 10, Rim = true, Spill = false, WideBanner = false, Scrim = 0.5 },
+			{ Rays = 6, RayLength = 300, RayWidth = 1.2, Glow = 1, Rings = 2, Sparks = 16, Rim = true, Spill = true, WideBanner = true, Scrim = 0.46 },
+			{ Rays = 8, RayLength = 360, RayWidth = 1.45, Glow = 1, Rings = 3, Sparks = 20, Rim = true, Spill = true, WideBanner = true, Scrim = 0.38 },
+			{ Rays = 9, RayLength = 400, RayWidth = 1.55, Glow = 1, Rings = 3, Sparks = 24, Rim = true, Spill = true, WideBanner = true, Scrim = 0.34 },
 		},
-		-- A light scrim keeps the bright town showing behind the reveal, as on reference board 06; a dark one made every tier gloomy.
-		RevealScrimTransparency = 0.55,
 		-- The reveal's rays, halo, rings and rim by rarity, where the rarity's pill color would read as gray light.
 		RevealGlowRoles = { Secret = "Violet" },
 		RevealPrismRoles = { Secret = { "Coral", "Sun", "Mint", "Sky", "Violet" } },
