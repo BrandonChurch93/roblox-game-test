@@ -521,6 +521,36 @@ local function downtown(m: any, kit: any, habitat: any, folder: Instance)
 		end
 	end
 
+	local arch = build.Arches
+	for _, bearing in edge.GapBearingsDeg do
+		local outward = Kit.direction(bearing)
+		local tangent = UP:Cross(outward).Unit
+		local mouth = center + outward * edge.RadiusStuds
+		local halfSpan = edge.GapStuds / 2 + arch.PostStuds / 2
+		for _, side in { -1, 1 } do
+			local foot = mouth + tangent * side * halfSpan
+			Kit.column(Vector3.new(foot.X, lawn, foot.Z), arch.HeightStuds, arch.PostStuds, { Name = "ArchPost", Color = color(arch.Post), Parent = garden })
+		end
+		local beamAt = Vector3.new(mouth.X, lawn + arch.HeightStuds + arch.BeamStuds[1] / 2, mouth.Z)
+		Kit.part({ Name = "ArchBeam", Size = Vector3.new(halfSpan * 2 + arch.PostStuds * 2, arch.BeamStuds[1], arch.BeamStuds[2]), CFrame = CFrame.lookAt(beamAt, beamAt + outward), Color = color(arch.Beam), Parent = garden })
+		local s = arch.SignStuds
+		local signAt = beamAt + UP * (arch.BeamStuds[1] / 2 + s[2] / 2)
+		local board = Kit.part({ Name = "ArchSign", Size = Vector3.new(s[1], s[2], s[3]), CFrame = CFrame.lookAt(signAt, signAt + outward), Color = color(arch.Board), Tag = "NeonSign", Parent = garden })
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			m.Props.signFace(m, board, face, habitat.Name, Palette.SignText)
+		end
+		local barAt = signAt + UP * (s[2] / 2 + arch.LightBarStuds / 2)
+		Kit.part({ Name = "ArchLightBar", Size = Vector3.new(s[1], arch.LightBarStuds, s[3] * 0.6), CFrame = CFrame.lookAt(barAt, barAt + outward), Color = color(arch.LightBar), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = garden })
+	end
+
+	local cat = build.CatBed
+	local bx, bz = cat.At[1], cat.At[2]
+	Kit.disc(cx + bx, cz + bz, cat.DiameterStuds / 2, lawn + cat.RimStuds, cat.RimStuds, { Name = "CatBed", Color = color(cat.Rim), Parent = garden })
+	Kit.disc(cx + bx, cz + bz, cat.DiameterStuds / 2 - cat.RimStuds / 2, lawn + cat.RimStuds + 0.05, cat.CushionStuds, { Name = "CatCushion", Color = color(cat.Cushion), Decor = true, Parent = garden })
+	local bowl = cat.BowlStuds
+	Kit.disc(cx + cat.Bowl[1], cz + cat.Bowl[2], bowl[1] / 2, lawn + bowl[2], bowl[2], { Name = "CatBowl", Color = color(cat.BowlColor), Parent = garden })
+	Kit.ball(at(cat.Bowl[1], cat.Bowl[2], lawn + bowl[2]), bowl[1] * 0.6, { Name = "CatFood", Color = color(cat.Fish), Decor = true, CastShadow = false, Parent = garden })
+
 	local pergola = build.Pergola
 	local px, pz = pergola.Center[1], pergola.Center[2]
 	local hx, hz = pergola.SizeStuds[1] / 2, pergola.SizeStuds[2] / 2

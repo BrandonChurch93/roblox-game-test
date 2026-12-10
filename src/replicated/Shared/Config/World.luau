@@ -421,6 +421,9 @@ return {
 			Loft = { BodyStuds = { 8, 5, 6 }, LegStuds = 4, RoofStuds = { 9, 0.6, 7 }, Slots = 3, SlotStuds = { 1.4, 1, 0.2 }, PerchStuds = 0.3 },
 			Nests = { { 0, -38 }, { 38, -6 }, { -38, 2 }, { -26, 26 }, { -16, -16 }, { 28, -20 }, { 6, 36 }, { 12, 2 } },
 			GuardianPosts = { { -12, -36 } },
+			-- An arch with the garden's name over every opening, and Big Tom's bed and bowl by his post: the roof read as a park, not a guarded place (W08, loop pass 1).
+			Arches = { PostStuds = 1, HeightStuds = 10, BeamStuds = { 1, 1.4 }, SignStuds = { 14, 2.6, 0.5 }, Post = "Wood", Beam = "Wood", Board = "SignBoard", LightBar = "WindowLit", LightBarStuds = 0.3 },
+			CatBed = { At = { -12, -42 }, DiameterStuds = 9, RimStuds = 1.6, CushionStuds = 0.9, Rim = "Wood", Cushion = "Awning.1", Bowl = { -4, -44 }, BowlStuds = { 2.4, 0.8 }, BowlColor = "Awning.4", Fish = "Blossom.2" },
 			-- A roof garden has no street lamps near it: lanterns on the path ring, one each side of every opening, light the nests at night.
 			Lanterns = { RadiusStuds = 59, BearingsDeg = { 33, 57, 123, 147, 213, 237, 303, 327 } },
 			-- Two strings of bulbs cross under the pergola, corner to corner.
