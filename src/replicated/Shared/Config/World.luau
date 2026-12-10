@@ -235,7 +235,8 @@ return {
 		Dressing = {
 			BenchInsetStuds = 4,
 			BinStepStuds = 4.6,
-			Bunting = { AttachStuds = 14, SagStuds = 3, EveryStuds = 2.2, SizeStuds = { 1.4, 1.8, 0.1 }, WireStuds = 0.08, Wire = "MetalDark", Colors = { "Awning.1", "Awning.2", "Awning.3", "Awning.4" } },
+			-- Bulbs on the bunting: at night the pier was dark but for the wheel (W10 night, loop pass 2).
+			Bunting = { AttachStuds = 14, SagStuds = 3, EveryStuds = 2.2, SizeStuds = { 1.4, 1.8, 0.1 }, WireStuds = 0.08, Wire = "MetalDark", Colors = { "Awning.1", "Awning.2", "Awning.3", "Awning.4" }, Bulbs = { EveryStuds = 4.4, Studs = 0.9, DropStuds = 0.3, Colors = { "WindowLit", "Blossom.2", "Blossom.3", "Awning.2" } } },
 		},
 	},
 	-- Roads that are not axis-aligned streets (Shared/PathRoads, BuildPaths): the bridges, Redwood Road past its flat piece, the landing link and Caldera Road.

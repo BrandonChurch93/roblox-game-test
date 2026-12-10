@@ -668,6 +668,21 @@ function Props.pennants(m: Modules, parent: Instance, a: Vector3, b: Vector3, sp
 			Parent = parent,
 		})
 	end
+	-- Optional bulbs between the flags, tagged NeonSign so the night switch lights them.
+	local bulbs = spec.Bulbs
+	if bulbs then
+		local lit = math.floor((b - a).Magnitude / bulbs.EveryStuds)
+		for index = 1, lit - 1 do
+			Kit.ball(hang(index / lit) - UP * bulbs.DropStuds, bulbs.Studs, {
+				Name = "Bulb",
+				Color = color(bulbs.Colors[index % #bulbs.Colors + 1]),
+				Tag = "NeonSign",
+				Decor = true,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	end
 end
 
 -- A shipping container standing on frame, long along the frame's X, its doors at +X. color is a hex value.

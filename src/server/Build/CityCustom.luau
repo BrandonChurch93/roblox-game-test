@@ -985,6 +985,9 @@ function Custom.lifeguard(lot: Lot, _helpers: Helpers)
 	wall(win[1], cz0, cx, cz0 + wt, 0, height)
 	wall(-win[1], cz0, win[1], cz0 + wt, 0, win[2])
 	wall(-win[1], cz0, win[1], cz0 + wt, win[3], height)
+	-- Glass in the window, always lit at night: the beach had no light of its own after dark (W10 night, loop pass 2).
+	local pane = lot.box(-win[1], cz0 + wt * 0.3, win[1], cz0 + wt * 0.7, deckTop + win[2], deckTop + win[3], { Name = "Window", Color = lot.color("WindowDay"), Transparency = 0.45, CastShadow = false, Tag = "LitWindow" })
+	pane:SetAttribute("AlwaysLit", true)
 	local door = t.Door
 	wall(-cx, cz1 - wt, -door.HalfStuds, cz1, 0, height)
 	wall(door.HalfStuds, cz1 - wt, cx, cz1, 0, height)
