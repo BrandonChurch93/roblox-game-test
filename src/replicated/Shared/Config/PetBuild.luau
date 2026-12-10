@@ -115,7 +115,8 @@ return {
 		-- Over a pillar or a planter the ground ray finds its top: at 2.2 a flyer sank onto a pillar's ball cap.
 		HoverLiftStuds = 3.4,
 		-- Fliers ride at the owner's shoulder and swimmers at the hip, so each reads as its own kind of follower (loop pass 1, follower motion 6).
-		HoverLiftByRig = { hover = 5.2, fish = 2.6 },
+		-- Above the head, not at the shoulder: at 5.2 a flier covered the owner's head from behind (attempt 2 read 5).
+		HoverLiftByRig = { hover = 7.5, fish = 3.8 },
 		TurnSharpness = 9,
 		RayUpStuds = 4,
 		RayDownStuds = 24,
