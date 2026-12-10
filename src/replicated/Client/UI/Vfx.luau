@@ -541,11 +541,17 @@ function Vfx.stars(character: Instance, seconds: number)
 		if item:IsA("BasePart") then
 			item.Transparency = 1
 			local board = Make.new("BillboardGui", {
-				Size = UDim2.fromOffset(config.GlyphPx, config.GlyphPx),
+				Size = UDim2.fromScale(config.StarStuds, config.StarStuds),
 				LightInfluence = 0,
 				MaxDistance = config.MaxDistanceStuds,
 			}, item)
-			Glyph.new(config.Glyph, config.GlyphPx, Theme.color(config.Color)).Parent = board
+			for _, layer in { { config.Rim, 1 }, { config.Color, config.FillShare } } do
+				local star = Glyph.new(config.Glyph, config.GlyphPx, Theme.color(layer[1]))
+				star.Size = UDim2.fromScale(layer[2], layer[2])
+				star.AnchorPoint = Vector2.new(0.5, 0.5)
+				star.Position = UDim2.fromScale(0.5, 0.5)
+				star.Parent = board
+			end
 			table.insert(parts, item)
 		end
 	end

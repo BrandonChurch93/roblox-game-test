@@ -164,13 +164,14 @@ return {
 		Segments = 60,
 		-- Six nested beams, wide and faint to narrow and bright, for a soft edge: three made hard bands (G6.1 effects round 2), five still read as stripes (round 3), an 18 stud halo showed hard side slabs (round 6).
 		-- A layer without Color takes the rarity color.
+		-- A quarter wider inside the 18 stud limit, with a stronger core: from across the yard it read thin and washed out (loop pass 1, effects beam 5).
 		Layers = {
-			{ Name = "Outer", WidthStuds = 13, Transparency = 0.9 },
-			{ Name = "Wide", WidthStuds = 10.5, Transparency = 0.75 },
-			{ Name = "Glow", WidthStuds = 7.5, Transparency = 0.6 },
-			{ Name = "Inner", WidthStuds = 5, Transparency = 0.42 },
-			{ Name = "Hot", WidthStuds = 2.8, Transparency = 0.35 },
-			{ Name = "Core", WidthStuds = 1.2, Transparency = 0.25, Color = "Paper" },
+			{ Name = "Outer", WidthStuds = 16, Transparency = 0.9 },
+			{ Name = "Wide", WidthStuds = 13, Transparency = 0.75 },
+			{ Name = "Glow", WidthStuds = 9.5, Transparency = 0.58 },
+			{ Name = "Inner", WidthStuds = 6.5, Transparency = 0.38 },
+			{ Name = "Hot", WidthStuds = 3.6, Transparency = 0.28 },
+			{ Name = "Core", WidthStuds = 1.6, Transparency = 0.15, Color = "Paper" },
 		},
 		TopWidthShare = 0.45,
 		-- Half way up the beam is half faded; the top is gone.
@@ -199,13 +200,19 @@ return {
 		RingLiftStuds = 26,
 	},
 	-- Glyph stars on billboards: balls, small or large, read as a glow or as orbs, never as stars (G6.1 grab rounds 1 and 2).
+	-- Sized in studs and edged in Ink like the bonk pop and the hatch stars: at a fixed 56 px, 1.8 studs over the head,
+	-- they read from across a yard as sparkles on the wall behind (loop pass 1, effects bonk 4).
 	BonkStars = {
 		Count = 4,
-		RadiusStuds = 1.7,
-		AboveHeadStuds = 1.8,
+		RadiusStuds = 1.35,
+		AboveHeadStuds = 0.75,
+		StarStuds = 1.15,
+		Rim = "Ink",
+		FillShare = 0.78,
 		TurnsPerSecond = 1.1,
 		SizeStuds = 0.2,
-		GlintStuds = 0.9,
+		-- A small twinkle behind each outlined star; at 0.9 the glints read as lens flares (loop pass 1).
+		GlintStuds = 0.45,
 		GlintRate = 8,
 		GlintLifeSeconds = 0.2,
 		BobStuds = 0.25,
