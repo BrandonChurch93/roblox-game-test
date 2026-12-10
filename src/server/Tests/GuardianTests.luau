@@ -265,7 +265,10 @@ return function(t: Runner.Context)
 						end
 						return nil
 					end
-					t.expect(#spec.Pieces).equal(#base.Pieces)
+					t.expect(#spec.Pieces).equal(#base.Pieces + #(row.AddPieces or {}))
+					for offset, piece in row.AddPieces or {} do
+						t.expect(spec.Pieces[#base.Pieces + offset]).equal(piece)
+					end
 					for name, joint in base.Joints do
 						local expected = plainY(name)
 						local ancestor = grownAncestor(joint.Parent)
