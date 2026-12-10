@@ -334,6 +334,7 @@ local function build(context: { close: () -> (), args: any })
 	Make.corner(canvas, "Medium")
 	Make.stroke(canvas, "Thin", "InkSoft")
 	local fit = Make.scale(canvas)
+	local centered = false
 	local function resize()
 		local window = panel.Body.AbsoluteWindowSize / Layers.scale()
 		if window.X <= 0 then
@@ -343,13 +344,22 @@ local function build(context: { close: () -> (), args: any })
 		local scale = math.min(room.X / WIDTH, room.Y / HEIGHT)
 		-- On a short phone screen the height fit left the map a third of the panel with labels at 4 to 6 pt (loop pass 1, Map 4):
 		-- below this scale it fills the width instead and the body scrolls.
-		if scale < MAP.FitWidthBelowScale then
+		local scrolls = scale < MAP.FitWidthBelowScale
+		if scrolls then
 			scale = room.X / WIDTH
 		end
 		fit.Scale = scale
 		frame.Size = UDim2.fromOffset(WIDTH * scale, HEIGHT * scale)
 		-- A scrolling frame sizes its children by its window, padding included, so a full width holder ran past the right edge.
 		holder.Size = UDim2.fromOffset(room.X, HEIGHT * scale)
+		-- A scrolling map opens on the player, so "You" is in view.
+		local character = Players.LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if scrolls and not centered and root and root:IsA("BasePart") then
+			centered = true
+			local point = toCanvas(root.Position.X, root.Position.Z)
+			panel.Body.CanvasPosition = Vector2.new(0, math.max(0, point.Y * scale - window.Y / 2) * Layers.scale())
+		end
 	end
 	table.insert(connections, panel.Body:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(resize))
 	task.defer(resize)
