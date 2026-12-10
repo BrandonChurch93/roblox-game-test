@@ -306,6 +306,53 @@ local function steamVents(m: any, p: RaycastParams, spec: any, path: any, cone: 
 	return made
 end
 
+-- Boulders round the island's waterline, with a lava pocket at every few: a flat disc meeting the sea at a hard edge read as unfinished,
+-- and black at night. Spots where a part covers the edge (the bridge's landing) are skipped.
+local function shore(m: any, p: RaycastParams, spec: any, kit: any, folder: Instance): number
+	local Kit, World = m.Kit, m.World
+	local land = find(World.Land, spec.Land)
+	local cx, cz, radius = land.Circle[1], land.Circle[2], land.Circle[3]
+	local random = Random.new(spec.Seed)
+	local model = kit:model("Shore", nil)
+	local count = math.floor(2 * math.pi * radius / spec.EveryStuds)
+	local made = 0
+	for step = 1, count do
+		local bearing = 360 * (step + random:NextNumber(-0.3, 0.3)) / count
+		local d = Kit.direction(bearing)
+		local inner = d * (radius - spec.CheckInsetStuds)
+		if not terrainAt(m, p, cx + inner.X, cz + inner.Z) then
+			continue
+		end
+		local size = random:NextNumber(spec.SizeStuds[1], spec.SizeStuds[2])
+		local height = size * random:NextNumber(spec.HeightShare[1], spec.HeightShare[2])
+		local spot = d * (radius + random:NextNumber(spec.OutStuds[1], spec.OutStuds[2]))
+		local at = Vector3.new(cx + spot.X, World.WaterY + height / 2 - spec.SinkStuds, cz + spot.Z)
+		Kit.part({
+			Name = "ShoreRock",
+			Size = Vector3.new(size, height, size * random:NextNumber(0.7, 1)),
+			CFrame = CFrame.new(at) * CFrame.Angles(random:NextNumber(-0.3, 0.3), random:NextNumber(0, 2 * math.pi), random:NextNumber(-0.3, 0.3)),
+			Color = m.Props.colorOf(m.Palette, spec.Colors[random:NextInteger(1, #spec.Colors)]),
+			Material = Enum.Material.Slate,
+			Parent = model,
+		})
+		made += 1
+		if step % spec.GlowEvery == 0 then
+			local glowAt = at + d * (size * 0.45) + UP * (height / 2 - spec.SinkStuds)
+			Kit.ball(glowAt, spec.GlowStuds, {
+				Name = "ShoreEmber",
+				Color = m.Props.colorOf(m.Palette, spec.Glow),
+				Tag = "NeonSign",
+				Decor = true,
+				CastShadow = false,
+				Parent = model,
+			})
+			made += 1
+		end
+	end
+	model.Parent = folder
+	return made
+end
+
 local function ember(m: any, kit: any, b: any): { [string]: number }
 	local World, Kit = m.World, m.Kit
 	local cone = find(World.Land, b.Cone)
@@ -321,6 +368,7 @@ local function ember(m: any, kit: any, b: any): { [string]: number }
 		Plume = plume(m, b.Plume, cone, model),
 		Cracks = cracks(m, b.Cracks, path, cone, model),
 		SteamVents = steamVents(m, p, b.SteamVents, path, cone, model),
+		Shore = if b.Shore then shore(m, p, b.Shore, kit, folder) else 0,
 	}
 	model.Parent = folder
 	return report

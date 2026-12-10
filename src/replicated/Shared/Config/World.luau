@@ -3176,6 +3176,9 @@ return {
 			-- Hot orange: the Glow yellow rim read as a flat lemon band (W28, loop pass 2).
 			Rim = { RadiusStuds = 122, EveryDeg = 6, WidthStuds = 3, ThickStuds = 1, SinkStuds = 0.4, Color = "Ember.Hot" },
 			-- bearing, length in radial studs down from the rim
+			-- Boulders round the island's waterline (the flat disc met the sea at a hard edge, black at night: Ember, loop pass 2), a glowing ember at every GlowEvery-th.
+			-- CheckInsetStuds: a spot is skipped where a part covers the land this far inside the edge (the bridge's landing).
+			Shore = { Land = "ember_isle", EveryStuds = 10, CheckInsetStuds = 6, SizeStuds = { 6, 13 }, HeightShare = { 0.45, 0.8 }, OutStuds = { -4, 5 }, SinkStuds = 1.2, Colors = { "Ember.Obsidian", "Ember.ObsidianLight", "Ember.Stone" }, GlowEvery = 6, GlowStuds = 2.6, Glow = "Ember.Hot", Seed = 8231 },
 			-- Twelve thin seams left the cone's lower flank near black from the approach at night (Ember night, loop pass 2): twenty, wider.
 			Seams = { { 8, 230 }, { 22, 190 }, { 36, 150 }, { 50, 210 }, { 64, 220 }, { 94, 180 }, { 108, 215 }, { 122, 235 }, { 150, 160 }, { 178, 225 }, { 200, 195 }, { 225, 220 }, { 250, 170 }, { 276, 230 }, { 289, 205 }, { 302, 190 }, { 316, 232 }, { 330, 225 }, { 341, 200 }, { 352, 150 } },
 			-- The band repaints the cone's own material under each seam, so the flow reads by day where the glowing core dips into the voxel steps.
