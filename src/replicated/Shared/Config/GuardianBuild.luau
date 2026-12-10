@@ -717,16 +717,20 @@ return {
 				-- flat and swept back, ending in stepped feather fingers, with a zigzag bolt along the top.
 				-- Level out to the sides they read as arms (G12.5 guardian round 4): raised into a V, broader, with bigger bolts.
 				-- Flat panels in a V showed their thin edge from the front: stick wings with a gap at the shoulder (loop pass 1, 5). Mantled now: thick coverts
-				-- close the shoulder, and the panels stand with their broad face forward, swept back 25 degrees, so the wings frame the body in a threat display.
+				-- close the shoulder, and the wings stand with their broad face forward, swept back 25 degrees, so they frame the body in a threat display.
+				-- One broad oval a side read as flexed arms: a fan of four long feathers from the shoulder, storm blue at the ends, the bolt laid over them.
 				{ Joint = "Wing", Shape = "ell", At = { -4.2, 10.7, 0.5 }, Size = { 3.6, 4.0, 2.8 }, Turn = { 0, 20, -24 }, Color = "Body", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -6.5, 11.6, 1.4 }, Size = { 6.6, 5.8, 1.1 }, Turn = { 0, 25, -28 }, Color = "Wing", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -5.8, 9.2, 1.9 }, Size = { 5.0, 3.6, 0.9 }, Turn = { 0, 30, -12 }, Color = "BodyDark", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -9.6, 14.4, 2.3 }, Size = { 3.2, 1.1, 0.6 }, Turn = { 0, 25, -50 }, Color = "Tip", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -10.2, 13.1, 2.6 }, Size = { 3.2, 1.1, 0.6 }, Turn = { 0, 25, -30 }, Color = "TipLight", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -10.3, 11.7, 2.8 }, Size = { 3.0, 1.1, 0.6 }, Turn = { 0, 25, -10 }, Color = "Tip", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -5.7, 12.3, 0.85 }, Size = { 2.8, 0.5, 0.3 }, Turn = { 0, 25, -60 }, Color = "Bolt", Material = "Neon", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -6.7, 11.4, 1.3 }, Size = { 2.6, 0.5, 0.3 }, Turn = { 0, 25, 10 }, Color = "Bolt", Material = "Neon", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -7.7, 10.5, 1.75 }, Size = { 2.6, 0.5, 0.3 }, Turn = { 0, 25, -60 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -6.2, 13.57, 1.5 }, Size = { 7.0, 1.9, 0.8 }, Turn = { 0, 25, -55 }, Color = "Wing", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -7.29, 12.34, 1.8 }, Size = { 7.0, 1.9, 0.8 }, Turn = { 0, 25, -28 }, Color = "BodyDark", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -7.7, 10.7, 1.9 }, Size = { 7.0, 1.9, 0.8 }, Turn = { 0, 25, 0 }, Color = "Wing", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -7.1, 9.35, 1.9 }, Size = { 6.2, 1.8, 0.8 }, Turn = { 0, 25, 25 }, Color = "BodyDark", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -8.2, 16.4, 2.0 }, Size = { 2.6, 1.4, 0.7 }, Turn = { 0, 25, -55 }, Color = "Tip", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -10.4, 14.0, 2.4 }, Size = { 2.6, 1.4, 0.7 }, Turn = { 0, 25, -28 }, Color = "TipLight", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -11.2, 10.7, 2.5 }, Size = { 2.6, 1.4, 0.7 }, Turn = { 0, 25, 0 }, Color = "Tip", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -10.0, 8.0, 2.4 }, Size = { 2.4, 1.3, 0.7 }, Turn = { 0, 25, 25 }, Color = "TipLight", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -6.14, 11.73, 1.0 }, Size = { 2.6, 0.55, 0.3 }, Turn = { 0, 25, -70 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -7.73, 12.58, 1.2 }, Size = { 2.6, 0.55, 0.3 }, Turn = { 0, 25, 5 }, Color = "Bolt", Material = "Neon", Mirror = true },
+				{ Joint = "Wing", Shape = "box", At = { -9.32, 13.42, 1.45 }, Size = { 2.4, 0.55, 0.3 }, Turn = { 0, 25, -70 }, Color = "Bolt", Material = "Neon", Mirror = true },
 
 				{ Joint = "Tail", Shape = "ell", At = { 0, 7.2, 4.4 }, Size = { 3.2, 2.4, 3.0 }, Color = "Body" },
 				{ Joint = "Tail", Shape = "ell", At = { 0, 6.6, 6.4 }, Size = { 1.6, 0.5, 5.2 }, Turn = { 18, 0, 0 }, Color = "Head" },
