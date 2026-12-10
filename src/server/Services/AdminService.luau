@@ -184,6 +184,18 @@ local function registerFirstCommands()
 		return Runner.runAll(folders)
 	end, true)
 
+	-- The step 9 soak runs inside the game, where the services' state lives; required on first use, after every service has loaded.
+	AdminService.register("soak", function(arguments)
+		local SoakRun = require(ServerScriptService.Source.Tests.SoakRun) :: any
+		local action = arguments and arguments.Action
+		if action == "start" then
+			return SoakRun.start()
+		elseif action == "stop" then
+			return SoakRun.stop()
+		end
+		return SoakRun.report()
+	end)
+
 	AdminService.register("listActors", function()
 		local list = {}
 		for _, actor in ActorService.all() do
