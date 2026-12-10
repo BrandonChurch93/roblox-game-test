@@ -157,11 +157,13 @@ return {
 		ScaleAboveStuds = -1,
 		-- With the topper alone the Golden and Meteor eggs were one egg in every district (attempt 1, 6): the Golden belt takes the Day shell's color,
 		-- and the Meteor shell is the Day shell darkened toward night slate.
-		Golden = { Scale = 1.2, BeltFromDay = true },
+		-- With only the belt the nine Golden eggs still read as one (attempt 2): the foil leans toward the Day shell's color and wears the Day egg's first ring of dots in gold.
+		Golden = { Scale = 1.2, BeltFromDay = true, Tint = { Share = 0.3 }, DayBand = { ColorHex = "#FFD45A", Glow = false } },
 		-- A Neon topper bloomed into a white blob; one cream lost the skyline, the tree and the flame: the topper keeps its colors, dimmed for the night.
 		Night = { Scale = 1.2, Dim = 0.7 },
 		-- Cracks in the Moonlit star colors read as chalk marks: they stay ember orange, the Meteor's own sign. A district's own Meteor BodyHex wins over Shell.
-		Meteor = { Scale = 1.2, Shell = { MixHex = "#2A2638", Share = 0.5 } },
+		-- Slate lumps read as pastel dots and every Meteor had its cracks in one place (attempt 2): lumps a darker shade of the shell, and the cracks and lumps turned TurnStep degrees more in each district.
+		Meteor = { Scale = 1.2, Shell = { MixHex = "#2A2638", Share = 0.5 }, LumpShare = 0.35, TurnStep = 40 },
 	},
 
 	-- Every Moonlit egg's shell, stars and light take the district's night tone.
@@ -190,15 +192,17 @@ return {
 				},
 			},
 			Night = {
-				BodyHex = "#1E8C9A",
+				-- #1E8C9A sat too close to the teal Day shell (attempt 2): deep sea blue.
+				BodyHex = "#1F4F8F",
 				SpeckleHex = "#B4FFF2",
 				Light = { Range = 10, Brightness = 1.4, ColorHex = "#7FF5E6" },
 			},
 		},
 		harbor = {
-			-- A sailor blue shell with two white stripes and a life ring slipped over the top.
+			-- A lighthouse red shell with two white stripes and a life ring slipped over the top.
+			-- Sailor blue #2F6FA8 sat beside the teal boardwalk egg on the sheet and the two districts were confused (attempt 2).
 			Day = {
-				BodyHex = "#2F6FA8",
+				BodyHex = "#D9534F",
 				Skin = false,
 				Light = { Range = 6, Brightness = 1, ColorHex = "#E6F0FF", LiftStuds = 1.2 },
 				Bands = false,
@@ -335,8 +339,8 @@ return {
 				},
 			},
 			Night = {
-				-- #3A3352 read brown: a deep wine, the lava district's night.
-				BodyHex = "#7A2A55",
+				-- #3A3352 read brown, and wine #7A2A55 was brighter than the slate Day egg (attempt 2): a deep plum.
+				BodyHex = "#4A2048",
 				SpeckleHex = "#FFB070",
 				Light = { Range = 10, Brightness = 1.5, ColorHex = "#FF8A4A" },
 			},
@@ -365,8 +369,8 @@ return {
 				},
 			},
 			Night = {
-				-- #7C8FD8 read a washed lavender.
-				BodyHex = "#6E7CF0",
+				-- #7C8FD8 read a washed lavender, and #6E7CF0 sat too close to the Day shell (attempt 2): a deep indigo.
+				BodyHex = "#3E46A8",
 				SpeckleHex = "#FFF2B8",
 				Light = { Range = 10, Brightness = 1.4, ColorHex = "#FFE9A0" },
 			},
@@ -454,7 +458,8 @@ return {
 	CrackStepDeg = 13,
 	CrackTaper = 0.55,
 	-- Cracks 0.34 wide read as flat bolts.
-	CrackStuds = { 0.24, 0.08 },
+	-- At 0.24 the cracks were barely seen on the darker district shells (loop pass 1 attempt 2).
+	CrackStuds = { 0.3, 0.1 },
 	CrackSinkStuds = 0.01,
 
 	Texture = "rbxasset://textures/particles/sparkles_main.dds",

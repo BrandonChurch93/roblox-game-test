@@ -93,9 +93,26 @@ local function districtLook(config: any, district: string, kind: string): any
 		look.Belt = table.clone(look.Belt)
 		look.Belt.ColorHex = day.BodyHex
 	end
+	if rule.Tint and day.BodyHex then
+		look.BodyHex = "#" .. Color3.fromHex(look.BodyHex):Lerp(Color3.fromHex(day.BodyHex), rule.Tint.Share):ToHex()
+	end
+	if rule.DayBand and day.Bands and day.Bands[1] then
+		local band = table.clone(day.Bands[1])
+		band.ColorHex = rule.DayBand.ColorHex
+		band.Glow = rule.DayBand.Glow
+		local bands = table.clone(look.Bands or {})
+		table.insert(bands, band)
+		look.Bands = bands
+	end
+	if rule.TurnStep then
+		look.Turn = (table.find(config.Districts, district) or 1) * rule.TurnStep
+	end
 	local own = config.DistrictLooks and config.DistrictLooks[district] and config.DistrictLooks[district][kind]
 	if rule.Shell and day.BodyHex and not (own and own.BodyHex) then
 		look.BodyHex = "#" .. Color3.fromHex(day.BodyHex):Lerp(Color3.fromHex(rule.Shell.MixHex), rule.Shell.Share):ToHex()
+	end
+	if rule.LumpShare and look.BodyHex then
+		look.LumpHex = "#" .. Color3.fromHex(look.BodyHex):Lerp(Color3.fromHex(rule.Shell.MixHex), rule.LumpShare):ToHex()
 	end
 	return look
 end
@@ -221,7 +238,7 @@ local function build(m: any, kit: any, id: string, kind: string, look: any, pale
 		sphere(skin)
 	end
 	for _, lump in look.Lumps or {} do
-		local point, normal = Kit.onEllipsoid(frame, radii, lump.Yaw, lump.Pitch)
+		local point, normal = Kit.onEllipsoid(frame, radii, lump.Yaw + (look.Turn or 0), lump.Pitch)
 		part({
 			Name = "Lump",
 			Shape = Enum.PartType.Ball,
@@ -265,7 +282,7 @@ local function build(m: any, kit: any, id: string, kind: string, look: any, pale
 	if crackHex then
 		local size = config.CrackStuds
 		for _, crack in config.Cracks do
-			local yaw, pitch = crack.Yaw, crack.Pitch
+			local yaw, pitch = crack.Yaw + (look.Turn or 0), crack.Pitch
 			local from, normal = Kit.onEllipsoid(frame, radii, yaw, pitch)
 			for step = 1, crack.Steps do
 				local heading = math.rad(crack.Heading + crack.Zig * (if step % 2 == 0 then -1 else 1))
