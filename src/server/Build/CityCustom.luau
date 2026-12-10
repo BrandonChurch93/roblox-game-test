@@ -178,16 +178,31 @@ function Custom.bay(lot: Lot, helpers: Helpers)
 		lot.box(cx - hx, cz - hz, cx + hx, cz + hz, lot.top + y, lot.top + y + h, { Name = "Core", Color = lot.color(tiers.Core) })
 		local floors = math.floor(h / tiers.FloorStuds)
 		local p, corner = tiers.ProudStuds, tiers.CornerStuds
+		-- Each face splits into panes of about PaneStuds with PaneGapStuds of core between them, so a lit night picks windows, not whole floors.
+		local gap = tiers.PaneGapStuds
+		local function span(a: number, b: number): { { number } }
+			local count = math.max(1, math.floor((b - a) / tiers.PaneStuds + 0.5))
+			local each = (b - a) / count
+			local list = {}
+			for i = 0, count - 1 do
+				table.insert(list, { a + i * each + gap / 2, a + (i + 1) * each - gap / 2 })
+			end
+			return list
+		end
 		for floor = 0, floors - 1 do
 			local y0 = lot.top + y + floor * tiers.FloorStuds + (tiers.FloorStuds - tiers.GlassStuds) / 2
 			local y1 = y0 + tiers.GlassStuds
 			local glass = lot.color(tiers.Glass)
-			for _, pane in {
-				lot.box(cx - hx + corner, cz - hz - p, cx + hx - corner, cz - hz, y0, y1, { Name = "Window", Color = glass, CastShadow = false }),
-				lot.box(cx - hx + corner, cz + hz, cx + hx - corner, cz + hz + p, y0, y1, { Name = "Window", Color = glass, CastShadow = false }),
-				lot.box(cx - hx - p, cz - hz + corner, cx - hx, cz + hz - corner, y0, y1, { Name = "Window", Color = glass, CastShadow = false }),
-				lot.box(cx + hx, cz - hz + corner, cx + hx + p, cz + hz - corner, y0, y1, { Name = "Window", Color = glass, CastShadow = false }),
-			} do
+			local panes = {}
+			for _, s in span(cx - hx + corner, cx + hx - corner) do
+				table.insert(panes, lot.box(s[1], cz - hz - p, s[2], cz - hz, y0, y1, { Name = "Window", Color = glass, CastShadow = false }))
+				table.insert(panes, lot.box(s[1], cz + hz, s[2], cz + hz + p, y0, y1, { Name = "Window", Color = glass, CastShadow = false }))
+			end
+			for _, s in span(cz - hz + corner, cz + hz - corner) do
+				table.insert(panes, lot.box(cx - hx - p, s[1], cx - hx, s[2], y0, y1, { Name = "Window", Color = glass, CastShadow = false }))
+				table.insert(panes, lot.box(cx + hx, s[1], cx + hx + p, s[2], y0, y1, { Name = "Window", Color = glass, CastShadow = false }))
+			end
+			for _, pane in panes do
 				pane:AddTag("LitWindow")
 			end
 		end

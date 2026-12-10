@@ -628,6 +628,9 @@ return {
 				GlassStuds = 8,
 				CornerStuds = 2,
 				ProudStuds = 0.3,
+				-- One pane a face lit each floor as a solid band, the tower one blown white grid at night (Downtown, loop pass 1).
+				PaneStuds = 12,
+				PaneGapStuds = 1,
 				Core = "BuildingWhite",
 				Glass = "TowerGlass",
 				Ledge = "BuildingWhite",
