@@ -156,15 +156,20 @@ return {
 	Toppers = {
 		ScaleAboveStuds = -1,
 		-- With the topper alone the Golden and Meteor eggs were one egg in every district (attempt 1, 6): the Golden belt takes the Day shell's color,
-		-- the Meteor shell is the Day shell darkened toward night slate, and its cracks glow in the district's Moonlit star color.
+		-- and the Meteor shell is the Day shell darkened toward night slate.
 		Golden = { Scale = 1.2, BeltFromDay = true },
 		-- A Neon topper bloomed into a white blob; one cream lost the skyline, the tree and the flame: the topper keeps its colors, dimmed for the night.
 		Night = { Scale = 1.2, Dim = 0.7 },
-		Meteor = { Scale = 1.2, Shell = { MixHex = "#2A2638", Share = 0.5 }, CrackFromNight = true },
+		-- Cracks in the Moonlit star colors read as chalk marks: they stay ember orange, the Meteor's own sign. A district's own Meteor BodyHex wins over Shell.
+		Meteor = { Scale = 1.2, Shell = { MixHex = "#2A2638", Share = 0.5 } },
 	},
 
 	-- Every Moonlit egg's shell, stars and light take the district's night tone.
 	DistrictLooks = {
+		green = {
+			-- The peach Day shell darkened read as chocolate: a deep park green.
+			Meteor = { BodyHex = "#2F6B47" },
+		},
 		boardwalk = {
 			-- A sea glass shell with a sandy belt low down, a ring of foam dots and a coral starfish lying on top.
 			Day = {

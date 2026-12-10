@@ -93,11 +93,9 @@ local function districtLook(config: any, district: string, kind: string): any
 		look.Belt = table.clone(look.Belt)
 		look.Belt.ColorHex = day.BodyHex
 	end
-	if rule.Shell and day.BodyHex then
+	local own = config.DistrictLooks and config.DistrictLooks[district] and config.DistrictLooks[district][kind]
+	if rule.Shell and day.BodyHex and not (own and own.BodyHex) then
 		look.BodyHex = "#" .. Color3.fromHex(day.BodyHex):Lerp(Color3.fromHex(rule.Shell.MixHex), rule.Shell.Share):ToHex()
-	end
-	if rule.CrackFromNight then
-		look.CrackHex = lookOf(config, district, "Night").SpeckleHex or look.CrackHex
 	end
 	return look
 end
