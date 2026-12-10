@@ -1134,6 +1134,7 @@ return {
 		Server = "This server",
 		Global = "Everyone",
 		Empty = "Nobody is on this board yet.",
+		Alone = "You lead this server. Other players show here when they join.",
 		Loading = "Loading the board",
 		You = "You",
 		Racers = "{route} times",

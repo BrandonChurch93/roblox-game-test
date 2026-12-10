@@ -71,8 +71,9 @@ local guideData: Guide.Data? = nil
 local holding = false
 local guideHolds: { [string]: boolean } = {}
 
+-- On a phone the guide sat over the road ahead while driving (it lifts above the dial); the minimap marker still points the way.
 local function guideHidden(): boolean
-	return holding or next(guideHolds) ~= nil
+	return holding or next(guideHolds) ~= nil or (driving and Layers.isSheet())
 end
 local marker: Vector2? = nil
 local edges: Frame
@@ -220,7 +221,8 @@ end
 local function refreshShown()
 	local hidden = UIController.current() ~= nil or next(hiddenBy) ~= nil
 	root.Visible = not hidden
-	GuiService.TouchControlsEnabled = UIController.current() == nil
+	-- The car has its own steer pads: the engine's thumbstick ring showed under them when this turned it back on.
+	GuiService.TouchControlsEnabled = UIController.current() == nil and not driving
 end
 
 local function jumpButton(): GuiObject?
@@ -552,6 +554,7 @@ function HudController.setQuickShown(name: string, shown: boolean)
 end
 
 function HudController.setDriving(car: DriveHud.Car?)
+	local wasHidden = guideHidden()
 	driving = car ~= nil
 	if car then
 		drivenId = car.Id
@@ -560,6 +563,10 @@ function HudController.setDriving(car: DriveHud.Car?)
 	drive:setShown(driving)
 	layout()
 	refreshCarry()
+	refreshShown()
+	if guideHidden() ~= wasHidden then
+		guide:set(if guideHidden() then nil else guideData)
+	end
 end
 
 function HudController.drive(): DriveHud.DriveHud

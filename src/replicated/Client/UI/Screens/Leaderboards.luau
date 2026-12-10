@@ -16,6 +16,7 @@ local Button = require(Components.Button)
 local Chip = require(Components.Chip)
 local Panel = require(Components.Panel)
 local Segmented = require(Components.Segmented)
+local Glyph = require(UI.Glyph)
 
 local T = Text.Leaderboards
 local COMPONENT = Theme.Component
@@ -26,6 +27,8 @@ local SOFT = "InkSoft"
 local MINE = "Teal"
 local TAB_SERVER = "Server"
 local TAB_GLOBAL = "Global"
+local MEDALS = { "Sun", "Mist", "Warn" }
+local ALONE_FILL = "Sand"
 
 type Owned = { Destroy: (any) -> () }
 
@@ -153,12 +156,31 @@ local function build(context: { close: () -> (), args: any })
 		Make.padding(face, Theme.Space.L, 0)
 		Make.list(face, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		local on = if mine then FILL else ROW_FILL
-		Make.label(if row.Rank > 0 then Format.number(row.Rank) else "", { Size = "Label", Font = "Numbers", Text = SOFT, On = on }, {
-			Name = "Rank",
-			AutomaticSize = Enum.AutomaticSize.None,
-			Size = UDim2.fromOffset(COMPONENT.BoardRankWidth, COMPONENT.BoardRowHeight),
-			LayoutOrder = 1,
-		}, face)
+		local medal = MEDALS[row.Rank]
+		if medal then
+			local slot = Make.frame({ Name = "Rank", Size = UDim2.fromOffset(COMPONENT.BoardRankWidth, COMPONENT.BoardRowHeight), LayoutOrder = 1 }, face)
+			local disc = Make.fill(medal, {
+				Name = "Medal",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(COMPONENT.BoardMedalSize, COMPONENT.BoardMedalSize),
+			}, slot)
+			Make.corner(disc, "Pill")
+			Make.stroke(disc, "Regular", LINE)
+			Make.label(Format.number(row.Rank), { Size = "Label", Font = "Numbers", Text = Theme.textOnRole(medal), On = medal }, {
+				AutomaticSize = Enum.AutomaticSize.None,
+				Size = UDim2.fromScale(1, 1),
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}, disc)
+		else
+			Make.label(if row.Rank > 0 then Format.number(row.Rank) else "", { Size = "Label", Font = "Numbers", Text = SOFT, On = on }, {
+				Name = "Rank",
+				AutomaticSize = Enum.AutomaticSize.None,
+				Size = UDim2.fromOffset(COMPONENT.BoardRankWidth, COMPONENT.BoardRowHeight),
+				TextXAlignment = Enum.TextXAlignment.Center,
+				LayoutOrder = 1,
+			}, face)
+		end
 		local name = Make.label(row.Name, { Size = "Label", Font = "Heading", Text = LINE, On = on }, {
 			Name = "Name",
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -170,7 +192,29 @@ local function build(context: { close: () -> (), args: any })
 		if mine then
 			keep(Chip.new({ Text = T.You, Fill = MINE, Size = "Small", Parent = face, LayoutOrder = 3, Name = "You" }))
 		end
-		Make.label(valueText(kind, row.Value), { Size = "Label", Font = "Numbers", Text = LINE, On = on }, { Name = "Value", LayoutOrder = 4 }, face)
+		Make.label(valueText(kind, row.Value), { Size = "Title", Font = "Numbers", Text = LINE, On = on }, { Name = "Value", LayoutOrder = 4 }, face)
+	end
+
+	-- With one name on the board the panel was one row and a field of nothing; it says who else will show.
+	local function alone(order: number)
+		local card = Make.fill(ALONE_FILL, {
+			Name = "Alone",
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = order,
+		}, list)
+		Make.corner(card, "Medium")
+		Make.padding(card, Theme.Space.XL, Theme.Space.XL)
+		Make.list(card, "V", Theme.Space.M, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+		local mark = Glyph.new("people", COMPONENT.GlyphSize.Huge, Theme.text(SOFT, ALONE_FILL))
+		mark.LayoutOrder = 1
+		mark.Parent = card
+		Make.label(T.Alone, { Size = "Body", Font = "Body", Text = SOFT, On = ALONE_FILL }, {
+			Name = "Line",
+			LayoutOrder = 2,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}, card)
 	end
 
 	local function note(text: string)
@@ -204,6 +248,9 @@ local function build(context: { close: () -> (), args: any })
 		end
 		if current.Mine and not shownMine then
 			line(current.Mine, current.Kind, #current.Rows + 1)
+		end
+		if tab == TAB_SERVER and #current.Rows == 1 and current.Rows[1].Mine == true then
+			alone(#current.Rows + 2)
 		end
 	end
 

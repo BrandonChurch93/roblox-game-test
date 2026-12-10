@@ -264,7 +264,7 @@ function DriveHud.new(props: Props)
 		glyph.LayoutOrder = 1
 		glyph.Parent = column
 		if item.Label then
-			Make.label(Text.Hud.Drive[item.Label], { Size = "Caption", Font = "Display", Text = Theme.textOnRole(item.Fill), On = item.Fill }, {
+			Make.label(Text.Hud.Drive[item.Label], { Size = "Label", Font = "Display", Text = Theme.textOnRole(item.Fill), On = item.Fill }, {
 				LayoutOrder = 2,
 			}, column)
 		end

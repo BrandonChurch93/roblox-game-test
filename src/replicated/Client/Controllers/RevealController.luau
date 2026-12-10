@@ -162,6 +162,10 @@ local function showNext()
 	Sfx.duck(HUD_KEY, true)
 	hideAvatar(true)
 	hideWorldGuis(true)
+	-- An auto hatch can land while a screen is open; the screen waits under the reveal instead of competing with the pet.
+	Layers.gui("Screens").Enabled = false
+	local scrimGui = Layers.scrim("Scrim"):FindFirstAncestorOfClass("ScreenGui") :: ScreenGui
+	scrimGui.Enabled = false
 	local blur = Instance.new("BlurEffect")
 	blur.Name = "RevealBlur"
 	blur.Size = 0
@@ -446,6 +450,8 @@ local function showNext()
 				Sfx.duck(HUD_KEY, false)
 				hideAvatar(false)
 				hideWorldGuis(false)
+				Layers.gui("Screens").Enabled = true
+				scrimGui.Enabled = true
 			end
 			showNext()
 		end)
