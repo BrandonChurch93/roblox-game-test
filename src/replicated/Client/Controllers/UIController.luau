@@ -347,6 +347,8 @@ end
 
 type Rect = { X0: number, Y0: number, X1: number, Y1: number }
 
+local OVERLAP_SHARE = 0.15
+
 local function rectOf(item: GuiObject): Rect
 	local at, size = item.AbsolutePosition, item.AbsoluteSize
 	return { X0 = at.X, Y0 = at.Y, X1 = at.X + size.X, Y1 = at.Y + size.Y }
@@ -409,8 +411,12 @@ local function audit(root: Instance): { [string]: any }
 		if rect.Y0 < barBottom - 1 and (rect.X0 < bar.Min.X - 1 or rect.X1 > bar.Max.X + 1) then
 			table.insert(under, item:GetFullName())
 		end
-		if (item:IsA("TextLabel") or item:IsA("TextButton")) and not (item :: any).TextFits and (item :: any).TextTruncate == Enum.TextTruncate.None then
-			table.insert(unfit, item:GetFullName() .. " '" .. string.sub((item :: any).Text, 1, 30) .. "'")
+		-- TextFits reads false on a label sized by its own text even when the text is whole, so compare the bounds instead.
+		if (item:IsA("TextLabel") or item:IsA("TextButton")) and (item :: any).TextTruncate == Enum.TextTruncate.None then
+			local bounds: Vector2 = (item :: any).TextBounds
+			if bounds.X > item.AbsoluteSize.X + 1 or bounds.Y > item.AbsoluteSize.Y + 1 then
+				table.insert(unfit, item:GetFullName() .. " '" .. string.sub((item :: any).Text, 1, 30) .. "'")
+			end
 		end
 	end
 	local hits = hitsUnder(root)
@@ -420,7 +426,11 @@ local function audit(root: Instance): { [string]: any }
 			local b = seen(hits[j], gui)
 			if a and b and not ancestorOf(hits[i], hits[j]) and clip(a, b) then
 				local c = clip(a, b) :: Rect
-				if (c.X1 - c.X0) * (c.Y1 - c.Y0) > 16 then
+				local area = function(r: Rect): number
+					return (r.X1 - r.X0) * (r.Y1 - r.Y0)
+				end
+				-- Touch minimums grow small hits past their faces, so neighbours may share a thin strip; a fault is a real share.
+				if area(c) > OVERLAP_SHARE * math.min(area(a), area(b)) then
 					table.insert(overlap, hits[i]:GetFullName() .. " x " .. hits[j]:GetFullName())
 				end
 			end
