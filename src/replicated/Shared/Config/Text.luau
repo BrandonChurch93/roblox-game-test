@@ -1203,12 +1203,13 @@ return {
 		},
 		Prompt = { OpenCrate = "Open crate" },
 		Result = {
-			egg_rush = "Egg Rush is over. {opened} of {total} crates opened in {district}.",
-			meteor_shower = "The Meteor Shower is over. {taken} of {total} meteor eggs found.",
+			-- The result strip holds about fifty characters (`Theme.Hud.StripMaxWidth`): longer lines ended in "..." (loop pass 1).
+			egg_rush = "Egg Rush over in {district}: {opened} of {total} opened.",
+			meteor_shower = "Meteor Shower over: {taken} of {total} eggs found.",
 			grand_prix = "{player} wins the Grand Prix on {route}.",
 			grand_prix_none = "The Grand Prix on {route} ends with no winner.",
-			raccoon_raid = "The raccoons are gone. {saved} pets saved and {taken} taken to the hideout.",
-			guardian_rampage = "{guardian} tired out and bowed. {player} landed the most bonks.",
+			raccoon_raid = "Raid over: {saved} pets saved, {taken} taken.",
+			guardian_rampage = "{guardian} bowed out. Most bonks: {player}.",
 			guardian_rampage_left = "{guardian} stomped off before it tired out.",
 		},
 		You = {
