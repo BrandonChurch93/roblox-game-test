@@ -587,6 +587,7 @@ return {
 			},
 			cloud = {
 				Gaps = { { 0, 18 }, { 90, 18 }, { 180, 18 }, { 270, 18 } },
+				Floor = { InsetStuds = 6, RiseStuds = 0.35, ThicknessStuds = 2, Color = "CloudTemple.Crystal.3", Rim = "CloudTemple.Star", RimStuds = { 0.8, 0.25 }, RimEveryStuds = 8, Specks = 60, SpeckStuds = 0.7, Speck = "CloudTemple.Star", Seed = 9131 },
 				-- A wide spread of sizes: puffs within two studs of each other read as one dome repeated round the ring (round 2).
 				Hedge = { EveryStuds = 6, SizeStuds = { 4.5, 10.5 }, SinkShare = 0.35, Colors = { "Cloud", "CloudShade" }, Trim = "Gold", TrimStuds = { 0.9, 1.2 }, Seed = 9101 },
 				-- x, z, height

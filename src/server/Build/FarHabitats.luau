@@ -806,6 +806,25 @@ local function cloud(s: Site): { [string]: number }
 		end
 	end
 
+	-- The meadow inside the hedge was the island's own white ground, so the nursery read as no place at all (loop pass 1):
+	-- a lavender floor a little above the cloud, its edge lit, star specks in it.
+	local floor = b.Floor
+	if floor then
+		local floorRadius = radius - floor.InsetStuds
+		local top = ground(s, 0, 0) + floor.RiseStuds
+		Kit.disc(s.cx, s.cz, floorRadius, top, floor.ThicknessStuds, { Name = "NurseryFloor", Color = color(s, floor.Color), Material = Enum.Material.SmoothPlastic, Parent = model })
+		local count = math.ceil(2 * math.pi * floorRadius / floor.RimEveryStuds)
+		for step = 1, count do
+			local bearing = (step - 0.5) * 360 / count
+			h.arcBox(Kit, s.center, floorRadius, bearing, h.chord(floorRadius, 360 / count), floor.RimStuds[1], top, floor.RimStuds[2], { Name = "FloorRim", Color = color(s, floor.Rim), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
+		end
+		local specks = Random.new(floor.Seed)
+		for _ = 1, floor.Specks do
+			local x, z = polar(specks:NextNumber(0, 360), math.sqrt(specks:NextNumber()) * (floorRadius - 3))
+			Kit.ball(Vector3.new(s.cx + x, top + floor.SpeckStuds * 0.2, s.cz + z), floor.SpeckStuds, { Name = "Speck", Color = color(s, floor.Speck), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
+		end
+	end
+
 	local hedge = b.Hedge
 	local hedgeRandom = Random.new(hedge.Seed)
 	local tones = colors(s, hedge.Colors)
