@@ -726,11 +726,11 @@ return {
 				{ Joint = "Wing", Shape = "ell", At = { -7.29, 12.34, 1.8 }, Size = { 7.0, 2.5, 0.8 }, Turn = { 0, 25, -28 }, Color = "BodyDark", Mirror = true },
 				{ Joint = "Wing", Shape = "ell", At = { -7.7, 10.7, 1.9 }, Size = { 7.0, 2.5, 0.8 }, Turn = { 0, 25, 0 }, Color = "Wing", Mirror = true },
 				{ Joint = "Wing", Shape = "ell", At = { -7.1, 9.35, 1.9 }, Size = { 6.2, 2.4, 0.8 }, Turn = { 0, 25, 25 }, Color = "BodyDark", Mirror = true },
-				-- Round blue ends read as fingertips: each feather ends in a storm blue point, a square turned on its corner.
-				{ Joint = "Wing", Shape = "box", At = { -8.2, 16.4, 1.9 }, Size = { 2.0, 2.0, 0.55 }, Turn = { 0, 25, -10 }, Color = "Tip", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -10.4, 14.0, 2.3 }, Size = { 2.0, 2.0, 0.55 }, Turn = { 0, 25, 17 }, Color = "TipLight", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -11.2, 10.7, 2.4 }, Size = { 2.0, 2.0, 0.55 }, Turn = { 0, 25, 45 }, Color = "Tip", Mirror = true },
-				{ Joint = "Wing", Shape = "box", At = { -10.0, 8.0, 2.3 }, Size = { 1.9, 1.9, 0.55 }, Turn = { 0, 25, 70 }, Color = "TipLight", Mirror = true },
+				-- Round blue ends read as fingertips, and squares turned on a corner as floating cubes: a slim storm blue end laid along each feather.
+				{ Joint = "Wing", Shape = "ell", At = { -7.99, 16.11, 1.85 }, Size = { 3.6, 1.5, 0.6 }, Turn = { 0, 25, -55 }, Color = "Tip", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -10.03, 13.8, 2.25 }, Size = { 3.6, 1.5, 0.6 }, Turn = { 0, 25, -28 }, Color = "TipLight", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -10.8, 10.7, 2.35 }, Size = { 3.6, 1.5, 0.6 }, Turn = { 0, 25, 0 }, Color = "Tip", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -9.64, 8.16, 2.25 }, Size = { 3.2, 1.4, 0.6 }, Turn = { 0, 25, 25 }, Color = "TipLight", Mirror = true },
 				{ Joint = "Wing", Shape = "box", At = { -6.14, 11.73, 0.85 }, Size = { 2.6, 0.55, 0.3 }, Turn = { 0, 25, -70 }, Color = "Bolt", Material = "Neon", Mirror = true },
 				{ Joint = "Wing", Shape = "box", At = { -7.73, 12.58, 1.0 }, Size = { 2.6, 0.55, 0.3 }, Turn = { 0, 25, 5 }, Color = "Bolt", Material = "Neon", Mirror = true },
 				{ Joint = "Wing", Shape = "box", At = { -9.32, 13.42, 1.2 }, Size = { 2.4, 0.55, 0.3 }, Turn = { 0, 25, -70 }, Color = "Bolt", Material = "Neon", Mirror = true },
