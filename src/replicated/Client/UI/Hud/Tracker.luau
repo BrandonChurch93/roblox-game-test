@@ -85,9 +85,10 @@ function Tracker.new(props: Props)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		LayoutOrder = 2,
 	}, lines)
+	-- At least the glyph's height, and taller when the clock's own line is: on a phone the glyph is smaller than the text.
 	local clock = Make.label("", { Size = "Title", Font = "Numbers", Text = "Ink", On = FILL }, {
 		Size = UDim2.fromOffset(0, look.Glyph),
-		AutomaticSize = Enum.AutomaticSize.X,
+		AutomaticSize = Enum.AutomaticSize.XY,
 		LayoutOrder = 3,
 		Visible = false,
 	}, top)

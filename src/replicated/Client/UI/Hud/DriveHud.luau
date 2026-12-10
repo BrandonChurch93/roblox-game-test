@@ -229,8 +229,9 @@ function DriveHud.new(props: Props)
 	local exitHint, exitHintLabel = hintChip(exitFace, 1)
 	exitHint.Visible = false
 	Make.label(Text.Hud.Exit, { Size = "Title", Font = "Heading", Text = "Ink", On = PILL_FILL }, { Name = "Label", LayoutOrder = 2 }, exitFace)
-	local exitHit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 5 }, exitHolder)
-	Focus.attach(exitHit, "Pill")
+	local exitHit = Make.hit({ Name = "Hit", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 5 }, exitHolder)
+	Make.new("UISizeConstraint", { MinSize = Vector2.new(Theme.Layout.TouchTargetMin, Theme.Layout.TouchTargetMin) }, exitHit)
+	Focus.attach(exitHit, "Pill", 1, math.min(1, DRIVE.SidePill / Theme.Layout.TouchTargetMin))
 	for _, connection in Motion.pressable(exitHit, exitScale) do
 		table.insert(connections, connection)
 	end

@@ -516,8 +516,8 @@ local function registerCommands()
 		GuiService.SelectedObject = nil
 		return { Hits = #hits, Selected = selectedOk, MissingRing = missing, UnderTouchMin = small }
 	end)
-	ClientTestBus.register("hudAudit", function()
-		local root = Layers.root("Hud")
+	ClientTestBus.register("hudAudit", function(arguments: ClientTestBus.Arguments)
+		local root = Layers.root(arguments.Layer or "Hud")
 		local result = audit(root)
 		local touch = Theme.Layout.TouchTargetMin * Layers.scale()
 		local small, onJump = {}, {}
