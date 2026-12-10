@@ -643,7 +643,7 @@ return {
 		RevealHalo = { From = 0.2, To = 1.7, Steps = 44, Transparency = 0.988 },
 		RevealSpill = { Scale = 2.8, Steps = 56, Transparency = 0.9885 },
 		RevealHaloLift = 0.35,
-		RevealNewAnchor = Vector2.new(0.7, 0.8),
+		RevealNewAnchor = Vector2.new(0.2, 0.75),
 		RevealNewTilt = -8,
 		RevealBlurSize = 8,
 		RevealRayWidth = 56,
@@ -679,7 +679,8 @@ return {
 		},
 		-- A light scrim keeps the bright town showing behind the reveal, as on reference board 06; a dark one made every tier gloomy.
 		RevealScrimTransparency = 0.55,
-		RevealScrimOverScreen = 0.18,
+		-- The reveal's rays, halo, rings and rim by rarity, where the rarity's pill color would read as gray light.
+		RevealGlowRoles = { Secret = "Violet" },
 		RevealRingStroke = 6,
 		RevealRingFrom = 0.5,
 		RevealRingTo = 1.15,

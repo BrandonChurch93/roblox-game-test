@@ -144,25 +144,47 @@ local function hideWorldGuis(hidden: boolean)
 	end
 end
 
+local heldScreens = false
+
+-- A still ViewportFrame does not redraw when its screen is shown again, so each camera moves a hair and back.
+local function releaseScreens()
+	local screens = Layers.root("Screens")
+	screens.Visible = true
+	for _, item in screens:GetDescendants() do
+		if item:IsA("ViewportFrame") and item.CurrentCamera then
+			local camera = item.CurrentCamera
+			local was = camera.CFrame
+			camera.CFrame = was * CFrame.new(0, 0, 1e-3)
+			task.defer(function()
+				camera.CFrame = was
+			end)
+		end
+	end
+end
+
 local function showNext()
 	if showing or #queue == 0 then
 		return
 	end
 	local hatch = table.remove(queue, 1) :: Hatch
 	local rarity = Preview.rarity(hatch.Pet)
-	local rarityColor = Theme.rarityFill(rarity)
+	local pillColor = Theme.rarityFill(rarity)
+	-- Secret's ink pill made its rays, halo and rim gray, duller than Legendary; the light of a reveal may differ from its pill.
+	local glowRole = COMPONENT.RevealGlowRoles[rarity]
+	local rarityColor = if glowRole then Theme.color(glowRole) else pillColor
 	local total = seconds(hatch.Pet)
 	local reduced = Motion.isReduced()
 	shown += 1
 
 	local root = Make.frame({ Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 5 }, Layers.root("Overlays"))
 	local scrim = Make.fill("Scrim", { Name = "Scrim", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, root)
-	-- An auto hatch can land while a screen is open: a deeper scrim sinks the menu so it does not compete with the pet.
-	-- Hiding the screen instead left its pet viewports blank once shown again (a still ViewportFrame does not redraw).
-	local overScreen = #Layers.root("Screens"):GetChildren() > 0
-	Motion.tween(scrim, Theme.Motion.Base, {
-		BackgroundTransparency = if overScreen then COMPONENT.RevealScrimOverScreen else COMPONENT.RevealScrimTransparency,
-	})
+	-- An auto hatch can land while a screen is open: the screen waits hidden under the reveal and comes back as it was.
+	local screens = Layers.root("Screens")
+	if screens.Visible and #screens:GetChildren() > 0 then
+		screens.Visible = false
+		heldScreens = true
+	end
+	Motion.tween(scrim, Theme.Motion.Base, { BackgroundTransparency = COMPONENT.RevealScrimTransparency })
 	HudController.setHidden(HUD_KEY, true)
 	Sfx.duck(HUD_KEY, true)
 	hideAvatar(true)
@@ -316,7 +338,7 @@ local function showNext()
 	local banner = Make.new("Frame", {
 		Name = "Banner",
 		Size = if tier.WideBanner then UDim2.fromOffset(0, COMPONENT.RevealWideBannerHeight) else UDim2.fromOffset(COMPONENT.RevealBannerWidth * tier.Glow, COMPONENT.RevealBannerHeight),
-		BackgroundColor3 = rarityColor,
+		BackgroundColor3 = pillColor,
 		BorderSizePixel = 0,
 		LayoutOrder = 1,
 	}, heading)
@@ -451,6 +473,10 @@ local function showNext()
 				Sfx.duck(HUD_KEY, false)
 				hideAvatar(false)
 				hideWorldGuis(false)
+				if heldScreens then
+					heldScreens = false
+					releaseScreens()
+				end
 			end
 			showNext()
 		end)
