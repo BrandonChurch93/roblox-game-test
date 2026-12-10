@@ -341,6 +341,11 @@ local function build(context: { close: () -> (), args: any })
 		end
 		local room = Vector2.new(window.X - 2 * Theme.Space.XL, window.Y - Theme.Space.L - Theme.Space.XL)
 		local scale = math.min(room.X / WIDTH, room.Y / HEIGHT)
+		-- On a short phone screen the height fit left the map a third of the panel with labels at 4 to 6 pt (loop pass 1, Map 4):
+		-- below this scale it fills the width instead and the body scrolls.
+		if scale < MAP.FitWidthBelowScale then
+			scale = room.X / WIDTH
+		end
 		fit.Scale = scale
 		frame.Size = UDim2.fromOffset(WIDTH * scale, HEIGHT * scale)
 		-- A scrolling frame sizes its children by its window, padding included, so a full width holder ran past the right edge.

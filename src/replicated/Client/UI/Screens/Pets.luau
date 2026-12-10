@@ -312,11 +312,9 @@ local function build(context: { close: () -> (), args: any })
 		local showcase = slotRow(2, false, 0, 0)
 		local showcaseCount = slotCount("showcase")
 		local gap = Theme.Space.M
-		local showcaseWidth = math.clamp(
-			math.floor((panel:contentWidth() - (showcaseCount - 1) * gap) / math.max(showcaseCount, 1)),
-			COMPONENT.CardWidth,
-			COMPONENT.ShowcaseCardMaxWidth
-		)
+		-- The row always fits the panel: on a phone four cards at the usual minimum width ran the last one off the edge (loop pass 1).
+		local fitted = math.floor((panel:contentWidth() - (showcaseCount - 1) * gap) / math.max(showcaseCount, 1))
+		local showcaseWidth = math.clamp(fitted, math.min(COMPONENT.CardWidth, fitted), COMPONENT.ShowcaseCardMaxWidth)
 		for index = 1, showcaseCount do
 			local uid = taken[`showcase_{index}`]
 			if uid then
