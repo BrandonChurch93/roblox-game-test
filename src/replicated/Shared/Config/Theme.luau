@@ -792,8 +792,8 @@ return {
 			PadGap = 16,
 			PressedScale = 0.92,
 			-- Thin, faint and kept to the edges: wide bright lines through the middle read as confetti.
-			StreakCount = 28,
-			StreakWidth = 5,
+			StreakCount = 40,
+			StreakWidth = 6,
 			StreakLength = { 50, 160 },
 			StreakInner = 0.78,
 			StreakOuter = 1.4,

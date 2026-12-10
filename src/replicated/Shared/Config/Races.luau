@@ -104,9 +104,10 @@ return {
 	Rivals = {
 		Enabled = true,
 		List = {
-			{ Id = "penny", Name = "Penny", Medal = "Bronze", Paint = "#C9803E", GridAheadStuds = 40 },
-			{ Id = "dash", Name = "Dash", Medal = "Silver", Paint = "#C9D2DC", GridAheadStuds = 70 },
-			{ Id = "blaze", Name = "Blaze", Medal = "Gold", Paint = "#F2B91D", GridAheadStuds = 100 },
+			-- ShiftStuds moves a rival off the racing line, right positive, so the grid reads staggered two wide: in single file it read as traffic (loop pass 1).
+			{ Id = "penny", Name = "Penny", Medal = "Bronze", Paint = "#C9803E", GridAheadStuds = 40, ShiftStuds = 0 },
+			{ Id = "dash", Name = "Dash", Medal = "Silver", Paint = "#C9D2DC", GridAheadStuds = 70, ShiftStuds = -6 },
+			{ Id = "blaze", Name = "Blaze", Medal = "Gold", Paint = "#F2B91D", GridAheadStuds = 100, ShiftStuds = 0 },
 		},
 		Finish = "metallic",
 		LaneOffsetStuds = 8,

@@ -165,7 +165,7 @@ return {
 		LandKickPerSpeed = 0.06,
 		LandKickMaxStuds = 4,
 		LandKickDecay = 8,
-		NitroPunchStuds = 2.5,
+		NitroPunchStuds = 1.5,
 		NitroPunchDecay = 4,
 		SeeThroughShare = 0.9,
 		VelocityMinSpeed = 8,

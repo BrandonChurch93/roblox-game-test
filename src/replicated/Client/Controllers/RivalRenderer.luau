@@ -124,7 +124,9 @@ end
 
 local function place(rival: Rival, line: RaceCourse.Line, distance: number)
 	local at, way = RaceCourse.at(line, distance)
-	local position = at + Vector3.yAxis * rival.Lift
+	local flat = Vector3.new(way.X, 0, way.Z)
+	local right = if flat.Magnitude > 1e-6 then flat.Unit:Cross(Vector3.yAxis) else Vector3.zero
+	local position = at + right * (rival.Row.ShiftStuds or 0) + Vector3.yAxis * rival.Lift
 	rival.Model:PivotTo(CFrame.lookAt(position, position + way))
 end
 
