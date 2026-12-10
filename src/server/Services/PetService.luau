@@ -616,10 +616,22 @@ local function registerCommands()
 		if not Pets.ById[petId] then
 			error("no pet named " .. tostring(petId), 0)
 		end
+		local finish = arguments.Finish or Finishes.Finishes[1].Id
+		local size = arguments.Size or Finishes.Sizes[1].Id
+		-- An unknown finish or size is stored and then breaks every income publish for that player.
+		for _, check in { { finish, Finishes.Finishes, "finish" }, { size, Finishes.Sizes, "size" } } do
+			local known = false
+			for _, row in check[2] do
+				known = known or row.Id == check[1]
+			end
+			if not known then
+				error(`no {check[3]} named {tostring(check[1])}`, 0)
+			end
+		end
 		local uid = PetService.add(actor, {
 			Id = petId,
-			Finish = arguments.Finish or "Normal",
-			Size = arguments.Size or "Regular",
+			Finish = finish,
+			Size = size,
 			Auras = {},
 			Favorite = false,
 			Bonded = arguments.Bonded == true,
