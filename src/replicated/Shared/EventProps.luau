@@ -26,6 +26,13 @@ local function part(name: string, size: Vector3, color: string, parent: Instance
 	return made
 end
 
+-- A Ball part is always round; a sphere mesh stretches to the part's size, so an egg stays egg shaped.
+local function ellipsoid(made: Part)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = made
+end
+
 -- A wooden crate with dark bands and a pale stamp; its pivot is the middle of its base.
 function EventProps.crate(district: string?, smoke: boolean): Model
 	local c = LOOK.Crate
@@ -43,12 +50,12 @@ function EventProps.crate(district: string?, smoke: boolean): Model
 	for turn = 0, 3 do
 		local face = CFrame.Angles(0, turn * math.pi / 2, 0) * CFrame.new(0, 0, s / 2 + 0.04)
 		local stamp = part("Stamp", Vector3.new(c.StampStuds * c.EggShape[1], c.StampStuds * c.EggShape[2], 0.08), tint, model, { CFrame = face, CastShadow = false })
-		stamp.Shape = Enum.PartType.Ball
+		ellipsoid(stamp)
 	end
 	if smoke and row then
 		local egg = c.LidEgg
 		local lid = part("LidEgg", Vector3.new(s * egg.Share[1], s * egg.Share[2], s * egg.Share[1]), tint, model, { CFrame = CFrame.new(0, s / 2 + s * egg.Share[2] * egg.SitShare, 0) })
-		lid.Shape = Enum.PartType.Ball
+		ellipsoid(lid)
 		local beam = c.Beacon
 		local beacon = part("Beacon", Vector3.new(beam.HeightStuds, beam.Studs, beam.Studs), tint, model, {
 			CFrame = CFrame.new(0, s / 2 + beam.HeightStuds / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
