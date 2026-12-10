@@ -12,7 +12,8 @@ return {
 	FollowersRenderedMax = 24,
 	-- Max 30 from 28: the eye rim on near black pets adds two small parts (Phase 17).
 	PetParts = { Min = 14, Max = 30, HighMax = 42, HighRarities = { Mythic = true, Secret = true } },
-	EggParts = { Max = 32 },
+	-- 40: Moonlit and Meteor eggs were at 32 before each took its district's topper (Phase 17 decision 6).
+	EggParts = { Max = 40 },
 	GuardianParts = { Min = 60, Max = 140 },
 	PersonParts = { Min = 16, Max = 48 },
 	LightsInViewMax = 40,

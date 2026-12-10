@@ -115,8 +115,8 @@ return {
 			},
 			Light = { Range = 10, Brightness = 1.3, LiftStuds = 1.1, ColorHex = "#FFD45A" },
 			Sparkle = { Rate = 6, Lifetime = { 0.8, 1.4 }, Speed = { 0.6, 1.4 }, Size = { 0.3, 0 } },
-			-- Wider, brighter shafts outshone the egg up close.
-			Shaft = { Count = 3, HeightStuds = 70, LeanDeg = 14, Width = { 1, 2 }, Transparency = { 0.45, 0.8, 1 }, ColorHex = "#FFC21A", SpinSeconds = 6 },
+			-- Wider, brighter shafts outshone the egg up close; at widths 1 to 2 and 70 studs tall they washed out every egg beside a Golden one (loop pass 1).
+			Shaft = { Count = 3, HeightStuds = 40, LeanDeg = 10, Width = { 0.35, 0.9 }, Transparency = { 0.55, 0.85, 1 }, ColorHex = "#FFC21A", SpinSeconds = 6 },
 		},
 		Meteor = {
 			-- Basalt read as a real rock among toy eggs, warm charcoal as chocolate, plum brown as black at night, #74485E as mud, and #7E3A8E as plain purple by day and the Night egg's blue at night: a true magenta under slate rock lumps.
@@ -150,7 +150,16 @@ return {
 		},
 	},
 
-	-- Every Moonlit egg keeps the crescent; its shell, stars and light take the district's night tone.
+	-- A district's Golden, Moonlit and Meteor eggs wear its Day egg's topper in place of the kind's own crown: with one crown per kind the 39 eggs read as about fifteen (loop pass 1 egg sheet, 5).
+	-- The shell, belt, bands, lumps, cracks and effects still say the kind. The Moonlit topper glows in moonlight cream. Pieces lower than ScaleAboveStuds under the top (leaves at the nest) keep their place.
+	Toppers = {
+		ScaleAboveStuds = -1,
+		Golden = { Scale = 1.2 },
+		Night = { Scale = 1.2, ColorHex = "#F4E9B8", Glow = true },
+		Meteor = { Scale = 1.2 },
+	},
+
+	-- Every Moonlit egg's shell, stars and light take the district's night tone.
 	DistrictLooks = {
 		boardwalk = {
 			-- A sea glass shell with a sandy belt low down, a ring of foam dots and a coral starfish lying on top.
@@ -243,7 +252,8 @@ return {
 				},
 			},
 			Night = {
-				BodyHex = "#1F6E5A",
+				-- #1F6E5A read olive on the sheet.
+				BodyHex = "#1F7F94",
 				SpeckleHex = "#E8FFD8",
 				Light = { Range = 10, Brightness = 1.4, ColorHex = "#B8FFC8" },
 			},
@@ -289,7 +299,8 @@ return {
 				},
 			},
 			Night = {
-				BodyHex = "#4A5A78",
+				-- #4A5A78 read khaki under the warm sheet light.
+				BodyHex = "#3D64B8",
 				SpeckleHex = "#FFD8A8",
 				Light = { Range = 10, Brightness = 1.4, ColorHex = "#FFC48A" },
 			},
@@ -314,7 +325,8 @@ return {
 				},
 			},
 			Night = {
-				BodyHex = "#3A3352",
+				-- #3A3352 read brown: a deep wine, the lava district's night.
+				BodyHex = "#7A2A55",
 				SpeckleHex = "#FFB070",
 				Light = { Range = 10, Brightness = 1.5, ColorHex = "#FF8A4A" },
 			},
@@ -342,7 +354,8 @@ return {
 				},
 			},
 			Night = {
-				BodyHex = "#7C8FD8",
+				-- #7C8FD8 read a washed lavender.
+				BodyHex = "#6E7CF0",
 				SpeckleHex = "#FFF2B8",
 				Light = { Range = 10, Brightness = 1.4, ColorHex = "#FFE9A0" },
 			},

@@ -58,6 +58,36 @@ local function lookOf(config: any, district: string, kind: string): any
 	return look
 end
 
+local function topper(config: any, crown: { any }, rule: any): { any }
+	local list = {}
+	for _, piece in crown do
+		local copy = table.clone(piece)
+		if piece.At[2] >= config.Toppers.ScaleAboveStuds then
+			copy.At = { piece.At[1] * rule.Scale, piece.At[2] * rule.Scale, piece.At[3] * rule.Scale }
+			copy.Size = { piece.Size[1] * rule.Scale, piece.Size[2] * rule.Scale, piece.Size[3] * rule.Scale }
+		end
+		if rule.ColorHex then
+			copy.ColorHex = rule.ColorHex
+		end
+		if rule.Glow ~= nil then
+			copy.Glow = rule.Glow
+		end
+		table.insert(list, copy)
+	end
+	return list
+end
+
+local function districtLook(config: any, district: string, kind: string): any
+	local look = lookOf(config, district, kind)
+	local rule = config.Toppers and config.Toppers[kind]
+	if not rule then
+		return look
+	end
+	look = table.clone(look)
+	look.Crown = topper(config, lookOf(config, district, "Day").Crown or {}, rule)
+	return look
+end
+
 local function build(m: any, kit: any, id: string, kind: string, look: any, palette: { [string]: string }, folder: Instance): { [string]: any }
 	local Kit, config = m.Kit, m.Build
 	local shell = config.Shell
@@ -354,7 +384,7 @@ local function district(m: any, id: string)
 	for _, kind in m.Build.Kinds do
 		local eggId = row.Eggs[kind]
 		assert(eggId and m.Eggs.ById[eggId], `BuildEggLibrary: {id} has no {kind} egg`)
-		each[eggId] = build(m, kit, eggId, kind, lookOf(m.Build, id, kind), row.Palette, folder)
+		each[eggId] = build(m, kit, eggId, kind, districtLook(m.Build, id, kind), row.Palette, folder)
 	end
 	local report = kit:report({ folder })
 	report.Step = "district"
