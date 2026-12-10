@@ -1148,11 +1148,11 @@ return {
 				{ "ball", { -150, -10, -150 }, 86, "Cloud" },
 				{ "ball", { -208, -22, 0 }, 104, "Cloud" },
 				{ "ball", { -146, -8, 146 }, 76, "Cloud" },
-				-- The belly lobes glow at night (Glow: NeonSign), so the landmark is not a dead lavender blob after dark (Skyport night, loop pass 2).
-				{ "ball", { 100, -95, 60 }, 150, "CloudShade", "Glow" },
-				{ "ball", { -110, -90, -40 }, 140, "CloudShade", "Glow" },
-				{ "ball", { 20, -120, -90 }, 120, "CloudShade", "Glow" },
-				{ "ball", { -40, -115, 110 }, 110, "CloudShade", "Glow" },
+				-- The belly lobes glow at night (Glow: NeonSign), so the landmark is not a dead lavender blob after dark (Skyport night, loop pass 2); in CloudShade the glow bloomed to four white lamps, the deeper violet glows soft.
+				{ "ball", { 100, -95, 60 }, 150, "CloudTemple.Slide", "Glow" },
+				{ "ball", { -110, -90, -40 }, 140, "CloudTemple.Slide", "Glow" },
+				{ "ball", { 20, -120, -90 }, 120, "CloudTemple.Slide", "Glow" },
+				{ "ball", { -40, -115, 110 }, 110, "CloudTemple.Slide", "Glow" },
 				{ "ball", { 90, 8, 110 }, 80, "Cloud" },
 				{ "ball", { -110, 12, -30 }, 70, "Cloud" },
 				{ "ball", { 120, 4, -90 }, 56, "Cloud" },
