@@ -37,11 +37,29 @@ function EventProps.crate(district: string?, smoke: boolean): Model
 	for _, y in { -s * 0.32, s * 0.32 } do
 		part("Band", Vector3.new(s + 0.06, c.BandStuds, s + 0.06), c.Band, model, { CFrame = CFrame.new(0, y, 0), Material = Enum.Material.Wood })
 	end
-	for _, side in { 1, -1 } do
-		part("Stamp", Vector3.new(c.StampStuds, c.StampStuds, 0.06), c.Stamp, model, { CFrame = CFrame.new(0, 0, side * (s / 2 + 0.03)), CastShadow = false })
+	local row = if district then Districts.ById[district] else nil
+	local tint = if row then row.Palette.Primary else c.Stamp
+	-- A pale square on brown read as a shipping box (loop pass 1, Egg Rush 4): an egg stamp in the district's color on every side.
+	for turn = 0, 3 do
+		local face = CFrame.Angles(0, turn * math.pi / 2, 0) * CFrame.new(0, 0, s / 2 + 0.04)
+		local stamp = part("Stamp", Vector3.new(c.StampStuds * c.EggShape[1], c.StampStuds * c.EggShape[2], 0.08), tint, model, { CFrame = face, CastShadow = false })
+		stamp.Shape = Enum.PartType.Ball
+	end
+	if smoke and row then
+		local egg = c.LidEgg
+		local lid = part("LidEgg", Vector3.new(s * egg.Share[1], s * egg.Share[2], s * egg.Share[1]), tint, model, { CFrame = CFrame.new(0, s / 2 + s * egg.Share[2] * egg.SitShare, 0) })
+		lid.Shape = Enum.PartType.Ball
+		local beam = c.Beacon
+		local beacon = part("Beacon", Vector3.new(beam.HeightStuds, beam.Studs, beam.Studs), tint, model, {
+			CFrame = CFrame.new(0, s / 2 + beam.HeightStuds / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
+			Material = Enum.Material.Neon,
+			Transparency = beam.Transparency,
+			CastShadow = false,
+			CanQuery = false,
+		})
+		beacon.Shape = Enum.PartType.Cylinder
 	end
 	if smoke and district then
-		local row = Districts.ById[district]
 		local attachment = Instance.new("Attachment")
 		attachment.Name = "Smoke"
 		attachment.Position = Vector3.new(0, s / 2, 0)

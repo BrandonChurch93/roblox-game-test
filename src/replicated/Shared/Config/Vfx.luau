@@ -514,13 +514,18 @@ return {
 	-- City event props and effects (Phase 13). Built from parts by Shared/EventProps; the server places landed crates, EventFx draws what moves.
 	Events = {
 		SmokeTexture = "rbxasset://textures/particles/smoke_main.dds",
+		-- At 3.4 studs, plain brown with a pale square, the crates read as two small shipping boxes and the event as nothing (loop pass 1, Egg Rush 4):
+		-- larger and warmer, an egg stamp in the district's color on each side, an egg on the lid and a soft beacon over every landed crate.
 		Crate = {
-			SizeStuds = 3.4,
-			Wood = "#B9783F",
+			SizeStuds = 5,
+			Wood = "#D08A4A",
 			Band = "#7A4A26",
-			BandStuds = 0.35,
+			BandStuds = 0.45,
 			Stamp = "#F2EDE4",
-			StampStuds = 1.5,
+			StampStuds = 2.6,
+			EggShape = { 0.72, 1 },
+			LidEgg = { Share = { 0.5, 0.68 }, SitShare = 0.42 },
+			Beacon = { HeightStuds = 40, Studs = 1.4, Transparency = 0.55 },
 			Smoke = { Rate = 5, SizeStuds = { 2.5, 7 }, LifeSeconds = { 3, 4.2 }, Speed = { 7, 10 }, Transparency = { 0.25, 1 }, Spread = 12 },
 		},
 		Parachute = {
