@@ -99,3 +99,12 @@ end
 -- givePet takes Finish Normal | Gold | Diamond | Rainbow and Size Regular | Big | Huge (Config/Finishes). A wrong id
 -- is written before publish fails and breaks the player's income for the session: stop Play to clear the mock store.
 ]]
+
+--[[ PET SHEETS (datamodel Edit). Stage at (0, 1500, 3015); light: ClockTime 13, Atmosphere Density 0.05, Haze 0 (restore after).
+shared.PetSheet(district, half, pad) lays out up to seven pets of Pets.ByDistrict[district] (or Pets.Specials, built as every
+pet in no district, sorted by id) sorted by rarity order then name, each spaced by max(X, Z) * 0.86 + pad (default 1.2,
+Skyport row 1 1.8), turned 30 degrees (55 for swimmers), mirrored so the commonest stands at screen left, each
+grounded on its lowest visible part unless its Hover attribute is true. It returns the camera { 0, 1503.5, 3015 - max(12,
+span * 0.44) } and target { 0, 1502.2, 3015 }: pass both to screen_capture, since the row's width sets the distance.
+The code used in loop pass 1 is in the session transcript of 2026-12-09; rebuild it from this description.
+]]
