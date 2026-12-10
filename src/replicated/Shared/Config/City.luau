@@ -1041,10 +1041,13 @@ return {
 				{ "cyl", { 22, 0, 8 }, 3.4, 1.4, "BuildingWhite", { Name = "Cooler" } },
 				{ "ball", { 22, 4.1, 8 }, 1.4, "WaterShallow", { Name = "CoolerJug" } },
 				{ "box", { -18.5, 0, 0 }, { 71, 0.02, 88 }, "Concrete", { Name = "BayFloor", Decor = true, Shadow = false } },
-				{ "box", { -18.25, 16, -30 }, { 71.5, 1.2, 1.2 }, "Awning.1", { Name = "Beam", Decor = true } },
-				{ "box", { -18.25, 16, -10 }, { 71.5, 1.2, 1.2 }, "Awning.1", { Name = "Beam", Decor = true } },
-				{ "box", { -18.25, 16, 10 }, { 71.5, 1.2, 1.2 }, "Awning.1", { Name = "Beam", Decor = true } },
-				{ "box", { -18.25, 16, 30 }, { 71.5, 1.2, 1.2 }, "Awning.1", { Name = "Beam", Decor = true } },
+				-- The station's own engine waits in the west bay, nose to the doors; the east bay stays clear for a Firefighter's engine (GA9.2).
+				{ "car", { -33, 0, -19 }, 0, "fire_engine", { Name = "StationEngine" } },
+				-- Gray beams: red is kept for the engine and the accents (W36 interior critic).
+				{ "box", { -18.25, 16, -30 }, { 71.5, 1.2, 1.2 }, "Stone", { Name = "Beam", Decor = true } },
+				{ "box", { -18.25, 16, -10 }, { 71.5, 1.2, 1.2 }, "Stone", { Name = "Beam", Decor = true } },
+				{ "box", { -18.25, 16, 10 }, { 71.5, 1.2, 1.2 }, "Stone", { Name = "Beam", Decor = true } },
+				{ "box", { -18.25, 16, 30 }, { 71.5, 1.2, 1.2 }, "Stone", { Name = "Beam", Decor = true } },
 				{ "box", { -33, 15.4, -10 }, { 6, 0.6, 1 }, "WindowLit", { Name = "LampBar", Material = "Neon", Decor = true, Shadow = false } },
 				{ "box", { -5, 15.4, -10 }, { 6, 0.6, 1 }, "WindowLit", { Name = "LampBar", Material = "Neon", Decor = true, Shadow = false } },
 				{ "box", { -33, 15.4, 10 }, { 6, 0.6, 1 }, "WindowLit", { Name = "LampBar", Material = "Neon", Decor = true, Shadow = false } },

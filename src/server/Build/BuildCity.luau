@@ -20,6 +20,7 @@ local function modules(ctx: Ctx)
 		Sprint = ctx.load(Shared.Config.Sprint),
 		Callouts = ctx.load(Shared.Config.Callouts),
 		Life = ctx.load(Shared.Config.Life),
+		Physics = ctx.load(Shared.Config.VehiclePhysics),
 		Kit = ctx.load(Build.Kit),
 		Layout = ctx.load(Shared.RoadLayout),
 		Props = ctx.load(Build.Props),
@@ -217,6 +218,36 @@ local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot
 			elseif kind == "container" then
 				local p = shape[2]
 				m.Props.container(m, into, frame * CFrame.new(p[1], base + p[2], p[3]) * CFrame.Angles(0, -math.rad(shape[3]), 0), lot.color(shape[4]))
+			elseif kind == "car" then
+				-- A parked car from the vehicle library, as scenery: anchored, seats shut, wheels on the floor.
+				local p, opts = shape[2], shape[5] or {}
+				local assets = game.ReplicatedStorage:FindFirstChild("Assets")
+				local library = assets and assets:FindFirstChild(m.Physics.Folders.Library)
+				local source = library and library:FindFirstChild(shape[4])
+				if not source or not source:IsA("Model") then
+					error(`BuildCity: no library car {tostring(shape[4])}; run BuildVehicleLibrary first`, 0)
+				end
+				local model = source:Clone()
+				for _, item in model:GetDescendants() do
+					if item:IsA("BasePart") then
+						item.Anchored = true
+						item.CanTouch = false
+					end
+					if item:IsA("Seat") or item:IsA("VehicleSeat") then
+						item.Disabled = true
+					end
+				end
+				for _, item in model:GetDescendants() do
+					if item:IsA("Script") or item:IsA("LocalScript") or item:IsA("VectorForce") then
+						item:Destroy()
+					end
+				end
+				local spot = frame * CFrame.new(p[1], base + p[2], p[3]) * CFrame.Angles(0, -math.rad(shape[3]), 0)
+				model:PivotTo(spot)
+				local box, size = model:GetBoundingBox()
+				model:PivotTo(model:GetPivot() + UP * (spot.Y - (box.Y - size.Y / 2)))
+				model.Name = opts.Name or shape[4]
+				model.Parent = into
 			else
 				error(`BuildCity: unknown shape {tostring(kind)}`, 0)
 			end
