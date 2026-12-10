@@ -51,7 +51,6 @@ local lastStrike: { [string]: any }? = nil
 local flashUntil = 0
 local WET = CONFIG.Wet
 local WET_MATERIAL = (Enum.Material :: any)[WET.Material]
-local dryReflectance: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
 local wetLevel = 0
 local wetBusy = false
 local wetScanAt = 0
@@ -384,10 +383,12 @@ local function applyWet(level: number)
 	wetLevel = level
 	task.spawn(function()
 		for index, part in roadParts() do
-			local dry = dryReflectance[part]
-			if dry == nil then
+			-- The dry value lives on the part: a weak table keyed by parts lost its entries when Luau collected the wrappers,
+			-- so the wet value was read back as dry and every rescan stacked another level (roads at 1.875 after a storm, loop pass 1).
+			local dry = part:GetAttribute(WET.DryAttribute)
+			if type(dry) ~= "number" then
 				dry = part.Reflectance
-				dryReflectance[part] = dry
+				part:SetAttribute(WET.DryAttribute, dry)
 			end
 			part.Reflectance = dry + level
 			if index % WET.ChunkParts == 0 then
@@ -568,10 +569,12 @@ function WeatherFx.stop()
 	end
 	flash(false)
 	dropAurora()
-	for part, dry in dryReflectance do
-		part.Reflectance = dry
+	for _, part in roadParts() do
+		local dry = part:GetAttribute(WET.DryAttribute)
+		if type(dry) == "number" then
+			part.Reflectance = dry
+		end
 	end
-	table.clear(dryReflectance)
 	wetLevel = 0
 	for _, sound in beds do
 		sound:Destroy()

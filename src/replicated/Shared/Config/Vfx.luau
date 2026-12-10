@@ -435,6 +435,8 @@ return {
 			Steps = 4,
 			ChunkParts = 2000,
 			RescanSeconds = 5,
+			-- Each road part keeps its dry reflectance here, so a rescan never reads a wet value as dry.
+			DryAttribute = "DryReflectance",
 		},
 		-- The soft texture carries its own falloff: at 0.9 the wisps could not be seen at noon, fully opaque they were a sandstorm (G13.1 round 1).
 		Shimmer = {
