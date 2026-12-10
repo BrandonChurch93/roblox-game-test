@@ -25,6 +25,7 @@ local Net = require(Shared.Net)
 local Config = Shared:WaitForChild("Config")
 local Events = require(Config.Events) :: any
 local Pets = require(Config.Pets) :: any
+local Races = require(Config.Races) :: any
 local Text = require(Config.Text) :: any
 local ThemeConfig = require(Config.Theme) :: any
 local VfxConfig = require(Config.Vfx) :: any
@@ -56,6 +57,8 @@ local STASH_PATH = { "RaccoonStash" }
 local STASH_TAG = "RaccoonStash"
 local MARKER = "event:"
 local LOOK = VfxConfig.Events
+local RACE_BUILD = World.RaceBuild
+local RACE_LIGHTS = ThemeConfig.Race.Lights
 local THEME = ThemeConfig.EventFx
 local PLAY = Events.Play
 local T = Text.Events
@@ -73,8 +76,8 @@ local stork: StorkView? = nil
 local crates: { [number]: Faller } = {}
 local meteors: { [number]: Streak } = {}
 local grid: Model? = nil
-local gridLamps: { Part } = {}
 local gridLit = ""
+local gridRoute: string? = nil
 local raccoons: { [number]: RaccoonView } = {}
 local raccoonSync: { [number]: CFrame } = {}
 local markerIds: { [string]: boolean } = {}
@@ -604,17 +607,6 @@ local function flag(base: Vector3, inward: Vector3, facing: Vector3, parent: Ins
 	end
 end
 
-local function startLights(base: Vector3, inward: Vector3, facing: Vector3, parent: Instance)
-	local look = LOOK.Grid.Lights
-	local size = look.HousingStuds
-	local center = base + Vector3.new(0, LOOK.Grid.Flag.PoleStuds[2] * look.AtShare, 0) + inward * (LOOK.Grid.Flag.PoleStuds[1] / 2 + size[1] / 2)
-	piece("Lights", Vector3.new(size[1], size[2], size[3]), color(look.Housing), parent, { CFrame = CFrame.lookAt(center, center + facing) })
-	for index = 1, look.Lamps do
-		local at = center - facing * (size[3] / 2) + Vector3.new(0, size[2] / 2 - (index - 0.5) * size[2] / look.Lamps, 0)
-		table.insert(gridLamps, piece("Lamp", Vector3.one * look.LampStuds, color(look.Off), parent, { Shape = Enum.PartType.Ball, CFrame = CFrame.new(at) }))
-	end
-end
-
 local function bunting(from: Vector3, back: Vector3, spans: number, parent: Instance)
 	local look = LOOK.Grid.Bunting
 	local post = look.PostStuds
@@ -653,12 +645,16 @@ local function buildGrid(info: any): Model?
 	local length = play.GridRowStuds * look.SlotShare[2]
 	for index = 1, play.MaxRacers do
 		local slot = CityEventRules.gridSlot(ground, facing, index)
-		local frame = CFrame.lookAt(slot, slot + facing) + Vector3.new(0, look.Lift, 0)
+		local frame = CFrame.lookAt(slot, slot + facing) + Vector3.new(0, World.MarkingThicknessStuds + look.Lift, 0)
 		for _, side in { -1, 1 } do
 			piece("Side", Vector3.new(look.LineStuds, 0.1, length), line, model, { CFrame = frame * CFrame.new(side * width / 2, 0, 0) })
 		end
 		piece("Front", Vector3.new(width, 0.1, look.LineStuds), line, model, { CFrame = frame * CFrame.new(0, 0, -length / 2) })
-		local pad = piece("Pad", Vector3.new(width, 0.04, length), Theme.color(look.Pad.Fill), model, { CFrame = frame * CFrame.new(0, -0.04, 0), Transparency = look.Pad.Transparency })
+		-- Turned a quarter so the number on its top face reads upright from behind the grid.
+		local pad = piece("Pad", Vector3.new(length, 0.04, width), Theme.color(look.Pad.Fill), model, {
+			CFrame = frame * CFrame.new(0, -0.04, 0) * CFrame.Angles(0, -math.pi / 2, 0),
+			Transparency = look.Pad.Transparency,
+		})
 		slotNumber(pad, index)
 	end
 	local rows = math.ceil(play.MaxRacers / play.GridColumns)
@@ -667,35 +663,65 @@ local function buildGrid(info: any): Model?
 	for _, side in { -1, 1 } do
 		local base = ground + right * side * outer
 		flag(base, -right * side, facing, model)
-		if side < 0 then
-			startLights(base, -right * side, facing, model)
-		end
 		bunting(base, -facing * depth, rows, model)
 	end
 	model.Parent = folder
 	return model
 end
 
-local function lightGrid(info: any, now: number)
-	local look = LOOK.Grid.Lights
-	local lit, tint = look.Lamps, look.Ready
-	if info.Phase == "racing" and type(info.GoAt) == "number" then
-		if now >= info.GoAt then
-			tint = look.Go
-		else
-			lit = math.clamp(look.Lamps - math.ceil(info.GoAt - now) + 1, 0, look.Lamps)
-			tint = look.Count
+-- The course arch's own start lights: red through sign up, then the countdown for everyone watching.
+local function archLights(route: string?): { [number]: BasePart }
+	local list: { [number]: BasePart } = {}
+	if not route then
+		return list
+	end
+	for _, part in CollectionService:GetTagged(RACE_BUILD.LightTag) do
+		local index = part:GetAttribute("Index")
+		if part:IsA("BasePart") and part:GetAttribute("Route") == route and type(index) == "number" then
+			list[index] = part
 		end
 	end
-	local key = `{lit}{tint}`
+	return list
+end
+
+local function setArchLight(part: BasePart, role: string?)
+	local keys = RACE_BUILD.LightRest
+	if part:GetAttribute(keys.Color) == nil then
+		part:SetAttribute(keys.Color, part.Color)
+		part:SetAttribute(keys.Material, part.Material.Name)
+	end
+	if role then
+		part.Color = Theme.color(role)
+		part.Material = Enum.Material.Neon
+	else
+		part.Color = part:GetAttribute(keys.Color) :: Color3
+		part.Material = (Enum.Material :: any)[part:GetAttribute(keys.Material)]
+	end
+end
+
+local function lightGrid(info: any, now: number)
+	local lights = archLights(info.Route)
+	local count = #lights
+	local lit, role: string? = count, LOOK.Grid.Lights.Ready
+	if info.Phase == "racing" and type(info.GoAt) == "number" then
+		if isRacer(info) then
+			-- The racer's own countdown belongs to RaceController.
+			lit, role = 0, nil
+		elseif now >= info.GoAt then
+			role = RACE_LIGHTS.Go
+		else
+			lit = math.clamp(math.floor((1 - (info.GoAt - now) / Races.CountdownSeconds) * count) + 1, 1, count)
+			role = RACE_LIGHTS.Count
+		end
+	end
+	local key = `{count}{lit}{role}`
 	if key == gridLit then
 		return
 	end
 	gridLit = key
-	for index, lamp in gridLamps do
-		local on = index <= lit
-		lamp.Color = color(if on then tint else look.Off)
-		lamp.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	gridRoute = info.Route
+	for index, part in lights do
+		setArchLight(part, if index <= lit then role else nil)
 	end
 end
 
@@ -704,8 +730,13 @@ local function dropGrid()
 		grid:Destroy()
 		grid = nil
 	end
-	table.clear(gridLamps)
+	if gridLit ~= "" then
+		for _, part in archLights(gridRoute) do
+			setArchLight(part, nil)
+		end
+	end
 	gridLit = ""
+	gridRoute = nil
 end
 
 local function renderGrid(info: any, now: number)

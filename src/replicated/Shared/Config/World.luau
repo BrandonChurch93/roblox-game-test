@@ -1309,6 +1309,8 @@ return {
 		StartTag = "RaceStart",
 		CheckpointTag = "RaceCheckpoint",
 		LightTag = "RaceLight",
+		-- Attributes holding a start light's built look, so every client controller that lights it restores the same rest.
+		LightRest = { Color = "RestColor", Material = "RestMaterial" },
 		RingCheckpoints = 4,
 		SplitOverStuds = 600,
 		-- Closer on a winding path, so a hairpin cannot be cut down the slope between two checkpoints.

@@ -622,8 +622,10 @@ return {
 			Pad = { Fill = "Sun", Number = "Ink", Transparency = 0.2, Font = "Display", PixelsPerStud = 20, NumberPx = 150 },
 			-- Flags and bunting stand this far outside the outer slot edge.
 			OutsideStuds = 3,
-			Flag = { PoleStuds = { 0.5, 18 }, Pole = "#F2EDE4", Squares = { 5, 3 }, SquareStuds = 1.5, Dark = "#2B2D3A", Light = "#F2EDE4" },
-			Lights = { HousingStuds = { 1.8, 5.4, 1.2 }, Housing = "#2B2D3A", AtShare = 0.55, LampStuds = 1.3, Lamps = 3, Off = "#5A4652", Ready = "#FF4A4A", Count = "#FFB23D", Go = "#4ADE80" },
+			-- Poles stay under the course arch's banner.
+			Flag = { PoleStuds = { 0.5, 12 }, Pole = "#F2EDE4", Squares = { 5, 3 }, SquareStuds = 1.5, Dark = "#2B2D3A", Light = "#F2EDE4" },
+			-- A Theme role for the arch's start lights through sign up; the countdown uses Theme.Race.Lights.
+			Lights = { Ready = "Danger" },
 			Bunting = { PostStuds = { 0.3, 6.5 }, Post = "#F2EDE4", LineStuds = 0.12, Pennants = 4, PennantStuds = { 0.08, 1.6, 1.3 }, Colors = { "#FFD23F", "#FF6B5B", "#5BB8FF", "#4FD67B" } },
 		},
 		Marker = {

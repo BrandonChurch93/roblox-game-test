@@ -159,7 +159,13 @@ end
 local function setLight(part: BasePart, role: string?)
 	local rest = lightRest[part]
 	if not rest then
-		rest = { Color = part.Color, Material = part.Material }
+		local keys = World.RaceBuild.LightRest
+		local color = part:GetAttribute(keys.Color)
+		local material = part:GetAttribute(keys.Material)
+		rest = {
+			Color = if typeof(color) == "Color3" then color else part.Color,
+			Material = if type(material) == "string" then (Enum.Material :: any)[material] else part.Material,
+		}
 		lightRest[part] = rest
 	end
 	if role then
