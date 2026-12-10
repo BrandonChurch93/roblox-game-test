@@ -1352,7 +1352,19 @@ return {
 			},
 		},
 		-- Upright on the quad it read as an orange bear or a hamster.
-		ember_newt = { Kits = { "lizard" } },
+		-- Flat on the ground the newt read as a pancake from the front (loop pass 1): its head held up on a short neck.
+		ember_newt = {
+			Kits = { "lizard" },
+			Pieces = {
+				Body = { At = { 0, 0.68, 0.35 }, Size = { 1.3, 0.95, 2.3 } },
+				Head = { At = { 0, 1.3, -1.05 }, Size = { 1.5, 1.2, 1.3 } },
+			},
+			Add = {
+				{ Name = "Neck", Shape = "ell", At = { 0, 0.95, -0.6 }, Size = { 0.9, 0.8, 0.9 }, Turn = { -30, 0, 0 }, Role = "Body" },
+			},
+			Eyes = { Spread = 0.42, Lift = 0.45 },
+			Anchors = { Top = { 0, 1.85, -1.05 }, Ear = { -0.5, 1.7, -1.0 }, Snout = { 0, 1.2, -1.72 }, Neck = { 0, 1.2, -0.7 }, Back = { 0, 1.15, 0.35 } },
+		},
 		-- Grey on a dark row merged with its neighbours: a warm belly and an ember tail.
 		ember_ash_rabbit = { TailRole = "Accent" },
 		neon_glow_gecko = { Kits = { "lizard" } },
@@ -2041,13 +2053,37 @@ return {
 			-- Side on, narrow wings read as a jet or an eel: wide wings lifted toward their tips show their top to a camera above, and a thin whip replaces the beaded tail.
 			Tail = "none",
 			Add = {
-				{ Name = "Wing", Shape = "ell", At = { -1.45, 1.75, 0.15 }, Size = { 2.5, 0.2, 1.75 }, Turn = { 0, -18, -20 }, Role = "Body", Mirror = true },
-				{ Name = "Wing", Shape = "ell", At = { -2.45, 2.15, 0.45 }, Size = { 0.75, 0.18, 0.6 }, Turn = { 0, -30, -24 }, Role = "Accent", Mirror = true },
+				-- At 2.5 across a wing the ray read as a dart on the sheet (loop pass 1).
+				{ Name = "Wing", Shape = "ell", At = { -1.8, 1.8, 0.15 }, Size = { 3.3, 0.22, 2.4 }, Turn = { 0, -18, -20 }, Role = "Body", Mirror = true },
+				{ Name = "Wing", Shape = "ell", At = { -3.1, 2.3, 0.5 }, Size = { 1.0, 0.2, 0.8 }, Turn = { 0, -30, -24 }, Role = "Accent", Mirror = true },
 				{ Name = "Horn", Shape = "ell", At = { -0.45, 1.6, -1.1 }, Size = { 0.18, 0.2, 0.6 }, Turn = { 0, 10, 0 }, Role = "Accent", Mirror = true },
 				{ Name = "Whip", Shape = "rod", From = { 0, 1.5, 1.5 }, To = { 0, 1.75, 3.0 }, Size = { 0.1 }, Role = "Accent" },
 			},
 			Eyes = { Spread = 0.5, Lift = 0.2 },
 			Anchors = { Tail = { 0, 1.5, 1.5 } },
+		},
+		-- A violet dome under a moon on a stalk read as a beetle (loop pass 1): the crescent stands on the shell as its mark, and big pale pincers say crab.
+		boardwalk_moon_crab = {
+			RemoveExtras = { "crescent" },
+			Pieces = {
+				Claw = { At = { -1.3, 1.2, -0.85 }, Size = { 0.85, 0.75, 0.9 }, Role = "Belly" },
+			},
+			Add = {
+				{ Name = "Pincer", Shape = "ell", At = { -1.4, 1.62, -1.15 }, Size = { 0.4, 0.3, 0.62 }, Turn = { -25, 0, 0 }, Role = "Belly", Mirror = true },
+				{ Name = "Moon", Shape = "arc", Anchor = "Top", At = { 0, 0.32, 0 }, Radius = 0.42, From = 90, To = 270, Count = 7, Size = { 0.26, 0.46 }, Role = "Moon", Neon = true },
+			},
+		},
+		-- Four legs under a pink body read as a dinosaur (loop pass 1): a seadragon's tube snout, a tail curled under and leafy fronds along its sides.
+		boardwalk_coral_seadragon = {
+			Tail = "curl",
+			Pieces = {
+				Snout = { At = { 0, 2.1, -1.55 }, Size = { 0.42, 0.4, 1.2 } },
+			},
+			Add = {
+				{ Name = "Frond", Shape = "ell", At = { -0.8, 1.15, -0.1 }, Size = { 0.12, 0.7, 0.55 }, Turn = { 0, 0, 40 }, Role = "Accent", Mirror = true },
+				{ Name = "Frond", Shape = "ell", At = { -0.85, 1.05, 0.55 }, Size = { 0.12, 0.65, 0.5 }, Turn = { 0, 0, 50 }, Role = "Accent", Mirror = true },
+				{ Name = "Frond", Shape = "ell", At = { -0.6, 1.9, -0.45 }, Size = { 0.12, 0.55, 0.45 }, Turn = { 0, 0, 35 }, Role = "Accent", Mirror = true },
+			},
 		},
 		boardwalk_crabby_jr = {
 			Pieces = {

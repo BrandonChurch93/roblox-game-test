@@ -2270,9 +2270,10 @@ return {
 			Scales = false,
 			Bonded = false,
 			PaidSource = false,
-			Body = "#2F3440",
-			Accent = "#FF7A2A",
-			Belly = "#5E5466",
+			-- Slate #2F3440 read as a dark sausage on the sheet (loop pass 1): lava red with glowing gold plates.
+			Body = "#C9402A",
+			Accent = "#FFC23D",
+			Belly = "#FFC98A",
 			Ears = "none",
 			Tail = "long",
 			Extras = { "spikes", "bandana" },
