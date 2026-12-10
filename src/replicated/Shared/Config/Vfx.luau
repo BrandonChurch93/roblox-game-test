@@ -604,8 +604,10 @@ return {
 			OutDepthStuds = 3,
 			PetScale = 0.45,
 			-- Where the sack rides, as shares of the raccoon's height and of its length from nose to tail.
-			SackHeightShare = 0.6,
-			SackBackShare = 0.5,
+			-- Over the middle of the back the sack showed past the head as a tan disc, like an ear (loop pass 1): low on the rump, at the very back.
+			SackHeightShare = 0.45,
+			SackBackShare = 0.95,
+			Mark = { Px = 44, GlyphPx = 26, LiftStuds = 3.5, MaxDistanceStuds = 220 },
 			FlopSeconds = 0.25,
 			WiggleDeg = 12,
 			WiggleHz = 3,

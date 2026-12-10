@@ -1035,7 +1035,8 @@ return {
 			Bonded = false,
 			PaidSource = false,
 			Body = "#8C929B",
-			Accent = "#2E3138",
+			-- #2E3138 read near black on the mask and tail bands (loop pass 1): a softer charcoal.
+			Accent = "#454957",
 			Belly = "#E4E7EB",
 			Ears = "round",
 			Tail = "bushy",

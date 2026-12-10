@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local UI = script.Parent.Parent:WaitForChild("UI")
+local Glyph = require(UI.Glyph)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Sfx = require(UI.Sfx)
@@ -633,6 +634,24 @@ local function buildRaccoon(id: number): RaccoonView?
 	if dust then
 		Vfx.setDust(dust, false)
 	end
+	-- A raccoon on its own did not read as the target (loop pass 1): a paw disc in the raid's color rides over each one.
+	local mark = look.Mark
+	local board = Make.new("BillboardGui", {
+		Name = "Mark",
+		Adornee = sack,
+		Size = UDim2.fromOffset(mark.Px, mark.Px),
+		StudsOffsetWorldSpace = Vector3.new(0, mark.LiftStuds, 0),
+		MaxDistance = mark.MaxDistanceStuds,
+		LightInfluence = 0,
+	}, model)
+	local fill = THEME.Fill.raccoon_raid
+	local disc = Make.fill(fill, { Size = UDim2.fromScale(1, 1) }, board)
+	Make.corner(disc, "Full")
+	Make.stroke(disc, "Thin", "Ink")
+	local paw = Glyph.new(THEME.Glyph.raccoon_raid, mark.GlyphPx, Theme.textOn(fill))
+	paw.AnchorPoint = Vector2.new(0.5, 0.5)
+	paw.Position = UDim2.fromScale(0.5, 0.5)
+	paw.Parent = disc
 	model.Name = `Raccoon{id}`
 	model.Parent = folder
 	return { Id = id, Model = model, Foot = foot, Sack = sack, SackAt = backAt, Dust = dust, DustPart = dustPart, Pet = nil, PetId = nil, Phase = nil, PhaseSince = 0, Base = nil, Starred = false }
