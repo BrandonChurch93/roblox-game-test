@@ -3063,11 +3063,12 @@ return {
 		{ Zone = "boardwalk", Name = "Pier Station", Position = { 60, 520 } },
 		{ Zone = "harbor", Name = "Dock Station", Position = { 540, 40 } },
 		{ Zone = "westside", Name = "Market Station", Position = { -540, -40 } },
-		{ Zone = "hills", Name = "Lookout Station", Position = { -1425, -800 }, Y = 140 },
-		{ Zone = "neon", Name = "Arcade Station", Position = { -1270, 1000 } },
-		{ Zone = "skyport", Name = "Terminal Station", Position = { 1230, -1090 } },
-		{ Zone = "ember", Name = "Village Station", Position = { 1363, 867 } },
-		{ Zone = "cloud", Name = "Temple Station", Position = { 2290, -1410 }, Y = 650 },
+		-- Far: a player who respawns after passing into this zone comes back here, not on their plot (03-GAME-DESIGN section 24).
+		{ Zone = "hills", Name = "Lookout Station", Position = { -1425, -800 }, Y = 140, Far = true },
+		{ Zone = "neon", Name = "Arcade Station", Position = { -1270, 1000 }, Far = true },
+		{ Zone = "skyport", Name = "Terminal Station", Position = { 1230, -1090 }, Far = true },
+		{ Zone = "ember", Name = "Village Station", Position = { 1363, 867 }, Far = true },
+		{ Zone = "cloud", Name = "Temple Station", Position = { 2290, -1410 }, Y = 650, Far = true },
 	},
 	SewerGrates = {
 		{ 0, -198 },

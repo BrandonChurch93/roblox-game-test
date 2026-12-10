@@ -25,6 +25,7 @@ local AdminService = require(script.Parent.AdminService)
 local AntiExploit = require(script.Parent.AntiExploit)
 local ClockService = require(script.Parent.ClockService)
 local StateService = require(script.Parent.StateService)
+local ZoneService = require(script.Parent.ZoneService)
 
 local PlotService = {}
 
@@ -37,6 +38,8 @@ local CARRYING_PATH = { "Session", "Carrying" }
 local CARRY_PATH = { "Session", "Carry" }
 local BUSY_PATH = { "Session", "Busy" }
 local GO_HOME_PATH = { "Session", "GoHomeAt" }
+local STATION_TAG = "Station"
+local ZONE_ATTRIBUTE = "Zone"
 
 PlotService.Claimed = Signal.new() :: Signal.Signal<number, Actor>
 PlotService.Freed = Signal.new() :: Signal.Signal<number>
@@ -45,6 +48,7 @@ local ownerOf: { [number]: Actor } = {}
 local plotOfUser: { [number]: number } = {}
 local homes: { [number]: Model } = {}
 local spawnHooks: { [number]: RBXScriptConnection } = {}
+local farStation: { [number]: string } = {}
 local connections: { RBXScriptConnection } = {}
 
 local function runtimeFolder(name: string): Instance
@@ -219,27 +223,75 @@ function PlotService.spawnFrame(index: number): CFrame?
 	return CFrame.lookAt(position, position - intoPlot)
 end
 
-local function sendHome(actor: Actor, index: number)
-	local player = actor.Player
-	local frame = PlotService.spawnFrame(index)
-	if not player or not frame then
-		return
+local function stationRow(zone: string): any
+	for _, row in World.Stations do
+		if row.Zone == zone then
+			return row
+		end
 	end
-	local character = player.Character
-	if not character then
+	return nil
+end
+
+-- The top of a station's pad, facing the way the pad faces.
+function PlotService.stationFrame(zone: string): CFrame?
+	for _, part in CollectionService:GetTagged(STATION_TAG) do
+		if part:IsA("BasePart") and part:GetAttribute(ZONE_ATTRIBUTE) == zone then
+			local top = part.Position + Vector3.yAxis * (part.Size.Y / 2 + World.SpawnHeightOffset)
+			local look = part.CFrame.LookVector * Vector3.new(1, 0, 1)
+			return CFrame.lookAt(top, top + (if look.Magnitude > 1e-3 then look.Unit else Vector3.xAxis))
+		end
+	end
+	return nil
+end
+
+-- The far station a respawn returns this actor to, or nil for their plot.
+function PlotService.respawnStation(actor: Actor): string?
+	return farStation[actor.UserId]
+end
+
+local function moveTo(actor: Actor, frame: CFrame, still: () -> boolean)
+	local player = actor.Player
+	local character = player and player.Character
+	if not player or not character then
 		return
 	end
 	local ok, why = pcall(function()
 		player:RequestStreamAroundAsync(frame.Position)
 	end)
 	if not ok then
-		Log.info(TAG, "Stream request before the plot spawn failed: %s", tostring(why))
+		Log.info(TAG, "Stream request before a spawn failed: %s", tostring(why))
 	end
 	local root = character:WaitForChild("HumanoidRootPart", World.Runtime.CharacterWaitSeconds)
-	if root and character.Parent and plotOfUser[actor.UserId] == index then
+	if root and character.Parent and still() then
 		AntiExploit.pivot(character, frame)
 		character:SetAttribute(World.Runtime.ArrivedAttribute, workspace:GetServerTimeNow())
 	end
+end
+
+local function sendHome(actor: Actor, index: number)
+	local frame = PlotService.spawnFrame(index)
+	if frame then
+		moveTo(actor, frame, function()
+			return plotOfUser[actor.UserId] == index
+		end)
+	end
+end
+
+local function respawn(actor: Actor, index: number)
+	local zone = farStation[actor.UserId]
+	local frame = zone and PlotService.stationFrame(zone)
+	if zone and frame then
+		moveTo(actor, frame, function()
+			return plotOfUser[actor.UserId] == index
+		end)
+	else
+		sendHome(actor, index)
+	end
+end
+
+local function onZone(actor: Actor, zone: string)
+	local row = stationRow(zone)
+	farStation[actor.UserId] = if row and row.Far then zone else nil
 end
 
 -- Why the player may not go home now, as a notice key, or nil. Jobs and races add their own busy mark later.
@@ -313,7 +365,7 @@ function PlotService.assign(actor: Actor): number?
 			player.RespawnLocation = pad
 		end
 		spawnHooks[actor.UserId] = player.CharacterAdded:Connect(function()
-			sendHome(actor, index)
+			respawn(actor, index)
 		end)
 		if player.Character then
 			task.spawn(sendHome, actor, index)
@@ -387,6 +439,7 @@ function PlotService.release(actor: Actor)
 		hook:Disconnect()
 		spawnHooks[actor.UserId] = nil
 	end
+	farStation[actor.UserId] = nil
 	if not index then
 		return
 	end
@@ -465,6 +518,7 @@ function PlotService.start()
 	table.insert(connections, ActorService.Removing:Connect(function(actor: Actor)
 		PlotService.release(actor)
 	end))
+	table.insert(connections, ZoneService.Changed:Connect(onZone))
 	for _, actor in ActorService.all() do
 		PlotService.assign(actor)
 	end

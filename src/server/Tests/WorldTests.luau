@@ -14,6 +14,7 @@ local HomePaint = require(Shared.HomePaint)
 local HomePalette = require(Shared.Config.HomePalette) :: any
 local Showcase = require(Shared.Config.Showcase) :: any
 local PlotService = require(script.Parent.Parent.Services.PlotService)
+local ZoneService = require(script.Parent.Parent.Services.ZoneService)
 
 local FAR = 100000
 local SAMPLE_STEP = 350
@@ -434,6 +435,56 @@ return function(t: Runner.Context)
 				t.expect(x).near(World.PlotLayout.SpawnPoint[1])
 				t.expect(z).near(World.PlotLayout.SpawnPoint[2])
 			end
+		end)
+
+		t.test("every far station has a pad to respawn on, above the pad", function()
+			local far = 0
+			for _, row in World.Stations do
+				if row.Far then
+					far += 1
+					local frame = PlotService.stationFrame(row.Zone)
+					t.expect(frame ~= nil).truthy()
+					local pad: BasePart? = nil
+					for _, part in CollectionService:GetTagged("Station") do
+						if part:IsA("BasePart") and part:GetAttribute("Zone") == row.Zone then
+							pad = part
+						end
+					end
+					t.expect(pad ~= nil).truthy()
+					local top = (pad :: BasePart).Position.Y + (pad :: BasePart).Size.Y / 2
+					t.expect((frame :: CFrame).Y > top).truthy()
+				end
+			end
+			t.expect(far).equal(5)
+		end)
+
+		t.test("a respawn returns to the far station last entered, and home once back on the main island", function()
+			local actor = {
+				UserId = -940001,
+				Name = "RespawnFake",
+				Player = nil,
+				Simulated = true,
+				Data = nil,
+				Profile = nil,
+				getPosition = function()
+					return nil
+				end,
+			} :: any
+			ZoneService.Changed:Fire(actor, "hills", "loop")
+			task.wait()
+			t.expect(PlotService.respawnStation(actor)).equal("hills")
+			ZoneService.Changed:Fire(actor, "cloud", "hills")
+			task.wait()
+			t.expect(PlotService.respawnStation(actor)).equal("cloud")
+			ZoneService.Changed:Fire(actor, "harbor", "cloud")
+			task.wait()
+			t.expect(PlotService.respawnStation(actor)).equal(nil)
+			ZoneService.Changed:Fire(actor, "neon", "harbor")
+			task.wait()
+			t.expect(PlotService.respawnStation(actor)).equal("neon")
+			ZoneService.Changed:Fire(actor, "green", "neon")
+			task.wait()
+			t.expect(PlotService.respawnStation(actor)).equal(nil)
 		end)
 	end)
 
