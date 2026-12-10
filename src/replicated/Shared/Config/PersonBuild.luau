@@ -218,7 +218,8 @@ return {
 	PoseSharpness = 12,
 	SpeedSharpness = 8,
 	-- At 70 the plate was gone when seen from the street across a tier 4 or 5 yard, and at 1.1 studs, then 3, it still met the stand labels seen from the street (G10.9 rounds 3 and 4).
-	Nameplate = { LiftStuds = 4.5, NamePx = 26, TagPx = 18, PadPx = 10, GapPx = 2, WidthPx = 170, Fill = "Shade", FillTransparency = 0.15, Name = "TextOnDark", Tag = "Sun", Glyph = "home", GlyphPx = 16, MaxDistanceStuds = 130 },
+	-- Drawn in the world the plate was cut by a gate post or a porch roof from the street at every tier (G10.9 round 5, loop pass 1): it draws on top, like a player's name.
+	Nameplate = { LiftStuds = 4.5, NamePx = 26, TagPx = 18, PadPx = 10, GapPx = 2, WidthPx = 170, Fill = "Shade", FillTransparency = 0.15, Name = "TextOnDark", Tag = "Sun", Glyph = "home", GlyphPx = 16, MaxDistanceStuds = 130, AlwaysOnTop = true },
 	Van = {
 		Body = { Size = { 7, 6.5, 11 }, Color = "#F3E7D3" },
 		Cab = { Size = { 7, 4.6, 4 }, Color = "#1FB5AC" },

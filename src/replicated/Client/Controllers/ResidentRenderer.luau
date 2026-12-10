@@ -74,6 +74,7 @@ local function nameplate(adornee: BasePart, lift: number, name: string): Billboa
 		SizeOffset = Vector2.new(0, 0.5),
 		StudsOffsetWorldSpace = Vector3.new(0, lift, 0),
 		MaxDistance = look.MaxDistanceStuds,
+		AlwaysOnTop = look.AlwaysOnTop,
 		LightInfluence = 0,
 		ResetOnSpawn = false,
 	}, adornee) :: BillboardGui
