@@ -149,7 +149,11 @@ function FxController.init()
 		elseif effect == "bonk" then
 			local character = player.Character
 			local follow = if arguments.Follow and character then character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
-			Vfx.bonkHit(arguments.At or at, arguments.From or at, arguments.Hold, follow)
+			-- The bus carries points as { x, y, z } lists.
+			local function point(list: any): Vector3
+				return if type(list) == "table" then Vector3.new(list[1], list[2], list[3]) else at
+			end
+			Vfx.bonkHit(point(arguments.At), point(arguments.From), arguments.Hold, follow)
 		elseif effect == "tick" then
 			return { Shown = standTick(), Counts = Vfx.counts() }
 		end
