@@ -120,10 +120,11 @@ return {
 		-- The first birds bed measured a mean of 9 against 25 for the city bed; this one measures 15 over its whole length (G6.1 sound rounds 1 and 6).
 		ambient_city = { AssetId = 9112758500, Title = "City Ambience 3", Source = "ProSoundEffects", Volume = 1.5, Loop = { 0.25, 47.95 } },
 		ambient_city_night = { AssetId = 9112759731, Title = "City Night Ambience 3", Source = "ProSoundEffects", Loop = { 0.25, 62.05 } },
-		waves_loop = { AssetId = 9119677305, Title = "Surf Ocean Wave Impact On Zuma Beach 4", Source = "ProSoundEffects", Volume = 1, Loop = { 0.25, 40 } },
-		harbor_loop = { AssetId = 9112791885, Title = "Harbor Constant Water Lap 2", Source = "ProSoundEffects", Volume = 1, Loop = { 0.25, 57.6 } },
-		lava_rumble_loop = { AssetId = 9112823197, Title = "Lava Rumble 1", Source = "ProSoundEffects", Volume = 1, Loop = { 0.25, 50.8 } },
-		wind_high_loop = { AssetId = 9125515917, Title = "Eastern Wind Constant Resonant Humming Ambience 1", Source = "ProSoundEffects", Volume = 1, Loop = { 0.25, 35.8 } },
+		-- District beds set to a mean of about 24 (measured PlaybackLoudness at volume 1: surf 42.3, harbor 54.4, lava 104.9, wind 36.7), under the city bed's 27.
+		waves_loop = { AssetId = 9119677305, Title = "Surf Ocean Wave Impact On Zuma Beach 4", Source = "ProSoundEffects", Volume = 0.57, Loop = { 0.25, 40 } },
+		harbor_loop = { AssetId = 9112791885, Title = "Harbor Constant Water Lap 2", Source = "ProSoundEffects", Volume = 0.44, Loop = { 0.25, 57.6 } },
+		lava_rumble_loop = { AssetId = 9112823197, Title = "Lava Rumble 1", Source = "ProSoundEffects", Volume = 0.22, Loop = { 0.25, 50.8 } },
+		wind_high_loop = { AssetId = 9125515917, Title = "Eastern Wind Constant Resonant Humming Ambience 1", Source = "ProSoundEffects", Volume = 0.6, Loop = { 0.25, 35.8 } },
 		ambient_birds = { AssetId = 9117064941, Title = "Neighborhood Quiet Suburbs Happy Birds 1", Source = "ProSoundEffects", Volume = 2.1, Loop = { 0.5, 115.2 } },
 		rain = { AssetId = 9112852836, Title = "Rain Continuous Drizzle 2", Source = "ProSoundEffects" },
 		thunder = { AssetId = 9120016037, Title = "Thunder Cracks Big Rumbling Blasts Booming 1", Source = "ProSoundEffects" },
