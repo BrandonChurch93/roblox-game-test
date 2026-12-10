@@ -408,7 +408,8 @@ local function audit(root: Instance): { [string]: any }
 		if rect.X0 < safe.X0 - 1 or rect.Y0 < safe.Y0 - 1 or rect.X1 > safe.X1 + 1 or rect.Y1 > safe.Y1 + 1 then
 			table.insert(out, item:GetFullName())
 		end
-		if rect.Y0 < barBottom - 1 and (rect.X0 < bar.Min.X - 1 or rect.X1 > bar.Max.X + 1) then
+		-- A scrim dims the whole screen on purpose, the engine's bar included.
+		if item.Name ~= "Scrim" and rect.Y0 < barBottom - 1 and (rect.X0 < bar.Min.X - 1 or rect.X1 > bar.Max.X + 1) then
 			table.insert(under, item:GetFullName())
 		end
 		-- TextFits reads false on a label sized by its own text even when the text is whole, so compare the bounds instead.
