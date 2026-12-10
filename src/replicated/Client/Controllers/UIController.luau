@@ -345,6 +345,90 @@ local function hitsUnder(root: Instance): { GuiButton }
 	return hits
 end
 
+type Rect = { X0: number, Y0: number, X1: number, Y1: number }
+
+local function rectOf(item: GuiObject): Rect
+	local at, size = item.AbsolutePosition, item.AbsoluteSize
+	return { X0 = at.X, Y0 = at.Y, X1 = at.X + size.X, Y1 = at.Y + size.Y }
+end
+
+local function clip(a: Rect, b: Rect): Rect?
+	local r = { X0 = math.max(a.X0, b.X0), Y0 = math.max(a.Y0, b.Y0), X1 = math.min(a.X1, b.X1), Y1 = math.min(a.Y1, b.Y1) }
+	return if r.X1 - r.X0 > 1 and r.Y1 - r.Y0 > 1 then r else nil
+end
+
+-- The part of an item left on screen once every clipping ancestor (a scroll window, ClipsDescendants) has cut it.
+local function seen(item: GuiObject, stop: Instance): Rect?
+	local rect: Rect? = rectOf(item)
+	local at = item.Parent
+	while rect and at and at ~= stop do
+		if at:IsA("GuiObject") and (at:IsA("ScrollingFrame") or at.ClipsDescendants) then
+			rect = clip(rect, rectOf(at))
+		end
+		at = at.Parent
+	end
+	return rect
+end
+
+local function draws(item: GuiObject): boolean
+	if (item:IsA("TextLabel") or item:IsA("TextButton") or item:IsA("TextBox")) and (item :: any).Text ~= "" and (item :: any).TextTransparency < 1 then
+		return true
+	end
+	if (item:IsA("ImageLabel") or item:IsA("ImageButton")) and (item :: any).Image ~= "" and (item :: any).ImageTransparency < 1 then
+		return true
+	end
+	return item.BackgroundTransparency < 1
+end
+
+local function ancestorOf(a: Instance, b: Instance): boolean
+	return a:IsAncestorOf(b) or b:IsAncestorOf(a)
+end
+
+-- Layout faults of what is open at this screen size: anything drawn past the safe area or under the engine's top bar,
+-- text that does not fit its box, buttons whose hit areas overlap, plus the gamepad walk.
+local function audit(root: Instance): { [string]: any }
+	local gui = root:FindFirstAncestorOfClass("ScreenGui") :: ScreenGui
+	local safe = { X0 = gui.AbsolutePosition.X, Y0 = gui.AbsolutePosition.Y, X1 = gui.AbsolutePosition.X + gui.AbsoluteSize.X, Y1 = gui.AbsolutePosition.Y + gui.AbsoluteSize.Y }
+	local insetY = GuiService:GetGuiInset().Y
+	local bar = GuiService.TopbarInset
+	local barBottom = bar.Max.Y - insetY
+	local out, under, unfit, overlap = {}, {}, {}, {}
+	local checked = 0
+	for _, item in root:GetDescendants() do
+		if not item:IsA("GuiObject") or not shownUnder(item, root) or not draws(item) then
+			continue
+		end
+		local rect = seen(item, gui)
+		if not rect then
+			continue
+		end
+		checked += 1
+		if rect.X0 < safe.X0 - 1 or rect.Y0 < safe.Y0 - 1 or rect.X1 > safe.X1 + 1 or rect.Y1 > safe.Y1 + 1 then
+			table.insert(out, item:GetFullName())
+		end
+		if rect.Y0 < barBottom - 1 and (rect.X0 < bar.Min.X - 1 or rect.X1 > bar.Max.X + 1) then
+			table.insert(under, item:GetFullName())
+		end
+		if (item:IsA("TextLabel") or item:IsA("TextButton")) and not (item :: any).TextFits and (item :: any).TextTruncate == Enum.TextTruncate.None then
+			table.insert(unfit, item:GetFullName() .. " '" .. string.sub((item :: any).Text, 1, 30) .. "'")
+		end
+	end
+	local hits = hitsUnder(root)
+	for i = 1, #hits do
+		local a = seen(hits[i], gui)
+		for j = i + 1, #hits do
+			local b = seen(hits[j], gui)
+			if a and b and not ancestorOf(hits[i], hits[j]) and clip(a, b) then
+				local c = clip(a, b) :: Rect
+				if (c.X1 - c.X0) * (c.Y1 - c.Y0) > 16 then
+					table.insert(overlap, hits[i]:GetFullName() .. " x " .. hits[j]:GetFullName())
+				end
+			end
+		end
+	end
+	return { Checked = checked, Out = out, UnderBar = under, Unfit = unfit, Overlap = overlap }
+end
+
 local function registerCommands()
 	ClientTestBus.register("uiOpen", function(arguments: ClientTestBus.Arguments)
 		return UIController.open(arguments.Name, arguments.Args)
@@ -421,6 +505,28 @@ local function registerCommands()
 		end
 		GuiService.SelectedObject = nil
 		return { Hits = #hits, Selected = selectedOk, MissingRing = missing, UnderTouchMin = small }
+	end)
+	ClientTestBus.register("uiAudit", function()
+		local root: Instance? = if modal then modal.Instance
+			elseif sheet then sheet.Panel.Instance
+			elseif current then current.View.Panel.Instance
+			else nil
+		if not root then
+			error("uiAudit: nothing is open")
+		end
+		local result = audit(root)
+		local tabs = {}
+		local open = current
+		local panelTabs = open and not modal and not sheet and open.View.Panel.Tabs
+		if panelTabs then
+			for _, entry in (panelTabs :: any)._entries do
+				table.insert(tabs, entry.Id)
+			end
+			result.Tab = (panelTabs :: any):selected()
+		end
+		result.Tabs = tabs
+		result.Sheet = Layers.isSheet()
+		return result
 	end)
 	ClientTestBus.register("uiSelect", function(arguments: ClientTestBus.Arguments)
 		local root: Instance? = if modal then modal.Instance
