@@ -74,9 +74,25 @@ local function hideScrim(name: "Scrim" | "OverlayScrim", stillWanted: () -> bool
 	end)
 end
 
+-- A screen names a Button's frame as its first focus; the selectable part is the hit inside it.
+local function focusTarget(target: Instance?): GuiObject?
+	if not target then
+		return nil
+	end
+	if target:IsA("GuiObject") and target.Selectable then
+		return target
+	end
+	for _, item in target:GetDescendants() do
+		if item:IsA("GuiButton") and item.Selectable then
+			return item
+		end
+	end
+	return nil
+end
+
 local function focus(target: GuiObject?)
 	if usesPad() then
-		GuiService.SelectedObject = target
+		GuiService.SelectedObject = focusTarget(target)
 	end
 end
 
@@ -567,9 +583,14 @@ local function registerCommands()
 		result.Tabs = tabs
 		result.Sheet = Layers.isSheet()
 		-- What a pad lands on when this screen opens (focus() runs only when the engine reports a pad).
-		local target: GuiObject? = if open and not modal and not sheet then open.View.FirstFocus or open.View.Panel.Close.Hit else nil
+		local target: GuiObject? = if open and not modal and not sheet then focusTarget(open.View.FirstFocus or open.View.Panel.Close.Hit) else nil
+		-- After a redraw the first focus may be gone; the SelectedObject watcher then gives the pad the panel's first button.
+		if open and not modal and not sheet and (target == nil or not target:IsDescendantOf(root :: Instance)) then
+			target = hitsUnder(root :: Instance)[1]
+			result.FocusAfterRedraw = true
+		end
 		result.Focus = if target then target:GetFullName() else nil
-		result.FocusReady = target ~= nil and (target :: any).Selectable == true and shownUnder(target, root :: Instance)
+		result.FocusReady = target ~= nil and target:IsDescendantOf(root :: Instance) and shownUnder(target, root :: Instance)
 		return result
 	end)
 	ClientTestBus.register("uiSelect", function(arguments: ClientTestBus.Arguments)
@@ -630,6 +651,19 @@ function UIController.start()
 			modal:cancel()
 		end
 		UIController.close()
+	end)
+	-- A screen that draws its rows again destroys the button a pad had selected (the Thread catalog on load); the pad moves
+	-- to the panel's first button instead of being left with nothing selected.
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
+		if GuiService.SelectedObject ~= nil or not usesPad() or modal or sheet or not current then
+			return
+		end
+		task.defer(function()
+			local open = current
+			if GuiService.SelectedObject == nil and open and not modal and not sheet then
+				GuiService.SelectedObject = hitsUnder(open.View.Panel.Instance)[1]
+			end
+		end)
 	end)
 	local screenFolder = UI:WaitForChild("Screens")
 	for _, module in screenFolder:GetChildren() do
