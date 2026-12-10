@@ -524,7 +524,12 @@ return {
 			Stamp = "#F2EDE4",
 			StampStuds = 2.6,
 			EggShape = { 0.72, 1 },
-			LidEgg = { Share = { 0.5, 0.68 }, SitShare = 0.42 },
+			-- A landed crate stands open: an egg sitting on a closed lid said nothing about opening it (loop pass 1, Egg Rush 5).
+			-- The lid is propped up on its back edge, light spills from inside and the egg's top peeks over the rim.
+			Egg = { Share = { 0.5, 0.68 }, ShowShare = 0.55 },
+			Lid = { Studs = 0.45, OpenDeg = 62 },
+			Glow = { Color = "#FFE9A8", InsetShare = 0.86, Brightness = 2.5, RangeStuds = 12 },
+			Sparkle = { Color = "#FFD23F", Rate = 8, SizeStuds = { 0.7, 0 }, LifeSeconds = { 1, 1.6 }, Speed = { 2, 4 }, Spread = 35 },
 			Beacon = { HeightStuds = 40, Studs = 1.4, Transparency = 0.55 },
 			Smoke = { Rate = 5, SizeStuds = { 2.5, 7 }, LifeSeconds = { 3, 4.2 }, Speed = { 7, 10 }, Transparency = { 0.25, 1 }, Spread = 12 },
 		},

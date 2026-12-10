@@ -53,9 +53,42 @@ function EventProps.crate(district: string?, smoke: boolean): Model
 		ellipsoid(stamp)
 	end
 	if smoke and row then
-		local egg = c.LidEgg
-		local lid = part("LidEgg", Vector3.new(s * egg.Share[1], s * egg.Share[2], s * egg.Share[1]), tint, model, { CFrame = CFrame.new(0, s / 2 + s * egg.Share[2] * egg.SitShare, 0) })
-		ellipsoid(lid)
+		local glow = c.Glow
+		local inside = part("Glow", Vector3.new(s * glow.InsetShare, 0.06, s * glow.InsetShare), glow.Color, model, {
+			CFrame = CFrame.new(0, s / 2 + 0.03, 0),
+			Material = Enum.Material.Neon,
+			CastShadow = false,
+		})
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromHex(glow.Color)
+		light.Brightness = glow.Brightness
+		light.Range = glow.RangeStuds
+		light.Parent = inside
+		local egg = c.Egg
+		local height = s * egg.Share[2]
+		local peek = part("Egg", Vector3.new(s * egg.Share[1], height, s * egg.Share[1]), tint, model, { CFrame = CFrame.new(0, s / 2 + height * (egg.ShowShare - 0.5), 0) })
+		ellipsoid(peek)
+		local lidLook = c.Lid
+		local hinge = CFrame.new(0, s / 2, s / 2) * CFrame.Angles(math.rad(lidLook.OpenDeg), 0, 0)
+		part("Lid", Vector3.new(s + 0.06, lidLook.Studs, s), c.Wood, model, { CFrame = hinge * CFrame.new(0, lidLook.Studs / 2, -s / 2), Material = Enum.Material.WoodPlanks })
+		for _, along in { -s * 0.32, s * 0.32 } do
+			part("LidBand", Vector3.new(s + 0.1, lidLook.Studs + 0.06, c.BandStuds), c.Band, model, { CFrame = hinge * CFrame.new(0, lidLook.Studs / 2, -s / 2 + along), Material = Enum.Material.Wood })
+		end
+		local sparkle = c.Sparkle
+		local at = Instance.new("Attachment")
+		at.Name = "Sparkle"
+		at.Position = Vector3.new(0, s / 2 + height * egg.ShowShare, 0)
+		at.Parent = body
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = Vfx.SparkTexture
+		emitter.Color = ColorSequence.new(Color3.fromHex(sparkle.Color))
+		emitter.Rate = sparkle.Rate
+		emitter.Size = NumberSequence.new(sparkle.SizeStuds[1], sparkle.SizeStuds[2])
+		emitter.Lifetime = NumberRange.new(sparkle.LifeSeconds[1], sparkle.LifeSeconds[2])
+		emitter.Speed = NumberRange.new(sparkle.Speed[1], sparkle.Speed[2])
+		emitter.SpreadAngle = Vector2.new(sparkle.Spread, sparkle.Spread)
+		emitter.LightEmission = 1
+		emitter.Parent = at
 		local beam = c.Beacon
 		local beacon = part("Beacon", Vector3.new(beam.HeightStuds, beam.Studs, beam.Studs), tint, model, {
 			CFrame = CFrame.new(0, s / 2 + beam.HeightStuds / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
