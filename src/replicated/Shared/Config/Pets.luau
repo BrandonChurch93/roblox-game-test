@@ -2827,14 +2827,15 @@ return {
 			Scales = true,
 			Bonded = true,
 			PaidSource = true,
-			Body = "#FFD23F",
-			Accent = "#1E222B",
+			-- Fox amber with brown ear tips: yellow with black-tipped pointed ears read as a well-known franchise mascot (loop pass 4, reveal critic).
+			Body = "#E8892C",
+			Accent = "#5A3522",
 			Belly = "#FFF3C4",
 			Ears = "pointy",
 			Tail = "bushy",
 			Extras = { "key", "collar" },
 			Vfx = "glow",
-			Prompt = "a golden fox carrying a large key",
+			Prompt = "an amber fox carrying a large golden key",
 		},
 		season_scout_beagle = {
 			Name = "Scout Beagle",

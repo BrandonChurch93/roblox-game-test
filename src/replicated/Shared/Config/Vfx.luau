@@ -529,12 +529,13 @@ return {
 			Wood = "#D08A4A",
 			Band = "#7A4A26",
 			BandStuds = 0.45,
-			Stamp = "#F2EDE4",
+			EventStamp = "#FFF4E0",
 			StampStuds = 2.6,
 			EggShape = { 0.72, 1 },
 			-- A landed crate stands open: an egg sitting on a closed lid said nothing about opening it (loop pass 1, Egg Rush 5).
 			-- The lid is propped up on its back edge, light spills from inside and the egg's top peeks over the rim.
-			Egg = { Share = { 0.5, 0.68 }, ShowShare = 0.55 },
+			-- Most of the egg rides above the rim: at 0.55 it read as a blue dome sunk in the box (loop pass 2, Egg Rush 5).
+			Egg = { Share = { 0.5, 0.68 }, ShowShare = 0.85 },
 			Lid = { Studs = 0.45, OpenDeg = 62 },
 			Glow = { Color = "#FFE9A8", InsetShare = 0.86, Brightness = 2.5, RangeStuds = 12 },
 			Sparkle = { Color = "#FFD23F", Rate = 8, SizeStuds = { 0.7, 0 }, LifeSeconds = { 1, 1.6 }, Speed = { 2, 4 }, Spread = 35 },
@@ -546,19 +547,34 @@ return {
 			Scorch = "#3A3340",
 			ScorchStuds = { 9, 0.12 },
 			Rim = "#6B5A52",
-			RimRocks = 7,
-			RockStuds = { 1.4, 1.0, 1.2 },
+			-- Mixed sizes and tilts, half sunk: seven alike read as a ring of beads (loop pass 5, Meteor Shower 5).
+			RimRocks = 11,
+			RockStuds = { 1.9, 0.8, 1.3, 0.6, 1.6, 1.0 },
+			RockTiltDeg = { 8, 34 },
+			RockSinkShare = 0.35,
 			Ember = "#FF7A2A",
 			Embers = 4,
 			EmberStuds = 0.6,
-			Beacon = { HeightStuds = 40, Studs = 1.4, Transparency = 0.55 },
+			-- The beacon tapers and fades upward, and an ember pool lights the egg: a flat even column read as a pole (loop pass 4, Meteor Shower 6).
+			-- Unlit and not additive: added light over the night sky washed the orange to tan or white.
+			Beacon = { HeightStuds = 30, Studs = 2.2, Colors = { "#FFC266", "#FF7A2A" }, Fade = { { 0, 0.05 }, { 0.55, 0.5 }, { 1, 1 } }, TopShare = 0.35, LightEmission = 0, Brightness = 1 },
+			-- A wide faint beam behind the core gives the column a soft edge, and it stops short of the HUD: a 48 stud flat column ran up through the event strip (loop pass 5, Meteor Shower 5).
+			BeaconHalo = { WidthShare = 3.4, Transparency = 0.35 },
+			-- A soft round particle stretched along the halo takes off its hard side edges; on the core too it dimmed the beam to nothing (loop pass 5).
+			BeaconTexture = "rbxasset://textures/particles/smoke_main.dds",
+			Rise = { Color = "#FFB347", Rate = 12, SizeStuds = { 0.4, 0 }, LifeSeconds = { 1.2, 2.2 }, Speed = { 3, 7 }, Spread = 20 },
+			Smoke = { Color = "#4A4150", Rate = 3, SizeStuds = { 2, 6.5 }, LifeSeconds = { 2.6, 3.6 }, Speed = { 2.5, 4.5 }, Transparency = { 0.5, 1 }, Spread = 12 },
+			Pool = { Studs = 3.6, Transparency = 0.35 },
+			-- Softer, so the road's shine under it pools round the crater and does not run toward the camera as a smear (loop pass 5).
+			Glow = { Range = 14, Brightness = 1.6, LiftStuds = 2 },
 		},
 		Parachute = {
 			Panels = 8,
 			RadiusStuds = 5,
 			DropStuds = 2.2,
 			PanelThickStuds = 0.15,
-			Colors = { "#FF6F61", "#FFF4E0" },
+			-- The event's violet and cream, so beam, banner, stamp and canopy share one accent (loop pass 2, Egg Rush 6).
+			Colors = { "#8B5CF6", "#FFF4E0" },
 			CordStuds = 6.5,
 			Cord = "#E9E1D2",
 			SwayDeg = 9,
@@ -566,6 +582,8 @@ return {
 			-- The falling crate stays until the server's landed crate has surely arrived, then the canopy folds away.
 			LandHoldSeconds = 1.2,
 			FoldSeconds = 0.6,
+			-- After landing the canopy lies spent beside its crate for the rest of the event, so a crate reads as dropped from the sky (loop pass 2, Egg Rush 6).
+			Drape = { Panels = 12, RadiusStuds = 3.8, HeightStuds = 1.7, OffsetStuds = 2, LeanDeg = 8, CordHeightStuds = 3.6 },
 		},
 		Stork = {
 			Body = { 12, 11, 34 },
@@ -599,7 +617,17 @@ return {
 			Ring = "#FFD49A",
 			RingStuds = { 2, 26 },
 			RingTransparency = { 0.1, 1 },
+			-- Streaks that burn out high over the city between drops, so the sky reads as a shower (loop pass 4, Meteor Shower 5).
+			-- Several in the sky at once at mixed sizes, so it reads as a shower and not one shooting star (loop pass 5, Meteor Shower 5).
+			Sky = { EverySeconds = 0.4, Scale = { 2.5, 7 }, DistanceStuds = { 320, 650 }, HeightStuds = { 200, 320 }, SpreadStuds = 280, RunStuds = { 140, 240 }, Seconds = { 1.2, 1.9 } },
+			-- A sky streak is a thin hot line, pale at the head and burning out to red, with no smoke: wide smoky wedges read as tan paper (loop pass 5, Meteor Shower 5).
+			-- A faint violet over the whole city while the shower runs, so the night reads as an event and not any night (loop pass 5).
+			SkyGrade = { Tint = "#EFE6FF", Saturation = 0.08 },
+			SkyTrail = { Colors = { "#FFE7B8", "#FF8A3D", "#B45CF6" }, Fade = { { 0, 0 }, { 0.3, 0.2 }, { 1, 1 } }, WidthShare = 0.34, Emission = 0.5 },
 		},
+		-- A stamina bar over the rampaging guardian that empties with each bonk: nothing in the world showed the 12 bonks it takes (loop pass 4, Rampage 6).
+		-- Sun for stamina, not a damage red; the guardian's name on it and an inset fill so the track shows (loop pass 4, Rampage 5).
+		Rampage = { Bar = { Px = { 280, 34 }, LiftStuds = 4, MaxDistanceStuds = 400, Fill = "Sun", Track = "Paper", Edge = "Ink", InsetPx = 4, TickPx = 2, TickTransparency = 0.55 } },
 		Raccoon = {
 			Pet = "downtown_raccoon",
 			Scale = 2,
@@ -611,16 +639,23 @@ return {
 			RunHz = 5,
 			BobStuds = 0.35,
 			LeanDeg = 10,
+			-- Tiptoeing it hunches forward and low: upright it read cute, not sneaky (loop pass 4, Raccoon Raid 6).
+			SneakLeanDeg = 14,
+			SneakDropStuds = 0.5,
 			FollowSharpness = 12,
 			Dust = { Rate = 18, SizeStuds = { 1.4, 3 }, Color = "#D8C8AE" },
 			OutSeconds = 1.2,
 			OutDepthStuds = 3,
-			PetScale = 0.45,
+			-- The stolen pet rides big enough to name at a glance: at 0.45 it hid behind the tail (loop pass 4, Raccoon Raid 6).
+			PetScale = 0.95,
+			-- A warm outline names the stolen pet as the prize: gray on a pale sky it read as part of the tail (loop pass 4, Raccoon Raid 5).
+			PetGlow = { Color = "#FFC94D", FillTransparency = 0.8 },
 			-- Where the sack rides, as shares of the raccoon's height and of its length from nose to tail.
 			-- Over the middle of the back the sack showed past the head as a tan disc, like an ear (loop pass 1): low on the rump, at the very back.
 			SackHeightShare = 0.45,
 			SackBackShare = 0.95,
-			Mark = { Px = 44, GlyphPx = 26, LiftStuds = 3.5, MaxDistanceStuds = 220 },
+			-- Larger with a Heavy edge: at 44 with a thin edge the disc sank into a blue sky (loop pass 4, Raccoon Raid 5).
+			Mark = { Px = 60, GlyphPx = 34, LiftStuds = 5.5, MaxDistanceStuds = 220, Stroke = "Heavy" },
 			FlopSeconds = 0.25,
 			WiggleDeg = 12,
 			WiggleHz = 3,
@@ -632,7 +667,8 @@ return {
 			SlotShare = { 0.75, 0.8 },
 			KeepAfterGoSeconds = 4,
 			-- Theme roles, so the pads match the Grand Prix pill.
-			Pad = { Fill = "Sun", Number = "Ink", Transparency = 0.2, Font = "Display", PixelsPerStud = 20, NumberPx = 150 },
+			-- The player's own slot in the event's violet and open slots faded: nothing marked whose slot was whose, and Mint sank into the grass (loop pass 4, Grand Prix 6).
+			Pad = { Fill = "Sun", Mine = "Violet", Number = "Ink", Transparency = 0.2, OpenTransparency = 0.45, Font = "Display", PixelsPerStud = 20, NumberPx = 150 },
 			-- Flags and bunting stand this far outside the outer slot edge.
 			OutsideStuds = 3,
 			-- Poles stay under the course arch's banner.
@@ -645,6 +681,8 @@ return {
 			BeaconHeightStuds = 260,
 			BeaconWidthStuds = 3,
 			BeaconTransparency = 0.45,
+			-- A light that thins and fades to nothing up high: the even opaque column read as a UI strip across the sky (loop pass 4, Rampage).
+			BeaconTipShare = 0.35,
 			HideWithinStuds = 60,
 		},
 		Shake = { Amplitude = 0.35, Hz = 9, Seconds = 0.35, RangeStuds = 90 },

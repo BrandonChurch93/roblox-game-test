@@ -14,6 +14,7 @@ local Theme = require(UI.Theme)
 local Button = require(UI.Components.Button)
 local Chip = require(UI.Components.Chip)
 local PriceTag = require(UI.Components.PriceTag)
+local ProgressBar = require(UI.Components.ProgressBar)
 
 local UpgradeRow = {}
 
@@ -23,10 +24,12 @@ local GLYPHS: { [string]: string } = COMPONENT.UpgradeGlyphs
 local FILL = "Paper"
 local WELL = "Sand"
 local LINE = "Ink"
-local MARK = "Mint"
 local MUTED = "TextMuted"
+local SAVING = "Sun"
+local READY = "Mint"
+local READY_EDGE = "MintDeep"
 
-export type Offer = { Tag: PriceTag.PriceTag, Price: number, Button: Button.Button }
+export type Offer = { Tag: PriceTag.PriceTag, Price: number, Button: Button.Button, Bar: ProgressBar.ProgressBar?, Edge: UIStroke? }
 export type Args = {
 	Id: string,
 	Level: number,
@@ -37,6 +40,26 @@ export type Args = {
 	Offers: { Offer },
 	OnBuy: (id: string, level: number) -> (),
 }
+
+-- Cash moves every income tick: an offer follows it without its row being rebuilt.
+function UpgradeRow.update(offer: Offer, cash: number)
+	offer.Tag:set(offer.Price, cash)
+	local short = offer.Tag:isShort()
+	offer.Button:setDisabled(short)
+	local bar = offer.Bar
+	if bar then
+		-- Every row keeps its bar, so the column runs unbroken; a row the player can buy reads Ready in Mint (UI, loop pass 2).
+		bar:set(math.min(cash / offer.Price, 1))
+		bar:setColor(if short then SAVING else READY)
+		-- One number per row: the price rides on the button, so the bar says only "Ready" (UI, loop pass 4, Egg Lab 6).
+		bar:setLabel(if short then "" else T.Ready)
+	end
+	local edge = offer.Edge
+	if edge then
+		edge.Color = Theme.color(if short then LINE else READY_EDGE)
+		edge.Thickness = if short then Theme.Stroke.Thin else Theme.Stroke.Heavy
+	end
+end
 
 function UpgradeRow.shown(id: string, value: number): string
 	if value <= 0 then
@@ -57,11 +80,12 @@ function UpgradeRow.build(args: Args): GuiObject?
 		frame:Destroy()
 	end })
 	Make.corner(frame, "Medium")
-	Make.stroke(frame, "Thin", LINE)
-	Make.padding(frame, Theme.Space.M)
+	local edge = Make.stroke(frame, "Thin", LINE)
+	Make.padding(frame, Theme.Space.M, COMPONENT.LabRowPadY)
 	Make.list(frame, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
-	local inner = height - 2 * Theme.Space.M
-	local markFill = if level > 0 then MARK else WELL
+	local inner = height - 2 * COMPONENT.LabRowPadY
+	-- Each upgrade on its own colored well: seven sand tiles read as one placeholder repeated (UI, loop pass 4).
+	local markFill: string = COMPONENT.UpgradeWells[id] or WELL
 	local mark = Make.fill(markFill, { Size = UDim2.fromOffset(inner, inner), LayoutOrder = 1 }, frame)
 	Make.corner(mark, "Small")
 	local glyph = Glyph.new(GLYPHS[id], COMPONENT.GlyphSize.Large, Theme.text("Ink", markFill))
@@ -105,12 +129,17 @@ function UpgradeRow.build(args: Args): GuiObject?
 		LayoutOrder = 3,
 	}, valueLine)
 	local price: number = row.Prices[level + 1]
-	local tag = args.Keep(PriceTag.new({
-		Amount = price,
-		Balance = args.Cash,
-		ShortOnly = true,
+	local tag = args.Keep(PriceTag.new({ Amount = price, Balance = args.Cash, ShortOnly = true }))
+	-- Saved toward the price as a bar: a red "Need ... more" beside the locked price was the loudest thing on the row (UI, loop pass 4).
+	local bar = args.Keep(ProgressBar.new({
+		Value = math.min(args.Cash / price, 1),
+		Color = SAVING,
+		Label = if args.Cash < price then "" else T.Ready,
+		LabelSize = "Body",
+		LabelWidth = COMPONENT.HomeSavedWidth,
 		Parent = frame,
 		LayoutOrder = 3,
+		Size = UDim2.fromOffset(COMPONENT.LabSavedWidth, 0),
 	}))
 	-- The price rides on the button, as on the reference board: a separate pill beside Buy outweighed it (G8.3).
 	local button = args.Keep(Button.new({
@@ -130,7 +159,9 @@ function UpgradeRow.build(args: Args): GuiObject?
 			tag:refuse()
 		end,
 	}))
-	table.insert(args.Offers, { Tag = tag, Price = price, Button = button })
+	local offer: Offer = { Tag = tag, Price = price, Button = button, Bar = bar, Edge = edge }
+	UpgradeRow.update(offer, args.Cash)
+	table.insert(args.Offers, offer)
 	return button.Instance
 end
 

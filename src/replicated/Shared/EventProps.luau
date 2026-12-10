@@ -45,8 +45,9 @@ function EventProps.crate(district: string?, smoke: boolean): Model
 		part("Band", Vector3.new(s + 0.06, c.BandStuds, s + 0.06), c.Band, model, { CFrame = CFrame.new(0, y, 0), Material = Enum.Material.Wood })
 	end
 	local row = if district then Districts.ById[district] else nil
-	local tint = if row then row.Palette.Primary else c.Stamp
 	-- A pale square on brown read as a shipping box (loop pass 1, Egg Rush 4): an egg stamp in the district's color on every side.
+	-- A cream stamp read as a blank label (loop pass 2), so the district's color stays.
+	local tint = if row then row.Palette.Primary else c.EventStamp
 	for turn = 0, 3 do
 		local face = CFrame.Angles(0, turn * math.pi / 2, 0) * CFrame.new(0, 0, s / 2 + 0.04)
 		local stamp = part("Stamp", Vector3.new(c.StampStuds * c.EggShape[1], c.StampStuds * c.EggShape[2], 0.08), tint, model, { CFrame = face, CastShadow = false })
@@ -107,7 +108,7 @@ function EventProps.crate(district: string?, smoke: boolean): Model
 		local emitter = Instance.new("ParticleEmitter")
 		local look = c.Smoke
 		emitter.Texture = LOOK.SmokeTexture
-		emitter.Color = ColorSequence.new(Color3.fromHex(if row then row.Palette.Primary else c.Stamp))
+		emitter.Color = ColorSequence.new(Color3.fromHex(if row then row.Palette.Primary else c.EventStamp))
 		emitter.Rate = look.Rate
 		emitter.Size = NumberSequence.new(look.SizeStuds[1], look.SizeStuds[2])
 		emitter.Lifetime = NumberRange.new(look.LifeSeconds[1], look.LifeSeconds[2])
@@ -140,8 +141,10 @@ function EventProps.crater(): Model
 	for index = 1, c.RimRocks do
 		local angle = (index - 1) / c.RimRocks * 2 * math.pi
 		local size = c.RockStuds[1 + (index - 1) % #c.RockStuds]
-		local rock = part("Rim", Vector3.new(size, size * 0.7, size), c.Rim, model, {
-			CFrame = CFrame.new(math.cos(angle) * reach, size * 0.2, math.sin(angle) * reach) * CFrame.Angles(0, angle, 0.3),
+		local tilt = math.rad(c.RockTiltDeg[1] + (c.RockTiltDeg[2] - c.RockTiltDeg[1]) * ((index * 7) % 5) / 4)
+		local out = reach * (0.92 + 0.16 * ((index * 3) % 4) / 3)
+		local rock = part("Rim", Vector3.new(size * 1.2, size * 0.75, size), c.Rim, model, {
+			CFrame = CFrame.new(math.cos(angle) * out, size * 0.75 * (0.5 - c.RockSinkShare), math.sin(angle) * out) * CFrame.Angles(0, angle + index, tilt),
 			CanQuery = false,
 		})
 		ellipsoid(rock)
@@ -156,15 +159,77 @@ function EventProps.crater(): Model
 		})
 		ellipsoid(ember)
 	end
-	local beam = c.Beacon
-	local beacon = part("Beacon", Vector3.new(beam.HeightStuds, beam.Studs, beam.Studs), c.Ember, model, {
-		CFrame = CFrame.new(0, beam.HeightStuds / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
+	local pool = part("Pool", Vector3.new(0.05, c.Pool.Studs, c.Pool.Studs), c.Ember, model, {
+		CFrame = CFrame.new(0, c.ScorchStuds[2] + 0.03, 0) * CFrame.Angles(0, 0, math.pi / 2),
 		Material = Enum.Material.Neon,
-		Transparency = beam.Transparency,
+		Transparency = c.Pool.Transparency,
 		CastShadow = false,
 		CanQuery = false,
 	})
-	beacon.Shape = Enum.PartType.Cylinder
+	pool.Shape = Enum.PartType.Cylinder
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromHex(c.Ember)
+	light.Range = c.Glow.Range
+	light.Brightness = c.Glow.Brightness
+	light.Shadows = false
+	local holder = part("Glow", Vector3.one * 0.2, c.Ember, model, {
+		CFrame = CFrame.new(0, c.Glow.LiftStuds, 0),
+		Transparency = 1,
+		CastShadow = false,
+		CanQuery = false,
+	})
+	light.Parent = holder
+	-- One Beam fades from base to tip: stacked neon cylinders showed a step at every join.
+	local beam = c.Beacon
+	local base = Instance.new("Attachment")
+	base.Name = "BeaconBase"
+	base.Parent = holder
+	base.Position = Vector3.new(0, -c.Glow.LiftStuds, 0)
+	local tip = Instance.new("Attachment")
+	tip.Name = "BeaconTip"
+	tip.Parent = holder
+	tip.Position = Vector3.new(0, beam.HeightStuds - c.Glow.LiftStuds, 0)
+	for _, layer in { { Name = "Beacon", Width = 1, Floor = 0 }, { Name = "BeaconHalo", Width = c.BeaconHalo.WidthShare, Floor = c.BeaconHalo.Transparency } } do
+		local column = Instance.new("Beam")
+		column.Name = layer.Name
+		column.Attachment0 = base
+		column.Attachment1 = tip
+		column.Color = ColorSequence.new(Color3.fromHex(beam.Colors[1]), Color3.fromHex(beam.Colors[2]))
+		local fade: { NumberSequenceKeypoint } = {}
+		for _, key in beam.Fade do
+			table.insert(fade, NumberSequenceKeypoint.new(key[1], key[2] + (1 - key[2]) * layer.Floor))
+		end
+		column.Transparency = NumberSequence.new(fade)
+		column.Width0 = beam.Studs * layer.Width
+		column.Width1 = beam.Studs * layer.Width * beam.TopShare
+		column.FaceCamera = true
+		column.LightEmission = beam.LightEmission
+		column.Brightness = beam.Brightness
+		column.LightInfluence = 0
+		column.Segments = 1
+		if layer.Floor > 0 then
+			column.Texture = c.BeaconTexture
+			column.TextureMode = Enum.TextureMode.Stretch
+			column.TextureLength = 1
+		end
+		column.Parent = holder
+	end
+	for _, spec in { { Look = c.Rise, Texture = Vfx.SparkTexture, Emission = 1 }, { Look = c.Smoke, Texture = LOOK.SmokeTexture, Emission = 0 } } do
+		local look = spec.Look
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = spec.Texture
+		emitter.Color = ColorSequence.new(Color3.fromHex(look.Color))
+		emitter.Rate = look.Rate
+		emitter.Size = NumberSequence.new(look.SizeStuds[1], look.SizeStuds[2])
+		emitter.Lifetime = NumberRange.new(look.LifeSeconds[1], look.LifeSeconds[2])
+		emitter.Speed = NumberRange.new(look.Speed[1], look.Speed[2])
+		emitter.SpreadAngle = Vector2.new(look.Spread, look.Spread)
+		if look.Transparency then
+			emitter.Transparency = NumberSequence.new(look.Transparency[1], look.Transparency[2])
+		end
+		emitter.LightEmission = spec.Emission
+		emitter.Parent = base
+	end
 	return model
 end
 
@@ -190,6 +255,36 @@ function EventProps.parachute(): Model
 		part("Cord", Vector3.new(0.08, 0.08, rim.Magnitude), p.Cord, model, { CFrame = CFrame.lookAt(cordMiddle, rim), CastShadow = false })
 	end
 	part("Cap", Vector3.new(1.2, 0.4, 1.2), p.Colors[1], model, { CFrame = CFrame.new(top + Vector3.new(0, 0.1, 0)), Shape = Enum.PartType.Cylinder, CastShadow = false })
+	model.WorldPivot = CFrame.new()
+	return model
+end
+
+-- A spent canopy slumped in a low striped heap beside its crate, leaning back toward it, two cords running up to the crate's side; the crate is at the origin, the heap out along +X.
+-- A flat fan on the road could not be seen from the street (loop pass 2).
+function EventProps.drapedChute(): Model
+	local p = LOOK.Parachute
+	local d = p.Drape
+	local model = Instance.new("Model")
+	model.Name = "DrapedChute"
+	local anchor = part("Anchor", Vector3.new(0.3, 0.3, 0.3), p.Cord, model, { Transparency = 1, CastShadow = false })
+	model.PrimaryPart = anchor
+	local lean = CFrame.new(d.OffsetStuds + d.RadiusStuds, 0, 0) * CFrame.Angles(0, 0, math.rad(d.LeanDeg))
+	local top = Vector3.new(0, d.HeightStuds, 0)
+	local length = math.sqrt(d.RadiusStuds ^ 2 + d.HeightStuds ^ 2)
+	local slope = math.atan2(d.HeightStuds, d.RadiusStuds)
+	local width = 2 * math.pi * d.RadiusStuds / d.Panels * 1.1
+	for index = 1, d.Panels do
+		local angle = (index - 0.5) / d.Panels * 2 * math.pi
+		local along = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local middle = top + along * (d.RadiusStuds / 2) - Vector3.new(0, d.HeightStuds / 2, 0)
+		local frame = lean * CFrame.lookAt(middle, middle + along) * CFrame.Angles(-slope, 0, 0)
+		part("Panel", Vector3.new(width, p.PanelThickStuds, length), p.Colors[(index - 1) % #p.Colors + 1], model, { CFrame = frame })
+	end
+	local from = Vector3.new(LOOK.Crate.SizeStuds / 2, d.CordHeightStuds, 0)
+	for _, side in { -1, 1 } do
+		local tip = (lean * CFrame.new(-d.RadiusStuds * 0.8, 0.2, side * d.RadiusStuds * 0.5)).Position
+		part("Cord", Vector3.new(0.08, 0.08, (tip - from).Magnitude), p.Cord, model, { CFrame = CFrame.lookAt((from + tip) / 2, tip), CastShadow = false })
+	end
 	model.WorldPivot = CFrame.new()
 	return model
 end

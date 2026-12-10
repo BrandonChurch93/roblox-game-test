@@ -12,7 +12,6 @@ local Text = require(Shared.Config.Text) :: any
 local Upgrades = require(Shared.Config.Upgrades) :: any
 local UI = script.Parent.Parent
 local Glyph = require(UI.Glyph)
-local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Preview = require(UI.Preview)
 local Theme = require(UI.Theme)
@@ -65,8 +64,8 @@ local function build(context: { close: () -> (), args: any })
 		Title = T.Title,
 		Glyph = Theme.Map.ServiceGlyphs.upgrades_and_egg_sell,
 		Name = "EggLab",
-		-- On a phone the hint's line is worth more as another row.
-		Footer = not Layers.isSheet(),
+		-- No footer: its one hint line was worth less than another row, on a phone first and then on every screen (UI, loop pass 2).
+		Footer = false,
 		Width = COMPONENT.LabPanelWidth,
 		Height = COMPONENT.LabPanelHeight,
 		Tabs = {
@@ -290,8 +289,7 @@ local function build(context: { close: () -> (), args: any })
 		end
 		wallet:set(value)
 		for _, offer in offers do
-			offer.Tag:set(offer.Price, value)
-			offer.Button:setDisabled(offer.Tag:isShort())
+			UpgradeRow.update(offer, value)
 		end
 	end))
 

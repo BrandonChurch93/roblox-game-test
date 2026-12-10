@@ -17,6 +17,7 @@ export type Props = {
 	Parent: Instance?,
 	LayoutOrder: number?,
 	Name: string?,
+	Wrap: boolean?,
 }
 
 local COMPONENT = Theme.Component
@@ -32,10 +33,12 @@ function Toggle.new(props: Props)
 	local inset: number = COMPONENT.ToggleKnobInset
 	local knobSize = height - 2 * inset
 	local touch = Theme.Layout.TouchTargetMin
+	-- Wrap: the row takes its parent's width and the hint wraps inside it; unbounded, a long hint ran into the next column (UI, loop pass 2).
+	local wrap = props.Wrap == true
 	local root = Make.hit({
 		Name = props.Name or "Toggle",
-		Size = UDim2.fromOffset(0, touch),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = if wrap then UDim2.new(1, 0, 0, touch) else UDim2.fromOffset(0, touch),
+		AutomaticSize = if wrap then Enum.AutomaticSize.Y else Enum.AutomaticSize.X,
 		LayoutOrder = props.LayoutOrder or 0,
 	})
 	local hit = root
@@ -55,12 +58,21 @@ function Toggle.new(props: Props)
 	-- A hint sits under the name inside the row: on its own line it floated between two toggles.
 	local words: Instance = root
 	if props.Hint then
-		words = Make.frame({ Name = "Words", Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, root)
+		words = Make.frame({ Name = "Words", Size = UDim2.fromOffset(0, 0), AutomaticSize = if wrap then Enum.AutomaticSize.Y else Enum.AutomaticSize.XY, LayoutOrder = 2 }, root)
 		Make.list(words, "V", Theme.Space.XS)
+		if wrap then
+			Make.flex(words)
+		end
 	end
 	Make.label(props.Text, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, { LayoutOrder = if props.Hint then 1 else 2 }, words)
 	if props.Hint then
-		Make.label(props.Hint, { Size = "Body", Font = "Body", Text = "TextMuted", On = FILL }, { Name = "Hint", LayoutOrder = 2 }, words)
+		Make.label(props.Hint, { Size = "Body", Font = "Body", Text = "TextMuted", On = FILL }, {
+			Name = "Hint",
+			LayoutOrder = 2,
+			Size = if wrap then UDim2.fromScale(1, 0) else UDim2.fromOffset(0, 0),
+			AutomaticSize = if wrap then Enum.AutomaticSize.Y else Enum.AutomaticSize.XY,
+			TextWrapped = wrap,
+		}, words)
 	end
 	Focus.attach(hit, "Pill")
 

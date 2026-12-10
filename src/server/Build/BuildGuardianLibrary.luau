@@ -90,8 +90,9 @@ local function build(m: any, kit: any, id: string, folder: Instance): { [string]
 			Decor = true,
 			Parent = model,
 		}
-		if piece.Material then
-			props.Material = (Enum.Material :: any)[piece.Material]
+		local material = piece.Material or (spec.Materials and spec.Materials[piece.Color])
+		if material then
+			props.Material = (Enum.Material :: any)[material]
 		end
 		if piece.Transparency then
 			props.Transparency = piece.Transparency

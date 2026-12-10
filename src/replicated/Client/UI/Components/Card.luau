@@ -7,7 +7,6 @@ local Rarities = require(Shared.Config.Rarities) :: any
 local UI = script.Parent.Parent
 local Focus = require(UI.Focus)
 local Glyph = require(UI.Glyph)
-local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
@@ -185,9 +184,8 @@ local function fullCard(props: Props, root: Frame)
 		AutomaticSize = Enum.AutomaticSize.None,
 		Size = UDim2.fromScale(1, 1),
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		TextScaled = true,
 	}, top)
-	Layers.fitText(name, Theme.Size.Caption, Theme.Size[nameSize])
+	-- One name size on every card, cut at the end when long: a name shrunk to fit read as a one-off size beside its neighbors (UI, loop pass 4, tablet Pets).
 	local caption = Make.label(props.Caption or "", { Size = captionSize, Font = "Body", Text = "InkSoft", On = FILL }, {
 		AutomaticSize = Enum.AutomaticSize.None,
 		Size = UDim2.new(1, 0, 0, Theme.Size[captionSize] + Theme.Space.XS),

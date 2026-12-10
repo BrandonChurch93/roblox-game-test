@@ -26,6 +26,7 @@ local function modules(ctx: Ctx)
 		Zones = ctx.load(Shared.Zones),
 		Ground = ctx.load(Build.Ground),
 		Kit = ctx.load(Build.Kit),
+		Props = ctx.load(Build.Props),
 		Layout = ctx.load(Shared.RoadLayout),
 		PathRoads = ctx.load(Shared.PathRoads),
 		Decks = {} :: { any },
@@ -614,6 +615,86 @@ local function check(m: any)
 	return { Step = "check", Rows = rows, Worst = math.round(worst * 100) / 100, Failed = failed, Count = #rows }
 end
 
+-- Bands of another rock across a cliff face: one tone of Rock read as a bare faceted wedge into the sea (Westside, loop pass 2).
+local function strata(m: any)
+	local painted = 0
+	for _, face in m.World.Strata or {} do
+		local r = face.Region
+		for _, band in face.Bands do
+			local low, high = Vector3.new(r[1], band[1], r[2]), Vector3.new(r[3], band[2], r[4])
+			workspace.Terrain:ReplaceMaterial(Region3.new(low, high):ExpandToGrid(4), 4, (Enum.Material :: any)[face.From], (Enum.Material :: any)[band[3]])
+			painted += 1
+		end
+		task.wait()
+	end
+	return { Step = "strata", Bands = painted }
+end
+
+-- Boulders along a cliff's foot at the waterline: the Westside cliff dropped straight into the sea (loop pass 2).
+local function rocks(m: any)
+	local World, Kit, Palette = m.World, m.Kit, m.Palette
+	local kit = Kit.new("BuildTerrain:rocks")
+	local removed = kit:clear()
+	local made = 0
+	for index, line in World.ShoreRocks or {} do
+		local model = kit:model("ShoreRocks_" .. index, nil)
+		local random = Random.new(line.Seed)
+		local a, b = Vector3.new(line.From[1], 0, line.From[2]), Vector3.new(line.To[1], 0, line.To[2])
+		local along = (b - a).Unit
+		local out = along:Cross(Vector3.yAxis) * line.Side
+		local count = math.floor((b - a).Magnitude / line.EveryStuds)
+		for step = 0, count do
+			local size = random:NextNumber(line.SizeStuds[1], line.SizeStuds[2])
+			local height = size * random:NextNumber(line.HeightShare[1], line.HeightShare[2])
+			local spot = a + along * (step * line.EveryStuds + random:NextNumber(-2, 2)) + out * random:NextNumber(line.OutStuds[1], line.OutStuds[2])
+			local path = line.Colors[random:NextInteger(1, #line.Colors)]
+			local value: any = Palette
+			for piece in string.gmatch(path, "[^%.]+") do
+				value = value[tonumber(piece) or piece]
+			end
+			Kit.part({
+				Name = "ShoreRock",
+				Size = Vector3.new(size, height, size * random:NextNumber(0.7, 1)),
+				CFrame = CFrame.new(spot.X, World.WaterY + height / 2 - line.SinkStuds, spot.Z) * CFrame.Angles(random:NextNumber(-0.3, 0.3), random:NextNumber(0, 2 * math.pi), random:NextNumber(-0.3, 0.3)),
+				Color = value,
+				Material = Enum.Material.Slate,
+				Parent = model,
+			})
+			made += 1
+		end
+		model.Parent = Kit.folder(line.Zone, "Props")
+	end
+	-- Conifers down a bare cliff face, where a ray finds one of the grove's rocks between MinY and MaxY.
+	for index, grove in World.CliffTrees or {} do
+		local model = kit:model("CliffTrees_" .. index, nil)
+		local random = Random.new(grove.Seed)
+		local r = grove.Region
+		local x = r[1]
+		while x <= r[3] do
+			local z = r[2]
+			while z <= r[4] do
+				local px = x + random:NextNumber(-1, 1) * grove.JitterStuds
+				local pz = z + random:NextNumber(-1, 1) * grove.JitterStuds
+				local hit = workspace:Raycast(Vector3.new(px, grove.ProbeTopY, pz), Vector3.new(0, -grove.ProbeTopY - 50, 0))
+				local keep = random:NextNumber() < grove.Share
+				if keep and hit and hit.Instance == workspace.Terrain and table.find(grove.Materials, hit.Material.Name) and hit.Position.Y >= grove.MinY and hit.Position.Y <= grove.MaxY then
+					m.Props.conifer(m, model, hit.Position - Vector3.yAxis * grove.SinkStuds, random:NextInteger(1, 1000000))
+					made += 1
+				end
+				z += grove.EveryStuds
+			end
+			x += grove.EveryStuds
+			task.wait()
+		end
+		model.Parent = Kit.folder(grove.Zone, "Props")
+	end
+	local report = kit:report()
+	report.Step = "rocks"
+	report.Removed = removed
+	report.Rocks = made
+	return report
+end
+
 local function steps(ctx: Ctx): { Args }
 	local World = modules(ctx).World
 	local x0, _, x1 = span(World)
@@ -621,6 +702,8 @@ local function steps(ctx: Ctx): { Args }
 	for index = 1, math.ceil((x1 - x0) / World.TerrainBuild.BlockStuds) do
 		table.insert(list, { Step = "block", Block = index })
 	end
+	table.insert(list, { Step = "strata" })
+	table.insert(list, { Step = "rocks" })
 	table.insert(list, { Step = "walls" })
 	table.insert(list, { Step = "sea" })
 	return list
@@ -633,6 +716,10 @@ local function run(ctx: Ctx, args: Args?)
 		return prepare(m)
 	elseif step == "block" then
 		return block(m, (args :: Args).Block :: number)
+	elseif step == "strata" then
+		return strata(m)
+	elseif step == "rocks" then
+		return rocks(m)
 	elseif step == "walls" then
 		return walls(m)
 	elseif step == "sea" then

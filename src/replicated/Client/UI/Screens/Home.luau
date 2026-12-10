@@ -25,6 +25,9 @@ local Button = require(Components.Button)
 local Chip = require(Components.Chip)
 local Panel = require(Components.Panel)
 local PriceTag = require(Components.PriceTag)
+local ProgressBar = require(Components.ProgressBar)
+local Viewport3D = require(Components.Viewport3D)
+local HomePreview = require(Shared.Config.HomePreview) :: any
 local Controllers = UI.Parent.Controllers
 
 local T = Text.HomeScreen
@@ -77,6 +80,7 @@ local function build(context: { close: () -> (), args: any })
 	local owned: { Owned } = {}
 	local unsubscribe: { () -> () } = {}
 	local offers: { UpgradeRow.Offer } = {}
+	local savings: { { Bar: any, Price: number } } = {}
 	local tab: string = if context.args and HINTS[context.args.Tab] then context.args.Tab else "Home"
 	local firstFocus: GuiObject? = nil
 	local busy = false
@@ -166,14 +170,26 @@ local function build(context: { close: () -> (), args: any })
 		local cardHeight, wellSize, statHeight, gap = cardSizes()
 		local frame = Make.fill(FILL, { Name = if before then "Next" else "Now", Size = UDim2.fromOffset(width, cardHeight), LayoutOrder = order }, parent)
 		Make.corner(frame, "Medium")
-		Make.stroke(frame, if before then "Regular" else "Thin", LINE)
+		-- The next home is the goal: it alone takes the accent edge (UI, loop pass 2).
+		Make.stroke(frame, if before then "Heavy" else "Thin", if before then COMPONENT.HomeNextStroke else LINE)
 		Make.padding(frame, Theme.Space.L)
 		Make.list(frame, "V", gap)
+		-- The house itself, from the street: two glyph tiles and a list read as a form, not a home worth moving to (UI, loop pass 3).
+		local folder = ReplicatedStorage:FindFirstChild("Assets") and ReplicatedStorage.Assets:FindFirstChild(HomePreview.Folder)
+		local source = folder and folder:FindFirstChild(string.format("Tier%02d", row.Tier))
+		local pictured = source ~= nil and not Layers.isSheet()
+		if pictured then
+			local stage = Make.fill(WELL, { Name = "Preview", Size = UDim2.new(1, 0, 0, COMPONENT.HomePreviewHeight), LayoutOrder = 0 }, frame)
+			Make.corner(stage, "Small")
+			keep(Viewport3D.new({ Model = (source :: Model):Clone(), Turning = false, Angle = COMPONENT.HomePreviewAngle, Fill = COMPONENT.HomePreviewFill, Parent = stage }))
+		end
 		Make.label(if before then T.Next else T.Now, { Size = "Body", Font = "Heading", Text = MUTED, On = FILL }, { LayoutOrder = 1 }, frame)
 		local header = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, frame)
 		Make.list(header, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
-		-- The next home is the goal, so its badge takes the accent and yours stays Sand.
-		well(header, wellSize, "home", 1, if before then MARK else nil)
+		-- The next home is the goal, so its badge takes the accent and yours stays Sand. Above a picture of the house the badge only repeats it.
+		if not pictured then
+			well(header, wellSize, "home", 1, if before then MARK else nil)
+		end
 		local names = Make.frame({ Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, header)
 		Make.list(names, "V", Theme.Space.XS)
 		Make.label(row.Name, { Size = "Title", Font = "Display", Text = "Ink", On = FILL }, { LayoutOrder = 1 }, names)
@@ -197,10 +213,20 @@ local function build(context: { close: () -> (), args: any })
 				up.LayoutOrder = 3
 				up.Parent = line
 			end
-			Make.label(statText(stat.Key, row), { Size = "Label", Font = "Heading", Text = if better then "TextGood" else "Ink", On = FILL }, {
+			-- On the next card an unchanged value steps back, so the gains read at a glance.
+			local same = before ~= nil and not better
+			Make.label(statText(stat.Key, row), { Size = "Label", Font = "Heading", Text = if better then "TextGood" elseif same then MUTED else "Ink", On = FILL }, {
 				Name = "Value",
 				LayoutOrder = 4,
 			}, line)
+		end
+		if not before then
+			-- Level with the next card's price row: without it the card ended in an empty band (UI, loop pass 2).
+			local foot = Make.frame({ Name = "Actions", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 10 }, frame)
+			Make.list(foot, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = Enum.HorizontalAlignment.Right })
+			-- Owned in Mint: in Sand it matched the locked price button beside it (UI, loop pass 3).
+			-- The button's own height, so both cards end on one line (UI, loop pass 4).
+			keep(Chip.new({ Text = T.Living, Glyph = "check", Fill = MARK, Size = "Action", Parent = foot, LayoutOrder = 1, Name = "Living" }))
 		end
 		return frame
 	end
@@ -213,9 +239,23 @@ local function build(context: { close: () -> (), args: any })
 			keep(Chip.new({ Text = Copy.named(T.NeedRank, { rank = Copy.fillNumber(row.MinRank) }), Glyph = "lock", Fill = WELL, Parent = line, LayoutOrder = 1, Name = "NeedRank" }))
 			return
 		end
-		local tag = keep(PriceTag.new({ Amount = row.Price, Balance = cash, ShortOnly = true, Parent = line, LayoutOrder = 1 }))
+		-- Saved toward the price as a bar, not a red "Need ... more": the warning was the loudest thing on the card (UI, loop pass 2).
+		local saved = keep(ProgressBar.new({
+			Value = math.min(cash / row.Price, 1),
+			Color = "Sun",
+			Label = Copy.named(Text.QuestsScreen.Progress, { have = PriceTag.format("Cash", math.min(cash, row.Price)), need = PriceTag.format("Cash", row.Price) }),
+			LabelSize = "Body",
+			LabelWidth = COMPONENT.HomeSavedWidth,
+			Parent = line,
+			LayoutOrder = 1,
+			Size = UDim2.fromScale(0, 0),
+		}))
+		Make.flex(saved.Instance)
+		table.insert(savings, { Bar = saved, Price = row.Price })
+		local tag = keep(PriceTag.new({ Amount = row.Price, Balance = cash, ShortOnly = true }))
+		-- A verb on the button: a bare price on a locked pill read as a label, not as the way to move (UI, loop pass 4).
 		local button = keep(Button.new({
-			Text = PriceTag.format("Cash", row.Price),
+			Text = Copy.named(T.UpgradeFor, { price = PriceTag.format("Cash", row.Price) }),
 			Glyph = PriceTag.glyph("Cash"),
 			Variant = "cash",
 			Disabled = tag:isShort(),
@@ -536,6 +576,7 @@ local function build(context: { close: () -> (), args: any })
 		end
 		table.clear(owned)
 		table.clear(offers)
+		table.clear(savings)
 		for _, connection in connections do
 			connection:Disconnect()
 		end
@@ -586,8 +627,11 @@ local function build(context: { close: () -> (), args: any })
 			wallet:set(value)
 		end
 		for _, offer in offers do
-			offer.Tag:set(offer.Price, value)
-			offer.Button:setDisabled(offer.Tag:isShort())
+			UpgradeRow.update(offer, value)
+		end
+		for _, entry in savings do
+			entry.Bar:set(math.min(value / entry.Price, 1))
+			entry.Bar:setLabel(Copy.named(Text.QuestsScreen.Progress, { have = PriceTag.format("Cash", math.min(value, entry.Price)), need = PriceTag.format("Cash", entry.Price) }))
 		end
 	end))
 

@@ -135,29 +135,55 @@ local function build(context: { close: () -> (), args: any })
 		return row
 	end
 
-	local function tile(parent: Instance, order: number, top: string, reward: any, state: TileState, onClaim: (() -> ())?, below: string?): TextLabel?
+	local function tile(parent: Instance, order: number, top: string, reward: any, state: TileState, onClaim: (() -> ())?, below: string?, prize: boolean?): TextLabel?
 		local fill = if state == "done" then COMPONENT.RewardDoneFill elseif state == "ready" then COMPONENT.RewardTodayFill else COMPONENT.RewardLaterFill
-		local text = if state == "later" then MUTED else LINE
+		local text = if state == "later" and prize ~= true then MUTED else LINE
 		local face = Make.fill(fill, { Name = tostring(order), Size = UDim2.fromScale(0, 1), LayoutOrder = order }, parent)
-		Make.flex(face)
+		local flex = Make.flex(face)
 		Make.corner(face, "Medium")
-		Make.stroke(face, if state == "ready" then "Heavy" else "Regular", if state == "ready" then COMPONENT.RewardReadyStroke else LINE)
+		-- The streak's last day is its payoff: wider, gold edged and a larger glyph, so the row leads somewhere (UI, loop pass 2).
+		local final = prize == true and state ~= "done"
+		local ready = state == "ready"
+		if final or ready then
+			flex.FlexMode = Enum.UIFlexMode.Custom
+			flex.GrowRatio = COMPONENT.RewardPrizeGrow
+			flex.ShrinkRatio = 1
+		end
+		Make.stroke(face, if state == "ready" or final then "Heavy" else "Regular", if state == "ready" then COMPONENT.RewardReadyStroke elseif final then COMPONENT.RewardPrizeStroke else LINE)
 		Make.padding(face, Theme.Space.S, Theme.Space.M)
 		Make.list(face, "V", Theme.Space.XS, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 		Make.label(top, { Size = "Label", Font = "Display", Text = text, On = fill }, { Name = "Top", LayoutOrder = 1 }, face)
-		local mark = Glyph.new(RewardText.glyph(reward), COMPONENT.GlyphSize.Medium, Theme.text(text, fill))
-		mark.LayoutOrder = 2
-		mark.Parent = face
-		local words = Make.label(RewardText.label(reward), { Size = "Caption", Font = "Heading", Text = text, On = fill }, {
-			Name = "Reward",
-			Size = UDim2.fromScale(1, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			LayoutOrder = 3,
-		}, face)
-		Make.flex(words)
-		if state == "ready" and onClaim then
+		-- Each kind of gift on its own colored well, as on the Bay Pass: twelve grey outline glyphs read as one (UI, loop pass 3).
+		local glyphName = RewardText.glyph(reward)
+		local wellFill: string = COMPONENT.PassGlyphWells[glyphName] or COMPONENT.PassGlyphWellDefault
+		local wellSize: number = if final then COMPONENT.RewardPrizeWell else COMPONENT.RewardGlyphWell
+		local mark = Make.fill(wellFill, { Name = "Well", Size = UDim2.fromOffset(wellSize, wellSize), LayoutOrder = 2 }, nil)
+		Make.corner(mark, "Full")
+		Make.stroke(mark, "Regular", LINE)
+		local glyph = Glyph.new(glyphName, if final then COMPONENT.GlyphSize.Large else COMPONENT.GlyphSize.Medium, Theme.text(LINE, wellFill))
+		glyph.AnchorPoint = Vector2.new(0.5, 0.5)
+		glyph.Position = UDim2.fromScale(0.5, 0.5)
+		glyph.Parent = mark
+		if ready then
+			-- Today's gift on one line, glyph beside value, so its Claim button has room under it (UI, loop pass 2).
+			local line = Make.frame({ Name = "Line", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, face)
+			Make.list(line, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
+			mark.LayoutOrder = 1
+			mark.Parent = line
+			Make.label(RewardText.label(reward), { Size = "Label", Font = "Heading", Text = text, On = fill }, { Name = "Reward", LayoutOrder = 2 }, line)
+		else
+			mark.Parent = face
+			local words = Make.label(RewardText.label(reward), { Size = "Body", Font = "Heading", Text = text, On = fill }, {
+				Name = "Reward",
+				Size = UDim2.fromScale(1, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				LayoutOrder = 3,
+			}, face)
+			Make.flex(words)
+		end
+		if ready and onClaim then
 			local button = keep(Button.new({ Text = T.Claim, Variant = "cash", Size = "Small", Parent = face, LayoutOrder = 4, Name = "Claim", OnActivated = onClaim }))
 			if firstFocus == nil then
 				firstFocus = button.Instance
@@ -165,7 +191,7 @@ local function build(context: { close: () -> (), args: any })
 		elseif state == "done" then
 			keep(Chip.new({ Text = T.Claimed, Glyph = "check", Fill = "Paper", Size = "Small", Parent = face, LayoutOrder = 4, Name = "Claimed" }))
 		elseif below then
-			return Make.label(below, { Size = "Caption", Font = "Heading", Text = SOFT, On = fill }, { Name = "Below", LayoutOrder = 4 }, face)
+			return Make.label(below, { Size = "Body", Font = "Heading", Text = SOFT, On = fill }, { Name = "Below", LayoutOrder = 4 }, face)
 		end
 		return nil
 	end
@@ -184,7 +210,7 @@ local function build(context: { close: () -> (), args: any })
 			local tileState: TileState = if day < state.Day or (day == state.Day and state.ClaimedToday) then "done" elseif day == state.Day then "ready" else "later"
 			tile(tiles, day, Copy.named(T.Day, { day = Format.number(day) }), RewardText.describe(DailyRules.reward(day), look), tileState, function()
 				task.spawn(request, "ClaimDaily", false)
-			end)
+			end, nil, day == days)
 		end
 		local foot = Make.frame({ Name = "Foot", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4 }, block)
 		Make.list(foot, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
@@ -267,10 +293,12 @@ local function build(context: { close: () -> (), args: any })
 		Make.list(face, "V", Theme.Space.S)
 		local top = Make.frame({ Name = "Top", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, face)
 		Make.list(top, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
-		local well = Make.fill("Paper", { Name = "Well", Size = UDim2.fromOffset(COMPONENT.QuestBadge, COMPONENT.QuestBadge), LayoutOrder = 1 }, top)
+		-- Filled like the Key Chest's well: an outlined Paper disc beside a filled one read as two styles (UI, loop pass 3).
+		local wellFill: string = COMPONENT.RewardPotionWell
+		local well = Make.fill(wellFill, { Name = "Well", Size = UDim2.fromOffset(COMPONENT.QuestBadge, COMPONENT.QuestBadge), LayoutOrder = 1 }, top)
 		Make.corner(well, "Full")
 		Make.stroke(well, "Regular", LINE)
-		local mark = Glyph.new("potion", COMPONENT.GlyphSize.Medium, Theme.text(LINE, "Paper"))
+		local mark = Glyph.new("potion", COMPONENT.GlyphSize.Medium, Theme.text(LINE, wellFill))
 		mark.AnchorPoint = Vector2.new(0.5, 0.5)
 		mark.Position = UDim2.fromScale(0.5, 0.5)
 		mark.Parent = well
@@ -284,7 +312,8 @@ local function build(context: { close: () -> (), args: any })
 			TextWrapped = true,
 			LayoutOrder = 2,
 		}, words)
-		local status = Make.frame({ Name = "Status", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, face)
+		-- Under the description, on the text column: at the card's edge it sat under the well (UI, loop pass 3).
+		local status = Make.frame({ Name = "Status", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3 }, words)
 		Make.list(status, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		Make.label(Copy.named(T.PotionCount, { count = Format.number(count) }), { Size = "Label", Font = "Heading", Text = LINE, On = "Sand" }, { Name = "Count", LayoutOrder = 1 }, status)
 		local left = StateController.get(BOOST_PATH)
@@ -399,8 +428,21 @@ local function build(context: { close: () -> (), args: any })
 		Make.corner(face, "Medium")
 		Make.padding(face, Theme.Space.L, Theme.Space.M)
 		Make.list(face, "V", Theme.Space.S)
-		Make.label(T.Codes, { Size = "Title", Font = "Display", Text = LINE, On = "Sand" }, { LayoutOrder = 1 }, face)
-		Make.label(T.CodesLine, { Size = "Body", Font = "Body", Text = SOFT, On = "Sand" }, { LayoutOrder = 2 }, face)
+		local top = Make.frame({ Name = "Top", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, face)
+		Make.list(top, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		local wellFill: string = COMPONENT.RewardCodesWell
+		local well = Make.fill(wellFill, { Name = "Well", Size = UDim2.fromOffset(COMPONENT.QuestBadge, COMPONENT.QuestBadge), LayoutOrder = 1 }, top)
+		Make.corner(well, "Full")
+		Make.stroke(well, "Regular", LINE)
+		local mark = Glyph.new("gift", COMPONENT.GlyphSize.Medium, Theme.text(LINE, wellFill))
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, 0.5)
+		mark.Parent = well
+		local words = Make.frame({ Name = "Words", Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, top)
+		Make.flex(words)
+		Make.list(words, "V", Theme.Space.XS)
+		Make.label(T.Codes, { Size = "Title", Font = "Display", Text = LINE, On = "Sand" }, { LayoutOrder = 1 }, words)
+		Make.label(T.CodesLine, { Size = "Body", Font = "Body", Text = SOFT, On = "Sand" }, { LayoutOrder = 2 }, words)
 		Make.flex(Make.frame({ Name = "Spacer", LayoutOrder = 3 }, face))
 		codeEntry = keep(CodeEntry.new({ Parent = face, LayoutOrder = 4, Text = typed }))
 	end

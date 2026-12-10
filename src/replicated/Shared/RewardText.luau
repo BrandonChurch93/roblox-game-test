@@ -68,9 +68,9 @@ function RewardText.label(reward: { [string]: any }): string
 	elseif kind == "tokens" then
 		return Copy.named(lines.Tokens, { value = Format.number(value), tokens = Season.TokenName })
 	elseif kind == "potion_luck" then
-		return Copy.named(lines.Potion, { value = Format.number(value) })
+		return if value == 1 then lines.PotionOne else Copy.named(lines.Potion, { value = Format.number(value) })
 	elseif kind == "egg_best_district" then
-		return Copy.named(lines.Egg, { value = Format.number(value) })
+		return if value == 1 then lines.EggOne else Copy.named(lines.Egg, { value = Format.number(value) })
 	elseif kind == "gems_and_egg" then
 		return Copy.named(lines.GemsAndEgg, { value = Format.number(value) })
 	elseif kind == "cash_bonus_percent" then
@@ -101,11 +101,12 @@ local GLYPHS: { [string]: string } = {
 	vehicle = "car",
 	title = "badge",
 	decor_theme = "home",
-	paint_finish = "car",
-	rims = "car",
-	underglow = "car",
-	horn = "car",
-	nitro_trail = "car",
+	-- One glyph per part of the car: five car glyphs in a row on the Bay Pass said nothing (UI, loop pass 2).
+	paint_finish = "sparkle",
+	rims = "gear",
+	underglow = "sun",
+	horn = "speaker",
+	nitro_trail = "bolt",
 }
 
 function RewardText.glyph(reward: { [string]: any }): string

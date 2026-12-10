@@ -14,13 +14,15 @@ Minimap.__index = Minimap
 
 -- In map units, as for dots: a ring has Center and Radius, any other road a line of Points.
 export type Road = { Points: { Vector2 }?, Center: Vector2?, Radius: number? }
-export type Props = { Size: number, Roads: { Road }?, Parent: Instance? }
+-- In map units, as for dots: a land shape's middle and size, its corner as a share of its short side (0.5 is round), and its tint.
+export type Land = { Center: Vector2, Size: Vector2, Corner: number, Fill: string, Transparency: number }
+export type Props = { Size: number, Roads: { Road }?, Land: { Land }?, Parent: Instance? }
 
 local HUD = Theme.Hud
 local DAY = "Sun"
 local NIGHT = "Violet"
 local BASE = "Paper"
-local LAND = "Mint"
+local MAP = Theme.Map
 local MARK = "Sky"
 local ROAD = "InkSoft"
 local ARROW = "heading"
@@ -50,12 +52,35 @@ function Minimap.new(props: Props)
 	}, root)
 	Make.corner(map, "Full")
 	Make.stroke(map, "Thin", "Ink")
-	local land = Make.fill(LAND, {
+	local zoom: number = HUD.MinimapZoom
+	local middle = Vector2.new(0.5, 0.5)
+	-- The sea under the town's own land shapes, as on the Map screen: one mint disc with three lines read as a placeholder (HUD, loop pass 2).
+	map.BackgroundColor3 = Theme.color(MAP.Sea):Lerp(Theme.color(BASE), MAP.SeaTransparency)
+	local landClip: CanvasGroup = Make.new("CanvasGroup", {
 		Name = "Land",
+		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = HUD.MinimapLandTransparency,
+		ZIndex = 0,
 	}, map)
-	Make.corner(land, "Full")
+	Make.corner(landClip, "Full")
+	local landPan = Make.frame({
+		Name = "Pan",
+		AnchorPoint = middle,
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(zoom, zoom),
+	}, landClip)
+	for _, shape in props.Land or {} do
+		local corner = UDim.new(math.min(shape.Corner, 0.5), 0)
+		local under = Make.fill(MAP.LandUnder, {
+			AnchorPoint = middle,
+			Position = UDim2.fromScale(0.5 + shape.Center.X / 2, 0.5 + shape.Center.Y / 2),
+			Size = UDim2.fromScale(shape.Size.X / 2, shape.Size.Y / 2),
+		}, landPan)
+		Make.corner(under, corner)
+		-- Paler than on the Map screen: at this zoom one tint fills the disc, and full mint read as a flat placeholder.
+		local tint = Make.fill(shape.Fill, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 - (1 - shape.Transparency) * (1 - HUD.MinimapLandFade) }, under)
+		Make.corner(tint, corner)
+	end
 	-- One group, so two roads that cross do not darken where they overlap.
 	local roads: CanvasGroup = Make.new("CanvasGroup", {
 		Name = "Roads",
@@ -64,7 +89,6 @@ function Minimap.new(props: Props)
 		GroupTransparency = HUD.MinimapRoadTransparency,
 	}, map)
 	Make.corner(roads, "Full")
-	local zoom: number = HUD.MinimapZoom
 	local pan = Make.frame({
 		Name = "Pan",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -72,7 +96,6 @@ function Minimap.new(props: Props)
 		Size = UDim2.fromScale(zoom, zoom),
 	}, roads)
 	local road: number = HUD.MinimapRoad
-	local middle = Vector2.new(0.5, 0.5)
 	for _, line in props.Roads or {} do
 		local center, radius, points = line.Center, line.Radius, line.Points
 		if center and radius then
@@ -159,6 +182,7 @@ function Minimap.new(props: Props)
 		Marker = marker,
 		_dots = dots,
 		_pan = pan,
+		_landPan = landPan,
 		_ringPan = ringPan,
 		_heading = heading,
 		_mapSize = size - 2 * inset,
@@ -286,6 +310,7 @@ function Minimap.setPlayer(self: Minimap, x: number, y: number)
 	self._player = Vector2.new(x, y)
 	local at = UDim2.fromScale(0.5 - x * zoom / 2, 0.5 - y * zoom / 2)
 	self._pan.Position = at
+	self._landPan.Position = at
 	self._ringPan.Position = at
 	self:_place()
 end

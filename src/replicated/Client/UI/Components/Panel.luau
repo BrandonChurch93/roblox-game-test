@@ -22,6 +22,7 @@ export type Props = {
 	Height: number?,
 	OnClose: (() -> ())?,
 	Back: boolean?,
+	Fades: boolean?,
 	Parent: Instance?,
 	Name: string?,
 }
@@ -161,7 +162,8 @@ function Panel.new(props: Props)
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(edge, top),
-		Size = UDim2.new(1, -2 * edge, 1, -(top + bottom)),
+		-- One step short of the right edge, so the scroll bar sits inside the card, not on its border (UI, loop pass 4).
+		Size = UDim2.new(1, -2 * edge - Theme.Space.S, 1, -(top + bottom)),
 		CanvasSize = UDim2.fromScale(0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -171,14 +173,16 @@ function Panel.new(props: Props)
 		VerticalScrollBarInset = Enum.ScrollBarInset.None,
 		Selectable = false,
 	}, card)
-	Make.padding(body, side, Theme.Space.L, side, side - corner)
+	Make.padding(body, side, Theme.Space.L, side - Theme.Space.S, side - corner)
 	local fades: { [boolean]: Frame } = {}
-	for _, atTop in { true, false } do
+	-- A map is one picture: a fade over it cut its labels and pins (UI, loop pass 3, phone Map).
+	for _, atTop in if props.Fades == false then {} else { true, false } do
 		local fade = Make.fill(FILL, {
 			Name = if atTop then "FadeTop" else "FadeBottom",
 			AnchorPoint = Vector2.new(0, if atTop then 0 else 1),
 			Position = if atTop then UDim2.fromOffset(edge, top) else UDim2.new(0, edge, 1, -bottom),
-			Size = UDim2.new(1, -2 * edge - 2 * Theme.Space.S, 0, COMPONENT.PanelFadeHeight),
+			-- Shorter on a sheet: the desktop fade took a fifth of a phone's body and cut the Map and the Shop cards (UI, loop pass 3).
+			Size = UDim2.new(1, -2 * edge - 2 * Theme.Space.S, 0, if compact then COMPONENT.PanelFadeHeightSheet else COMPONENT.PanelFadeHeight),
 			ZIndex = 3,
 		}, card)
 		Make.new("UIGradient", {
@@ -201,6 +205,9 @@ function Panel.new(props: Props)
 		fades[atTop] = fade
 	end
 	local function placeFades()
+		if not fades[true] then
+			return
+		end
 		local hidden = body.AbsoluteCanvasSize.Y - body.AbsoluteWindowSize.Y
 		fades[true].Visible = body.CanvasPosition.Y > 0
 		fades[false].Visible = body.CanvasPosition.Y < hidden - 1

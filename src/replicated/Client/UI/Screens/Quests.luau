@@ -7,6 +7,7 @@ local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local QuestRules = require(Shared.QuestRules)
 local Text = require(Shared.Config.Text) :: any
+local QuestConfig = require(Shared.Config.Quests) :: any
 local UI = script.Parent.Parent
 local Glyph = require(UI.Glyph)
 local Layers = require(UI.Layers)
@@ -94,7 +95,7 @@ local function build(context: { close: () -> (), args: any })
 		end
 	end
 
-	local function row(kind: string, index: number, entry: any)
+	local function row(kind: string, index: number, entry: any, count: number, lead: boolean)
 		local quest = QuestRules.row(kind :: any, entry.Id)
 		if not quest then
 			return
@@ -102,13 +103,18 @@ local function build(context: { close: () -> (), args: any })
 		local need = QuestRules.target(kind :: any, entry.Id, entry.Tier)
 		local have = math.min(entry.Progress, need)
 		local done = have >= need
-		local face = Make.fill(FILL, {
+		local ready = done and not entry.Claimed
+		-- Ready quests first, claimed last; the claim still names the quest by its own index.
+		local band = if ready then 0 elseif entry.Claimed then 2 else 1
+		local face = Make.fill(if ready then COMPONENT.QuestDoneFill else FILL, {
 			Name = entry.Id,
 			Size = UDim2.new(1, 0, 0, COMPONENT.QuestRowHeight),
-			LayoutOrder = index,
+			BackgroundTransparency = if ready then COMPONENT.QuestReadyWash else 0,
+			LayoutOrder = band * count + index,
 		}, body)
 		Make.corner(face, "Medium")
-		Make.stroke(face, if done and not entry.Claimed then "Heavy" else "Regular", if done and not entry.Claimed then "MintDeep" else LINE)
+		-- The open quest closest to done leads with a Teal edge: three rows of equal weight gave the eye nowhere to start (UI, loop pass 4, tablet).
+		Make.stroke(face, if ready or lead then "Heavy" else "Regular", if ready then "MintDeep" elseif lead then COMPONENT.QuestLeadEdge else LINE)
 		Make.padding(face, Theme.Space.L, Theme.Space.M)
 		Make.list(face, "H", Theme.Space.L, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		local badgeFill = if entry.Claimed then COMPONENT.QuestClaimedFill elseif done then COMPONENT.QuestDoneFill else COMPONENT.QuestOpenFill
@@ -116,12 +122,25 @@ local function build(context: { close: () -> (), args: any })
 		local badge = Make.fill(badgeFill, { Name = "Badge", Size = UDim2.fromOffset(size, size), LayoutOrder = 1 }, face)
 		Make.corner(badge, "Full")
 		Make.stroke(badge, "Regular", LINE)
-		local mark = Glyph.new(if done then "check" else "scroll", COMPONENT.GlyphSize.Medium, Theme.text(LINE, badgeFill))
+		local mark = Glyph.new(QuestConfig.MetricGlyphs[quest.Metric] or "scroll", COMPONENT.GlyphSize.Medium, Theme.text(LINE, badgeFill))
 		mark.AnchorPoint = Vector2.new(0.5, 0.5)
 		mark.Position = UDim2.fromScale(0.5, 0.5)
 		mark.Parent = badge
+		if done then
+			-- A check beside the quest's own glyph: swapping the glyph for a check lost which quest it was (UI, loop pass 2).
+			local tick: number = COMPONENT.QuestTick
+			local seal = Make.fill(COMPONENT.QuestDoneFill, { Name = "Done", Size = UDim2.fromOffset(tick, tick), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.88, 0.88), ZIndex = 2 }, badge)
+			Make.corner(seal, "Full")
+			Make.stroke(seal, "Regular", LINE)
+			local check = Glyph.new("check", COMPONENT.GlyphSize.Tiny, Theme.text(LINE, COMPONENT.QuestDoneFill))
+			check.AnchorPoint = Vector2.new(0.5, 0.5)
+			check.Position = UDim2.fromScale(0.5, 0.5)
+			check.ZIndex = 3
+			check.Parent = seal
+		end
 		local middle = Make.frame({ Name = "Words", Size = UDim2.fromScale(0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, face)
-		Make.list(middle, "V", Theme.Space.S)
+		-- A step between the title and its bar: at S the title sat on the bar (UI, loop pass 4, tablet).
+		Make.list(middle, "V", Theme.Space.M)
 		Make.flex(middle)
 		Make.label(Copy.quest(quest.Text, need, quest.TextOne), { Size = "Title", Font = "Heading", Text = if entry.Claimed then SOFT else LINE, On = FILL }, {
 			Name = "Text",
@@ -130,38 +149,51 @@ local function build(context: { close: () -> (), args: any })
 			AutomaticSize = Enum.AutomaticSize.Y,
 			LayoutOrder = 1,
 		}, middle)
+		-- The count in the title's own number format: "Drive 8000 studs" beside "0 of 8K" read as two numbers (UI, loop pass 4, tablet).
+		local count = Copy.named(T.Progress, { have = Copy.fillNumber(have), need = Copy.fillNumber(need) })
 		keep(ProgressBar.new({
 			Value = have / need,
 			Color = if done then "Mint" else "Teal",
 			Height = COMPONENT.QuestBarHeight,
-			LabelWidth = COMPONENT.QuestLabelWidth,
-			Label = Copy.named(T.Progress, { have = Format.number(have), need = Format.number(need) }),
 			Parent = middle,
 			LayoutOrder = 2,
 			Size = UDim2.fromScale(1, 0),
 		}))
+		-- Every row ends in the same action slot: Claim when ready, the count while open, so no row stops short of the others (UI, loop pass 2).
+		local sheet = Layers.isSheet()
 		local side = Make.frame({ Name = "Side", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 3 }, face)
-		Make.list(side, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Right })
+		Make.list(side, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		local rewards = Make.frame({ Name = "Rewards", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 1 }, side)
 		Make.list(rewards, "H", Theme.Space.S)
-		keep(Chip.new({ Text = Format.number(quest.Gems), Glyph = "gem", Fill = "Sand", Size = "Small", Parent = rewards, LayoutOrder = 1, Name = "Gems" }))
-		keep(Chip.new({ Text = Copy.named(T.Xp, { xp = Format.number(quest.SeasonXp) }), Glyph = "flag", Fill = "Sand", Size = "Small", Parent = rewards, LayoutOrder = 2, Name = "Xp" }))
+		-- Each reward in its own color, so the payoff reads before the bar (UI, loop pass 3).
+		keep(Chip.new({ Text = Format.number(quest.Gems), Glyph = "gem", Fill = COMPONENT.QuestGemFill, Size = "Medium", Parent = rewards, LayoutOrder = 1, Name = "Gems" }))
+		keep(Chip.new({ Text = Copy.named(T.Xp, { xp = Format.number(quest.SeasonXp) }), Glyph = "star", Fill = COMPONENT.QuestXpFill, Size = "Medium", Parent = rewards, LayoutOrder = 2, Name = "Xp" }))
+		local slot = Make.frame({ Name = "Action", Size = UDim2.fromOffset(if sheet then 0 else COMPONENT.QuestActionWidth, 0), AutomaticSize = if sheet then Enum.AutomaticSize.XY else Enum.AutomaticSize.Y, LayoutOrder = 2 }, side)
+		Make.list(slot, "H", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center })
 		if entry.Claimed then
-			keep(Chip.new({ Text = T.Claimed, Glyph = "check", Fill = COMPONENT.QuestClaimedFill, Size = "Medium", Parent = side, LayoutOrder = 2, Name = "Claimed" }))
+			keep(Chip.new({ Text = T.Claimed, Glyph = "check", Fill = COMPONENT.QuestClaimedFill, Size = "Large", Parent = slot, LayoutOrder = 1, Name = "Claimed" }))
+		elseif not done then
+			-- The count as plain text in Claim's place and height: as a pill the size of Claim it read as a button to tap (UI, loop pass 3, tablet).
+			Make.label(count, { Size = "Label", Font = "Numbers", Text = "InkSoft", On = FILL }, {
+				Name = "Count",
+				AutomaticSize = if sheet then Enum.AutomaticSize.XY else Enum.AutomaticSize.None,
+				Size = if sheet then UDim2.new() else UDim2.new(1, 0, 0, COMPONENT.ButtonHeight.Medium),
+				TextXAlignment = Enum.TextXAlignment.Right,
+				LayoutOrder = 1,
+			}, slot)
 		else
 			local button = keep(Button.new({
 				Text = T.Claim,
 				Variant = "cash",
-				Size = "Small",
-				Disabled = not done,
-				Parent = side,
-				LayoutOrder = 2,
+				Size = "Medium",
+				Parent = slot,
+				LayoutOrder = 1,
 				Name = "Claim",
 				OnActivated = function()
 					task.spawn(claim, kind, index)
 				end,
 			}))
-			if done and firstFocus == nil then
+			if firstFocus == nil then
 				firstFocus = button.Instance
 			end
 		end
@@ -181,15 +213,24 @@ local function build(context: { close: () -> (), args: any })
 		local quests = StateController.get(QUESTS_PATH) or {}
 		local list = quests[tab] or {}
 		local open = 0
+		local lead, leadShare = 0, -1
 		for index, entry in list do
-			row(tab, index, entry)
+			local need = if QuestRules.row(tab :: any, entry.Id) then QuestRules.target(tab :: any, entry.Id, entry.Tier) else 0
+			local share = if need > 0 then math.min(entry.Progress, need) / need else 0
+			if not entry.Claimed and share < 1 and share > leadShare then
+				lead, leadShare = index, share
+			end
+		end
+		for index, entry in list do
+			-- A lead only once a quest has moved: with every bar at zero the edge read as a selection nobody made (UI, loop pass 4, tablet).
+			row(tab, index, entry, #list, index == lead and leadShare > 0)
 			if not entry.Claimed then
 				open += 1
 			end
 		end
 		local tall = #list * COMPONENT.QuestRowHeight + math.max(0, #list - 1) * Theme.Space.M
 		if open == 0 then
-			Make.label(T.AllDone, { Size = "Label", Font = "Heading", Text = SOFT, On = FILL }, { Name = "AllDone", LayoutOrder = #list + 1 }, body)
+			Make.label(T.AllDone, { Size = "Label", Font = "Heading", Text = SOFT, On = FILL }, { Name = "AllDone", LayoutOrder = 3 * #list + 1 }, body)
 			tall += Theme.Space.M + Theme.Size.Label
 		end
 		if not Layers.isSheet() then

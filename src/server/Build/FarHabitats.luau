@@ -675,8 +675,8 @@ local function ember(s: Site): { [string]: number }
 		Kit.disc(middle.X, middle.Z, r * pool.CoreShare, floor + pool.LiftStuds + 0.02, 0.1, { Name = "LavaCore", Color = color(s, pool.Core), Material = Enum.Material.Neon, Decor = true, CastShadow = false, Parent = model })
 		local light = Instance.new("PointLight")
 		light.Color = Kit.color(color(s, pool.Glow))
-		light.Range = math.min(60, r * 2.2)
-		light.Brightness = 1.4
+		light.Range = math.min(pool.LightMaxStuds or 60, r * (pool.LightShare or 2.2))
+		light.Brightness = pool.LightBrightness or 1.4
 		light.Shadows = false
 		light.Parent = glow
 	end
@@ -835,7 +835,15 @@ local function cloud(s: Site): { [string]: number }
 	if floor then
 		local floorRadius = radius - floor.InsetStuds
 		local top = ground(s, 0, 0) + floor.RiseStuds
-		Kit.disc(s.cx, s.cz, floorRadius, top, floor.ThicknessStuds, { Name = "NurseryFloor", Color = color(s, floor.Color), Material = Enum.Material.SmoothPlastic, Parent = model })
+		Kit.disc(s.cx, s.cz, floorRadius, top, floor.ThicknessStuds, { Name = "NurseryFloor", Color = color(s, floor.Color), Material = (Enum.Material :: any)[floor.Material or "SmoothPlastic"], Parent = model })
+		-- Inlaid rings: one flat lavender plane filled half of the W30 frame (loop pass 2).
+		for _, ring in floor.Rings or {} do
+			local r = floorRadius * ring.Share
+			local pieces = math.ceil(2 * math.pi * r / floor.RimEveryStuds)
+			for step = 1, pieces do
+				h.arcBox(Kit, s.center, r, (step - 0.5) * 360 / pieces, h.chord(r, 360 / pieces), ring.Studs, top, ring.ThickStuds, { Name = "FloorInlay", Color = color(s, ring.Color), Decor = true, CastShadow = false, Parent = model })
+			end
+		end
 		local count = math.ceil(2 * math.pi * floorRadius / floor.RimEveryStuds)
 		for step = 1, count do
 			local bearing = (step - 0.5) * 360 / count

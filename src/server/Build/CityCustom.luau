@@ -625,6 +625,23 @@ function Custom.promenade(lot: Lot, _helpers: Helpers)
 		end
 		x += spec.BenchEveryStuds
 	end
+	-- Flower beds down the deck's middle: the walk read as a long empty runway of planks (W12, loop pass 2).
+	local beds = spec.DeckBeds
+	if beds then
+		x = -hw + beds.OffsetStuds
+		while x < hw do
+			local keep = false
+			for _, range in spec.Keep do
+				if x > range[1] - beds.ClearStuds and x < range[2] + beds.ClearStuds then
+					keep = true
+				end
+			end
+			if not keep and not inGap(x, beds.ClearStuds) and not inOpening(x, beds.ClearStuds) then
+				m.Props.flowerBed(m, lot.model, lot.at(x, top, beds.Z), beds.Seed + math.floor(x))
+			end
+			x += beds.EveryStuds
+		end
+	end
 	-- One stand on a long deck read as an empty promenade (G7.4 round 3).
 	for _, row in spec.Kiosks or {} do
 		kiosk(lot, turned(lot, row[1], row[2], row[3]), row[4], false)

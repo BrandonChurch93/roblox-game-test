@@ -208,6 +208,7 @@ local function build(context: { close: () -> (), args: any })
 				Hint = TOGGLE_HINT[name],
 				On = value(name) == true,
 				Name = name,
+				Wrap = true,
 				LayoutOrder = from + index,
 				Parent = group,
 				OnChanged = function(on: boolean)
@@ -220,7 +221,8 @@ local function build(context: { close: () -> (), args: any })
 	-- Mint, not Coral: Coral is the close button, the one red on this screen.
 	local comfort = section(left, T.Sections.Comfort, "heart", "Mint", 2)
 	toggles(comfort, COMFORT, 0)
-	line(T.GraphicsHint, "TextMuted", FILL, #COMFORT + 1, comfort)
+	-- The Graphics Quality note closes the column: inside Comfort it broke the toggle rows' rhythm (UI, loop pass 2).
+	line(T.GraphicsHint, "TextMuted", FILL, if twoColumns then 4 else 10, left)
 
 	local controls = section(left, T.Sections.Controls, "grid", "SunDeep", 3)
 	local device = InputController.device()
@@ -271,6 +273,8 @@ local function build(context: { close: () -> (), args: any })
 	local players = section(right, T.Sections.Players, "people", "Warn", 5)
 	local trade = Make.frame({ Name = "TradeRequests", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, players)
 	Make.list(trade, "V", Theme.Space.XS)
+	-- Set in to the toggle rows' text line, with their air above it: flush left it read as a second heading (UI, loop pass 2).
+	Make.padding(trade, Theme.Component.ToggleWidth + Theme.Space.M, Theme.Space.S, 0, 0)
 	Make.label(T.TradeRequests, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, { LayoutOrder = 1 }, trade)
 	line(T.TradeRequestsHint, "TextMuted", FILL, 2, trade)
 	local modes = {}

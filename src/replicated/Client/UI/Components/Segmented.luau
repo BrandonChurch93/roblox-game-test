@@ -15,6 +15,7 @@ export type Props = {
 	OnChanged: ((id: string) -> ())?,
 	Parent: Instance?,
 	LayoutOrder: number?,
+	Fill: boolean?,
 }
 
 type Entry = { Id: string, Hit: TextButton, Label: TextLabel, Thumb: Frame, Holder: Frame, Padding: UIPadding }
@@ -38,10 +39,13 @@ function Segmented.new(props: Props)
 	local height: number = COMPONENT.SegmentHeight
 	local touch = Theme.Layout.TouchTargetMin
 	local inset = Theme.Space.XS
+	-- Fill: the bar spans its parent, so it shares the edges of the rows under it (leaderboards, loop pass 2). Each cell is its
+	-- label plus an equal share of the spare room: equal cells put a long name against its neighbor (loop pass 3).
+	local fill = props.Fill == true
 	local root = Make.fill(TRACK, {
 		Name = "Segmented",
-		Size = UDim2.fromOffset(0, height),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = if fill then UDim2.new(1, 0, 0, height) else UDim2.fromOffset(0, height),
+		AutomaticSize = if fill then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
 		LayoutOrder = props.LayoutOrder or 0,
 	})
 	Make.corner(root, "Pill")
@@ -78,6 +82,9 @@ function Segmented.new(props: Props)
 	-- A row wider than the room it is given gives up side padding first, so five boards fit a phone.
 	-- Measured, not summed: each segment is wider than its holder by the hit and its focus ring.
 	local function squeeze()
+		if fill then
+			return
+		end
 		local parent = root.Parent
 		local first = entries[1]
 		if not (first and parent and parent:IsA("GuiObject")) or root.AbsoluteSize.X <= 0 then
@@ -100,16 +107,19 @@ function Segmented.new(props: Props)
 		local segment = Make.frame({
 			Name = item.Id,
 			Size = UDim2.fromScale(0, 1),
-			AutomaticSize = Enum.AutomaticSize.X,
+			AutomaticSize = if fill then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
 			LayoutOrder = index,
 		}, root)
+		if fill then
+			Make.flex(segment, Enum.UIFlexMode.Grow)
+		end
 		local thumb = Make.fill(THUMB, { Name = "Thumb", Size = UDim2.fromScale(1, 1), Visible = false }, segment)
 		Make.corner(thumb, "Pill")
 		Make.stroke(thumb, "Thin", "Ink")
 		-- The holder takes its width from the label's measured text: sized by nested automatic sizes, the last segment
 		-- of a short row settled before its label and lost its right padding (admin panel, Phase 13).
-		local holder = Make.frame({ Size = UDim2.fromScale(0, 1) }, segment)
-		local padding = Make.padding(holder, pad, 0)
+		local holder = Make.frame({ Size = UDim2.fromScale(if fill then 1 else 0, 1) }, segment)
+		local padding = Make.padding(holder, if fill then tightest else pad, 0)
 		local label = Make.label(item.Text, { Size = "Body", Font = "Heading", Text = "InkSoft", On = TRACK }, {
 			Size = UDim2.fromScale(1, 1),
 			AutomaticSize = Enum.AutomaticSize.None,
@@ -126,13 +136,22 @@ function Segmented.new(props: Props)
 		Focus.attach(hit, "Pill", 1, math.min(1, inner / touch))
 		local entry: Entry = { Id = item.Id, Hit = hit, Label = label, Thumb = thumb, Holder = holder, Padding = padding }
 		table.insert(entries, entry)
-		local function refit()
-			fit(entry)
-			squeeze()
+		if fill then
+			local function widen()
+				segment.Size = UDim2.new(0, math.ceil(label.TextBounds.X / scaleOf(label)) + 2 * tightest, 1, 0)
+			end
+			widen()
+			table.insert(self._connections, label:GetPropertyChangedSignal("TextBounds"):Connect(widen))
+			table.insert(self._connections, label:GetPropertyChangedSignal("AbsoluteSize"):Connect(widen))
+		else
+			local function refit()
+				fit(entry)
+				squeeze()
+			end
+			refit()
+			table.insert(self._connections, label:GetPropertyChangedSignal("TextBounds"):Connect(refit))
+			table.insert(self._connections, label:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit))
 		end
-		refit()
-		table.insert(self._connections, label:GetPropertyChangedSignal("TextBounds"):Connect(refit))
-		table.insert(self._connections, label:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit))
 		table.insert(self._connections, hit.Activated:Connect(function()
 			if self._selected ~= item.Id then
 				UiSound.play("tab")
@@ -147,10 +166,12 @@ function Segmented.new(props: Props)
 	self:select(props.Selected or props.Items[1].Id)
 	root.Parent = props.Parent
 	local parent = props.Parent
-	if parent and parent:IsA("GuiObject") then
+	if not fill and parent and parent:IsA("GuiObject") then
 		table.insert(self._connections, parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(squeeze))
 	end
-	table.insert(self._connections, root:GetPropertyChangedSignal("AbsoluteSize"):Connect(squeeze))
+	if not fill then
+		table.insert(self._connections, root:GetPropertyChangedSignal("AbsoluteSize"):Connect(squeeze))
+	end
 	squeeze()
 	return self
 end

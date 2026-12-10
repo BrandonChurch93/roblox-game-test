@@ -1,6 +1,7 @@
 --!strict
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
 local Copy = require(Shared.Copy)
@@ -160,14 +161,14 @@ local function build(context: { close: () -> (), args: any })
 	local left = Make.frame({ Name = "Look", Size = UDim2.new(0, stageWidth, 1, 0), LayoutOrder = 1 }, columnsFrame)
 	Make.list(left, "V", Theme.Space.M)
 
-	local stage = Make.fill(COMPONENT.DealerStageFill, {
+	local stage = Make.fill(COMPONENT.OutfitStageFloor, {
 		Name = "Stage",
 		Size = UDim2.fromOffset(stageWidth, stageHeight),
 		LayoutOrder = 1,
 		ClipsDescendants = true,
 	}, left)
 	Make.corner(stage, "Medium")
-	local wall, floor = Theme.color(COMPONENT.DealerStageWall), Theme.color(COMPONENT.DealerStageFill)
+	local wall, floor = Theme.color(COMPONENT.OutfitStageWall), Theme.color(COMPONENT.OutfitStageFloor)
 	local horizon = COMPONENT.DealerStageHorizon
 	stage.BackgroundColor3 = Theme.color(FILL)
 	Make.new("UIGradient", {
@@ -179,7 +180,7 @@ local function build(context: { close: () -> (), args: any })
 			ColorSequenceKeypoint.new(1, floor),
 		}),
 	}, stage)
-	local viewport = Viewport3D.new({ Model = snapshot(), Turning = true, Fill = COMPONENT.OutfitViewportFill, Fallback = "people", FallbackOn = COMPONENT.DealerStageFill, Parent = stage })
+	local viewport = Viewport3D.new({ Model = snapshot(), Turning = true, Fill = COMPONENT.OutfitViewportFill, Fallback = "people", FallbackOn = COMPONENT.OutfitStageFloor, Parent = stage })
 	viewport.Instance.Ambient = Theme.color(COMPONENT.DealerViewportAmbient)
 
 	local detail = Make.frame({ Name = "Detail", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, left)
@@ -300,17 +301,22 @@ local function build(context: { close: () -> (), args: any })
 			mark.LayoutOrder = 1
 			mark.Parent = line
 		end
-		Make.label(if price > 0 then Format.number(price) else T.Free, { Size = size, Font = "Heading", Text = LINE, On = on }, { LayoutOrder = 2 }, line)
+		-- "Free" steps back: in Ink it was the loudest word on every card while saying the least (UI, loop pass 2).
+		Make.label(if price > 0 then Format.number(price) else T.Free, { Size = size, Font = if price > 0 then "Heading" else "Body", Text = if price > 0 then LINE else SOFT, On = on }, { LayoutOrder = 2 }, line)
 		return line
 	end
 
 	local function well(parent: Instance, id: number, size: number, order: number, height: number?): Frame
 		local frame = Make.fill(WELL, { Name = "Well", Size = UDim2.fromOffset(size, height or size), LayoutOrder = order }, parent)
 		Make.corner(frame, "Small")
+		-- A catalog picture carries its own margin, so at the well's size an item filled about half of it (UI, loop pass 4).
+		frame.ClipsDescendants = true
 		Make.new("ImageLabel", {
 			Name = "Thumb",
 			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(COMPONENT.OutfitThumbScale, COMPONENT.OutfitThumbScale),
 			Image = thumbnail(id),
 			ScaleType = Enum.ScaleType.Fit,
 		}, frame)
@@ -330,7 +336,8 @@ local function build(context: { close: () -> (), args: any })
 		local root = Make.frame({ Name = tostring(item.Id), LayoutOrder = order }, grid)
 		local face = Make.fill(fill, { Name = "Face", Size = UDim2.fromScale(1, 1) }, root)
 		Make.corner(face, "Medium")
-		Make.stroke(face, if worn or looked then "Heavy" else "Thin", LINE)
+		-- A quiet edge on a card at rest: eight dark outlines outweighed the avatar beside them (UI, loop pass 4).
+		Make.stroke(face, if worn or looked then "Heavy" else "Thin", if worn or looked then LINE else COMPONENT.OutfitCardEdge)
 		local scale = Make.scale(face)
 		Make.padding(face, Theme.Space.S)
 		Make.list(face, "V", Theme.Space.XS)
@@ -341,15 +348,18 @@ local function build(context: { close: () -> (), args: any })
 			chip.Instance.Position = UDim2.fromOffset(Theme.Space.XS, Theme.Space.XS)
 			chip.Instance.ZIndex = 2
 		end
-		Make.label(item.Name, { Size = "Caption", Font = "Body", Text = SOFT, On = fill }, {
+		-- Two lines at Body: one Caption line cut most catalog names to a word and an ellipsis (UI, loop pass 2).
+		Make.label(item.Name, { Size = "Body", Font = "Body", Text = LINE, On = fill }, {
 			Name = "Name",
-			Size = UDim2.new(1, 0, 0, Theme.Size.Caption),
+			Size = UDim2.new(1, 0, 0, Theme.Size.Body * COMPONENT.OutfitNameLines),
 			AutomaticSize = Enum.AutomaticSize.None,
+			TextWrapped = true,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
 			LayoutOrder = 2,
 		}, face)
-		priceLine(face, 3, item.Price, fill, "Caption")
+		priceLine(face, 3, item.Price, fill, "Body")
 		local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 4 }, root)
 		pressable(hit, scale, function()
 			selected = item
@@ -365,7 +375,9 @@ local function build(context: { close: () -> (), args: any })
 
 	local function categoryRow(parent: Instance)
 		local row = instanceOwned(Make.frame({ Name = "Categories", Size = UDim2.new(1, 0, 0, math.max(TOUCH, COMPONENT.ButtonHeight.Medium)), LayoutOrder = 1 }, parent))
-		Make.list(row, "H", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		Make.list(row, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		-- The grid below sits inside its scroller's inset and bar: the row takes the same edges (UI, loop pass 4).
+		Make.padding(row, Theme.Stroke.Heavy, 0, Theme.Stroke.Heavy + Theme.Space.S, 0)
 		-- The chips share the row evenly, so every category shows at every width (a row of natural widths ran past the edge, round 1).
 		for index, categoryId in Outfits.Order do
 			local entry = Outfits.Categories[categoryId]
@@ -375,7 +387,8 @@ local function build(context: { close: () -> (), args: any })
 			Make.flex(holder, Enum.UIFlexMode.Fill)
 			local chip = keep(Chip.new({
 				Text = if sheet then nil else entry.Name,
-				Glyph = entry.Glyph,
+				-- A word or a glyph, not both: with both, "Bottoms" ran into its chip's edges.
+				Glyph = if sheet then entry.Glyph else nil,
 				Fill = if chosen then LINE else FILL,
 				Outline = not chosen,
 				Size = "Medium",
@@ -465,7 +478,7 @@ local function build(context: { close: () -> (), args: any })
 		local innerWidth = rightWidth - 2 * Theme.Stroke.Heavy - Theme.Space.S
 		local cellGap = Theme.Space.M
 		local cell = math.floor((innerWidth - (columns - 1) * cellGap) / columns)
-		local cardHeight = wellHeight(cell) + 2 * Theme.Space.S + Theme.Size.Caption * 2 + Theme.Space.XS * 2 + Theme.Space.S
+		local cardHeight = wellHeight(cell) + 2 * Theme.Space.S + Theme.Size.Body * (COMPONENT.OutfitNameLines + 1) + Theme.Space.XS * 2 + Theme.Space.S
 		local rows = math.ceil(#page.Items / columns)
 		local grid = Make.frame({ Name = "Grid", Size = UDim2.fromOffset(innerWidth, rows * cardHeight + math.max(0, rows - 1) * cellGap), LayoutOrder = 1 }, list)
 		Make.new("UIGridLayout", {
@@ -572,7 +585,8 @@ local function build(context: { close: () -> (), args: any })
 		local page = pages[category]
 		local buyOn = page ~= nil and page.Buy == true
 		if not shown then
-			instanceOwned(Make.label(T.Pick, { Size = "Body", Font = "Body", Text = SOFT, On = FILL }, {
+			local touch = UserInputService:GetLastInputType() == Enum.UserInputType.Touch
+			instanceOwned(Make.label(if touch then T.Pick else T.PickClick, { Size = "Body", Font = "Body", Text = SOFT, On = FILL }, {
 				Name = "Pick",
 				Size = UDim2.fromScale(1, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,

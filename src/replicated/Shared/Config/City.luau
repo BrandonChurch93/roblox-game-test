@@ -306,6 +306,8 @@ return {
 			-- A big sign on the roof and a striped canopy over the door: a flat glass box with a small sign read as generic (W06, loop pass 2).
 			Sign = { 72, 8 },
 			SignAbove = true,
+			-- In SignBoard the roof sign read as a large dark slab cutting the tower at night (W06, W31 night, loop pass 2).
+			SignColor = "Awning.1",
 			Awning = { -14, 14 },
 			Counter = { 0, 36, 20, 3 },
 			Turntables = { { -50, -26 }, { 0, -26 }, { 50, -26 }, { -50, 14 }, { 0, 14 }, { 50, 14 } },
@@ -324,6 +326,10 @@ return {
 				{ "box", { 45.7, 4, -61 }, { 3, 12.6, 0.15 }, "Awning.2", { Name = "FeatherFlag", Shadow = false, Wind = true } },
 				{ "cyl", { 72, 0, -61 }, 17, 0.5, "MetalDark", { Name = "FlagPole" } },
 				{ "box", { 73.7, 4, -61 }, { 3, 12.6, 0.15 }, "Awning.1", { Name = "FeatherFlag", Shadow = false, Wind = true } },
+				-- Lanterns along the curb: at night the forecourt below the showroom read as a bare dark band (W06 night, loop pass 2).
+				{ "lantern", { -58, 0, -67 } },
+				{ "lantern", { 0, 0, -67 } },
+				{ "lantern", { 58, 0, -67 } },
 				-- Two cars on podiums out front, where benches left the forecourt a bare band (W06, loop pass 2).
 				{ "cyl", { -30, 0, -64.5 }, 0.4, 15, "BuildingWhite", { Name = "Podium" } },
 				{ "cyl", { -30, 0.4, -64.5 }, 0.06, 15.6, "Awning.1", { Name = "PodiumRim", Decor = true, Shadow = false } },
@@ -769,12 +775,13 @@ return {
 				{ "cyl", { 0, 17, 4 }, 1.4, 5.6, "PathEdge", { Name = "Cone" } },
 				{ "cyl", { 0, 18.4, 4 }, 1.4, 6.7, "Wood", { Name = "Cone" } },
 				{ "cyl", { 0, 19.8, 4 }, 1, 7.6, "PathEdge", { Name = "Cone" } },
-				{ "ball", { 0, 23.6, 4 }, 8, "Blossom.3", { Name = "Scoop" } },
+				-- The pink and mint scoops and the cherry glow at night (NeonSign): the cone read as an unlit shape over the promenade (W12 night, loop pass 2).
+				{ "ball", { 0, 23.6, 4 }, 8, "Blossom.3", { Name = "Scoop", Tag = "NeonSign" } },
 				{ "egg", { 3.4, 21.2, 4.6 }, { 1, 2.4, 1 }, "Blossom.3", { Name = "Drip", Decor = true } },
 				{ "egg", { -2.8, 21, 6.6 }, { 1, 2, 1 }, "Blossom.3", { Name = "Drip", Decor = true } },
 				{ "ball", { 0, 29.2, 4 }, 7, "Blossom.4", { Name = "Scoop" } },
-				{ "ball", { 0, 34, 4 }, 5.8, "Foliage.3", { Name = "Scoop" } },
-				{ "ball", { 0.4, 37.4, 4 }, 1.8, "Awning.1", { Name = "Cherry" } },
+				{ "ball", { 0, 34, 4 }, 5.8, "Foliage.3", { Name = "Scoop", Tag = "NeonSign" } },
+				{ "ball", { 0.4, 37.4, 4 }, 1.8, "Awning.1", { Name = "Cherry", Tag = "NeonSign" } },
 				{ "rod", { 0.4, 38.2, 4 }, { 1.4, 39.6, 4.4 }, 0.2, "Foliage.2", { Name = "Stem", Decor = true } },
 				{ "cyl", { -14, 0, -13 }, 2.8, 0.5, "MetalDark", { Name = "TablePost" } },
 				{ "cyl", { -14, 2.8, -13 }, 0.25, 4, "BuildingWhite", { Name = "Table" } },
@@ -856,6 +863,8 @@ return {
 			BenchEveryStuds = 48,
 			BenchZ = 20.6,
 			BinOffsetStuds = 5,
+			-- Flower beds down the deck's middle, OffsetStuds from the west end and EveryStuds apart, ClearStuds off any Keep range, gap or rail opening.
+			DeckBeds = { Z = 5, OffsetStuds = 32, EveryStuds = 64, ClearStuds = 8, Seed = 311 },
 			-- x, z, yaw, color: between the palms on the land half of the deck, counters to the sea, clear of every Keep range.
 			Kiosks = { { -472, -10, 180, "Awning.1" }, { -344, -10, 180, "Awning.3" }, { -216, -10, 180, "Blossom.3" }, { 360, -10, 180, "Awning.4" }, { 472, -10, 180, "Awning.2" } },
 			Kiosk = { BaseStuds = { 10, 3.6, 7 }, PostStuds = { 0.6, 8 }, RoofStuds = { 11.4, 0.6, 8.4 }, CanopyStuds = { 11.4, 0.4, 3 }, BackStuds = 0.4, Body = "BuildingWhite", RoofTakesColor = true, StripeStuds = 1.6, Goods = { Count = 5, Studs = 1, Colors = { "Blossom.1", "Blossom.2", "Awning.2", "Blossom.3" } }, Lamp = { BulbStuds = 0.8, DropStuds = 0.6, Color = "WindowLit", Range = 18, Brightness = 2 } },
@@ -868,9 +877,9 @@ return {
 			Walkway = { X = -520, FromZ = 26, ToZ = 100, WidthStuds = 8, PostEveryStuds = 10, PostStuds = 0.6, ThicknessStuds = 0.5, Color = "Wood" },
 			Beach = {
 				Rect = { -410, 62, 560, 172 },
-				-- At 26 the sand in front of the lifeguard tower and the pier read as empty (W10, Phase 7); at 46 the east sand did (G7.4 round 3).
-				Count = 70,
-				GapStuds = 15,
+				-- At 26 the sand in front of the lifeguard tower and the pier read as empty (W10, Phase 7); at 46 the east sand did (G7.4 round 3); at 70 15 apart the sand below W10 did (loop pass 2).
+				Count = 110,
+				GapStuds = 12,
 				Seed = 17,
 				Avoid = { { 64, 36, 136, 200 }, { 289, 74, 371, 126 }, { -216, 108, -184, 156 }, { 384, 108, 416, 156 } },
 				Towel = { 3, 0.12, 6.2 },
@@ -1558,7 +1567,8 @@ return {
 			Beam = { LengthStuds = 110, WidthStuds = 12, StartStuds = 1.6, Segments = 10, FadeFrom = 0.45, FadeTo = 1, Color = "WindowLit" },
 			Shed = { At = { -16, 12 }, Size = { 10, 7, 9 }, Wall = "BuildingWhite", Roof = "Awning.1", RoofRiseStuds = 2.4, RoofStuds = 0.4, OverhangStuds = 0.6, Door = { 2.8, 5.4, 0.2 }, DoorColor = "SignBoard", Window = { X = 2.8, Sill = 2.6, Size = { 2.4, 2 } }, LanternStuds = 0.9 },
 			-- Boulders on the islet: the bare rock disc read as a flat pancake with a hard edge into the water (W15, Phase 7). Gaps are { bearing, half width } in degrees; 180 faces the shore.
-			Rocks = { Seed = 11, Count = 34, Ring = { 54, 64 }, Size = { 6, 14 }, Inner = 9, InnerRing = { 15, 36 }, InnerSize = { 2.5, 5.5 }, Squash = 0.6, SinkShare = 0.35, TiltDeg = 24, Gaps = { { 180, 28 } }, ShedKeepStuds = 2, Colors = { "Rock", "SandstoneDark", "Rock" }, Material = "Slate" },
+			-- Warm stone with the terrain rock and less tilt: grey blue slabs at 24 degrees read as a pile of clipping slabs over a muddy face (W15 night, loop pass 2).
+			Rocks = { Seed = 11, Count = 34, Ring = { 54, 64 }, Size = { 6, 14 }, Inner = 9, InnerRing = { 15, 36 }, InnerSize = { 2.5, 5.5 }, Squash = 0.75, SinkShare = 0.35, TiltDeg = 12, Gaps = { { 180, 28 } }, ShedKeepStuds = 2, Colors = { "Terrain.Rock", "SandstoneDark", "PathEdge" }, Material = "Slate" },
 		},
 		-- Ferry Terminal: the ticket hall on the quay faces Quay Road; a gangway north of it crosses to the ferry moored along the quay. Lot x runs north, +z east over the water.
 		ferry_terminal = {
@@ -1655,11 +1665,12 @@ return {
 			-- The quay edge: a painted line and bollards, none along the ferry's berth.
 			Edge = { X = 31, LineStuds = 0.6, Color = "Blossom.2", BollardX = 32, BollardEveryStuds = 30, Keep = { { 270, 390 } }, Bollard = { HeightStuds = 1.8, DiameterStuds = 1.4, Color = "MetalDark" } },
 			-- A box ship berthed between the cranes, clear of both hanging loads: the quay read as empty without it.
+			-- A red hull with a white sheer band: navy with its red band at the waterline read as a grey strip under a checkerboard (W14, loop pass 2).
 			Extras = {
-				{ "box", { 58,-14, -7 }, { 26, 21, 186 }, "SignBoard" },
-				{ "box", { 58,-14, -100 }, { 18.38, 21, 18.38 }, "SignBoard", { Yaw = 45 } },
-				{ "box", { 58,-6.5, -7 }, { 26.3, 2.2, 186.3 }, "Awning.1", { Shadow = false } },
-				{ "box", { 58,-6.5, -100 }, { 18.6, 2.2, 18.6 }, "Awning.1", { Yaw = 45, Shadow = false } },
+				{ "box", { 58,-14, -7 }, { 26, 21, 186 }, "Awning.1" },
+				{ "box", { 58,-14, -100 }, { 18.38, 21, 18.38 }, "Awning.1", { Yaw = 45 } },
+				{ "box", { 58,4.4, -7 }, { 26.3, 2.4, 186.3 }, "BuildingWhite", { Shadow = false } },
+				{ "box", { 58,4.4, -100 }, { 18.6, 2.4, 18.6 }, "BuildingWhite", { Yaw = 45, Shadow = false } },
 				{ "box", { 58,7, -7 }, { 25, 0.4, 184 }, "Concrete", { Shadow = false } },
 				{ "box", { 58,7, -100 }, { 17.6, 0.4, 17.6 }, "Concrete", { Yaw = 45, Shadow = false } },
 				{ "box", { 58,7.4, 72 }, { 22, 16, 14 }, "BuildingWhite" },

@@ -63,6 +63,8 @@ return {
 			Benches = { { -14, -18, 0 }, { 14, -18, 0 } },
 			Lanterns = { { -26, -26 }, { 26, -26 }, { -26, 20 }, { 26, 20 } },
 			Planters = { { -20, 24 }, { 20, 24 } },
+			-- Bulbs strung lantern to lantern (x0, z0, x1, z1) round the open sides, lit at night with the signs.
+			Festoon = { Pairs = { { -26, -26, 26, -26 }, { -26, -26, -26, 20 }, { 26, -26, 26, 20 } }, DropStuds = 0.8, SagStuds = 2.6, WireStuds = 0.1, BulbStuds = 0.7, EveryStuds = 2.4, Wire = "SignBoard", Bulbs = { "WindowLit", "Blossom.2", "Hills.Terracotta", "Awning.2" } },
 			Sign = { At = { 0, 26 }, Size = { 16, 3.2, 0.6 }, PostStuds = { 0.5, 3 } },
 		},
 		villa_row = {
@@ -304,7 +306,8 @@ return {
 			Door = { -30, 12 },
 			NoParapet = true,
 			RoofUnits = {},
-			UpperWindow = { Ribbon = true, WidthStuds = 6, EveryStuds = 10, SillStuds = 2, HeadStuds = 10, ProudStuds = 0.2, MarginStuds = 4 },
+			-- Separate windows, not a ribbon: one 232 stud lit pane took one tint and bloomed to a white strip at night (W15, loop pass 2).
+			UpperWindow = { WidthStuds = 6, EveryStuds = 10, SillStuds = 2, HeadStuds = 10, ProudStuds = 0.2, MarginStuds = 4 },
 			Lamps = { { -80, 0 }, { -30, 0 }, { 20, 0 }, { 70, 0 } },
 			Vault = { RiseStuds = 10, OverhangStuds = 4, Pieces = 10, ThicknessStuds = 1, Color = "BuildingWhite", Edge = "Sky.Orange", EdgeStuds = 1.2 },
 			NameBoard = { Size = { 64, 6, 1 }, LiftStuds = 0.6 },

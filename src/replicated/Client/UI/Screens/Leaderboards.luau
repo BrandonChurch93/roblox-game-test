@@ -9,6 +9,8 @@ local Races = require(Shared.Config.Races) :: any
 local Stats = require(Shared.Config.Stats) :: any
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
+local Glyph = require(UI.Glyph)
+local Layers = require(UI.Layers)
 local Make = require(UI.Make)
 local Theme = require(UI.Theme)
 local Components = UI.Components
@@ -16,7 +18,6 @@ local Button = require(Components.Button)
 local Chip = require(Components.Chip)
 local Panel = require(Components.Panel)
 local Segmented = require(Components.Segmented)
-local Glyph = require(UI.Glyph)
 
 local T = Text.Leaderboards
 local COMPONENT = Theme.Component
@@ -28,7 +29,8 @@ local MINE = "Teal"
 local TAB_SERVER = "Server"
 local TAB_GLOBAL = "Global"
 local MEDALS = { "Sun", "Mist", "Warn" }
-local ALONE_FILL = "Sand"
+-- Paper with a thin edge, not Sand: the header's beige reused for a lesser card flattened the hierarchy (UI, loop pass 2).
+local ALONE_FILL = "Paper"
 
 type Owned = { Destroy: (any) -> () }
 
@@ -90,7 +92,13 @@ local function build(context: { close: () -> (), args: any })
 		OnClose = context.close,
 	})
 	local body = panel.Body
-	Make.list(body, "V", Theme.Space.M)
+	local layout = Make.list(body, "V", Theme.Space.M)
+	-- Measured, not fixed: a short board left the panel a field of nothing under its rows (UI, loop pass 2).
+	local fitting = layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		if not Layers.isSheet() and layout.AbsoluteContentSize.Y > 0 then
+			panel:fit(math.ceil(layout.AbsoluteContentSize.Y / Layers.scale()))
+		end
+	end)
 
 	local items = {}
 	for _, row in Stats.Leaderboards do
@@ -99,6 +107,7 @@ local function build(context: { close: () -> (), args: any })
 	local picker = Segmented.new({
 		Items = items,
 		Selected = board,
+		Fill = not Layers.isSheet(),
 		Parent = body,
 		LayoutOrder = 1,
 		OnChanged = function(id: string)
@@ -190,12 +199,13 @@ local function build(context: { close: () -> (), args: any })
 		}, face)
 		Make.flex(name)
 		if mine then
-			keep(Chip.new({ Text = T.You, Fill = MINE, Size = "Small", Parent = face, LayoutOrder = 3, Name = "You" }))
+			keep(Chip.new({ Text = T.You, Fill = MINE, Size = "Medium", Parent = face, LayoutOrder = 3, Name = "You" }))
 		end
 		Make.label(valueText(kind, row.Value), { Size = "Title", Font = "Numbers", Text = LINE, On = on }, { Name = "Value", LayoutOrder = 4 }, face)
 	end
 
 	-- With one name on the board the panel was one row and a field of nothing; it says who else will show.
+	-- One card that leads to the global board: two empty ranked rows read as rows that failed to load (UI, loop pass 3).
 	local function alone(order: number)
 		local card = Make.fill(ALONE_FILL, {
 			Name = "Alone",
@@ -203,18 +213,39 @@ local function build(context: { close: () -> (), args: any })
 			AutomaticSize = Enum.AutomaticSize.Y,
 			LayoutOrder = order,
 		}, list)
+		Make.new("UISizeConstraint", { MinSize = Vector2.new(0, COMPONENT.BoardRowHeight) }, card)
 		Make.corner(card, "Medium")
-		Make.padding(card, Theme.Space.XL, Theme.Space.XL)
-		Make.list(card, "V", Theme.Space.M, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
-		local mark = Glyph.new("people", COMPONENT.GlyphSize.Huge, Theme.text(SOFT, ALONE_FILL))
-		mark.LayoutOrder = 1
-		mark.Parent = card
-		Make.label(T.Alone, { Size = "Body", Font = "Body", Text = SOFT, On = ALONE_FILL }, {
+		Make.stroke(card, "Thin", SOFT, COMPONENT.BoardGhostEdge)
+		Make.padding(card, Theme.Space.L, Theme.Space.S)
+		Make.list(card, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
+		local holder = Make.frame({ Name = "Rank", Size = UDim2.fromOffset(COMPONENT.BoardRankWidth, COMPONENT.BoardMedalSize), LayoutOrder = 1 }, card)
+		local glyph = Glyph.new("people", COMPONENT.GlyphSize.Medium, Theme.text(SOFT, ALONE_FILL))
+		glyph.AnchorPoint = Vector2.new(0.5, 0.5)
+		glyph.Position = UDim2.fromScale(0.5, 0.5)
+		glyph.Parent = holder
+		local words = Make.label(T.Alone, { Size = "Body", Font = "Body", Text = SOFT, On = ALONE_FILL }, {
 			Name = "Line",
+			Size = UDim2.fromScale(0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			LayoutOrder = 2,
 			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Center,
 		}, card)
+		Make.flex(words)
+		keep(Button.new({
+			Text = T.SeeEveryone,
+			Variant = "ghost",
+			Size = "Small",
+			Parent = card,
+			LayoutOrder = 3,
+			Name = "SeeEveryone",
+			OnActivated = function()
+				tab = TAB_GLOBAL
+				if panel.Tabs then
+					panel.Tabs:select(TAB_GLOBAL)
+				end
+				load()
+			end,
+		}))
 	end
 
 	local function note(text: string)
@@ -232,14 +263,17 @@ local function build(context: { close: () -> (), args: any })
 			end
 		end
 		local row = boardRow(board)
-		heading.Text = if row.PerRoute then Copy.named(T.Racers, { route = routeRow(route).Name }) else row.Name
+		-- Only a race board needs a heading, for its route: elsewhere it repeated the chosen chip word for word.
+		heading.Visible = row.PerRoute == true
+		heading.Text = if row.PerRoute then Copy.named(T.Racers, { route = routeRow(route).Name }) else ""
 		local current = result
 		if not current or current.Key ~= key() then
 			note(T.Loading)
 			return
 		end
 		if #current.Rows == 0 then
-			note(if current.Loaded then T.Empty else T.Loading)
+			-- "Nobody is on this board" read wrong above the player's own row.
+			note(if not current.Loaded then T.Loading elseif current.Mine then T.Unranked else T.Empty)
 		end
 		local shownMine = false
 		for index, entry in current.Rows do
@@ -279,6 +313,7 @@ local function build(context: { close: () -> (), args: any })
 		FirstFocus = picker:hits()[1],
 		Destroy = function()
 			running = false
+			fitting:Disconnect()
 			for _, object in owned do
 				object:Destroy()
 			end

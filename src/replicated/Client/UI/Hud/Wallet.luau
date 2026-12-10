@@ -21,11 +21,11 @@ export type Props = { Parent: Instance?, OnAdd: (() -> ())? }
 local HUD = Theme.Hud
 local FILL = "Paper"
 
+-- One width for cash, gems and the goal card under them, so the stack reads as one block with one right edge (HUD, loop pass 2).
 local function pill(name: string, height: number, order: number, gap: number, parent: Instance): Frame
 	local frame = Make.fill(FILL, {
 		Name = name,
-		Size = UDim2.fromOffset(0, height),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(HUD.StackWidth, height),
 		LayoutOrder = order,
 	}, parent)
 	Make.corner(frame, "Pill")
@@ -53,7 +53,8 @@ function Wallet.new(props: Props)
 	local cash = pill("Cash", HUD.CashHeight, 1, Theme.Space.L, root)
 	Make.padding(cash, inset, 0, Theme.Space.L, 0)
 	badge("Sun", HUD.CoinBadge, "coin", Theme.Component.GlyphSize.Medium, cash)
-	local lines = Make.frame({ Name = "Lines", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }, cash)
+	local lines = Make.frame({ Name = "Lines", AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, cash)
+	Make.flex(lines)
 	Make.list(lines, "V", 0)
 	local amount = Make.label("", { Size = "Headline", Font = "Display", Text = "Ink", On = FILL }, { Name = "Amount", LayoutOrder = 1 }, lines)
 	local rate = Make.label("", { Size = "Body", Font = "Numbers", Text = "TextGood", On = FILL }, { Name = "Rate", LayoutOrder = 2, Visible = false }, lines)
@@ -73,6 +74,7 @@ function Wallet.new(props: Props)
 	Make.padding(gems, gemInset, 0, Theme.Space.L, 0)
 	badge("Violet", HUD.GemBadge, "gem", Theme.Component.GlyphSize.Small, gems)
 	local gemAmount = Make.label("", { Size = "Title", Font = "Numbers", Text = "Ink", On = FILL }, { Name = "Amount", LayoutOrder = 2 }, gems)
+	Make.flex(gemAmount)
 
 	local self = setmetatable({
 		Instance = root,

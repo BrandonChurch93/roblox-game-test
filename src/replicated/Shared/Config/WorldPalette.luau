@@ -33,6 +33,9 @@ return {
 		-- Warm dark brown: at #3B3F4A, then #4E3D36, the cone, the island and the caldera floor read near black at night (Ember, loop pass 2).
 		Basalt = "#5E4A40",
 		CrackedLava = "#FF6A2B",
+		-- Strata bands on the Westside cliff (World.Strata), a step either side of the sandstone Rock: at #A8684A and #E2D0AC they read as stretched stripes (W17, loop pass 2).
+		Sandstone = "#9E7A5E",
+		Limestone = "#C9B18C",
 		Ground = "#B08A5E",
 		Cobblestone = "#34374E",
 	},

@@ -153,7 +153,7 @@ local function build(context: { close: () -> (), args: any })
 		local well = Make.fill(WELL, { Name = "Preview", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 1 }, parent)
 		Make.corner(well, "Small")
 		Preview.eggStage(well, eggId, "Small")
-		keep(Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = turning, Parent = well }))
+		keep(Viewport3D.new({ Model = Preview.egg(eggId), Fallback = "egg", FallbackOn = WELL, Turning = turning, Fill = COMPONENT.EggViewportFill, Parent = well }))
 		return well
 	end
 
@@ -241,7 +241,8 @@ local function build(context: { close: () -> (), args: any })
 			return
 		end
 		-- A Sand track on a Paper disc shows the whole ring, so a short arc still reads as progress round it.
-		local ring = keep(Ring.new({ Size = COMPONENT.RingSize.Large, Color = RING, Track = TRACK, Fill = FILL, Text = "", Parent = tile, LayoutOrder = 1 }))
+		-- A heavy ring: at the default weight a few minutes of progress was a sliver beside the egg (UI, loop pass 4).
+		local ring = keep(Ring.new({ Size = COMPONENT.RingSize.Large, Weight = COMPONENT.IncubatorRingWeight, Color = RING, Track = TRACK, Fill = FILL, Text = "", Parent = tile, LayoutOrder = 1 }))
 		local inner = Make.frame({
 			Name = "Egg",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -249,7 +250,9 @@ local function build(context: { close: () -> (), args: any })
 			Size = UDim2.fromScale(COMPONENT.IncubatorEggShare, COMPONENT.IncubatorEggShare),
 			ZIndex = 2,
 		}, ring.Instance)
-		keep(Viewport3D.new({ Model = Preview.egg(entry.EggId), Fallback = "egg", FallbackOn = FILL, Turning = true, Parent = inner }))
+		-- The egg's own stage tint inside the ring, as on its card below.
+		Preview.eggStage(inner, entry.EggId, "Full")
+		keep(Viewport3D.new({ Model = Preview.egg(entry.EggId), Fallback = "egg", FallbackOn = FILL, Turning = true, Fill = COMPONENT.EggRingFill, Parent = inner }))
 		local column = Make.frame({ Size = UDim2.fromScale(0, 1), LayoutOrder = 2 }, tile)
 		Make.flex(column)
 		Make.list(column, "V", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Center })
@@ -295,39 +298,49 @@ local function build(context: { close: () -> (), args: any })
 		end
 		Make.padding(tile, Theme.Space.M)
 		Make.list(tile, "V", Theme.Space.S)
-		local well = eggPreview(tile, eggId, COMPONENT.EggPreviewHeight, false)
+		local small: number = COMPONENT.ButtonHeight.Small
+		-- With no incubator free, a row of dead Incubate pills read as broken: the tile offers Details, and the line by the heading says why.
+		local waiting = not locked and not freeIncubator
+		local hasRow = locked or not waiting
+		-- No row to show, the egg takes its height: eight Details pills were the loudest thing in the grid (UI, loop pass 3).
+		local well = eggPreview(tile, eggId, COMPONENT.EggPreviewHeight + (if hasRow then 0 else small + Theme.Space.S), false)
 		if total > 1 then
 			local badge = keep(Chip.new({ Text = Copy.named(T.Count, { count = tostring(total) }), Fill = FILL, Outline = true, Parent = well, Name = "Count" }))
 			badge.Instance.AnchorPoint = Vector2.new(1, 0)
 			badge.Instance.Position = UDim2.new(1, -Theme.Space.XS, 0, Theme.Space.XS)
 			badge.Instance.ZIndex = 2
 		end
-		local name = Make.label(Eggs.ById[eggId].Name, { Size = "Label", Font = "Heading", Text = "Ink", On = FILL }, {
+		-- The name with Details at its end: on the picture the info button sat on the egg (UI, loop pass 4).
+		local nameRow = Make.frame({ Name = "NameRow", Size = UDim2.new(1, 0, 0, math.max(small, Theme.Size.Body * COMPONENT.EggNameLines + Theme.Space.XS)), LayoutOrder = 2 }, tile)
+		Make.list(nameRow, "H", Theme.Space.XS, { VerticalAlignment = Enum.VerticalAlignment.Top })
+		-- Two lines, so "Moonlit Harbor Egg" is never cut to an ellipsis.
+		local name = Make.label(Eggs.ById[eggId].Name, { Size = "Body", Font = "Heading", Text = "Ink", On = FILL }, {
 			AutomaticSize = Enum.AutomaticSize.None,
-			Size = UDim2.new(1, 0, 0, Theme.Size.Label + Theme.Space.XS),
+			Size = UDim2.fromScale(0, 1),
+			TextWrapped = true,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			LayoutOrder = 2,
-		}, tile)
-		local small: number = COMPONENT.ButtonHeight.Small
-		local buttons = Make.frame({ Size = UDim2.new(1, 0, 0, small), LayoutOrder = 3 }, tile)
-		Make.list(buttons, "H", Theme.Space.S)
-		local rest = width - 2 * Theme.Space.M - small - Theme.Space.S
-		-- With no incubator free, a row of dead Incubate pills read as broken: the tile offers Details, and the line by the heading says why.
-		-- It fits its words, so three of them stay quieter than the one Hatch.
-		local waiting = not locked and not freeIncubator
+			TextYAlignment = Enum.TextYAlignment.Top,
+			LayoutOrder = 1,
+		}, nameRow)
+		Make.flex(name)
 		keep(Button.new({
 			Variant = "ghost",
 			Size = "Small",
-			Width = if waiting then nil else small,
+			Width = small,
 			Glyph = "info",
-			Text = if waiting then T.Details else nil,
-			Parent = buttons,
-			LayoutOrder = 1,
+			Parent = nameRow,
+			LayoutOrder = 2,
 			Name = "Details",
 			OnActivated = function()
 				openDetails(eggId, count.Free > 0, total)
 			end,
 		}))
+		if not hasRow then
+			return
+		end
+		local buttons = Make.frame({ Size = UDim2.new(1, 0, 0, small), LayoutOrder = 3 }, tile)
+		Make.list(buttons, "H", Theme.Space.S)
+		local rest = width - 2 * Theme.Space.M
 		if locked then
 			local line = Make.frame({ Size = UDim2.new(0, rest, 1, 0), LayoutOrder = 2 }, buttons)
 			Make.list(line, "H", Theme.Space.XS)
@@ -354,21 +367,35 @@ local function build(context: { close: () -> (), args: any })
 		local list = StateController.get("Incubators") or {}
 		local now = StateController.serverNow()
 		local anyReady = false
+		-- The egg closest to hatching leads: two cards in the same thin line gave the screen no first thing to look at (UI, loop pass 4).
+		local soonest, soonestLeft = nil, math.huge
+		for _, tile in tiles do
+			local entry = list[tile.Index]
+			if type(entry) == "table" then
+				local left = entry.StartedAt + entry.Duration - now
+				if left > 0 and left < soonestLeft then
+					soonest, soonestLeft = tile.Index, left
+				end
+			end
+		end
 		for _, tile in tiles do
 			local entry = list[tile.Index]
 			if type(entry) == "table" then
 				local left = math.max(0, entry.StartedAt + entry.Duration - now)
 				local ready = left <= 0
+				local leads = tile.Index == soonest
 				anyReady = anyReady or ready
 				tile.Ring:set(if entry.Duration > 0 then 1 - left / entry.Duration else 1)
 				tile.Ring:setColor(if ready then READY else RING)
-				tile.Status.Text = if ready then Text.Hatch.ReadyHint else Text.Hatch.Hatching
+				-- While it runs, the ring and the clock say "hatching"; the line speaks only when the egg is ready.
+				tile.Status.Text = if ready then Text.Hatch.ReadyHint else ""
+				tile.Status.Visible = ready
 				tile.Time.Text = Format.clock(left)
 				tile.Time.Visible = not ready
 				tile.Status.TextColor3 = Theme.text(if ready then READY_TEXT else STATUS_TEXT, FILL)
 				if tile.Stroke then
-					tile.Stroke.Color = Theme.color(if ready then READY else LINE)
-					tile.Stroke.Thickness = if ready then Theme.Stroke.Heavy else Theme.Stroke.Thin
+					tile.Stroke.Color = Theme.color(if ready then READY elseif leads then RING else LINE)
+					tile.Stroke.Thickness = if ready or leads then Theme.Stroke.Heavy else Theme.Stroke.Thin
 				end
 				if tile.Hatch then
 					-- A disabled pill on a running incubator read as an empty shape: the countdown says enough.

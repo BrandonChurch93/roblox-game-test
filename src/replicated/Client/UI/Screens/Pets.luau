@@ -252,7 +252,7 @@ local function build(context: { close: () -> (), args: any })
 		return card
 	end
 
-	local function sectionHead(text: string, chip: { Text: string, Fill: string, Glyph: string? }, order: number)
+	local function sectionHead(text: string, chip: { Text: string, Fill: string, Glyph: string? }, order: number, extra: { Text: string, Fill: string, Glyph: string? }?)
 		local row = Make.frame({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, body)
 		Make.list(row, "H", Theme.Space.M, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		if order > 1 then
@@ -263,6 +263,9 @@ local function build(context: { close: () -> (), args: any })
 		end })
 		Make.label(text, { Size = "Title", Font = "Display", Text = "Ink", On = FILL }, { LayoutOrder = 1 }, row)
 		keepPage(Chip.new({ Text = chip.Text, Fill = chip.Fill, Glyph = chip.Glyph, Size = "Small", Outline = true, Parent = row, LayoutOrder = 2 }))
+		if extra then
+			keepPage(Chip.new({ Text = extra.Text, Fill = extra.Fill, Glyph = extra.Glyph, Size = "Small", Outline = true, Parent = row, LayoutOrder = 3 }))
+		end
 	end
 
 	local function slotRow(order: number, grid: boolean, cellWidth: number, cellHeight: number): (Frame, number)
@@ -308,7 +311,8 @@ local function build(context: { close: () -> (), args: any })
 		local pets, reach, multiplier = state()
 		local taken = occupants()
 		local boost = { Text = Copy.named(T.ShowcaseTag, { bonus = Copy.fillNumber(Balance.ShowcaseBonus) }), Fill = "Sun", Glyph = "arrow_up" }
-		sectionHead(T.Showcase, boost, 1)
+		-- Both sides of the choice beside each other: the stand pays more and can be snatched (UI, loop pass 4, Pets 6).
+		sectionHead(T.Showcase, boost, 1, { Text = T.ShowcaseRisk, Fill = "Coral", Glyph = "alert" })
 		local showcase = slotRow(2, false, 0, 0)
 		local showcaseCount = slotCount("showcase")
 		local gap = Theme.Space.M
@@ -381,7 +385,8 @@ local function build(context: { close: () -> (), args: any })
 					Width = COMPONENT.SlotCardWidth,
 					Height = COMPONENT.SlotCardHeight,
 					Parent = inside,
-					LayoutOrder = index,
+					-- Open slots after the pets: four empty tiles leading the row pushed the player's own pets out of view (UI, loop pass 4, Pets 6).
+					LayoutOrder = slotCount("interior") + index,
 					OnActivated = function()
 						chooseSlot("interior", index, nil)
 					end,

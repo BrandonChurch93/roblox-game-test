@@ -62,15 +62,28 @@ local function shapes(m: any, model: Model, frame: CFrame, list: { any })
 			Kit.part(props)
 		elseif kind == "cyl" then
 			Kit.column(at(shape[2]), shape[3], shape[4], look(m, shape[5], shape[6], model))
-		elseif kind == "ball" then
-			local ball = Kit.ball(at(shape[2]), shape[3], look(m, shape[4], shape[5], model))
+		elseif kind == "ball" or kind == "lens" then
+			local made
+			if kind == "ball" then
+				made = Kit.ball(at(shape[2]), shape[3], look(m, shape[4], shape[5], model))
+			else
+				-- A flattened sphere (width, height): from the side a glowing ball under a cloud read as an orb hung below it.
+				local props = look(m, shape[4], shape[5], model)
+				local s = shape[3]
+				props.Size = Vector3.new(s[1], s[2], s[1])
+				props.CFrame = CFrame.new(at(shape[2]))
+				made = Kit.part(props)
+				local mesh = Instance.new("SpecialMesh")
+				mesh.MeshType = Enum.MeshType.Sphere
+				mesh.Parent = made
+			end
 			local night = shape[6]
 			if night then
 				if night.Color then
-					ball:SetAttribute("NightColor", Color3.fromHex(colorOf(m.Palette, night.Color)))
+					made:SetAttribute("NightColor", Color3.fromHex(colorOf(m.Palette, night.Color)))
 				end
 				if night.Transparency then
-					ball:SetAttribute("NightTransparency", night.Transparency)
+					made:SetAttribute("NightTransparency", night.Transparency)
 				end
 			end
 		elseif kind == "rod" then

@@ -88,6 +88,11 @@ end
 -- A phone turned or a sheet change while driving flips the rule above, so layout checks it again.
 local guideWasHidden = false
 local goalData: NextGoal.Goal? = nil
+-- Holds on the goal card alone; the guide stays, so a new player keeps their next step through a city event.
+local goalHolds: { [string]: boolean } = {}
+local function goalHeld(): boolean
+	return next(guideHolds) ~= nil or next(goalHolds) ~= nil
+end
 -- The trunk belongs to the car out in the world, which the server sizes by its own id, not by the Active choice.
 local drivenId: string? = nil
 local running = false
@@ -130,6 +135,34 @@ local function roadsOnMap(): { Minimap.Road }
 		end
 	end
 	mapRoads = list
+	return list
+end
+
+local mapLand: { Minimap.Land }? = nil
+
+local function landOnMap(): { Minimap.Land }
+	if mapLand then
+		return mapLand
+	end
+	local list: { Minimap.Land } = {}
+	for _, entry in World.Land do
+		local look = Theme.Map.Land[entry.Material] or Theme.Map.Land.Grass
+		if entry.Rect then
+			local r = entry.Rect
+			local width, depth = r[3] - r[1], r[4] - r[2]
+			table.insert(list, {
+				Center = mapPoint((r[1] + r[3]) / 2, (r[2] + r[4]) / 2),
+				Size = Vector2.new(width, depth) / MAP_RANGE,
+				Corner = (entry.CornerRadius or 0) / math.min(width, depth),
+				Fill = look.Fill,
+				Transparency = look.Transparency,
+			})
+		elseif entry.Circle then
+			local c = entry.Circle
+			table.insert(list, { Center = mapPoint(c[1], c[2]), Size = Vector2.new(2, 2) * c[3] / MAP_RANGE, Corner = 0.5, Fill = look.Fill, Transparency = look.Transparency })
+		end
+	end
+	mapLand = list
 	return list
 end
 
@@ -325,7 +358,7 @@ local function layout()
 			minimap:Destroy()
 		end
 		minimapSize = wanted
-		local created = Minimap.new({ Size = wanted, Roads = roadsOnMap(), Parent = root })
+		local created = Minimap.new({ Size = wanted, Roads = roadsOnMap(), Land = landOnMap(), Parent = root })
 		created.Instance.AnchorPoint = Vector2.new(1, 0)
 		created.Instance.Position = UDim2.new(1, 0, 0, mapTop)
 		created:setDots(mapDots)
@@ -354,7 +387,7 @@ local function layout()
 	-- On a phone the pads, dial and wallet took over a third of the screen while driving: gems and the goal wait until the car stops.
 	local compact = driving and sheet
 	wallet:setCompact(compact)
-	goal:set(if compact or next(guideHolds) ~= nil then nil else goalData)
+	goal:set(if compact or goalHeld() then nil else goalData)
 	drive:layout(touch, root.AbsoluteSize / Layers.scale() - Vector2.new(2, 2) * Theme.Layout.HudMargin, sheet)
 	drive:setExitHint(InputController.hint("ExitCar"))
 	if guideHidden() ~= guideWasHidden then
@@ -411,7 +444,7 @@ end
 
 function HudController.setGoal(data: NextGoal.Goal?)
 	goalData = data
-	goal:set(if (driving and Layers.isSheet()) or next(guideHolds) ~= nil then nil else data)
+	goal:set(if (driving and Layers.isSheet()) or goalHeld() then nil else data)
 end
 
 function HudController.setRailWord(name: string, word: string?)
@@ -525,8 +558,13 @@ function HudController.holdGuide(key: string, on: boolean)
 		guide:set(if guideWasHidden then nil else guideData)
 	end
 	if (next(guideHolds) ~= nil) ~= held then
-		goal:set(if next(guideHolds) ~= nil or (driving and Layers.isSheet()) then nil else goalData)
+		goal:set(if goalHeld() or (driving and Layers.isSheet()) then nil else goalData)
 	end
+end
+
+function HudController.holdGoal(key: string, on: boolean)
+	goalHolds[key] = if on then true else nil
+	goal:set(if goalHeld() or (driving and Layers.isSheet()) then nil else goalData)
 end
 
 -- The guide's target on the minimap, as world X and Z.

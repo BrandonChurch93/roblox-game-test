@@ -781,12 +781,14 @@ return {
 			Colors = {
 				-- Mid grey rock flattened the lava and lost him at night: darker rock so the glowing plates and cracks carry.
 				-- Warm violet greys read as chocolate brown under the day grade (G12.5 guardian round 3), and near black
-				-- charcoal with back plates leaned toward a famous film monster (round 4): a neutral basalt grey.
-				Rock = "#5C5957",
-				RockDark = "#413E3D",
-				RockLight = "#7B7773",
-				Belly = "#8A8581",
-				Lava = "#FF7A2A",
+				-- charcoal with back plates leaned toward a famous film monster (round 4), and the neutral basalt grey read as default gray (loop pass 1):
+				-- a cool slate read as default gray too (loop pass 2, 5), and a lighter maroon as chocolate again: a dark charcoal maroon basalt with hotter, redder cracks.
+				Rock = "#3D2E31",
+				RockDark = "#2A2024",
+				RockLight = "#5A4246",
+				Belly = "#6E5450",
+				Lava = "#FF5A1F",
+				Molten = "#C9461C",
 				Tooth = "#FFF4DC",
 				EyeWhite = "#FFF6E8",
 				Iris = "#FF8A2A",
@@ -794,18 +796,22 @@ return {
 				Mouth = "#8E3540",
 				Tongue = "#FF7F96",
 			},
+			-- A matte rough rock for every rock color: glossy smooth parts read as chocolate (loop pass 2).
+			Materials = { Rock = "Basalt", RockDark = "Basalt", RockLight = "Basalt", Belly = "Basalt" },
 			Joints = {
 				Body = { Pivot = { 0, 7.4, 1.6 } },
 				Leg = { Pivot = { -2.8, 7.2, 1.6 }, Mirror = true },
 				Neck = { Pivot = { 0, 10.2, -3.0 }, Parent = "Body" },
 				Head = { Pivot = { 0, 12.0, -4.8 }, Parent = "Neck" },
 				Jaw = { Pivot = { 0, 11.4, -6.4 }, Parent = "Head" },
-				Wing = { Pivot = { -2.2, 8.4, -4.0 }, Parent = "Body", Mirror = true },
+				-- The arm roots sit inside the chest: at z -4 the far arm floated beside it (loop pass 2).
+				Wing = { Pivot = { -2.2, 8.6, -3.2 }, Parent = "Body", Mirror = true },
 				Tail = { Pivot = { 0, 8.4, 4.8 }, Parent = "Body" },
 			},
 			Pieces = {
 				{ Joint = "Body", Shape = "ell", At = { 0, 9.0, 0.6 }, Size = { 7.4, 7.0, 10.4 }, Turn = { 12, 0, 0 }, Color = "Rock" },
-				{ Joint = "Body", Shape = "ell", At = { 0, 7.8, -1.4 }, Size = { 5.4, 5.2, 6.4 }, Turn = { 20, 0, 0 }, Color = "Belly" },
+				-- A molten belly glowing through: scattered crack ovals alone read as stickers on mud (loop pass 2).
+				{ Joint = "Body", Shape = "ell", At = { 0, 7.8, -1.4 }, Size = { 5.4, 5.2, 6.4 }, Turn = { 20, 0, 0 }, Color = "Molten", Material = "Neon" },
 				{ Joint = "Body", Shape = "ell", At = { 0, 12.5, -1.4 }, Size = { 0.9, 2.2, 1.6 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Body", Shape = "ell", At = { 0, 12.7, 0.8 }, Size = { 1.0, 2.6, 1.8 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Body", Shape = "ell", At = { 0, 12.2, 3.0 }, Size = { 0.9, 2.2, 1.6 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
@@ -822,24 +828,23 @@ return {
 				-- A mirrored V with a bar across read as a harness (G12.5 guardian round 4): one jagged crack, off center.
 				{ Joint = "Body", Shape = "ell", At = { -1.1, 8.3, -4.3 }, Size = { 0.42, 2.2, 0.4 }, Turn = { 20, 0, 18 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Body", Shape = "ell", At = { 0.9, 8.9, -4.2 }, Size = { 0.36, 1.4, 0.4 }, Turn = { 20, 0, -35 }, Color = "Lava", Material = "Neon" },
-				-- Even dashes read as stitching (G12.5 guardian round 2): the cracks branch, and angular rock plates sit on the shoulders.
+				-- Even dashes read as stitching (G12.5 guardian round 2): the cracks branch. The angular shoulder plates read as a stray wedge on the back (loop pass 2) and are gone.
 				{ Joint = "Body", Shape = "ell", At = { -1.75, 9.1, -4.1 }, Size = { 0.25, 1.1, 0.35 }, Turn = { 20, 0, -40 }, Color = "Lava", Material = "Neon", Mirror = true },
 				{ Joint = "Body", Shape = "ell", At = { -0.75, 7.3, -4.35 }, Size = { 0.25, 1.0, 0.35 }, Turn = { 20, 0, 45 }, Color = "Lava", Material = "Neon", Mirror = true },
-				{ Joint = "Body", Shape = "box", At = { -2.7, 11.2, -1.4 }, Size = { 1.8, 1.0, 2.4 }, Turn = { 15, 10, 28 }, Color = "RockDark", Mirror = true },
-				{ Joint = "Body", Shape = "box", At = { -3.3, 10.2, 0.6 }, Size = { 1.4, 0.9, 1.9 }, Turn = { 5, -10, 34 }, Color = "RockLight", Mirror = true },
 
 				{ Joint = "Neck", Shape = "ell", At = { 0, 10.6, -3.4 }, Size = { 4.4, 4.6, 4.4 }, Turn = { -30, 0, 0 }, Color = "Rock" },
 
 				-- A long low skull and a narrow snout: a round head with top bumps read as a hippo.
 				{ Joint = "Head", Shape = "ell", At = { 0, 12.8, -6.4 }, Size = { 5.2, 4.2, 6.8 }, Color = "Rock" },
-				-- A short snout read as a gorilla or a hippo (G12.5 guardian round 1): a long one with a row of teeth.
-				{ Joint = "Head", Shape = "ell", At = { 0, 12.1, -11.3 }, Size = { 3.3, 2.5, 7.0 }, Color = "Rock" },
+				-- A short snout read as a gorilla or a hippo (G12.5 guardian round 1): a long one with a row of teeth. A long thin tube read as a crocodile (loop pass 2): deeper and a little shorter.
+				{ Joint = "Head", Shape = "ell", At = { 0, 12.2, -10.9 }, Size = { 3.7, 3.1, 6.4 }, Color = "Rock" },
 				-- Flat brows and slit pupils: raised brows read as a hippo's ears.
-				{ Joint = "Head", Shape = "ell", At = { -1.5, 14.05, -7.6 }, Size = { 1.6, 0.5, 2.2 }, Turn = { 0, 0, -6 }, Color = "RockDark", Mirror = true },
+				-- Angled down toward the snout, so the face reads cross, not smiling (loop pass 2).
+				{ Joint = "Head", Shape = "ell", At = { -1.5, 14.0, -7.8 }, Size = { 1.7, 0.55, 2.3 }, Turn = { 22, 0, -6 }, Color = "RockDark", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.9, 13.6, -8.45 }, Size = { 1.2, 1.1, 0.6 }, Turn = { 0, 25, 0 }, Color = "EyeWhite", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.98, 13.55, -8.65 }, Size = { 0.85, 0.9, 0.35 }, Turn = { 0, 25, 0 }, Color = "Iris", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -2.05, 13.55, -8.8 }, Size = { 0.22, 0.75, 0.3 }, Turn = { 0, 25, 0 }, Color = "Shade", Mirror = true },
-				{ Joint = "Head", Shape = "ball", At = { -0.55, 12.75, -14.4 }, Size = { 0.35 }, Color = "RockDark", Mirror = true },
+				{ Joint = "Head", Shape = "ball", At = { -0.6, 12.95, -13.85 }, Size = { 0.38 }, Color = "RockLight", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { 0, 15.4, -4.6 }, Size = { 0.5, 1.5, 1.1 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Head", Shape = "ell", At = { 0, 13.9, -3.2 }, Size = { 0.5, 1.3, 1.0 }, Turn = { -20, 0, 0 }, Color = "Lava", Material = "Neon" },
 				{ Joint = "Head", Shape = "ell", At = { 0, 14.85, -6.4 }, Size = { 0.4, 0.3, 3.4 }, Color = "Lava", Material = "Neon" },
@@ -848,19 +853,19 @@ return {
 				{ Joint = "Head", Shape = "ell", At = { -1.5, 12.3, -9.4 }, Size = { 0.28, 0.28, 1.6 }, Turn = { -30, 0, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.45, 11.05, -10.8 }, Size = { 0.45, 0.75, 0.45 }, Color = "Tooth", Mirror = true },
 				{ Joint = "Head", Shape = "ell", At = { -1.25, 11.0, -12.2 }, Size = { 0.5, 0.8, 0.5 }, Color = "Tooth", Mirror = true },
-				{ Joint = "Head", Shape = "ell", At = { -0.95, 10.95, -13.4 }, Size = { 0.5, 0.8, 0.5 }, Color = "Tooth", Mirror = true },
-				{ Joint = "Head", Shape = "ell", At = { -0.45, 10.95, -14.3 }, Size = { 0.45, 0.75, 0.45 }, Color = "Tooth", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -0.95, 10.8, -13.0 }, Size = { 0.5, 0.8, 0.5 }, Color = "Tooth", Mirror = true },
+				{ Joint = "Head", Shape = "ell", At = { -0.45, 10.8, -13.7 }, Size = { 0.45, 0.75, 0.45 }, Color = "Tooth", Mirror = true },
 
-				{ Joint = "Jaw", Shape = "ell", At = { 0, 10.9, -10.6 }, Size = { 3.2, 1.4, 7.6 }, Color = "Rock" },
-				{ Joint = "Jaw", Shape = "ell", At = { 0, 11.3, -11.0 }, Size = { 2.6, 0.5, 6.6 }, Color = "Lava", Material = "Neon" },
-				{ Joint = "Jaw", Shape = "ell", At = { 0, 11.2, -10.6 }, Size = { 1.6, 0.4, 3.4 }, Color = "Tongue" },
-				{ Joint = "Jaw", Shape = "ell", At = { -1.05, 11.4, -12.6 }, Size = { 0.45, 0.7, 0.45 }, Color = "Tooth", Mirror = true },
-				{ Joint = "Jaw", Shape = "ell", At = { -0.5, 11.4, -13.7 }, Size = { 0.45, 0.7, 0.45 }, Color = "Tooth", Mirror = true },
+				{ Joint = "Jaw", Shape = "ell", At = { 0, 10.7, -10.4 }, Size = { 3.5, 1.7, 7.0 }, Color = "Rock" },
+				{ Joint = "Jaw", Shape = "ell", At = { 0, 11.2, -10.7 }, Size = { 2.9, 0.5, 6.0 }, Color = "Lava", Material = "Neon" },
+				{ Joint = "Jaw", Shape = "ell", At = { 0, 11.1, -10.4 }, Size = { 1.8, 0.4, 3.2 }, Color = "Tongue" },
+				{ Joint = "Jaw", Shape = "ell", At = { -1.1, 11.4, -12.3 }, Size = { 0.45, 0.7, 0.45 }, Color = "Tooth", Mirror = true },
+				{ Joint = "Jaw", Shape = "ell", At = { -0.55, 11.4, -13.2 }, Size = { 0.45, 0.7, 0.45 }, Color = "Tooth", Mirror = true },
 
-				{ Joint = "Wing", Shape = "rod", From = { -2.4, 8.4, -4.2 }, To = { -2.8, 7.0, -5.8 }, Size = { 1.0 }, Color = "Rock", Mirror = true },
-				{ Joint = "Wing", Shape = "ball", At = { -2.8, 6.9, -6.0 }, Size = { 1.0 }, Color = "RockLight", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -2.55, 6.5, -6.4 }, Size = { 0.3, 0.7, 0.35 }, Color = "Claw", Mirror = true },
-				{ Joint = "Wing", Shape = "ell", At = { -3.05, 6.5, -6.4 }, Size = { 0.3, 0.7, 0.35 }, Color = "Claw", Mirror = true },
+				{ Joint = "Wing", Shape = "rod", From = { -2.3, 8.6, -3.0 }, To = { -2.8, 7.0, -5.0 }, Size = { 1.1 }, Color = "Rock", Mirror = true },
+				{ Joint = "Wing", Shape = "ball", At = { -2.8, 6.9, -5.2 }, Size = { 1.05 }, Color = "RockLight", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -2.55, 6.5, -5.6 }, Size = { 0.3, 0.8, 0.35 }, Turn = { -25, 0, 0 }, Color = "Claw", Mirror = true },
+				{ Joint = "Wing", Shape = "ell", At = { -3.05, 6.5, -5.6 }, Size = { 0.3, 0.8, 0.35 }, Turn = { -25, 0, 0 }, Color = "Claw", Mirror = true },
 
 				{ Joint = "Leg", Shape = "ell", At = { -2.8, 6.6, 1.6 }, Size = { 3.2, 6.2, 5.6 }, Color = "Rock", Mirror = true },
 				{ Joint = "Leg", Shape = "ell", At = { -4.35, 6.8, 1.6 }, Size = { 0.3, 2.4, 0.45 }, Turn = { 20, 0, 0 }, Color = "Lava", Material = "Neon", Mirror = true },
@@ -883,7 +888,8 @@ return {
 			},
 			MarkLiftStuds = 3,
 			Motion = {
-				Idle = { StepHz = 0.6, BobStuds = 0.15, NeckSwayDeg = 4, HeadTiltDeg = 4, NeckForwardDeg = 0, HeadUpDeg = 0, WingOutDeg = 0, JawOpenDeg = 3, StanceDeg = 0 },
+				-- The jaw hangs a little open at rest, the lava inside showing: a closed mouth read as a smile (loop pass 2).
+				Idle = { StepHz = 0.6, BobStuds = 0.15, NeckSwayDeg = 4, HeadTiltDeg = 4, NeckForwardDeg = 0, HeadUpDeg = 0, WingOutDeg = 0, JawOpenDeg = 10, StanceDeg = 0 },
 				Walk = { StepHz = 1.2, LegSwingDeg = 22, WaddleDeg = 6, BobStuds = 0.5 },
 				Run = { StepHz = 2.4, LegSwingDeg = 34, WaddleDeg = 7, BobStuds = 1.1, NeckForwardDeg = -8, HeadUpDeg = 6, WingOutDeg = 18, WingFlapDeg = 16, LeanDeg = -10 },
 				Alert = { NeckUpDeg = 10, HeadUpDeg = 16, WingOutDeg = 20 },

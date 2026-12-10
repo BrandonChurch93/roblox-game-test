@@ -137,7 +137,9 @@ return {
 		},
 		-- A grade's Night table applies only outside the day window: at the city's night the basalt cone, the island and the caldera floor read near black (Ember night, loop pass 2).
 		ember = { Tint = "#FFE6D2", Night = { Brightness = 0.6, OutdoorAmbient = "#A99CC6", Tint = "#F4E8F0" } },
-		cloud = { Brightness = 0.3, BloomIntensity = 0.15 },
+		-- By day the lift blew the cloud ground to near white with no shade (W29, loop pass 2): it holds at night only, and the day is graded down with more contrast.
+		-- A lilac air by day: from the island the golden decay read as a flat salmon wall at the horizon (W29, loop pass 2).
+		cloud = { BloomIntensity = 0.15, Day = { Brightness = -0.45, Contrast = 0.08, Tint = "#FBEFF2", AtmosphereColor = "#E4DCF6", AtmosphereDecay = "#B7A6E6" }, Night = { Brightness = 0.3 } },
 	},
 	ZoneBlendSeconds = 1,
 	-- Weather grades sit over the zone grades, ramped in over Events.WeatherLeadInSeconds and out over WeatherFadeSeconds.

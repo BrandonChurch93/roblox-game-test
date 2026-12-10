@@ -1,5 +1,6 @@
 --!strict
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -33,7 +34,7 @@ local World = require(Config.World) :: any
 
 local EventFx = {}
 
-type Faller = { Model: Model, Chute: Model?, Landed: boolean, Gone: boolean }
+type Faller = { Model: Model, Chute: Model?, Draped: Model?, Landed: boolean, Gone: boolean }
 type Streak = { Head: Part, Landed: boolean, Crater: Model? }
 type RaccoonView = {
 	Id: number,
@@ -63,6 +64,8 @@ local THEME = ThemeConfig.EventFx
 local PLAY = Events.Play
 local T = Text.Events
 local TAU = 2 * math.pi
+-- The golden angle: each crate's spent canopy lies a different way round it.
+local GOLDEN_TURN = math.pi * (3 - math.sqrt(5))
 local PATROL = "patrol"
 
 local connections: { any } = {}
@@ -78,6 +81,8 @@ local meteors: { [number]: Streak } = {}
 local grid: Model? = nil
 local gridLit = ""
 local gridRoute: string? = nil
+local gridPads: { [number]: BasePart } = {}
+local gridMarked = ""
 local raccoons: { [number]: RaccoonView } = {}
 local raccoonSync: { [number]: CFrame } = {}
 local markerIds: { [string]: boolean } = {}
@@ -86,6 +91,7 @@ local objective = ""
 local resultLine = ""
 local shakeUntil = 0
 local lastRampagePhase: string? = nil
+local rampageBar: { Gui: BillboardGui, Fill: Frame, Root: BasePart, Name: TextLabel }? = nil
 local chimed: { [string]: boolean } = {}
 
 local function row(): any
@@ -177,17 +183,29 @@ local function setBeacon(at: Vector3?, fill: string?)
 	end
 	local look = LOOK.Marker
 	if not beacon then
-		local made = piece("EventBeacon", Vector3.new(look.BeaconHeightStuds, look.BeaconWidthStuds, look.BeaconWidthStuds), Theme.color(fill), folder :: Folder, {
-			Shape = Enum.PartType.Cylinder,
-			Material = Enum.Material.Neon,
-		})
-		beacon = made
+		local anchor = piece("EventBeacon", Vector3.one * 0.2, Theme.color(fill), folder :: Folder, { Transparency = 1, CastShadow = false })
+		local base = Make.new("Attachment", { Name = "Base" }, anchor)
+		local tip = Make.new("Attachment", { Name = "Tip", Position = Vector3.new(0, look.BeaconHeightStuds, 0) }, anchor)
+		Make.new("Beam", {
+			Name = "Column",
+			Attachment0 = base,
+			Attachment1 = tip,
+			FaceCamera = true,
+			LightEmission = 0,
+			LightInfluence = 0,
+			Segments = 1,
+			Width0 = look.BeaconWidthStuds,
+			Width1 = look.BeaconWidthStuds * look.BeaconTipShare,
+			Transparency = NumberSequence.new(look.BeaconTransparency, 1),
+		}, anchor)
+		beacon = anchor
 	end
-	local column = beacon :: Part
-	column.Color = Theme.color(fill)
+	local anchor = beacon :: Part
+	local column = anchor:FindFirstChild("Column") :: Beam
+	column.Color = ColorSequence.new(Theme.color(fill))
 	local here = rootPosition()
-	column.Transparency = if here and flat(here, at) <= look.HideWithinStuds then 1 else look.BeaconTransparency
-	column.CFrame = CFrame.new(at + Vector3.new(0, look.BeaconHeightStuds / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	column.Enabled = not (here and flat(here, at) <= look.HideWithinStuds)
+	anchor.CFrame = CFrame.new(at)
 end
 
 local function myHolds(): { any }
@@ -236,7 +254,14 @@ local function objectiveFor(current: any): string
 			if info.Phase == "racing" then
 				return if isRacer(info) then Copy.named(lines.grand_prix_racing, { route = info.Name or "" }) else ""
 			end
-			return Copy.named(if isRacer(info) then lines.grand_prix_ready else lines.grand_prix, { route = info.Name or "" })
+			local racers = info.Racers or {}
+			local slot = 0
+			for index, racer in racers do
+				if racer.UserId == Players.LocalPlayer.UserId then
+					slot = index
+				end
+			end
+			return Copy.named(if slot > 0 then lines.grand_prix_ready else lines.grand_prix, { route = info.Name or "", slot = number(slot), racers = number(#racers) })
 		elseif current.Id == "raccoon_raid" then
 			return Copy.named(lines.raccoon_raid, { bonked = number(info.Bonked), total = number(info.Total) })
 		elseif current.Id == "guardian_rampage" then
@@ -253,6 +278,9 @@ local function refreshStrip(current: any)
 	local template: string? = nil
 	if current and current.Phase == "warning" then
 		key, endsAt, template = `w{current.Id}{current.StartsAt}`, current.StartsAt, T.Strip.Warning
+	elseif current and current.Phase == "running" and current.Info and current.Info.Phase == "signup" and type(current.Info.SignupEnds) == "number" then
+		-- Through sign up the banner counts to the start: "3:47 left" did not say what ends (loop pass 4, Grand Prix 6).
+		key, endsAt, template = `s{current.Id}{current.Info.SignupEnds}`, current.Info.SignupEnds, T.Strip.SignUp
 	elseif current and current.Phase == "running" then
 		key, endsAt, template = `r{current.Id}{current.EndsAt}`, current.EndsAt, T.Strip.Running
 	end
@@ -440,7 +468,7 @@ local function renderCrates(info: any, now: number)
 		end
 		local hang = CFrame.new(at + Vector3.new(0, size, 0)) * sway
 		faller.Model:PivotTo(hang * CFrame.new(0, -size, 0))
-		if faller.Chute then
+		if faller.Chute and not faller.Landed then
 			faller.Chute:PivotTo(hang)
 		end
 		if share >= 1 and not faller.Landed then
@@ -452,6 +480,10 @@ local function renderCrates(info: any, now: number)
 				foldChute(faller.Chute)
 				faller.Chute = nil
 			end
+			local draped = EventProps.drapedChute()
+			draped:PivotTo(CFrame.new(to) * CFrame.Angles(0, (index * GOLDEN_TURN) % TAU, 0))
+			draped.Parent = folder
+			faller.Draped = draped
 		end
 	end
 end
@@ -460,39 +492,102 @@ end
 -- Meteor Shower
 --------------------------------------------------------------------------------
 
-local function buildStreak(): Streak
+local function buildStreak(scale: number?): Streak
 	local look = LOOK.Meteor
-	local head = piece("Meteor", Vector3.one * look.HeadStuds, color(look.Head), folder :: Folder, { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon })
+	local grow = scale or 1
+	local head = piece("Meteor", Vector3.one * look.HeadStuds * grow, color(look.Head), folder :: Folder, { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon })
 	local attachment = Instance.new("Attachment")
 	attachment.Parent = head
-	local sparks = Instance.new("ParticleEmitter")
-	sparks.Texture = LOOK.SmokeTexture
-	sparks.Color = ColorSequence.new(color(look.Trail[1]), color(look.Trail[2]))
-	sparks.LightEmission = 1
-	sparks.Size = NumberSequence.new(look.TrailSize[1], look.TrailSize[2])
-	sparks.Lifetime = NumberRange.new(look.TrailLife[1], look.TrailLife[2])
-	sparks.Rate = if Motion.isReduced() then look.TrailRate / 4 else look.TrailRate
-	sparks.Speed = NumberRange.new(0)
-	sparks.Transparency = NumberSequence.new(0.1, 1)
-	sparks.Parent = attachment
+	local sky = if scale then look.SkyTrail else nil
+	if not sky then
+		local sparks = Instance.new("ParticleEmitter")
+		sparks.Texture = LOOK.SmokeTexture
+		sparks.Color = ColorSequence.new(color(look.Trail[1]), color(look.Trail[2]))
+		sparks.LightEmission = 1
+		-- Unlit, so the night does not dull the trail to tan (loop pass 4, Meteor Shower 5).
+		sparks.LightInfluence = 0
+		sparks.Size = NumberSequence.new(look.TrailSize[1] * grow, look.TrailSize[2] * grow)
+		sparks.Lifetime = NumberRange.new(look.TrailLife[1], look.TrailLife[2])
+		sparks.Rate = if Motion.isReduced() then look.TrailRate / 4 else look.TrailRate
+		sparks.Speed = NumberRange.new(0)
+		sparks.Transparency = NumberSequence.new(0.1, 1)
+		sparks.Parent = attachment
+	end
+	local width = look.StreakWidthStuds * grow * (if sky then sky.WidthShare else 1)
 	local top = Instance.new("Attachment")
-	top.Position = Vector3.new(0, look.StreakWidthStuds / 2, 0)
+	top.Position = Vector3.new(0, width / 2, 0)
 	top.Parent = head
 	local bottom = Instance.new("Attachment")
-	bottom.Position = Vector3.new(0, -look.StreakWidthStuds / 2, 0)
+	bottom.Position = Vector3.new(0, -width / 2, 0)
 	bottom.Parent = head
 	local streak = Instance.new("Trail")
 	streak.Attachment0 = top
 	streak.Attachment1 = bottom
 	streak.FaceCamera = true
-	streak.LightEmission = look.StreakEmission
+	streak.LightEmission = if sky then sky.Emission else look.StreakEmission
+	streak.LightInfluence = 0
 	streak.Lifetime = look.StreakSeconds
-	streak.Color = ColorSequence.new(color(look.Trail[1]), color(look.Trail[2]))
-	streak.Transparency = NumberSequence.new(0, 1)
+	if sky then
+		local colors = {}
+		for index, hex in sky.Colors do
+			table.insert(colors, ColorSequenceKeypoint.new((index - 1) / (#sky.Colors - 1), color(hex)))
+		end
+		local fade = {}
+		for _, key in sky.Fade do
+			table.insert(fade, NumberSequenceKeypoint.new(key[1], key[2]))
+		end
+		streak.Color = ColorSequence.new(colors)
+		streak.Transparency = NumberSequence.new(fade)
+	else
+		streak.Color = ColorSequence.new(color(look.Trail[1]), color(look.Trail[2]))
+		streak.Transparency = NumberSequence.new(0, 1)
+	end
 	streak.WidthScale = NumberSequence.new(1, 0.1)
 	streak.Parent = head
-	Make.new("PointLight", { Color = color(look.Head), Range = look.LightRange, Brightness = look.LightBrightness, Shadows = false }, head)
+	if not scale then
+		Make.new("PointLight", { Color = color(look.Head), Range = look.LightRange, Brightness = look.LightBrightness, Shadows = false }, head)
+	end
 	return { Head = head, Landed = false }
+end
+
+local function between(range: { number }): number
+	return range[1] + (range[2] - range[1]) * math.random()
+end
+
+local skyNext = 0
+local function renderSky(clock: number)
+	local sky = LOOK.Meteor.Sky
+	local camera = workspace.CurrentCamera
+	if clock < skyNext or Motion.isReduced() or not camera then
+		return
+	end
+	skyNext = clock + sky.EverySeconds * (0.6 + 0.8 * math.random())
+	local flat = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if flat.Magnitude < 1e-3 then
+		return
+	end
+	local ahead = flat.Unit
+	local side = Vector3.new(-ahead.Z, 0, ahead.X)
+	local eye = camera.CFrame.Position
+	local ground = eye + ahead * between(sky.DistanceStuds) + side * (2 * math.random() - 1) * sky.SpreadStuds
+	local from = Vector3.new(ground.X, eye.Y + between(sky.HeightStuds), ground.Z)
+	local across = side * (if math.random() < 0.5 then -1 else 1)
+	local run = between(sky.RunStuds)
+	local to = from + across * run - Vector3.yAxis * run * 0.7
+	local view = buildStreak(between(sky.Scale))
+	view.Head.CFrame = CFrame.new(from)
+	local seconds = between(sky.Seconds)
+	Motion.tween(view.Head, seconds, { CFrame = CFrame.new(to) })
+	task.delay(seconds, function()
+		local emitter = view.Head:FindFirstChildWhichIsA("ParticleEmitter", true)
+		if emitter then
+			emitter.Enabled = false
+		end
+		view.Head.Transparency = 1
+		task.delay(LOOK.Meteor.TrailLife[2], function()
+			view.Head:Destroy()
+		end)
+	end)
 end
 
 local function ring(at: Vector3)
@@ -656,6 +751,7 @@ local function buildGrid(info: any): Model?
 			Transparency = look.Pad.Transparency,
 		})
 		slotNumber(pad, index)
+		gridPads[index] = pad
 	end
 	local rows = math.ceil(play.MaxRacers / play.GridColumns)
 	local outer = (play.GridColumns - 1) / 2 * play.GridAcrossStuds + width / 2 + look.OutsideStuds
@@ -725,11 +821,33 @@ local function lightGrid(info: any, now: number)
 	end
 end
 
+local function markGrid(info: any)
+	local racers = info.Racers or {}
+	local mine = 0
+	for index, racer in racers do
+		if racer.UserId == Players.LocalPlayer.UserId then
+			mine = index
+		end
+	end
+	local key = `{mine}:{#racers}`
+	if key == gridMarked then
+		return
+	end
+	gridMarked = key
+	local pad = LOOK.Grid.Pad
+	for index, part in gridPads do
+		part.Color = Theme.color(if index == mine then pad.Mine else pad.Fill)
+		part.Transparency = if index <= #racers then pad.Transparency else pad.OpenTransparency
+	end
+end
+
 local function dropGrid()
 	if grid then
 		grid:Destroy()
 		grid = nil
 	end
+	gridPads = {}
+	gridMarked = ""
 	if gridLit ~= "" then
 		for _, part in archLights(gridRoute) do
 			setArchLight(part, nil)
@@ -748,6 +866,7 @@ local function renderGrid(info: any, now: number)
 	end
 	if grid then
 		lightGrid(info, now)
+		markGrid(info)
 	end
 end
 
@@ -804,7 +923,7 @@ local function buildRaccoon(id: number): RaccoonView?
 	local fill = THEME.Fill.raccoon_raid
 	local disc = Make.fill(fill, { Size = UDim2.fromScale(1, 1) }, board)
 	Make.corner(disc, "Full")
-	Make.stroke(disc, "Thin", "Ink")
+	Make.stroke(disc, mark.Stroke, "Ink")
 	local paw = Glyph.new(THEME.Glyph.raccoon_raid, mark.GlyphPx, Theme.textOn(fill))
 	paw.AnchorPoint = Vector2.new(0.5, 0.5)
 	paw.Position = UDim2.fromScale(0.5, 0.5)
@@ -853,9 +972,10 @@ local function renderRaccoon(view: RaccoonView, data: any, dt: number, clock: nu
 	elseif not still then
 		local hz = if running then look.RunHz else look.TiptoeHz
 		local bob = math.abs(math.sin(clock * hz * math.pi)) * look.BobStuds
-		local lean = if running then math.rad(look.LeanDeg) else 0
+		local lean = math.rad(if running then look.LeanDeg else look.SneakLeanDeg)
+		local drop = if running then 0 else look.SneakDropStuds
 		local wiggle = if data.Phase == "grab" then math.sin(clock * look.WiggleHz * TAU) * math.rad(look.WiggleDeg) else 0
-		body = base * CFrame.new(0, bob, 0) * CFrame.Angles(-lean, wiggle, 0)
+		body = base * CFrame.new(0, bob - drop, 0) * CFrame.Angles(-lean, wiggle, 0)
 	end
 	local frame = body * CFrame.new(0, view.Foot, 0)
 	view.Model:PivotTo(frame)
@@ -876,6 +996,13 @@ local function renderRaccoon(view: RaccoonView, data: any, dt: number, clock: nu
 			if pet then
 				pet:ScaleTo(pet:GetScale() * look.PetScale)
 				pet.Parent = view.Model
+				Make.new("Highlight", {
+					FillColor = color(look.PetGlow.Color),
+					FillTransparency = look.PetGlow.FillTransparency,
+					OutlineColor = color(look.PetGlow.Color),
+					OutlineTransparency = 0,
+					DepthMode = Enum.HighlightDepthMode.Occluded,
+				}, pet)
 				view.Pet = pet
 			end
 		end
@@ -924,7 +1051,67 @@ local function rampageAt(current: any): Vector3?
 	return vector(current.Marker)
 end
 
+local function drawRampageBar(info: any)
+	local runtime = workspace:FindFirstChild(World.Runtime.Root)
+	local guardians = runtime and runtime:FindFirstChild("Guardians")
+	local root = guardians and guardians:FindFirstChild("rampage")
+	if not (root and root:IsA("BasePart")) then
+		return
+	end
+	local look = LOOK.Rampage.Bar
+	if not rampageBar or rampageBar.Root ~= root then
+		if rampageBar then
+			rampageBar.Gui:Destroy()
+		end
+		local model = root:FindFirstChildWhichIsA("Model")
+		local top = 0
+		if model then
+			local frame, size = model:GetBoundingBox()
+			top = frame.Position.Y + size.Y / 2 - root.Position.Y
+		end
+		local gui = Make.new("BillboardGui", {
+			Name = "RampageBar",
+			Adornee = root,
+			Size = UDim2.fromOffset(look.Px[1], look.Px[2]),
+			StudsOffsetWorldSpace = Vector3.new(0, top + look.LiftStuds, 0),
+			MaxDistance = look.MaxDistanceStuds,
+			LightInfluence = 0,
+		}, folder)
+		local track = Make.fill(look.Track, { Size = UDim2.fromScale(1, 1) }, gui)
+		Make.corner(track, "Full")
+		Make.stroke(track, "Regular", look.Edge)
+		Make.padding(track, look.InsetPx)
+		local fill = Make.fill(look.Fill, { Size = UDim2.fromScale(1, 1) }, track)
+		Make.corner(fill, "Full")
+		-- A tick per bonk, so a full bar still reads as a meter and not a nameplate (loop pass 4, Rampage 6).
+		local ticks = math.max(math.floor(tonumber(info.Need) or 0), 1)
+		for index = 1, ticks - 1 do
+			Make.fill(look.Edge, {
+				Name = "Tick",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.fromScale(index / ticks, 0),
+				Size = UDim2.new(0, look.TickPx, 1, 0),
+				BackgroundTransparency = look.TickTransparency,
+				ZIndex = 2,
+			}, track)
+		end
+		local name = Make.label(info.Guardian or "", { Size = "Label", Font = "Heading", Text = "Ink", On = look.Fill }, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			ZIndex = 3,
+		}, track)
+		rampageBar = { Gui = gui, Fill = fill, Root = root, Name = name }
+	end
+	local need = math.max(tonumber(info.Need) or 1, 1)
+	local left = math.clamp(1 - (tonumber(info.Bonks) or 0) / need, 0, 1)
+	local bar = rampageBar :: { Gui: BillboardGui, Fill: Frame, Root: BasePart, Name: TextLabel }
+	bar.Name.Text = info.Guardian or ""
+	bar.Fill.Size = UDim2.fromScale(left, 1)
+	bar.Fill.Visible = left > 0
+end
+
 local function renderRampage(current: any)
+	drawRampageBar(current.Info or {})
 	local phase = (current.Info or {}).Phase
 	if phase ~= lastRampagePhase then
 		lastRampagePhase = phase
@@ -950,6 +1137,9 @@ local function clearViews()
 		if view.Chute then
 			view.Chute:Destroy()
 		end
+		if view.Draped then
+			view.Draped:Destroy()
+		end
 	end
 	table.clear(crates)
 	for _, streak in meteors do
@@ -966,6 +1156,10 @@ local function clearViews()
 	table.clear(raccoons)
 	table.clear(raccoonSync)
 	lastRampagePhase = nil
+	if rampageBar then
+		rampageBar.Gui:Destroy()
+		rampageBar = nil
+	end
 end
 
 local function chime(current: any)
@@ -980,6 +1174,23 @@ local function chime(current: any)
 	end
 end
 
+local goalHeld = false
+local skyGrade: ColorCorrectionEffect? = nil
+
+-- Its own effect, so WorldFx's grade for the hour is never touched; the two multiply.
+local function gradeSky(on: boolean)
+	if on == (skyGrade ~= nil) then
+		return
+	end
+	if on then
+		local grade = LOOK.Meteor.SkyGrade
+		skyGrade = Make.new("ColorCorrectionEffect", { Name = "EventGrade", TintColor = color(grade.Tint), Saturation = grade.Saturation }, Lighting)
+	elseif skyGrade then
+		skyGrade:Destroy()
+		skyGrade = nil
+	end
+end
+
 local function frame(dt: number)
 	local current = row()
 	local key = if current and current.Phase ~= "results" then `{current.Id}{current.StartsAt}` else ""
@@ -987,6 +1198,13 @@ local function frame(dt: number)
 		runKey = key
 		clearViews()
 	end
+	-- A running event holds the Next goal card back: every event critic read it as a second objective beside the event's (loop pass 4).
+	local running = current ~= nil and current.Phase == "running"
+	if running ~= goalHeld then
+		goalHeld = running
+		HudController.holdGoal("city_event", running)
+	end
+	gradeSky(running and current ~= nil and current.Id == "meteor_shower")
 	local now = StateController.serverNow()
 	local clock = os.clock()
 	if current and current.Phase == "running" then
@@ -996,6 +1214,7 @@ local function frame(dt: number)
 			renderCrates(info, now)
 		elseif current.Id == "meteor_shower" then
 			renderMeteors(info, now)
+			renderSky(clock)
 		elseif current.Id == "grand_prix" then
 			renderGrid(info, now)
 		elseif current.Id == "raccoon_raid" then

@@ -7,6 +7,8 @@ local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local ShopRules = require(Shared.ShopRules)
 local Monetization = require(Shared.Config.Monetization) :: any
+local Season = require(Shared.Config.Season) :: any
+local VehicleCosmetics = require(Shared.Config.VehicleCosmetics) :: any
 local Text = require(Shared.Config.Text) :: any
 local UI = script.Parent.Parent
 local EggOddsSheet = require(UI.EggOddsSheet)
@@ -36,9 +38,23 @@ local BAD = "TextBad"
 local GOOD = "TextGood"
 local SUBSCRIPTION = Monetization.Subscription
 local MEMBERSHIP_TAB = "Membership"
+local FEATURED_TAB = "Featured"
 local EGG_KIND = "egg"
 local TIMED_KINDS: { [string]: boolean } = { personal_luck = true, personal_cash = true, server_luck = true, server_cash = true }
 local SERVER_KINDS: { [string]: boolean } = { server_luck = true, server_cash = true }
+local SEASON_PREMIUM = "season_premium"
+local SEASON_TIERS = "season_tiers"
+
+-- The season's last premium pet stands for the Bay Pass: a lone flag beside the Starter Pack's turning pet read as a placeholder (UI, loop pass 3).
+local function seasonPet(): string?
+	local last: string? = nil
+	for _, row in Season.Rewards do
+		if row.Premium and row.Premium.Kind == "pet" then
+			last = row.Premium.Value
+		end
+	end
+	return last
+end
 
 type Owned = { Destroy: (any) -> () }
 
@@ -154,10 +170,20 @@ local function build(context: { close: () -> (), args: any })
 		local frame = Make.fill(fill, { Name = "Well", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 1, ClipsDescendants = true }, parent)
 		Make.corner(frame, "Medium")
 		if item.Kind == "product" and item.Row.Kind == EGG_KIND then
-			keep(Viewport3D.new({ Model = Preview.egg(item.Row.Payload.Egg), Fallback = "egg", FallbackOn = fill, Turning = true, Parent = frame }))
+			keep(Viewport3D.new({ Model = Preview.egg(item.Row.Payload.Egg), Fallback = "egg", FallbackOn = fill, Turning = true, Fill = COMPONENT.ShopViewportFill, Parent = frame }))
 		elseif item.Kind == "product" and type(item.Row.Payload) == "table" and item.Row.Payload.Pet then
 			-- A pack that gives a pet shows the pet: three glyph tiles side by side read as one placeholder.
-			keep(Viewport3D.new({ Model = Preview.pet(item.Row.Payload.Pet), Fallback = ShopView.glyph(item), FallbackOn = fill, Turning = true, Parent = frame }))
+			keep(Viewport3D.new({ Model = Preview.pet(item.Row.Payload.Pet), Fallback = ShopView.glyph(item), FallbackOn = fill, Sway = true, Fill = COMPONENT.ShopViewportFill, Parent = frame }))
+		elseif item.Kind == "product" and item.Row.Kind == SEASON_PREMIUM and seasonPet() then
+			keep(Viewport3D.new({ Model = Preview.pet(seasonPet() :: string), Fallback = ShopView.glyph(item), FallbackOn = fill, Sway = true, Fill = COMPONENT.ShopViewportFill, Parent = frame }))
+		elseif item.Kind == "product" and item.Row.Kind == SEASON_TIERS and type(item.Row.Payload) == "number" then
+			-- Tiers have no picture of their own: a bare arrow beside the pet art read as a placeholder (UI, loop pass 3, tablet).
+			local group = Make.frame({ Name = "Tiers", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), AutomaticSize = Enum.AutomaticSize.XY }, frame)
+			Make.list(group, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
+			local mark = Glyph.new("arrow_up", glyphSize or COMPONENT.ShopWellGlyph, Theme.textOn(fill))
+			mark.LayoutOrder = 1
+			mark.Parent = group
+			Make.label(Copy.named(T.TiersMark, { tiers = Copy.fillNumber(item.Row.Payload) }), { Size = if glyphSize then "Headline" else "Mega", Font = "Display", Text = "TextOnDark", On = fill }, { LayoutOrder = 2 }, group)
 		else
 			local mark = Glyph.new(ShopView.glyph(item), glyphSize or COMPONENT.ShopWellGlyph, Theme.textOn(fill))
 			mark.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -217,7 +243,31 @@ local function build(context: { close: () -> (), args: any })
 		return if type(left) == "number" and left > 0 then left else nil
 	end
 
-	local function card(parent: Instance, order: number, item: ShopRules.Item, ctx: ShopRules.Context)
+	-- The wide card lists what a pack holds at a glance: its sentence alone left half the card empty (UI, loop pass 3, tablet).
+	local function contents(parent: Instance, payload: any)
+		local parts: { { string } } = {}
+		if payload.SprintLevels then
+			table.insert(parts, { "bolt", Copy.named(T.Pack.Levels, { levels = Copy.fillNumber(payload.SprintLevels) }) })
+		end
+		if payload.CashBoostMinutes then
+			table.insert(parts, { "coin", Copy.named(T.Pack.Cash, { times = Copy.fillNumber(payload.CashBoostMultiplier), minutes = Copy.fillNumber(payload.CashBoostMinutes) }) })
+		end
+		for _, finish in VehicleCosmetics.PaintFinishes do
+			if finish.Id == payload.PaintFinish then
+				table.insert(parts, { "sparkle", Copy.named(T.Pack.Paint, { name = finish.Name }) })
+			end
+		end
+		if #parts == 0 then
+			return
+		end
+		local row = Make.frame({ Name = "Contents", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4 }, parent)
+		Make.list(row, "H", Theme.Space.S, { Wraps = true })
+		for index, part in parts do
+			keep(Chip.new({ Text = part[2], Glyph = part[1], Fill = FILL, Outline = true, Size = "Small", Parent = row, LayoutOrder = index, Name = "Part" .. index }))
+		end
+	end
+
+	local function card(parent: Instance, order: number, item: ShopRules.Item, ctx: ShopRules.Context, wide: boolean?)
 		local offer = ShopView.offer(item, ctx)
 		if offer.Hidden then
 			return
@@ -229,7 +279,7 @@ local function build(context: { close: () -> (), args: any })
 		Make.corner(face, "Medium")
 		Make.stroke(face, if isFocus then "Heavy" else "Regular", if isFocus then COMPONENT.ShopFocusStroke else LINE)
 		Make.padding(face, Theme.Space.M)
-		Make.list(face, "V", Theme.Space.S)
+		Make.list(face, if wide then "H" else "V", if wide then Theme.Space.L else Theme.Space.S)
 		local sheet = Layers.isSheet()
 		local picture = well(
 			face,
@@ -238,6 +288,13 @@ local function build(context: { close: () -> (), args: any })
 			if sheet then COMPONENT.ShopWellHeightSheet else COMPONENT.ShopWellHeight,
 			if sheet then COMPONENT.ShopWellGlyphSheet else nil
 		)
+		local column: Frame = face
+		if wide then
+			picture.Size = UDim2.fromScale(COMPONENT.ShopHeroWellShare, 1)
+			column = Make.frame({ Name = "Words", Size = UDim2.fromScale(0, 1), LayoutOrder = 2 }, face)
+			Make.flex(column)
+			Make.list(column, "V", Theme.Space.S)
+		end
 		if offer.Owned then
 			corner(picture, keep(Chip.new({ Text = T.Owned, Glyph = "check", Fill = OWNED_FILL, Size = "Small", Name = "Owned" })))
 		elseif item.Id == ShopRules.featured() and not starterSeen then
@@ -265,13 +322,13 @@ local function build(context: { close: () -> (), args: any })
 		-- A long name ("Hatch Now (15 min or less)") takes a second line and the description gives up the room.
 		-- The break goes before the parenthesis, so a card never ends a line on "or".
 		local cardName = string.gsub(ShopView.name(item), " %(", "\n(", 1)
-		Make.label(cardName, { Size = "Title", Font = "Display", Text = LINE, On = FILL }, {
+		Make.label(cardName, { Size = if wide then "Headline" else "Title", Font = "Display", Text = LINE, On = FILL }, {
 			Name = "Name",
 			Size = UDim2.fromScale(1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			TextWrapped = true,
 			LayoutOrder = 2,
-		}, face)
+		}, column)
 		local line = Make.label(ShopView.line(item), { Size = "Body", Font = "Body", Text = SOFT, On = FILL }, {
 			Name = "Line",
 			Size = UDim2.fromScale(1, 0),
@@ -280,10 +337,13 @@ local function build(context: { close: () -> (), args: any })
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			LayoutOrder = 3,
-		}, face)
+		}, column)
 		Make.flex(line)
-		note(face, item, offer)
-		local actions = Make.frame({ Name = "Actions", Size = UDim2.new(1, 0, 0, COMPONENT.ButtonHeight.Small), LayoutOrder = 5 }, face)
+		if wide and item.Kind == "product" and type(item.Row.Payload) == "table" then
+			contents(column, item.Row.Payload)
+		end
+		note(column, item, offer)
+		local actions = Make.frame({ Name = "Actions", Size = UDim2.new(1, 0, 0, COMPONENT.ButtonHeight.Small), LayoutOrder = 5 }, column)
 		Make.list(actions, "H", Theme.Space.S, { VerticalAlignment = Enum.VerticalAlignment.Center })
 		local isEgg = item.Kind == "product" and item.Row.Kind == EGG_KIND
 		if isEgg then
@@ -445,35 +505,52 @@ local function build(context: { close: () -> (), args: any })
 			end
 			return
 		end
-		local grid = Make.frame({ Name = "Grid", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, body)
+		local sheet = Layers.isSheet()
 		local gap = Theme.Space.M
-		local columns: number = if Layers.isSheet() then COMPONENT.ShopColumnsSheet else COMPONENT.ShopColumns
+		local items: { ShopRules.Item } = {}
+		for _, id in ShopRules.list(tab :: ShopRules.Tab) do
+			local item = ShopRules.item(id) :: ShopRules.Item
+			if not ShopRules.isHidden(item, ctx) then
+				table.insert(items, item)
+			end
+		end
+		-- Featured leads with one wide card: three equal cards on a tab named Featured gave the eye nowhere to start (UI, loop pass 3).
+		local hero: ShopRules.Item? = if tab == FEATURED_TAB and not sheet and #items > 1 then table.remove(items, 1) else nil
+		local top = lineHeight + gap
+		if hero then
+			local holder = Make.frame({ Name = "Hero", Size = UDim2.new(1, 0, 0, COMPONENT.ShopHeroHeight), LayoutOrder = 2 }, body)
+			card(holder, 1, hero, ctx, true)
+			local face = holder:FindFirstChild(hero.Id)
+			if face and face:IsA("GuiObject") then
+				face.Size = UDim2.fromScale(1, 1)
+			end
+			top += COMPONENT.ShopHeroHeight + gap
+		end
+		local grid = Make.frame({ Name = "Grid", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3 }, body)
+		local columns: number = if sheet then COMPONENT.ShopColumnsSheet elseif hero then COMPONENT.ShopColumnsUnderHero else COMPONENT.ShopColumns
 		local cell = math.floor((panel:contentWidth() - (columns - 1) * gap) / columns)
-		local cardHeight: number = if Layers.isSheet() then COMPONENT.ShopCardHeightSheet else COMPONENT.ShopCardHeight
+		local cardHeight: number = if sheet then COMPONENT.ShopCardHeightSheet else COMPONENT.ShopCardHeight
 		Make.new("UIGridLayout", {
 			CellSize = UDim2.fromOffset(cell, cardHeight),
 			CellPadding = UDim2.fromOffset(gap, gap),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}, grid)
 		local shown = 0
-		for _, id in ShopRules.list(tab :: ShopRules.Tab) do
-			local item = ShopRules.item(id) :: ShopRules.Item
-			if not ShopRules.isHidden(item, ctx) then
-				shown += 1
-				if id == focusItem then
-					focusOrder = shown
-				end
-				card(grid, shown, item, ctx)
+		for _, item in items do
+			shown += 1
+			if item.Id == focusItem then
+				focusOrder = shown
 			end
+			card(grid, shown, item, ctx)
 		end
 		local rows = math.ceil(shown / columns)
-		local tall = lineHeight + gap + rows * cardHeight + math.max(0, rows - 1) * gap
-		if not Layers.isSheet() then
+		local tall = top + rows * cardHeight + math.max(0, rows - 1) * gap
+		if not sheet then
 			panel:fit(tall)
 		end
 		if focusOrder then
 			local row = math.ceil(focusOrder / columns) - 1
-			local y = lineHeight + gap + row * (cardHeight + gap)
+			local y = top + row * (cardHeight + gap)
 			task.defer(function()
 				if running then
 					body.CanvasPosition = Vector2.new(0, y * Layers.scale())

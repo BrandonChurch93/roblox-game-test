@@ -563,7 +563,7 @@ local function notch(m: any)
 	local outer = center + out * found.To
 	Kit.beam(inner + Vector3.yAxis * (top - World.RoadBuild.DeckThicknessStuds / 2), outer + Vector3.yAxis * (top - World.RoadBuild.DeckThicknessStuds / 2), found.Half * 2, World.RoadBuild.DeckThicknessStuds, {
 		Name = "Channel",
-		Color = Palette.Asphalt,
+		Color = if build.Notch.Channel then colorOf(m, build.Notch.Channel) else Palette.Asphalt,
 		Tag = World.RoadBuild.DeckTag,
 		Parent = model,
 	})

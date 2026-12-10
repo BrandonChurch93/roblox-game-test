@@ -165,10 +165,33 @@ local function chipLine(text: string, size: string, font: Theme.FontRole, color:
 end
 
 type Box = { Min: Vector2, Max: Vector2 }
-type Chip = { Frame: Frame, Point: Vector2, Below: boolean }
+type Chip = { Frame: Frame, Point: Vector2, Below: boolean, Spare: GuiObject? }
 
 local function box(center: Vector2, size: Vector2): Box
 	return { Min = center - size / 2, Max = center + size / 2 }
+end
+
+type Placed = { At: Vector2, Size: number }
+
+-- A pin that would cover another steps just far enough away along the line between them: a Race flag hid a Station at Harbor Docks (UI, loop pass 3).
+local function apart(point: Vector2, size: number, placed: { Placed }): Vector2
+	for _ = 1, MAP.PinSpreadTries do
+		local moved = false
+		for _, other in placed do
+			local need = (size + other.Size) / 2 + MAP.PinGap
+			local offset = point - other.At
+			local distance = offset.Magnitude
+			if distance < need then
+				local direction = if distance > 1e-3 then offset / distance else Vector2.xAxis
+				point = other.At + direction * need
+				moved = true
+			end
+		end
+		if not moved then
+			break
+		end
+	end
+	return point
 end
 
 local function overlap(a: Box, b: Box): number
@@ -240,7 +263,8 @@ local function drawZones(canvas: Frame, isOpen: (string) -> boolean): { Chip }
 			BackgroundTransparency = MAP.ChipTransparency,
 			ZIndex = Z.Chips,
 		}, canvas)
-		table.insert(chips, { Frame = chip, Point = point, Below = MAP.ZoneLabelBelow[zone.Id] == true })
+		local entry: Chip = { Frame = chip, Point = point, Below = MAP.ZoneLabelBelow[zone.Id] == true }
+		table.insert(chips, entry)
 		Make.corner(chip, "Small")
 		Make.stroke(chip, "Thin", "Ink")
 		Make.padding(chip, Theme.Space.S, Theme.Space.XS)
@@ -262,21 +286,26 @@ local function drawZones(canvas: Frame, isOpen: (string) -> boolean): { Chip }
 			Make.label(need, { Size = "Caption", Font = "Heading", Text = "TextBad", On = CHIP }, { LayoutOrder = 2 }, row)
 		end
 		if district.RecommendedSprintLevel > 0 then
-			chipLine(Copy.named(T.Recommended, { level = Copy.fillNumber(district.RecommendedSprintLevel) }), "Caption", "Body", "TextMuted", chip, 3)
+			local line = chipLine(Copy.named(T.Recommended, { level = Copy.fillNumber(district.RecommendedSprintLevel) }), "Caption", "Body", "TextMuted", chip, 3)
+			-- A shut district keeps what opens it and lets the Sprint line go when the map is drawn small: three lines a chip buried the pins on a tablet (loop pass 3).
+			if not isOpen(zone.Id) then
+				entry.Spare = line
+			end
 		end
 	end
 	return chips
 end
 
-local function drawLegend(canvas: Frame): Box
+local function drawLegend(canvas: Frame, sheet: boolean): Box
 	local cell: { number } = MAP.LegendCell
-	local columns: number = MAP.LegendColumns
-	local rows = math.ceil(#MAP.Legend / columns)
+	local legend: { string } = if sheet then MAP.LegendSheet else MAP.Legend
+	local columns: number = if sheet then MAP.LegendColumnsSheet else MAP.LegendColumns
+	local rows = math.ceil(#legend / columns)
 	local size = Vector2.new(columns * cell[1] + 2 * Theme.Space.S, rows * cell[2] + 2 * Theme.Space.S)
 	local card = Make.fill(CHIP, {
 		Name = "Legend",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -Theme.Space.M),
+		Position = UDim2.new(MAP.LegendCenterShare, 0, 1, -Theme.Space.M),
 		Size = UDim2.fromOffset(size.X, size.Y),
 		BackgroundTransparency = MAP.ChipTransparency,
 		ZIndex = Z.Legend,
@@ -289,7 +318,7 @@ local function drawLegend(canvas: Frame): Box
 		CellPadding = UDim2.fromOffset(0, 0),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, card)
-	for order, kind in MAP.Legend do
+	for order, kind in legend do
 		local look = KINDS[kind]
 		local item = Make.frame({ Name = kind, LayoutOrder = order, ZIndex = Z.Legend }, card)
 		Make.list(item, "H", Theme.Space.S)
@@ -297,7 +326,7 @@ local function drawLegend(canvas: Frame): Box
 		mark.AnchorPoint = Vector2.zero
 		Make.label(T.Legend[kind], { Size = "Caption", Font = "Heading", Text = "Ink", On = CHIP }, { LayoutOrder = 2, ZIndex = Z.Legend }, item)
 	end
-	return box(Vector2.new(WIDTH / 2, HEIGHT - Theme.Space.M - size.Y / 2), size + Vector2.new(MAP.ChipGap, MAP.ChipGap) * 2)
+	return box(Vector2.new(WIDTH * MAP.LegendCenterShare, HEIGHT - Theme.Space.M - size.Y / 2), size + Vector2.new(MAP.ChipGap, MAP.ChipGap) * 2)
 end
 
 local function build(context: { close: () -> (), args: any })
@@ -312,6 +341,7 @@ local function build(context: { close: () -> (), args: any })
 		Width = MAP.PanelWidth,
 		Height = Theme.Layout.PanelMaxHeight,
 		Footer = true,
+		Fades = false,
 		OnClose = context.close,
 	})
 	local connections: { RBXScriptConnection } = {}
@@ -335,6 +365,32 @@ local function build(context: { close: () -> (), args: any })
 	Make.stroke(canvas, "Thin", "InkSoft")
 	local fit = Make.scale(canvas)
 	local centered = false
+	-- Counters and taxi stands step back when the map is drawn small: on a tablet they crowded Downtown into a cluster too small to tell apart (loop pass 3).
+	local smallDots: { GuiObject } = {}
+	-- Measured on screen, not by the fit: a tablet fits the map at the desktop's scale under a smaller screen scale.
+	local function placeSmall()
+		local crowded = canvas.AbsoluteSize.X / WIDTH < MAP.SmallKindsFromScale
+		for _, dot in smallDots do
+			dot.Visible = not crowded
+		end
+		local legend = canvas:FindFirstChild("Legend")
+		if legend then
+			for kind in MAP.SheetHideKinds do
+				local item = legend:FindFirstChild(kind)
+				if item and item:IsA("GuiObject") then
+					item.Visible = not crowded
+				end
+			end
+			-- Six kinds in three columns: four over two left the key lopsided (loop pass 3).
+			local cell: { number } = MAP.LegendCell
+			local columns: number = if crowded then MAP.LegendColumnsSheet else MAP.LegendColumns
+			local rows = math.ceil((if crowded then #MAP.LegendSheet else #MAP.Legend) / columns)
+			if legend:IsA("GuiObject") then
+				legend.Size = UDim2.fromOffset(columns * cell[1] + 2 * Theme.Space.S, rows * cell[2] + 2 * Theme.Space.S)
+			end
+		end
+	end
+	table.insert(connections, canvas:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSmall))
 	local function resize()
 		local window = panel.Body.AbsoluteWindowSize / Layers.scale()
 		if window.X <= 0 then
@@ -406,11 +462,17 @@ local function build(context: { close: () -> (), args: any })
 	end))
 
 	-- On a phone sheet the map shows near half size, so places and the player's dot draw larger to read and to tap (loop pass 1, phone Map 5).
-	local sheetBoost: number = if Layers.isSheet() then MAP.SheetDotScale else 1
+	local sheet = Layers.isSheet()
+	local sheetBoost: number = if sheet then MAP.SheetDotScale else 1
 	local placesLayer = Make.frame({ Name = "Places", Size = UDim2.fromScale(1, 1), ZIndex = Z.Places }, canvas)
 	local blocked: { Box } = {}
+	local placed: { Placed } = {}
 	for _, item in MinimapController.places() do
 		local kind = item.Kind
+		-- Counters and taxi stands piled up Downtown at phone size, over the quest flags and the player's dot (loop pass 3, phone Map 5).
+		if sheet and MAP.SheetHideKinds[kind] then
+			continue
+		end
 		local fill, glyph = item.Fill, item.Glyph
 		local name: string = item.Name
 		if kind == "Habitat" and not MinimapController.isOpen(item.District) then
@@ -431,10 +493,15 @@ local function build(context: { close: () -> (), args: any })
 				name = name .. " · " .. Text.Races.MapNone
 			end
 		end
-		local point = toCanvas(item.At.X, item.At.Y)
 		local small = KINDS[kind].Small == true
 		local dotSize = math.floor((if small then MAP.SmallGlyphDot else MAP.Dot) * sheetBoost)
 		local glyphSize = math.floor((if small then MAP.SmallGlyph else MAP.Glyph) * sheetBoost)
+		local point = toCanvas(item.At.X, item.At.Y)
+		-- Counters and taxi stands hide on a small map, so they never push a full pin aside.
+		if not small then
+			point = apart(point, dotSize, placed)
+			table.insert(placed, { At = point, Size = dotSize })
+		end
 		local width = dotSize + 2 * MAP.ChipGap
 		table.insert(blocked, box(point, Vector2.new(width, width)))
 		local dot = disc(fill, glyph, dotSize, glyphSize, {
@@ -442,6 +509,9 @@ local function build(context: { close: () -> (), args: any })
 			Position = at(point),
 			ZIndex = if small then Z.Places else Z.Places + 1,
 		}, placesLayer)
+		if small then
+			table.insert(smallDots, dot)
+		end
 		local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = Z.Places, Selectable = false }, dot)
 		table.insert(untips, Tooltip.attach(hit, name))
 		table.insert(connections, hit.Activated:Connect(function()
@@ -453,7 +523,13 @@ local function build(context: { close: () -> (), args: any })
 		end))
 	end
 	local chips = drawZones(canvas, MinimapController.isOpen)
-	table.insert(blocked, drawLegend(canvas))
+	for _, chip in chips do
+		if chip.Spare then
+			table.insert(smallDots, chip.Spare)
+		end
+	end
+	table.insert(blocked, drawLegend(canvas, sheet))
+	placeSmall()
 	local laidOut = false
 	local covering: { string } = {}
 	local markBoxes: { Box } = {}

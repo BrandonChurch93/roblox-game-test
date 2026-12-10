@@ -182,7 +182,7 @@ local function build(context: { close: () -> (), args: any })
 			Parent = barHolder,
 			LayoutOrder = 1,
 		}))
-		Make.label(if done then T.AllTiers else Copy.named(T.Xp, { have = Format.number(into), need = Format.number(Season.XpPerTier) }), { Size = "Caption", Font = "Heading", Text = SOFT, On = "Sand" }, { Name = "XpLine", LayoutOrder = 2 }, barHolder)
+		Make.label(if done then T.AllTiers else Copy.named(T.Xp, { have = Format.number(into), need = Format.number(Season.XpPerTier) }), { Size = "Body", Font = "Heading", Text = SOFT, On = "Sand" }, { Name = "XpLine", LayoutOrder = 2 }, barHolder)
 		local right = Make.frame({ Name = "Right", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 3 }, strip)
 		Make.list(right, "V", Theme.Space.XS, { HorizontalAlignment = Enum.HorizontalAlignment.Right })
 		if entry.Premium then
@@ -194,7 +194,7 @@ local function build(context: { close: () -> (), args: any })
 		end
 		local endUtc = SeasonRules.endUtc()
 		if endUtc ~= 0 then
-			local line = Make.label("", { Size = "Caption", Font = "Heading", Text = SOFT, On = "Sand" }, { Name = "Ends", LayoutOrder = 2 }, right)
+			local line = Make.label("", { Size = "Body", Font = "Heading", Text = SOFT, On = "Sand" }, { Name = "Ends", LayoutOrder = 2 }, right)
 			ends = Countdown.new({
 				Label = line,
 				EndsAt = endUtc,
@@ -212,31 +212,47 @@ local function build(context: { close: () -> (), args: any })
 		end
 	end
 
-	local function card(parent: Instance, order: number, entry: any, track: string, tier: number, look: RewardText.View)
+	local function card(parent: Instance, order: number, entry: any, track: string, tier: number, look: RewardText.View, current: number)
 		local state = SeasonRules.state(entry, track :: any, tier)
 		local premium = track == "Premium"
 		local reward = (SeasonRules.row(tier) :: any)[track]
 		local shown = RewardText.describe(reward, look)
-		local locked = state == "locked"
+		-- A premium tier already reached shows as earned and waiting on the pass, not as one far ahead (UI, loop pass 2).
+		local waitsOnPass = state == "locked" and premium and tier <= current
+		local locked = state == "locked" and not waitsOnPass
 		local fill = if state == "claimed" then COMPONENT.PassClaimedFill elseif locked then COMPONENT.PassLockedFill else FILL
 		local face = Make.fill(fill, { Name = track, Size = UDim2.new(1, 0, 0, cardHeight), LayoutOrder = order }, parent)
 		Make.corner(face, "Medium")
 		if state == "claimable" then
 			Make.stroke(face, "Heavy", COMPONENT.PassReadyStroke)
+		elseif tier == current + 1 then
+			-- The tier being earned, edged like its Teal disc, so "you are here" reads on the track itself (UI, loop pass 3).
+			Make.stroke(face, "Heavy", COMPONENT.PassNextFill)
 		else
-			Make.stroke(face, "Regular", if premium and not locked then COMPONENT.PassPremiumFill else LINE)
+			-- Violet edged even while locked: in Ink the premium row read as a copy of the free one (UI, loop pass 2).
+			Make.stroke(face, "Regular", if premium then COMPONENT.PassPremiumFill else LINE)
 		end
 		Make.padding(face, Theme.Space.S, Theme.Space.M)
 		Make.list(face, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
-		local mark = Glyph.new(RewardText.glyph(shown), COMPONENT.GlyphSize.Large, Theme.text(if locked then MUTED else LINE, fill))
-		mark.LayoutOrder = 1
-		mark.Parent = face
+		-- Each kind of reward on its own colored well, so the track reads at a glance instead of as twelve grey cards.
+		local glyphName = RewardText.glyph(shown)
+		local wellFill: string = COMPONENT.PassGlyphWells[glyphName] or COMPONENT.PassGlyphWellDefault
+		local wellSize: number = COMPONENT.PassGlyphWell
+		local well = Make.fill(wellFill, { Name = "Well", Size = UDim2.fromOffset(wellSize, wellSize), LayoutOrder = 1 }, face)
+		Make.corner(well, "Full")
+		Make.stroke(well, "Regular", LINE)
+		local mark = Glyph.new(glyphName, COMPONENT.GlyphSize.Large, Theme.text(LINE, wellFill))
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, 0.5)
+		mark.Parent = well
+		-- A fixed two-line box, so one-line and two-line names leave glyph and lock on the same line across a row (UI, loop pass 3).
 		local words = Make.label(RewardText.label(shown), { Size = "Body", Font = "Heading", Text = if locked then MUTED else LINE, On = fill }, {
 			Name = "Reward",
-			Size = UDim2.fromScale(1, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.new(1, 0, 0, Theme.Size.Body * COMPONENT.PassNameLines + Theme.Space.XS),
+			AutomaticSize = Enum.AutomaticSize.None,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Top,
 			LayoutOrder = 2,
 		}, face)
 		Make.flex(words)
@@ -267,7 +283,7 @@ local function build(context: { close: () -> (), args: any })
 				LayoutOrder = 3,
 			}, face)
 		else
-			local lock = Glyph.new("lock", COMPONENT.GlyphSize.Small, Theme.text(MUTED, fill))
+			local lock = Glyph.new("lock", COMPONENT.GlyphSize.Medium, if waitsOnPass then Theme.color(COMPONENT.PassPremiumFill) else Theme.text(MUTED, fill))
 			lock.LayoutOrder = 3
 			lock.Parent = face
 		end
@@ -315,17 +331,19 @@ local function build(context: { close: () -> (), args: any })
 			local column = Make.frame({ Name = tostring(tier), Size = UDim2.fromOffset(columnWidth, height), LayoutOrder = tier }, scroller)
 			Make.list(column, "V", gap, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 			local reached = tier <= current
-			local discFill = if reached then COMPONENT.PassReachedFill else "Sand"
+			-- The tier being earned now is marked, so the eye knows where the player stands on a long track.
+			local next = tier == current + 1
+			local discFill = if reached then COMPONENT.PassReachedFill elseif next then COMPONENT.PassNextFill else "Sand"
 			local badge = Make.fill(discFill, { Name = "Disc", Size = UDim2.fromOffset(disc, disc), LayoutOrder = 0 }, column)
 			Make.corner(badge, "Full")
-			Make.stroke(badge, if tier == current then "Heavy" else "Regular", LINE)
+			Make.stroke(badge, if tier == current or next then "Heavy" else "Regular", LINE)
 			Make.label(Format.number(tier), { Size = "Label", Font = "Display", Text = LINE, On = discFill }, {
 				Size = UDim2.fromScale(1, 1),
 				AutomaticSize = Enum.AutomaticSize.None,
 				TextXAlignment = Enum.TextXAlignment.Center,
 			}, badge)
 			for index, name in TRACKS do
-				card(column, index, entry, name, tier, look)
+				card(column, index, entry, name, tier, look, current)
 			end
 		end
 		if not scrolled then

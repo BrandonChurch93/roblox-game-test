@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Source"):WaitForChild("Shared")
@@ -179,6 +180,21 @@ local function showNext()
 
 	local root = Make.frame({ Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 5 }, Layers.root("Overlays"))
 	local scrim = Make.fill("Scrim", { Name = "Scrim", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, root)
+	local vignette: CanvasGroup = Make.new("CanvasGroup", { Name = "Vignette", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1 }, root)
+	local edge: number = COMPONENT.RevealVignette.Edge
+	local reach: number = COMPONENT.RevealVignette.Reach
+	for _, rotation in { 0, 90 } do
+		local band = Make.fill("Scrim", { Size = UDim2.fromScale(1, 1) }, vignette)
+		Make.new("UIGradient", {
+			Rotation = rotation,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, edge),
+				NumberSequenceKeypoint.new(reach, 1),
+				NumberSequenceKeypoint.new(1 - reach, 1),
+				NumberSequenceKeypoint.new(1, edge),
+			}),
+		}, band)
+	end
 	-- An auto hatch can land while a screen is open: the screen waits hidden under the reveal and comes back as it was.
 	local screens = Layers.root("Screens")
 	if screens.Visible and #screens:GetChildren() > 0 then
@@ -187,6 +203,7 @@ local function showNext()
 	end
 	local tier = TIERS[math.clamp(Preview.rarityOrder(hatch.Pet), 1, #TIERS)]
 	Motion.tween(scrim, Theme.Motion.Base, { BackgroundTransparency = tier.Scrim })
+	Motion.tween(vignette, Theme.Motion.Base, { GroupTransparency = 0 })
 	HudController.setHidden(HUD_KEY, true)
 	Sfx.duck(HUD_KEY, true)
 	hideAvatar(true)
@@ -259,6 +276,11 @@ local function showNext()
 	local rayLength: number = tier.RayLength
 	local inner = fieldSize / 2 * tier.Glow + COMPONENT.RevealRayClear
 	local softEdges = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
+	local rayFill: number = COMPONENT.RevealRayTransparency
+	-- Only a tier with many long rays lights a ring at their bases; a short ray faded at both ends read as a loose dash.
+	local baseFade: number = if rayCount >= COMPONENT.RevealRayBaseFadeFrom then COMPONENT.RevealRayBaseFade else 0
+	local baseFadeTop = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1 - baseFade, rayFill), NumberSequenceKeypoint.new(1, 1) })
+	local baseFadeBottom = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(baseFade, rayFill), NumberSequenceKeypoint.new(1, 1) })
 	local rayPieces = {
 		{ Width = 1, Transparency = COMPONENT.RevealRayBaseTransparency },
 		{ Width = COMPONENT.RevealRayCoreWidth / COMPONENT.RevealRayWidth, Transparency = 0 },
@@ -267,10 +289,13 @@ local function showNext()
 	for index = 1, rayCount do
 		-- Secret's violet light alone read close to Epic's; its rays run through the palette so it outranks every tier.
 		local rayColor = if prism then Theme.color(prism[(index - 1) % #prism + 1]) else rarityColor
+		local alternate = COMPONENT.RevealRayAlternate
+		local short = rayCount >= alternate.From and index % 2 == 0
+		local length = if short then rayLength * alternate.Length else rayLength
 		local holder = Make.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(COMPONENT.RevealRayWidth * tier.RayWidth, (inner + rayLength) * 2),
+			Size = UDim2.fromOffset(COMPONENT.RevealRayWidth * tier.RayWidth * (if short then alternate.Width else 1), (inner + length) * 2),
 			Rotation = (index - 1) * 180 / rayCount,
 		}, rays)
 		for _, top in { true, false } do
@@ -278,12 +303,13 @@ local function showNext()
 			local beam: CanvasGroup = Make.new("CanvasGroup", {
 				AnchorPoint = Vector2.new(0.5, if top then 0 else 1),
 				Position = UDim2.fromScale(0.5, if top then 0 else 1),
-				Size = UDim2.new(1, 0, 0, rayLength),
+				Size = UDim2.new(1, 0, 0, length),
 				BackgroundTransparency = 1,
 			}, holder)
+			-- The beam fades in at its base too: sixteen wide bases starting at one radius lit a ring there, and the clear middle read as a dark disc with a hard rim (UI, loop pass 2).
 			Make.new("UIGradient", {
 				Rotation = 90,
-				Transparency = if top then NumberSequence.new(1, COMPONENT.RevealRayTransparency) else NumberSequence.new(COMPONENT.RevealRayTransparency, 1),
+				Transparency = if top then baseFadeTop else baseFadeBottom,
 			}, beam)
 			for _, piece in rayPieces do
 				local strip = Make.new("Frame", {
@@ -298,10 +324,19 @@ local function showNext()
 			end
 		end
 	end
+	local contact = COMPONENT.RevealContactShadow
+	-- The camera frames every pet's feet at half the stage below its aim, so the shadow sits there for every pet.
+	local shadow = Make.frame({
+		Name = "Shadow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, stageSize / 2 - COMPONENT.RevealModelRaise + contact.Drop),
+		Size = UDim2.fromOffset(stageSize * contact.Width, stageSize * contact.Height),
+	}, field)
+	softDiscs(shadow, Theme.color("Scrim"), { From = 1 / contact.Steps, To = 1, Steps = contact.Steps, Transparency = contact.Transparency }, 1)
 	local viewport: ViewportFrame = Make.new("ViewportFrame", {
 		Name = "Model",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, -COMPONENT.RevealModelRaise),
 		Size = UDim2.fromOffset(stageSize * ROOM, stageSize * ROOM),
 		BackgroundTransparency = 1,
 		Ambient = Theme.color("Mist"),
@@ -323,12 +358,24 @@ local function showNext()
 		ZIndex = 3,
 	}, column)
 	local cardScale = Make.scale(cardGroup, Theme.Motion.PopFrom)
-	Make.padding(cardGroup, Theme.Space.S, Theme.Space.S, Theme.Space.S, Theme.Space.S + Theme.Shadow.OffsetY)
+	Make.padding(cardGroup, Theme.Space.S, Theme.Space.S + COMPONENT.RevealNewRoom, Theme.Space.S, Theme.Space.S + Theme.Shadow.OffsetY)
 	local card = Make.fill(FILL, { Name = "Face", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y }, cardGroup)
 	Make.corner(card, "Large")
 	local rim = Make.stroke(card, "Heavy", "Ink")
 	rim.Color = rarityColor
 	Make.shadow(card)
+	-- The card's top takes the tier's color: a plain Paper card read the same at every tier (loop pass 4, Reveal 6).
+	local wash = COMPONENT.RevealCardWash
+	local paper = Theme.color(FILL)
+	card.BackgroundColor3 = Theme.gradientBase()
+	Make.new("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, paper:Lerp(rarityColor, wash.Share)),
+			ColorSequenceKeypoint.new(wash.Until, paper),
+			ColorSequenceKeypoint.new(1, paper),
+		}),
+	}, card)
 	Make.padding(card, Theme.Space.XL)
 	Make.list(card, "V", Theme.Space.S, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
 
@@ -356,6 +403,23 @@ local function showNext()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 	}, banner)
+	if tier.WideBanner and not reduced then
+		local shimmer = COMPONENT.RevealShimmer
+		local bright = pillColor:Lerp(Theme.color("Paper"), shimmer.Lift)
+		banner.BackgroundColor3 = Theme.gradientBase()
+		local band = Make.new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, pillColor),
+				ColorSequenceKeypoint.new(0.5 - shimmer.Width, pillColor),
+				ColorSequenceKeypoint.new(0.5, bright),
+				ColorSequenceKeypoint.new(0.5 + shimmer.Width, pillColor),
+				ColorSequenceKeypoint.new(1, pillColor),
+			}),
+			Rotation = shimmer.Rotation,
+			Offset = Vector2.new(-1, 0),
+		}, banner)
+		TweenService:Create(band, TweenInfo.new(shimmer.Seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, shimmer.Pause), { Offset = Vector2.new(1, 0) }):Play()
+	end
 	if tier.WideBanner then
 		for _, side in { 0, 1 } do
 			local star = Glyph.new(COMPONENT.RevealBannerGlyph, COMPONENT.GlyphSize.Medium, bannerInk)
@@ -372,9 +436,12 @@ local function showNext()
 	-- New is a sticker on the banner's corner, out of the row, so the banner stays centered and the card reads straight from name to income.
 	local newChip: Chip.Chip? = nil
 	if hatch.New then
-		local chip = Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = "Medium", Parent = banner, Name = "New" })
+		local chip = Chip.new({ Text = Text.Common.New, Fill = "Coral", Outline = true, Size = COMPONENT.RevealNewSize, Parent = banner, Name = "New" })
 		chip.Instance.AnchorPoint = COMPONENT.RevealNewAnchor
-		chip.Instance.Position = UDim2.fromScale(0, 0)
+		-- At the card's corner on every tier: on the banner's own corner it moved in with a narrow banner (loop pass 2).
+		local cardInner = COMPONENT.RevealCardWidth - 2 * Theme.Space.XL
+		local bannerWidth = if tier.WideBanner then cardInner else COMPONENT.RevealBannerWidth * tier.Glow
+		chip.Instance.Position = UDim2.fromOffset(-(cardInner - bannerWidth) / 2, -COMPONENT.RevealNewLift)
 		chip.Instance.Rotation = COMPONENT.RevealNewTilt
 		chip.Instance.ZIndex = banner.ZIndex + 2
 		chip.Instance.Visible = false
@@ -456,11 +523,13 @@ local function showNext()
 			Motion.tween(disc, Theme.Motion.Fast, { BackgroundTransparency = 1 })
 		end
 		Motion.tween(scrim, Theme.Motion.Fast, { BackgroundTransparency = 1 })
+		Motion.tween(vignette, Theme.Motion.Fast, { GroupTransparency = 1 })
 		Motion.tween(blur, Theme.Motion.Fast, { Size = 0 })
 		rays.Visible = false
 		halo.Visible = false
 		spill.Visible = false
 		viewport.Visible = false
+		shadow.Visible = false
 		if newChip then
 			newChip.Instance.Visible = false
 		end
@@ -539,7 +608,8 @@ local function showNext()
 				spark.Name = "Spark"
 				spark.AnchorPoint = Vector2.new(0.5, 0.5)
 				spark.Position = UDim2.fromScale(0.5, 0.5)
-				spark.ZIndex = 2
+				-- Behind the pet: in front they read as decals stuck on its face (loop pass 4, Reveal 6).
+				spark.ZIndex = 1
 				spark.Parent = field
 				local sparkScale = Make.scale(spark)
 				Motion.tween(spark, COMPONENT.RevealSparkSeconds, {

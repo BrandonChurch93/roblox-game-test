@@ -130,6 +130,12 @@ local function island(m: any, id: string)
 		Kit.ball(at, diameter, { Name = "Puff", Color = white, Parent = model })
 		lobes("Puff", at, diameter)
 		puffs += 1
+		-- Beacons on the rim's outer face, lit at night with the signs: from the runway the island went one unlit lavender shape after dark (Skyport night, loop pass 2).
+		local beacon = rim.Beacon
+		if beacon and k % beacon.Every == 0 then
+			local spot = at + Kit.direction(bearing) * (diameter / 2 - beacon.SinkStuds) - Vector3.yAxis * diameter * beacon.DropShare
+			Kit.ball(spot, beacon.Studs, { Name = "RimBeacon", Color = colorOf(m, beacon.Color), Tag = "NeonSign", Decor = true, CastShadow = false, Parent = model })
+		end
 	end
 
 	for _, layer in config.Belly do
@@ -141,6 +147,20 @@ local function island(m: any, id: string)
 			local center = Vector3.new(cx, top - layer.DropStuds - diameter / 2, cz) + Kit.direction(bearing) * at
 			Kit.ball(center, diameter, { Name = "Belly", Color = shade, CastShadow = false, Parent = model })
 		end
+	end
+	-- A lens under the belly, unseen by day and lit pale violet at night with the signs: from the runway the underside went one flat lavender after dark (Skyport night, loop pass 2).
+	local glow = config.BellyGlow
+	if glow then
+		local deepest = config.Belly[#config.Belly]
+		local diameter = radius * 2 * deepest.DiameterShare
+		local bottom = top - deepest.DropStuds - diameter
+		local size = Vector3.new(diameter * glow.WidthShare, diameter * glow.HeightShare, diameter * glow.WidthShare)
+		local lens = Kit.part({ Name = "BellyGlow", Size = size, CFrame = CFrame.new(cx, bottom + size.Y * glow.RiseShare, cz), Color = shade, Transparency = 1, Tag = "NeonSign", Decor = true, CastShadow = false, Parent = model })
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = lens
+		lens:SetAttribute("NightColor", Kit.color(colorOf(m, glow.Color)))
+		lens:SetAttribute("NightTransparency", glow.Transparency)
 	end
 
 	if id == config.Main then

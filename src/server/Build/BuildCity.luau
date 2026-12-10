@@ -218,6 +218,9 @@ local function lotOf(m: any, kit: any, id: string, folder: Instance): Lot
 			elseif kind == "container" then
 				local p = shape[2]
 				m.Props.container(m, into, frame * CFrame.new(p[1], base + p[2], p[3]) * CFrame.Angles(0, -math.rad(shape[3]), 0), lot.color(shape[4]))
+			elseif kind == "lantern" then
+				local p = shape[2]
+				m.Props.lantern(m, into, lot.at(p[1], base + p[2], p[3]))
 			elseif kind == "car" then
 				-- A parked car from the vehicle library, as scenery: anchored, seats shut, wheels on the floor.
 				local p, opts = shape[2], shape[5] or {}
@@ -743,7 +746,10 @@ local function shell(lot: Lot)
 			end
 			bottom += defaults.Sign.LiftStuds + 1
 		end
-		signBoard(lot, lot.at(signX, top + bottom + sign[2] / 2, z0 - defaults.Sign.DepthStuds / 2 - 0.05), sign[1], sign[2], spec.SignText or lot.row.Name)
+		local board = signBoard(lot, lot.at(signX, top + bottom + sign[2] / 2, z0 - defaults.Sign.DepthStuds / 2 - 0.05), sign[1], sign[2], spec.SignText or lot.row.Name)
+		if spec.SignColor then
+			board.Color = lot.m.Kit.color(lot.color(spec.SignColor))
+		end
 	end
 	local awning = spec.Awning
 	if awning then

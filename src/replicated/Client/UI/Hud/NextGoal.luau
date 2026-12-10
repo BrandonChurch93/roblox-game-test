@@ -31,7 +31,7 @@ function NextGoal.new(props: Props)
 	local glyphSize: number = Theme.Component.GlyphSize.Medium
 	local pad = Theme.Space.M
 	local height = 2 * pad + glyphSize + Theme.Space.S + HUD.GoalBarHeight
-	-- A fixed width left a short line floating in an empty chip: the chip fits its line, up to GoalWidth.
+	-- The card takes the wallet's width: fitted to its line, the cash, gem and goal right edges ran ragged (HUD, loop pass 2).
 	local root = Make.frame({
 		Name = "NextGoal",
 		AutomaticSize = Enum.AutomaticSize.XY,
@@ -40,8 +40,8 @@ function NextGoal.new(props: Props)
 	})
 	local face = Make.fill(FILL, {
 		Name = "Face",
-		Size = UDim2.fromOffset(0, height),
-		AutomaticSize = Enum.AutomaticSize.XY,
+		Size = UDim2.fromOffset(HUD.StackWidth, height),
+		AutomaticSize = Enum.AutomaticSize.Y,
 	}, root)
 	Make.corner(face, "Medium")
 	Make.stroke(face, "Regular", "Ink")
@@ -60,14 +60,14 @@ function NextGoal.new(props: Props)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		LayoutOrder = 2,
 	}, top)
-	Make.new("UISizeConstraint", { MaxSize = Vector2.new(HUD.GoalWidth - 2 * pad - glyphSize - Theme.Space.S, math.huge) }, label)
-	local place = Make.label("", { Size = "Caption", Font = "Body", Text = "InkSoft", On = FILL }, {
+	Make.new("UISizeConstraint", { MaxSize = Vector2.new(HUD.StackWidth - 2 * pad - glyphSize - Theme.Space.S, math.huge) }, label)
+	local place = Make.label("", { Size = "Body", Font = "Body", Text = "InkSoft", On = FILL }, {
 		AutomaticSize = Enum.AutomaticSize.XY,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Visible = false,
 		LayoutOrder = 2,
 	}, face)
-	Make.new("UISizeConstraint", { MaxSize = Vector2.new(HUD.GoalWidth - 2 * pad, math.huge) }, place)
+	Make.new("UISizeConstraint", { MaxSize = Vector2.new(HUD.StackWidth - 2 * pad, math.huge) }, place)
 	local bar = ProgressBar.new({ Height = HUD.GoalBarHeight, Color = BAR, Parent = face, LayoutOrder = 3 })
 
 	local hit = Make.hit({ Name = "Hit", Size = UDim2.fromScale(1, 1), ZIndex = 2 }, root)

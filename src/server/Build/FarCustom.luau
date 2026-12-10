@@ -437,6 +437,14 @@ function Far.lookout(lot: Lot, _helpers: Helpers)
 	local v = spec.Viewer.At
 	viewer(lot, turned(lot, v[1], top, v[2], v[3]))
 	lanterns(lot, spec.Lanterns, top)
+	-- Bulbs strung between lanterns across the view: the deck read as bare tiles under two lamps at night (W19 night, loop pass 2).
+	local f = spec.Festoon
+	if f then
+		local hang = top + lot.m.World.ParkProps.Lantern.HeightStuds - f.DropStuds
+		for _, pair in f.Pairs do
+			lot.m.Props.festoon(lot.m, lot.model, lot.at(pair[1], hang, pair[2]), lot.at(pair[3], hang, pair[4]), f)
+		end
+	end
 	signPost(lot, spec.Sign, top)
 end
 

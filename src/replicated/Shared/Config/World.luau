@@ -61,6 +61,20 @@ return {
 	-- Sea where the bed drops to Y inside Rect (x0, z0, x1, z1) and banks back up at BankSlope outside it. The shore shelf is one stud under
 	-- the water, so the marina's slips would show sand under the boats.
 	SeaBasins = { { Id = "marina_basin", Rect = { -1300, -100, -1208, 220 }, Y = -14 } },
+	-- Rock strata across a cliff face (BuildTerrain strata): Region x0, z0, x1, z1; each band y0, y1 and the material that repaints From there.
+	-- The plateau's north cliff over Westside read as one bare faceted wedge into the sea (W16, W17, loop pass 2).
+	Strata = {
+		{ Region = { -1960, -660, -1340, -470 }, From = "Rock", Bands = { { 12, 20, "Sandstone" }, { 32, 36, "Limestone" }, { 52, 60, "Sandstone" }, { 76, 80, "Limestone" }, { 96, 104, "Sandstone" }, { 120, 124, "Limestone" } } },
+	},
+	-- Boulders along a cliff's foot at the waterline (BuildTerrain rocks): From and To x, z on the foot, Side picks the water side of the line.
+	ShoreRocks = {
+		{ Zone = "westside", From = { -1950, -499 }, To = { -1440, -499 }, Side = 1, EveryStuds = 8, SizeStuds = { 6, 14 }, HeightShare = { 0.6, 1 }, OutStuds = { -3, 6 }, SinkStuds = 1.5, Colors = { "Terrain.Rock", "PathEdge", "TreeTrunk" }, Seed = 7401 },
+	},
+	-- Conifers down the same cliff (BuildTerrain rocks): a grid EveryStuds apart in Region x0, z0, x1, z1, jittered, Share of the spots kept where a ray finds Materials between MinY and MaxY.
+	-- Bands alone left the face a bare slab; the trees on the hill's east slope stopped at its top (W16, W17, loop pass 2).
+	CliffTrees = {
+		{ Zone = "westside", Region = { -1950, -660, -1440, -505 }, EveryStuds = 14, JitterStuds = 5, Share = 0.35, ProbeTopY = 400, Materials = { "Rock", "Sandstone", "Limestone" }, MinY = 8, MaxY = 132, SinkStuds = 0.5, Seed = 7411 },
+	},
 	HeightCheckToleranceStuds = 3,
 	HeightCheckMathToleranceStuds = 0.01,
 	ProxyInsetStuds = 20,
@@ -291,7 +305,8 @@ return {
 		-- Walls as wide as the cut band, so the 4 stud voxels of the cut never show between wall and deck.
 		Spiral = { WallThicknessStuds = 6, UphillLipStuds = 1.5, DownhillSinkStuds = 2, CutBandStuds = 6, Wall = "Terrain.Basalt", Cap = "Rock" },
 		-- The notch is paved from the road's end to the crater's edge; its pad stops short of the edge so it never overhangs the drop.
-		Notch = { RadiusStuds = 20, WidthStuds = 30, Land = "ember_cone", LevelStuds = 30 },
+		-- Channel: the paving's color; in Asphalt it read as a flat default grey ramp over the caldera (W28 night, loop pass 2).
+		Notch = { RadiusStuds = 20, WidthStuds = 30, Land = "ember_cone", LevelStuds = 30, Channel = "Terrain.Basalt" },
 		-- The stair runs clockwise down the crater wall from a landing across the notch's mouth.
 		-- Ember's own dark stone: RockWet read as a default gray ramp against the basalt (G12.4 round 1).
 		Stair = { WidthStuds = 6, RiseStuds = 1, TreadStuds = 2, SinkStuds = 1, Color = "Ember.ObsidianLight", RailInsetStuds = 0.4, RailHeightStuds = 3, RailPostStuds = 0.4, RailBarStuds = 0.3, RailStepDeg = 4 },
@@ -307,7 +322,10 @@ return {
 		TopThicknessStuds = 6,
 		Top = "Cloud",
 		Shade = "CloudShade",
-		Rim = { SpacingStuds = 18, DiameterStuds = { 24, 34 }, AboveStuds = 5, InsetStuds = 3 },
+		-- Beacon: a gold ball on every Every-th rim puff's outer face, NeonSign so it glows at night; DropShare of the puff's size below its centre.
+		Rim = { SpacingStuds = 18, DiameterStuds = { 24, 34 }, AboveStuds = 5, InsetStuds = 3, Beacon = { Every = 2, Studs = 5, SinkStuds = 1.2, DropShare = 0.15, Color = "CloudTemple.Star" } },
+		-- A lens under the deepest belly puff, unseen by day (transparency 1) and pale violet at night: shares of that puff's diameter; RiseShare of its height above the puff's bottom.
+		BellyGlow = { WidthShare = 1.25, HeightShare = 0.4, RiseShare = 0.35, Color = "CloudTemple.Slide", Transparency = 0.72 },
 		-- Smaller puffs round each rim puff and mound in mixed whites: one hemisphere stamped round the edge read as a fence of bumps (G12.4 round 2).
 		-- count, size as a share of the parent, how far out from its centre as a share of its size, rise as a share of its size.
 		Lobes = { Count = { 2, 3 }, SizeShare = { 0.4, 0.62 }, OutShare = { 0.35, 0.55 }, RiseShare = { 0.05, 0.25 }, Colors = { "Cloud", "CloudShade", "CloudTemple.Marble" } },
@@ -485,17 +503,17 @@ return {
 			FloodMast = { BearingsDeg = { 20, 110, 200, 340 }, RadiusStuds = 90, HeightStuds = 32, PostStuds = 1.4, FootStuds = { 3, 1.2 }, ReachStuds = 3, TiltDeg = 25, HeadStuds = { 9, 1.2, 2 }, BulbStuds = { 8, 0.5, 1.6 }, AngleDeg = 100, Range = 60, Brightness = 4 },
 			-- Containers are World.ParkProps.Container; the seed picks each one's color.
 			ContainerSeed = 91,
-			-- x, z, yaw, stack height
+			-- x, z, yaw, stack height. Single stacks on the south and west rows: from the W13 camera double stacks walled the yard and hid its nests (loop pass 2).
 			Containers = {
-				{ -36, -66, 0, 2 },
+				{ -36, -66, 0, 1 },
 				{ -12, -66, 0, 1 },
-				{ 36, -66, 0, 2 },
+				{ 36, -66, 0, 1 },
 				{ -60, -33, 0, 1 },
-				{ -36, -33, 0, 2 },
-				{ 12, -33, 0, 2 },
+				{ -36, -33, 0, 1 },
+				{ 12, -33, 0, 1 },
 				{ 36, -33, 0, 1 },
-				{ 60, -33, 0, 2 },
-				{ -48, 0, 0, 2 },
+				{ 60, -33, 0, 1 },
+				{ -48, 0, 0, 1 },
 				{ -24, 0, 0, 1 },
 				{ 24, 0, 0, 2 },
 				{ 48, 0, 0, 2 },
@@ -508,7 +526,7 @@ return {
 				{ 12, 66, 0, 2 },
 				{ 36, 66, 0, 1 },
 				{ 12, -49.5, 90, 1 },
-				{ -12, -16.5, 90, 2 },
+				{ -12, -16.5, 90, 1 },
 				{ 36, 16.5, 90, 1 },
 				{ -36, 49.5, 90, 2 },
 			},
@@ -555,18 +573,21 @@ return {
 			neon = {
 				-- Four blocks squared to the lanes, which cross the middle on bearings LaneDeg and LaneDeg + 90.
 				LaneDeg = 40,
-				Ground = { Color = "Neon.Pavement", Line = "Neon.PavementLine", LineStuds = 0.6, LiftStuds = 0.08 },
+				-- A glowing cyan path down each lane: in pavement blue at 0.6 the line was lost and the alley floor read dark (W22 night, loop pass 2).
+				Ground = { Color = "Neon.Pavement", Line = "Neon.Accent", LineStuds = 1.2, LiftStuds = 0.08 },
 				Blocks = { { 85, 38, 38, 20 }, { 175, 38, 38, 26 }, { 265, 38, 38, 16 }, { 355, 38, 38, 22 } },
-				Block = { Facades = "Neon.Facade", Trim = "Neon.Trim", Bands = { "Neon.Accent", "Neon.Pink", "Neon.Yellow", "Neon.Lime" }, BandStuds = 0.7, WindowRows = 2, WindowStuds = { 5, 2.2 }, WindowEveryStuds = 8, Window = "WindowLitNeon", Shutter = "Neon.Cabinet", ShutterStuds = { 9, 7 }, SignStuds = { 2.4, 9, 0.6 }, Signs = { "Neon.Pink", "Neon.Accent", "Neon.Yellow", "Neon.Lime" } },
+				-- Window glass in Neon.WindowDay: in WindowLitNeon the windows left unlit at night read a muddy brown (W22 night, loop pass 2).
+				Block = { Facades = "Neon.Facade", Trim = "Neon.Trim", Bands = { "Neon.Accent", "Neon.Pink", "Neon.Yellow", "Neon.Lime" }, BandStuds = 0.7, WindowRows = 2, WindowStuds = { 5, 2.2 }, WindowEveryStuds = 8, Window = "Neon.WindowDay", Shutter = "Neon.Cabinet", ShutterStuds = { 9, 7 }, SignStuds = { 2.4, 9, 0.6 }, Signs = { "Neon.Pink", "Neon.Accent", "Neon.Yellow", "Neon.Lime" } },
 				Wall = { ArcHalfDeg = 30, HeightStuds = 3, ThicknessStuds = 1.4, SegmentDeg = 10, Color = "Neon.Trim", Cap = "Neon.Accent", CapStuds = 0.4 },
 				-- Lantern strings across each lane, at these distances from the middle.
 				-- Each string carries a warm light under its middle: without it the lane floor was black at dusk (round 1).
 				Lanterns = { AtStuds = { 24, 50 }, HeightStuds = 13, SagStuds = 1.6, EveryStuds = 3, BulbStuds = 1.1, WireStuds = 0.15, Wire = "Neon.Night", Bulbs = { "Neon.Pink", "Neon.Yellow", "Neon.Accent", "Neon.Orange" }, Light = { Color = "WindowLit", Range = 22, Brightness = 1.3 } },
 				-- Covered lanes from near the crossing to the wall, under the lowest block (16): a 10 stud canopy left the alley open sky (G12.4 round 4).
 				-- Solid: at 0.35 the slab read as a see-through strip cutting the windows (W22 night, loop pass 2).
-				Canopy = { AtStuds = { 12, 60 }, HeightStuds = 15, ThicknessStuds = 0.4, Colors = { "Neon.Violet", "Neon.Primary" }, Transparency = 0 },
-				-- An arch with the alley's name over every lane mouth: nothing marked where the habitat began (W22 night, loop pass 2).
-				Arch = { InsetStuds = 14, HeightStuds = 17, PostStuds = 1.4, BeamStuds = { 1.2, 1.6 }, SignStuds = { 18, 3.2, 0.5 }, Post = "Neon.Trim", Beam = "Neon.Pink", Board = "Neon.Night" },
+				-- It ends inside the arch: to 60 it ran through the arch's posts into the wall (W22 night, loop pass 2).
+				Canopy = { AtStuds = { 12, 56 }, HeightStuds = 15, ThicknessStuds = 0.4, Colors = { "Neon.Violet", "Neon.Primary" }, Transparency = 0 },
+				-- An arch with the alley's name over every lane mouth: nothing marked where the habitat began (W22 night, loop pass 2). Board in Trim: Neon.Night read near black.
+				Arch = { InsetStuds = 14, HeightStuds = 17, PostStuds = 1.4, BeamStuds = { 1.2, 1.6 }, SignStuds = { 18, 3.2, 0.5 }, Post = "Neon.Trim", Beam = "Neon.Pink", Board = "Neon.Trim" },
 				-- bearing, distance from the middle, which side of the lane (1 or -1)
 				Vending = { { 40, 30, 1 }, { 130, 32, -1 }, { 220, 28, 1 }, { 310, 34, -1 }, { 40, 46, -1 }, { 220, 46, -1 } },
 				VendingStuds = { 4, 7, 3 },
@@ -593,7 +614,8 @@ return {
 				Boulders = { RadiusStuds = 107, EveryStuds = 6.5, SizeStuds = { 4, 7.5 }, SquashShare = 0.7, Colors = { "Ember.Obsidian", "Ember.ObsidianLight", "Ember.Stone" }, Seed = 8101 },
 				-- x, z, radius
 				Pools = { { -40, -20, 14 }, { 30, 30, 16 }, { 52, -42, 10 }, { -20, 55, 11 }, { -70, 40, 9 } },
-				Pool = { RimStuds = 2.2, RimLiftStuds = 0.9, Rim = "Ember.Obsidian", Glow = "Ember.Hot", Core = "Ember.Glow", CoreShare = 0.55, LiftStuds = 0.1, Tag = "Lava", SegmentDeg = 24 },
+				-- Each pool's light reaches LightShare of its radius (at most LightMaxStuds): at 2.2 and brightness 1.4 the floor and walls between the pools read near black at night (W28, loop pass 2).
+				Pool = { RimStuds = 2.2, RimLiftStuds = 0.9, Rim = "Ember.Obsidian", Glow = "Ember.Hot", Core = "Ember.Glow", CoreShare = 0.55, LiftStuds = 0.1, Tag = "Lava", SegmentDeg = 24, LightShare = 3.6, LightMaxStuds = 60, LightBrightness = 2.4 },
 				-- x, z, columns, tallest
 				Columns = { { -76, -44, 7, 16 }, { 72, 8, 8, 20 }, { 0, -78, 6, 12 }, { -60, 84, 5, 10 }, { 86, -62, 5, 12 } },
 				-- Obsidian tones only: Stone on the Basalt material read pale tan in golden light (round 3 critic: default gray pillars).
@@ -606,7 +628,8 @@ return {
 			},
 			cloud = {
 				Gaps = { { 0, 18 }, { 90, 18 }, { 180, 18 }, { 270, 18 } },
-				Floor = { InsetStuds = 6, RiseStuds = 0.35, ThicknessStuds = 2, Color = "CloudTemple.Crystal.3", Rim = "CloudTemple.Star", RimStuds = { 0.8, 0.25 }, RimEveryStuds = 8, Specks = 60, SpeckStuds = 0.7, Speck = "CloudTemple.Star", Seed = 9131 },
+				-- Sand grain, inlaid rings and more, larger specks: one flat lavender plane filled half the W30 frame and went one value at night (loop pass 2).
+				Floor = { InsetStuds = 6, RiseStuds = 0.35, ThicknessStuds = 2, Color = "CloudTemple.Crystal.3", Material = "Sand", Rings = { { Share = 0.3, Studs = 1.4, ThickStuds = 0.12, Color = "CloudTemple.Slide" }, { Share = 0.62, Studs = 2.2, ThickStuds = 0.12, Color = "CloudTemple.Marble" }, { Share = 0.66, Studs = 0.8, ThickStuds = 0.12, Color = "Gold" } }, Rim = "CloudTemple.Star", RimStuds = { 0.8, 0.25 }, RimEveryStuds = 8, Specks = 150, SpeckStuds = 1, Speck = "CloudTemple.Star", Seed = 9131 },
 				-- A wide spread of sizes: puffs within two studs of each other read as one dome repeated round the ring (round 2).
 				Hedge = { EveryStuds = 6, SizeStuds = { 4.5, 10.5 }, SinkShare = 0.35, Colors = { "Cloud", "CloudShade" }, Trim = "Gold", TrimStuds = { 0.9, 1.2 }, Seed = 9101 },
 				-- x, z, height
@@ -614,7 +637,8 @@ return {
 				-- White crowns and thin pale arches vanished against the cloud ground and the sky (round 1): pastel crowns, bigger stars, thicker crystal.
 				StarTree = { TrunkStuds = 1.4, Bend = 2.4, Bark = "CloudTemple.Bark", Crown = { "CloudTemple.Slide", "CloudTemple.Crystal.1", "CloudTemple.Crystal.2" }, CrownStuds = { 9, 6.5, 5.5 }, Stars = 9, StarStuds = 1.8, Star = "CloudTemple.Star", TopStuds = 3 },
 				-- x, z, bearing, span, height
-				Arches = { { -20, -30, 30, 16, 14 }, { 42, 44, 120, 14, 12 }, { -72, 30, 80, 12, 11 } },
+				-- At 42, 44 the second arch stood dead centre in front of the W30 camera, cut off by the frame (loop pass 2).
+				Arches = { { -20, -30, 30, 16, 14 }, { 47, 18, 120, 14, 12 }, { -72, 30, 80, 12, 11 } },
 				Arch = { Pieces = 9, ThicknessStuds = 2.4, DepthStuds = 1.4, Colors = "CloudTemple.Crystal", Transparency = 0.1, FootStuds = 3.4, JointShare = 1.12 },
 				Tufts = { Count = 70, SizeStuds = { 2, 5 }, SinkShare = 0.45, Colors = { "Cloud", "CloudShade", "CloudTemple.Marble" }, Seed = 9111 },
 				Flowers = { Count = 44, SizeStuds = { 0.8, 1.4 }, Colors = { "Gold", "CloudTemple.Star", "Blossom.3", "CloudTemple.Slide" }, Seed = 9121 },
@@ -1149,10 +1173,11 @@ return {
 				{ "ball", { -208, -22, 0 }, 104, "Cloud" },
 				{ "ball", { -146, -8, 146 }, 76, "Cloud" },
 				-- The belly lobes glow at night (Glow: NeonSign), so the landmark is not a dead lavender blob after dark (Skyport night, loop pass 2); solid, the glow bloomed to four white lamps (pale) or four orbs (violet): at night they turn a see-through violet.
-				{ "ball", { 100, -95, 60 }, 150, "CloudShade", "Glow", { Color = "Neon.Violet", Transparency = 0.6 } },
-				{ "ball", { -110, -90, -40 }, 140, "CloudShade", "Glow", { Color = "Neon.Violet", Transparency = 0.6 } },
-				{ "ball", { 20, -120, -90 }, 120, "CloudShade", "Glow", { Color = "Neon.Violet", Transparency = 0.6 } },
-				{ "ball", { -40, -115, 110 }, 110, "CloudShade", "Glow", { Color = "Neon.Violet", Transparency = 0.6 } },
+				-- Lenses (width, height), not balls, in pale violet: from the harbor see-through Neon.Violet balls hung under the cloud as orbs, and flat lenses as saucers (W15, loop pass 2).
+				{ "lens", { 100, -80, 60 }, { 150, 90 }, "CloudShade", "Glow", { Color = "CloudTemple.Slide", Transparency = 0.7 } },
+				{ "lens", { -110, -75, -40 }, { 140, 84 }, "CloudShade", "Glow", { Color = "CloudTemple.Slide", Transparency = 0.7 } },
+				{ "lens", { 20, -105, -90 }, { 120, 72 }, "CloudShade", "Glow", { Color = "CloudTemple.Slide", Transparency = 0.7 } },
+				{ "lens", { -40, -100, 110 }, { 110, 66 }, "CloudShade", "Glow", { Color = "CloudTemple.Slide", Transparency = 0.7 } },
 				{ "ball", { 90, 8, 110 }, 80, "Cloud" },
 				{ "ball", { -110, 12, -30 }, 70, "Cloud" },
 				{ "ball", { 120, 4, -90 }, 56, "Cloud" },
@@ -3304,10 +3329,11 @@ return {
 				CellStuds = 4,
 				GroundY = { 136, 146 },
 				ObstacleHeightStuds = 80,
-				GapStuds = 8,
+				-- 70 pockets 8 apart left the village lawn bare in W35 (loop pass 2).
+				GapStuds = 6,
 				MinRadiusStuds = 6,
 				MaxRadiusStuds = 14,
-				MaxPockets = 70,
+				MaxPockets = 110,
 				-- The grove fence stands at 110: at 128 the lawn in front of it stayed bare (G12.4 round 4, eye3).
 				KeepOff = { Tags = { "DoorPoint", "StraySpot" }, Studs = 14, Circles = { { -1620, -1300, 116 } } },
 				Kinds = { { "picnic", 11, 14 }, { "rest", 8, 10 }, { "bed", 6, 7 } },

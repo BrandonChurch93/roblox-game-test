@@ -13,6 +13,7 @@ export type Props = {
 	Height: number?,
 	Label: string?,
 	LabelWidth: number?,
+	LabelSize: string?,
 	Parent: Instance?,
 	LayoutOrder: number?,
 	Size: UDim2?,
@@ -53,7 +54,7 @@ function ProgressBar.new(props: Props)
 	Make.corner(shine, "Pill")
 	local label: TextLabel? = nil
 	if props.Label then
-		label = Make.label(props.Label, { Size = "Caption", Font = "Heading", Text = "InkSoft", On = "Paper" }, { LayoutOrder = 2 }, root)
+		label = Make.label(props.Label, { Size = props.LabelSize or "Caption", Font = "Heading", Text = "InkSoft", On = "Paper" }, { LayoutOrder = 2 }, root)
 		if props.LabelWidth then
 			label.AutomaticSize = Enum.AutomaticSize.None
 			label.Size = UDim2.new(0, props.LabelWidth, 1, 0)

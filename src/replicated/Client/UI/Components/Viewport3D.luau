@@ -16,6 +16,7 @@ export type Props = {
 	Model: Model?,
 	Size: UDim2?,
 	Turning: boolean?,
+	Sway: boolean?,
 	Angle: number?,
 	Fill: number?,
 	Fallback: string?,
@@ -36,6 +37,9 @@ export type Viewport3D = typeof(setmetatable({} :: {
 	_distance: number,
 	_angle: number,
 	_turning: boolean,
+	_sway: boolean,
+	_base: number,
+	_clock: number,
 	_fill: number,
 }, Viewport3D))
 
@@ -47,6 +51,7 @@ local LIGHT_DIRECTION = Vector3.new(table.unpack(COMPONENT.ViewportLight))
 local START_ANGLE: number = COMPONENT.ViewportStartAngle
 local TILT = math.rad(COMPONENT.ViewportTiltDegrees)
 local TURN_RATE: number = Theme.Motion.TurnDegreesPerSecond
+local SWAY: { Degrees: number, Hz: number } = COMPONENT.ViewportSway
 local TAN_HALF = math.tan(math.rad(COMPONENT.ViewportFieldOfView / 2))
 local FILL: number = COMPONENT.ViewportFill
 local DEPTH_MARGIN: number = COMPONENT.ViewportDepthMargin
@@ -115,7 +120,13 @@ local function step(dt: number)
 			liveCount -= 1
 			continue
 		end
-		viewport._angle = (viewport._angle + TURN_RATE * dt) % 360
+		if viewport._sway then
+			-- A product sways about its front three quarter view: a full turn left a still showing the pet's back (UI, loop pass 3, Shop).
+			viewport._clock += dt
+			viewport._angle = viewport._base + SWAY.Degrees * math.sin(viewport._clock * 2 * math.pi * SWAY.Hz)
+		else
+			viewport._angle = (viewport._angle + TURN_RATE * dt) % 360
+		end
 		aim(viewport)
 	end
 	if liveCount <= 0 and driver then
@@ -168,7 +179,10 @@ function Viewport3D.new(props: Props): Viewport3D
 		_offset = Vector2.zero,
 		_distance = 1,
 		_angle = props.Angle or START_ANGLE,
-		_turning = props.Turning ~= false,
+		_turning = props.Turning ~= false or props.Sway == true,
+		_sway = props.Sway == true,
+		_base = props.Angle or START_ANGLE,
+		_clock = 0,
 		_fill = props.Fill or FILL,
 	}, Viewport3D)
 	frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
