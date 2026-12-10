@@ -61,7 +61,7 @@ function RivalRenderer.lineOf(routeId: string): RaceCourse.Line?
 	return line
 end
 
-local function tag(model: Model, name: string)
+local function tag(model: Model, name: string, order: number)
 	local body = model.PrimaryPart
 	if not body then
 		return
@@ -73,7 +73,8 @@ local function tag(model: Model, name: string)
 		Name = "RivalTag",
 		Adornee = body,
 		Size = UDim2.fromOffset(LOOK.TagPx[1], LOOK.TagPx[2]),
-		StudsOffsetWorldSpace = Vector3.new(0, top + LOOK.TagLiftStuds, 0),
+		-- Each rival's tag a step higher than the one before: bunched on the grid, three tags at one height ran into one smear (loop pass 1).
+		StudsOffsetWorldSpace = Vector3.new(0, top + LOOK.TagLiftStuds + (order - 1) * LOOK.TagStaggerStuds, 0),
 		MaxDistance = LOOK.TagMaxDistanceStuds,
 		LightInfluence = 0,
 		AlwaysOnTop = false,
@@ -86,7 +87,7 @@ local function tag(model: Model, name: string)
 	}, strip)
 end
 
-local function build(carId: string, row: any): (Model?, number)
+local function build(carId: string, row: any, order: number): (Model?, number)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local library = assets and assets:FindFirstChild(Physics.Folders.Library)
 	local template = library and library:FindFirstChild(carId)
@@ -117,7 +118,7 @@ local function build(carId: string, row: any): (Model?, number)
 		local radius = chassis:GetAttribute("WheelRadius")
 		lift = (if type(radius) == "number" then radius else 0) + chassis.Size.Y / 2 + Physics.Server.SpawnLiftStuds
 	end
-	tag(model, row.Name)
+	tag(model, row.Name, order)
 	return model, lift
 end
 
@@ -207,8 +208,8 @@ function RivalRenderer.begin(routeId: string, laps: number, goAt: number, carId:
 		PlayerLocal = 0,
 		PlayerLap = 1,
 	}
-	for _, row in RIVALS.List do
-		local model, lift = build(carId, row)
+	for order, row in RIVALS.List do
+		local model, lift = build(carId, row, order)
 		local seconds = medals[row.Medal]
 		if model and seconds then
 			local rival: Rival = { Row = row, Model = model, Finish = seconds, Lift = lift, Done = nil }

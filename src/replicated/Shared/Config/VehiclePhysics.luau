@@ -150,7 +150,8 @@ return {
 		FovBase = 70,
 		-- Past about 78 the frame edges stretch palms and lamps at top speed; 81 with the earlier speed lines reads as fast (loop pass 1).
 		FovMax = 81,
-		FovNitroKick = 6,
+		-- A bigger push on nitro, so the boost itself reads as speed (loop pass 1, cars in motion 6).
+		FovNitroKick = 10,
 		FovResponse = 3,
 		CollisionPadStuds = 1,
 		MinDistanceStuds = 6,
@@ -164,7 +165,7 @@ return {
 		LandKickPerSpeed = 0.06,
 		LandKickMaxStuds = 4,
 		LandKickDecay = 8,
-		NitroPunchStuds = 1.5,
+		NitroPunchStuds = 2.5,
 		NitroPunchDecay = 4,
 		SeeThroughShare = 0.9,
 		VelocityMinSpeed = 8,
