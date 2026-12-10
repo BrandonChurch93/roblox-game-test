@@ -1006,8 +1006,13 @@ return {
 				{ "ball", { -38, 7.7, 42.4 }, 1.6, "Blossom.2", { Name = "Helmet" } },
 				{ "ball", { -30, 7.7, 42.4 }, 1.6, "Blossom.2", { Name = "Helmet" } },
 				{ "box", { -40, 0, 38 }, { 14, 1.8, 2.2 }, "Wood", { Name = "Bench" } },
-				{ "rod", { -54.3, 5, -4 }, { -52.5, 5, -4 }, 4, "Awning.1", { Name = "HoseReel" } },
-				{ "rod", { -54.3, 5, 10 }, { -52.5, 5, 10 }, 4, "Awning.1", { Name = "HoseReel" } },
+				-- Wound hose between two flanges: one solid disc read as an orange oval on a post (W36 interior critic, pass 2).
+				{ "rod", { -54.2, 5, -4 }, { -52.6, 5, -4 }, 3.2, "Blossom.2", { Name = "HoseReel" } },
+				{ "rod", { -54.2, 5, 10 }, { -52.6, 5, 10 }, 3.2, "Blossom.2", { Name = "HoseReel" } },
+				{ "rod", { -54.4, 5, -4 }, { -54.2, 5, -4 }, 4.2, "Awning.1", { Name = "ReelFlange" } },
+				{ "rod", { -52.6, 5, -4 }, { -52.4, 5, -4 }, 4.2, "Awning.1", { Name = "ReelFlange" } },
+				{ "rod", { -54.4, 5, 10 }, { -54.2, 5, 10 }, 4.2, "Awning.1", { Name = "ReelFlange" } },
+				{ "rod", { -52.6, 5, 10 }, { -52.4, 5, 10 }, 4.2, "Awning.1", { Name = "ReelFlange" } },
 				{ "cyl", { 6, 0, 36 }, 0.2, 4, "Awning.1", { Name = "PoleMat", Shadow = false } },
 				{ "rod", { 6, 0, 36 }, { 6, 17.3, 36 }, 0.6, "Blossom.2", { Name = "Pole", Material = "Metal" } },
 				{ "box", { -33, 0, 0 }, { 0.5, 0.04, 80 }, "Blossom.2", { Name = "BayLine", Decor = true, Shadow = false } },
@@ -1040,7 +1045,14 @@ return {
 				{ "box", { 20.7, 4.2, 33.4 }, { 0.3, 1.8, 3.4 }, "Awning.3", { Name = "Books", Decor = true } },
 				{ "cyl", { 22, 0, 8 }, 3.4, 1.4, "BuildingWhite", { Name = "Cooler" } },
 				{ "ball", { 22, 4.1, 8 }, 1.4, "WaterShallow", { Name = "CoolerJug" } },
-				{ "box", { -18.5, 0, 0 }, { 71, 0.02, 88 }, "Concrete", { Name = "BayFloor", Decor = true, Shadow = false } },
+				-- Warm floor: cool Concrete went blue gray in the shade under the ceiling (W36 interior critic, pass 2).
+				{ "box", { -18.5, 0, 0 }, { 71, 0.02, 88 }, "Sidewalk", { Name = "BayFloor", Decor = true, Shadow = false } },
+				{ "box", { -33, 0, -19 }, { 12.5, 0.05, 31 }, "Curb", { Name = "EngineStand", Decor = true, Shadow = false } },
+				-- The east bay as a marked stall with a wheel stop, so its open floor reads as kept for a car.
+				{ "box", { -16, 0, -6 }, { 0.5, 0.04, 64 }, "Blossom.2", { Name = "StallLine", Decor = true, Shadow = false } },
+				{ "box", { 6, 0, -6 }, { 0.5, 0.04, 64 }, "Blossom.2", { Name = "StallLine", Decor = true, Shadow = false } },
+				{ "box", { -5, 0, 26.6 }, { 8, 0.45, 0.9 }, "Blossom.2", { Name = "WheelStop", Decor = true } },
+				{ "box", { -5, 0.45, 26.6 }, { 8.02, 0.05, 0.92 }, "MetalDark", { Name = "WheelStopTop", Decor = true, Shadow = false } },
 				-- The station's own engine waits in the west bay, nose to the doors; the east bay stays clear for a Firefighter's engine (GA9.2).
 				{ "car", { -33, 0, -19 }, 0, "fire_engine", { Name = "StationEngine" } },
 				-- Gray beams: red is kept for the engine and the accents (W36 interior critic).
@@ -1103,7 +1115,7 @@ return {
 				{ "rod", { 9.9, 3.8, -8 }, { 10.3, 3.8, -8 }, 4, "Awning.1", { Name = "ReelEnd" } },
 				{ "rod", { 13.7, 3.8, -8 }, { 14.1, 3.8, -8 }, 4, "Awning.1", { Name = "ReelEnd" } },
 				-- Wall to wall: a duct that stopped short of both walls read as hanging in mid air (W36 interior critic).
-				{ "rod", { 10, 15, -44.4 }, { 10, 15, 44.4 }, 1.8, "Stone", { Name = "Duct", Decor = true } },
+				{ "rod", { 14, 15, -44.4 }, { 14, 15, 44.4 }, 1.8, "Stone", { Name = "Duct", Decor = true } },
 				-- A drying rack of hoses under the beams and drains in the floor: a bare ceiling and a bare floor framed the engine.
 				{ "rod", { -45, 13.6, 20 }, { -21, 13.6, 20 }, 0.35, "MetalDark", { Name = "HoseRack", Decor = true } },
 				{ "box", { -43, 9.6, 20 }, { 0.6, 4, 0.6 }, "Blossom.1", { Name = "HangingHose", Decor = true } },
@@ -1114,7 +1126,6 @@ return {
 				{ "box", { -23, 9.6, 20 }, { 0.6, 4, 0.6 }, "Blossom.1", { Name = "HangingHose", Decor = true } },
 				{ "box", { -19, 0, 6 }, { 3, 0.05, 10 }, "Blossom.2", { Name = "Drain", Decor = true, Shadow = false } },
 				{ "box", { -19, 0, -12 }, { 3, 0.05, 10 }, "Blossom.2", { Name = "Drain", Decor = true, Shadow = false } },
-				{ "box", { -5, 0, 14 }, { 9, 0.04, 6 }, "Concrete", { Name = "OilMat", Decor = true, Shadow = false } },
 				-- The station crest painted on the floor between the bays and a rescue cart behind the engine: the open slab read as empty.
 				{ "cyl", { -19, 0, 22 }, 0.06, 13, "Awning.1", { Name = "FloorCrest", Decor = true, Shadow = false } },
 				{ "cyl", { -19, 0, 22 }, 0.08, 10.4, "BuildingWhite", { Name = "FloorCrestRing", Decor = true, Shadow = false } },
@@ -1124,10 +1135,10 @@ return {
 				{ "box", { -33, 5.1, 8.2 }, { 2.6, 0.5, 0.8 }, "Blossom.2", { Name = "RescueCartLight", Material = "Neon" } },
 				{ "rod", { -35.8, 0.9, 7.6 }, { -30.2, 0.9, 7.6 }, 1.8, "MetalDark", { Name = "RescueCartWheel" } },
 				{ "rod", { -35.8, 0.9, 12.4 }, { -30.2, 0.9, 12.4 }, 1.8, "MetalDark", { Name = "RescueCartWheel" } },
-				{ "rod", { 10, 15.8, -30 }, { 10, 17.4, -30 }, 0.25, "MetalDark", { Name = "DuctHanger", Decor = true } },
-				{ "rod", { 10, 15.8, -10 }, { 10, 17.4, -10 }, 0.25, "MetalDark", { Name = "DuctHanger", Decor = true } },
-				{ "rod", { 10, 15.8, 10 }, { 10, 17.4, 10 }, 0.25, "MetalDark", { Name = "DuctHanger", Decor = true } },
-				{ "rod", { 10, 15.8, 30 }, { 10, 17.4, 30 }, 0.25, "MetalDark", { Name = "DuctHanger", Decor = true } },
+				{ "rod", { 14, 15.8, -30 }, { 14, 17.4, -30 }, 0.25, "MetalDark", { Name = "DuctHanger", Decor = true } },
+				{ "rod", { 14, 15.8, -10 }, { 14, 17.4, -10 }, 0.25, "MetalDark", { Name = "DuctHanger", Decor = true } },
+				{ "rod", { 14, 15.8, 10 }, { 14, 17.4, 10 }, 0.25, "MetalDark", { Name = "DuctHanger", Decor = true } },
+				{ "rod", { 14, 15.8, 30 }, { 14, 17.4, 30 }, 0.25, "MetalDark", { Name = "DuctHanger", Decor = true } },
 				{ "cyl", { -53.5, 1.4, -21 }, 2.4, 1, "Awning.1", { Name = "Extinguisher" } },
 				{ "cyl", { -53.5, 1.4, -19.4 }, 2.4, 1, "Awning.1", { Name = "Extinguisher" } },
 				{ "rod", { -45, 15, -44 }, { -45, 15, -28 }, 0.4, "MetalDark", { Name = "DoorTrack", Decor = true } },
@@ -1168,14 +1179,15 @@ return {
 				{ "box", { 30, 3.6, 24.4 }, { 2, 1.2, 1.4 }, "MetalDark", { Name = "Radio" } },
 				-- Exhaust rails under the beams with a drop hose each, and hubs on the wall reels (pass 2: a blank ceiling and two reels that read as orange ovals).
 				-- The east bay's rail runs at its lane edge and its hose stays tied up high, clear of a Firefighter's engine parked there.
-				{ "box", { -28.5, 15.5, 0 }, { 0.5, 0.5, 80 }, "MetalDark", { Name = "ExhaustRail", Decor = true } },
+				-- The west drop runs on the engine's left, clear of its rear ladder, down to the rear bumper.
+				{ "box", { -37.5, 15.5, 0 }, { 0.5, 0.5, 80 }, "MetalDark", { Name = "ExhaustRail", Decor = true } },
 				{ "box", { 4.5, 15.5, 0 }, { 0.5, 0.5, 80 }, "MetalDark", { Name = "ExhaustRail", Decor = true } },
-				{ "box", { -28.5, 14.6, 2 }, { 1, 1, 1.6 }, "Awning.1", { Name = "ExhaustTrolley", Decor = true } },
-				{ "rod", { -28.5, 14.8, 2 }, { -29.6, 6.4, 0.4 }, 1, "MetalDark", { Name = "ExhaustHose", Decor = true } },
-				{ "rod", { -29.6, 6.6, 0.4 }, { -29.9, 5, -0.2 }, 1.4, "Awning.1", { Name = "ExhaustNozzle", Decor = true } },
+				{ "box", { -37.5, 14.6, 2 }, { 1, 1, 1.6 }, "Awning.1", { Name = "ExhaustTrolley", Decor = true } },
+				{ "rod", { -37.5, 14.8, 2 }, { -37, 3.4, -0.6 }, 1, "MetalDark", { Name = "ExhaustHose", Decor = true } },
+				{ "rod", { -37, 3.6, -0.4 }, { -37, 2.6, -2.6 }, 1.4, "Awning.1", { Name = "ExhaustNozzle", Decor = true } },
 				{ "box", { 4.5, 14.6, 4 }, { 1, 1, 1.6 }, "Awning.1", { Name = "ExhaustTrolley", Decor = true } },
-				{ "rod", { 4.5, 14.8, 4 }, { 4.5, 10, 4 }, 1, "MetalDark", { Name = "ExhaustHose", Decor = true } },
-				{ "rod", { 4.5, 10.2, 4 }, { 4.5, 9, 4 }, 1.4, "Awning.1", { Name = "ExhaustNozzle", Decor = true } },
+				{ "rod", { 4.5, 14.8, 4 }, { 4.5, 12.6, 4 }, 1, "MetalDark", { Name = "ExhaustHose", Decor = true } },
+				{ "rod", { 4.5, 12.8, 4 }, { 4.5, 11.8, 4 }, 1.4, "Awning.1", { Name = "ExhaustNozzle", Decor = true } },
 				{ "rod", { -54.6, 5, -4 }, { -51.9, 5, -4 }, 1.4, "MetalDark", { Name = "ReelHub" } },
 				{ "rod", { -54.6, 5, 10 }, { -51.9, 5, 10 }, 1.4, "MetalDark", { Name = "ReelHub" } },
 				{ "box", { -53.4, 0, -4 }, { 0.5, 5, 0.6 }, "MetalDark", { Name = "ReelStand" } },
