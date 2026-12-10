@@ -1007,6 +1007,9 @@ return {
 			CurtainTransparency = 0.55,
 			PostStuds = { 0.5, 6 },
 			Transparency = 0,
+			-- The driveway mouth took the gate's four bars and coral sheet and read as a glowing wall across the whole frontage, through fog and in every street shot (loop pass 1):
+			-- two lighter bars there, the full barrier and the lock disc at the gate.
+			Drive = { HeightsStuds = { 1.6, 3.6 }, Transparency = 0.35 },
 			PulseHz = 1.6,
 			PulseColor = "Coral",
 			-- Toward Paper at 0.45 the bloom washed the bars to white (G10.9 round 1); toward Coral the pulse can run wide and stay red.

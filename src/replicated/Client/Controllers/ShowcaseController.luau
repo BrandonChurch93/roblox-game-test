@@ -539,16 +539,21 @@ local function buildFence(plot: number): Fence
 		local direction = along.Unit
 		local middle = Vector3.new((a.X + b.X) / 2, ground, (a.Z + b.Z) / 2)
 		local frame = CFrame.lookAt(middle, middle + direction)
-		for _, height in FENCE.HeightsStuds do
-			table.insert(bars, part(Vector3.new(FENCE.BarStuds, FENCE.BarStuds, length), frame * CFrame.new(0, height, 0), true))
+		local atGate = span == spans[1]
+		for _, height in if atGate then FENCE.HeightsStuds else FENCE.Drive.HeightsStuds do
+			local bar = part(Vector3.new(FENCE.BarStuds, FENCE.BarStuds, length), frame * CFrame.new(0, height, 0), true)
+			if not atGate then
+				bar.Transparency = FENCE.Drive.Transparency
+			end
+			table.insert(bars, bar)
 		end
-		local curtainHeight = FENCE.PostStuds[2]
-		local curtain = part(Vector3.new(FENCE.CurtainStuds, curtainHeight, length), frame * CFrame.new(0, curtainHeight / 2, 0), true)
-		curtain.Name = "Curtain"
-		curtain.Material = Enum.Material.SmoothPlastic
-		curtain.Color = Theme.color(FENCE.CurtainColor)
-		curtain.Transparency = FENCE.CurtainTransparency
-		if span == spans[1] then
+		if atGate then
+			local curtainHeight = FENCE.PostStuds[2]
+			local curtain = part(Vector3.new(FENCE.CurtainStuds, curtainHeight, length), frame * CFrame.new(0, curtainHeight / 2, 0), true)
+			curtain.Name = "Curtain"
+			curtain.Material = Enum.Material.SmoothPlastic
+			curtain.Color = Theme.color(FENCE.CurtainColor)
+			curtain.Transparency = FENCE.CurtainTransparency
 			lockPlate(frame * CFrame.new(0, FENCE.Plate.LiftStuds, 0), model)
 			continue
 		end
