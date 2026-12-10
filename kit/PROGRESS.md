@@ -112,7 +112,7 @@ Step 7 done 2026-12-09 (b0fbb19): the store migration test and `saveStats`; the 
   3. Step 4, devices: every screen and HUD state at phone, tablet and desktop, the touch controls, gamepad focus through every screen, the left handed layout. Write the G16.5 device matrix next to the contrast table, then commit.
   After those come step 9 (the 30 minute soak at `Game.MaxPlayers` with the A16.1 call holders, which fills the four `soak` rows and GA16.2), then the gate: G16.1 to G16.6 and GA16.1 to GA16.3, `save_place`, commit, `git push`. After that, Phase 17.
 
-Resumed 2026-12-09 17:22 MST on the second account (Environment). Step 3 done 2026-12-09 (2d9db5e, b6175e1): far station respawn, deep water on foot, the Gate Lock sounds (decisions 18 to 20); 151 far moves tallied under Gate evidence, Phase 16. Next: step 4 (devices), then 9, the gate.
+Resumed 2026-12-09 17:22 MST on the second account (Environment). Step 3 done 2026-12-09 (2d9db5e, b6175e1): far station respawn, deep water on foot, the Gate Lock sounds (decisions 18 to 20); 151 far moves tallied under Gate evidence, Phase 16. Step 4 done 2026-12-09 (1f79c55 to eaf0c7d): the device matrix G16.5, decisions 21 to 24. Next: step 9 (the soak), then the gate.
 
 Phase: 15 (Monetization), started 2026-12-09. Phase 14 closed 2026-12-09 (06f0b54). Read first done from disk: `09-MONETIZATION.md`, `research/B-monetization-policy.md`, `Config/Monetization`, `08-UI-UX.md` sections 6 and 7. Carried lines are under Gate evidence, Phase 15.
 Step 1 done 2026-12-09: the live docs are logged under "Verified at build time" (Monetization APIs).
@@ -1151,6 +1151,10 @@ One line each: the decision, why, the date. Include every fallback taken and eve
   (18) Respawn at the last station in a far district (`03-GAME-DESIGN.md` section 24, `04-WORLD.md` section 8) was not built: every respawn went to the plot. The five far stations carry `Far = true` in `World.Stations`; `PlotService` keeps, per player, the far zone last entered (from `ZoneService.Changed`) and clears it when the player enters any other zone; a new character goes to that station's pad top (`PlotService.stationFrame`, the same frame fast travel uses), else to the plot. "Passed" is read as "entered the district": a far district has one station, and its gate or rail is the only way in. Go Home, fast travel and joining are unchanged.
   (19) Deep water on foot was not handled (only cars had `inDeepWater`). `World.Runtime.DeepWater`: every 0.5 s the server checks each player on foot; the root at or below `WaterY + AboveWaterStuds` with nothing under it (a cast that ignores water) within `DepthStuds` of the surface, for `Seconds` without a break, sets them down where a respawn would (no death: section 25 keeps bonks and falls free of harm). A shallow beach (floor -8) and decks never count; the open sea (floor -42) does.
   (20) The Gate Lock fence played `gate_lock_on` and `gate_lock_off`, two keys still on `Audio.SearchNeeded` with no track, so every fence built on the client logged "[Sfx] No sound for gate_lock_on" (a warning of ours; it was in every playtest console since Phase 10). The licensed search found no power-up one shot; `gate_lock_on` is the first 1.4 s of ProSoundEffects "Force Field Constant Sci Fi 1" (9114524164) and `gate_lock_off` is "Power Down 1" (9117869243), both loaded in Play (18.02 s and 1.15 s). The other 14 `SearchNeeded` keys are played by nothing. `kit/ASSETS.md` gained both rows.
+  (21) Step 4 is checked by two client bus commands that read the live layout: `uiAudit` (the open screen, modal or sheet) and `hudAudit {Layer}` (Hud, Overlays or Toasts). Each lists what is drawn past the safe area, what sits under the engine's top bar buttons (`GuiService.TopbarInset`; a scrim may dim under it), text whose bounds pass its box (`TextFits` reads false on a label sized by its own text even when the text is whole, so bounds are compared instead), and buttons whose hits overlap by more than 15 percent of the smaller one (touch minimums grow small hits into a thin shared strip, which is not a fault). With `uiWalk` (every button selectable and ringed, every hit at `Layout.TouchTargetMin` or more) and the pad focus line they are the G16.5 matrix. Device switching runs from the client datamodel during Play (setters fail only on the play server).
+  (22) Touch targets brought to `Layout.TouchTargetMin` (72 design px, 44.6 px on the phone): the Dealership's sheet picker (the strip as tall as a touch target, each chip's hit with a minimum size), the Home swatches (the hit wider than a 56 px phone swatch, centred), `IndexPageHeight` 60 to 72, the Thread category row (the holder is the target, the chip keeps `ButtonHeight.Medium` centred in it), `DealerRowHeight` 68 to 72, the drive Exit pill (hit minimum, focus ring kept at the pill). Admin cards set their rows `Space.XL` apart so Run and the choices under it no longer share hit space.
+  (23) Text that ran past its box: `RewardTileHeight` 144 to 160 (the day tile with its Claim button squeezed "$4.8K" to 8 px), `GarageStatHeight` 20 to 22 (the line height of Body text), the tracker clock sizes itself in Y (at phone scale the glyph height was 2 px under the Title text).
+  (24) Pad focus: ten screens named a Button's frame as their first focus, which cannot be selected, so a pad opened them with nothing selected (Dealership, Home, Egg Lab, Gym, Rewards, Rank, Jobs, City Hall, What is new, Welcome Back). `focus` now takes the first selectable hit inside the target. A screen that redraws its rows (the Thread catalog once loaded) destroys the selected hit; a `SelectedObject` watcher gives the pad the panel's first button. Focus is set only when the engine reports a pad (`UserInputService.PreferredInput`), which Studio cannot fake, so the evidence is the target each screen hands `focus` and that it is selectable and shown.
 
 
 ## Kit conflicts found
@@ -1902,6 +1906,59 @@ Evidence, 2026-12-09:
 
   - Capture `G163_FarMove_Cloud` (Play, the frame right after fast travel to Temple Station at night): the canopy, the bench, the board, the lamp rows, the bridges and the Sky Temple stand out to the horizon with no gap and no grey void; the notice reads "You are at Temple Station.". Verdict: the far move shows no hole.
   - Tests: `WorldTests` 34 passed, 0 failed (three new: "every far station has a pad to respawn on, above the pad", "a respawn returns to the far station last entered, and home once back on the main island", "open sea is deep water, a shallow beach and a pier deck are not"); `SoundMixTests` 12 passed. The console of the second run has no `[Sfx] No sound` line (decision 20). The test player's `UnlockedDistricts` (green, boardwalk, harbor, downtown) and passes were set back after each run.
+
+- G16.5 The device matrix (step 4, 2026-12-09; screens at 947ce56, HUD and overlays at e9c8a0a, pad focus at eaf0c7d; each pulled by full sha, `cksum` equal). Sizes from `08-UI-UX.md` section 11: phone `iphone_14` (844 by 390, safe viewport 750 by 390, scale 0.62, a sheet), tablet `ipad_10th_generation` (1180 by 820, scale 0.76), desktop `hd_1080` (1920 by 1080, scale 1), landscape. A view passes when `uiAudit` finds nothing past the safe area, nothing under the engine's buttons, no text past its box and no overlapping hits, and `uiWalk` finds every button selectable with a ring and at least `Layout.TouchTargetMin` (decision 21). Every tab of every screen is its own view. First runs found 11 phone faults, 8 tablet and 1 desktop; all fixed (decisions 22, 23), then every view passed at one commit:
+
+| Screen (tabs) | Phone | Tablet | Desktop |
+|---|---|---|---|
+| Menu | pass | pass | pass |
+| Pets (Home, Storage, Followers) | pass | pass | pass |
+| Eggs | pass | pass | pass |
+| Garage | pass | pass | pass |
+| Dealership (D, C, B, A, S, X, Premium) | pass | pass | pass |
+| Tune (Paint, Finish, Rims, Underglow, Horn, Trail) | pass | pass | pass |
+| Home (Home, Paint, Decor, Gate Lock) | pass | pass | pass |
+| Egg Lab (Upgrades, Sell) | pass | pass | pass |
+| Gym | pass | pass | pass |
+| Index | pass | pass | pass |
+| Quests (Daily, Weekly) | pass | pass | pass |
+| Bay Pass | pass | pass | pass |
+| Shop (Featured, Passes, Boosts, Eggs, Cash, Membership) | pass | pass | pass |
+| Rewards | pass | pass | pass |
+| Rank | pass | pass | pass |
+| Roles | pass | pass | pass |
+| Jobs (Jobs, Calls) | pass | pass | pass |
+| Map | pass | pass | pass |
+| Trade | pass | pass | pass |
+| Leaderboards (Server, Global) | pass | pass | pass |
+| Settings | pass | pass | pass |
+| Outfits / Thread (Catalog, Saved) | pass | pass | pass |
+| Admin (Time, Weather, Events, Eggs, Boosts, You, City, Debug) | pass | pass | pass |
+| City Hall | pass | pass | pass |
+| What is new | pass | pass | pass |
+| Welcome Back | pass | pass | pass |
+| Totals | 59 views, 4,192 drawn, 748 buttons, 0 faults | 59, 5,678, 749, 0 | 59, 5,684, 749, 0 |
+
+| HUD state or overlay (`hudAudit`) | Phone | Tablet | Desktop |
+|---|---|---|---|
+| On foot on the plot (Gate Lock shown) | pass | pass | pass |
+| Carrying (strip and prompt) | pass | pass | pass |
+| In a job (tracker with a countdown) | pass | pass | pass |
+| In a race (tracker with the running clock) | pass | pass | pass |
+| During an event (warning chip, two boost chips) | pass | pass | pass |
+| Driving (live car: speedometer, Exit, trunk; touch pads) | pass | pass | pass |
+| Left handed (touch only) on foot and driving | pass | pass | n/a (mirrors only on touch) |
+| Toast and banner | pass | pass | pass |
+| Snatch alert (banner, arrow, edge mark) | pass | pass | pass |
+| Hatch reveal (card; the burst's 56 rays and sparkles fly past the edges on purpose) | pass | pass | pass |
+| Photo mode (HUD off, controls) | pass | pass | pass |
+| Loading (shown on demand, text in its boxes and on screen) | pass | pass | pass |
+| Tutorial guide (in every HUD state above) | pass | pass | pass |
+
+  - Touch controls: on the phone and tablet no HUD button meets the engine's jump button, every HUD hit is at the touch minimum (the Bonk arc, Valet, Go Home, Gate Lock, Reactions; driving: steer pads, Gas, Brake, Nitro, Handbrake, Exit), and the thumbstick and jump hide while driving. Left handed mirrors the action cluster and the rail (the rail starts after the engine's own buttons), as section 10 asks; the drive pads stay where section 5 puts them.
+  - Gamepad: every button of every view is selectable and ringed (the `uiWalk` column above), and every screen hands a pad a selectable, shown button when it opens (26 of 26 after decision 24; Thread hands its first button after the catalog redraws).
+  - Captures looked at (phone unless named): `G165_Quests_Phone`, `G165_Leaderboards_Phone`, `G165_Rewards_Phone` (before the fix: "$4.8K" pressed against Claim), `G165_Dealership_Phone`, `G165_Index_Phone`, `G165_Outfits_Phone`, `G165_Admin_Tablet` (before the fix), `G165_Garage_Desktop` (before the fix), `G165_HudRace_Phone`, `G165_HudDriving_Phone`, `G165_LeftHanded_Phone`, `G165_LeftHandedDriving_Phone`, `G165_SnatchAlert_Phone`, `G165_Reveal_Phone`. In each the panel or HUD sits inside the screen, nothing is cut, and the controls keep clear of the thumbstick and jump button.
+  - Console of the last run: no error or warning of ours (Studio's own Assistant plugin line and the known LiveConfig line only).
 
 ### Phase 17
 
