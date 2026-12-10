@@ -246,7 +246,7 @@ return {
 		riptide = { Grille = "slot", Lights = "slit", Stripe = "racing", Paint = "Aqua", Accent = "#1B2238", Body = { Size = { 21, 12, 7.0, 4.4 }, Cabin = 0.5, RoofShare = 0.3, Windshield = 0.4, RearGlass = 0.9 } },
 		glowline = { Grille = "mesh", Lights = "slit", Stripe = "side", Paint = "Lilac", Accent = "#39D5E6", Body = { Size = { 20, 11.5, 7.6, 4.2 }, Cabin = 0.52, RoofShare = 0.62, Windshield = 0.3, RearGlass = 0.14 } },
 		glider = { Grille = "slot", Lights = "twin", Stripe = "side", TwoTone = true, Paint = "Cloud", Accent = "#5BB8FF", Body = { Size = { 23, 12, 6, 4.4 }, Hood = 0.44, Wing = false, OpenTop = true, LowScreen = true, Fairing = true, RoofShare = 0 } },
-		rampart = { Grille = "split", Lights = "slit", Stripe = "none", Paint = "Slate", Accent = "#B6F03B", Body = { Size = { 23, 12.5, 10.5, 5.8 }, RoofRack = false, Skirts = true, Wing = "small" } },
+		rampart = { Grille = "split", Lights = "slit", Stripe = "none", Paint = "Slate", Accent = "#B6F03B", Body = { Size = { 23, 12.5, 10.5, 5.8 }, RoofRack = false, Sill = true, Wing = "small" } },
 		halo_gt = { Grille = "slot", Lights = "slit", Stripe = "none", Paint = "Rose Gold", Accent = "#F0E4C8", Body = { Size = { 23.5, 13, 7.2, 4.6 }, Belt = 0.68, Hood = 0.4, Cabin = 0.34, RoofShare = 0.3, Teardrop = true, Skirts = true, Wing = "small" } },
 		thunderclap = { Grille = "wide", Lights = "twin", Stripe = "side", Paint = "Royal Blue", Accent = "#F4F6F9", Body = { Size = { 24, 12.5, 7, 4.8 }, Hood = 0.46 } },
 		nightjar = { Grille = "mesh", Lights = "slit", Stripe = "racing", Paint = "Midnight", Accent = "#5BB8FF", Body = { Wing = "small", RoofScoop = true } },
