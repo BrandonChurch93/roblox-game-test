@@ -116,8 +116,8 @@ return {
 			Light = { Range = 10, Brightness = 1.3, LiftStuds = 1.1, ColorHex = "#FFD45A" },
 			Sparkle = { Rate = 6, Lifetime = { 0.8, 1.4 }, Speed = { 0.6, 1.4 }, Size = { 0.3, 0 } },
 			-- Wider, brighter shafts outshone the egg up close; at widths 1 to 2 and 70 studs tall they washed out every egg beside a Golden one (loop pass 1).
-			-- At 40 studs, 0.9 wide and fully lit the shafts still greyed the eggs behind them (attempt 1): inside the egg's width, half as tall, softer.
-			Shaft = { Count = 3, HeightStuds = 22, LeanDeg = 10, Width = { 0.3, 0.7 }, Transparency = { 0.62, 0.88, 1 }, LightEmission = 0.6, ColorHex = "#FFC21A", SpinSeconds = 6 },
+			-- At 40 studs, 0.9 wide and fully lit the shafts still greyed the eggs behind them (attempt 1): inside the egg's width and softer; at 22 studs they still hazed the back rows (attempt 3): two and a half egg heights.
+			Shaft = { Count = 3, HeightStuds = 9, LeanDeg = 10, Width = { 0.3, 0.7 }, Transparency = { 0.75, 0.9, 1 }, LightEmission = 0.6, ColorHex = "#FFC21A", SpinSeconds = 6 },
 		},
 		Meteor = {
 			-- Basalt read as a real rock among toy eggs, warm charcoal as chocolate, plum brown as black at night, #74485E as mud, and #7E3A8E as plain purple by day and the Night egg's blue at night: a true magenta under slate rock lumps.
@@ -158,12 +158,12 @@ return {
 		-- With the topper alone the Golden and Meteor eggs were one egg in every district (attempt 1, 6): the Golden belt takes the Day shell's color,
 		-- and the Meteor shell is the Day shell darkened toward night slate.
 		-- With only the belt the nine Golden eggs still read as one (attempt 2): the foil leans toward the Day shell's color and wears the Day egg's first ring of dots in gold.
-		Golden = { Scale = 1.2, BeltFromDay = true, Tint = { Share = 0.3 }, DayBand = { ColorHex = "#FFD45A", Glow = false } },
+		Golden = { Scale = 1, BeltFromDay = true, Tint = { Share = 0.3 }, DayBand = { ColorHex = "#FFD45A", Glow = false } },
 		-- A Neon topper bloomed into a white blob; one cream lost the skyline, the tree and the flame: the topper keeps its colors, dimmed for the night.
-		Night = { Scale = 1.2, Dim = 0.7 },
+		Night = { Scale = 1, Dim = 0.7 },
 		-- Cracks in the Moonlit star colors read as chalk marks: they stay ember orange, the Meteor's own sign. A district's own Meteor BodyHex wins over Shell.
 		-- Slate lumps read as pastel dots and every Meteor had its cracks in one place (attempt 2): lumps a darker shade of the shell, and the cracks and lumps turned TurnStep degrees more in each district.
-		Meteor = { Scale = 1.2, Shell = { MixHex = "#2A2638", Share = 0.5 }, LumpShare = 0.35, TurnStep = 40 },
+		Meteor = { Scale = 1, Shell = { MixHex = "#2A2638", Share = 0.5 }, LumpShare = 0.35, TurnStep = 40 },
 	},
 
 	-- Every Moonlit egg's shell, stars and light take the district's night tone.
@@ -185,10 +185,12 @@ return {
 				Belts = {
 					{ Studs = 0.42, OverhangStuds = 0.03, ColorHex = "#FFE6A8", LiftStuds = 0.5, Fit = true },
 				},
-				-- Arms 0.74 long lay flat to the shell and did not show from the side: longer, thicker arms on a raised middle.
+				-- A coral starfish read as a pink blossom beside the green district's flower (loop pass 1 attempt 3): a striped beach umbrella.
 				Crown = {
-					{ At = { 0, 0.02, 0.48 }, Size = { 0.42, 0.26, 1.0 }, Turn = { 22, 0, 0 }, ColorHex = "#FF6F91", Ring = 5 },
-					{ At = { 0, 0.12, 0 }, Size = { 0.62, 0.36, 0.62 }, ColorHex = "#FF8FA8" },
+					{ At = { 0, 0.55, 0 }, Size = { 0.12, 1.3, 0.12 }, ColorHex = "#F4F1EA", Block = true },
+					{ At = { 0, 1.2, 0 }, Size = { 1.8, 0.6, 1.8 }, ColorHex = "#FF6F91" },
+					{ At = { 0, 1.24, 0.5 }, Size = { 0.42, 0.5, 0.95 }, Turn = { -24, 0, 0 }, ColorHex = "#F4F1EA", Ring = 4, Yaw = 45 },
+					{ At = { 0, 1.55, 0 }, Size = { 0.2, 0.2, 0.2 }, ColorHex = "#FFD23F" },
 				},
 			},
 			Night = {
@@ -210,10 +212,12 @@ return {
 					{ Studs = 0.3, OverhangStuds = 0.03, ColorHex = "#E9EEF2", LiftStuds = 0.5, Fit = true },
 					{ Studs = 0.26, OverhangStuds = 0.03, ColorHex = "#E9EEF2", LiftStuds = 1.0, Fit = true },
 				},
-				-- A ring of radius 0.55 sat half in the shell and read as knobs: a wider, fatter ring standing clear of it.
+				-- The life ring read as a cream cluster (loop pass 1 attempt 3): the striped shell is a lighthouse, so a lamp room stands on top.
 				Crown = {
-					{ At = { 0, -0.3, 0.72 }, Size = { 0.66, 0.46, 0.5 }, ColorHex = "#FF9F1C", Ring = 4 },
-					{ At = { 0, -0.3, 0.72 }, Size = { 0.66, 0.46, 0.5 }, ColorHex = "#F4F6F8", Ring = 4, Yaw = 45 },
+					{ At = { 0, 0.35, 0 }, Size = { 0.62, 0.8, 0.62 }, ColorHex = "#F4F1EA" },
+					{ At = { 0, 0.85, 0 }, Size = { 0.5, 0.5, 0.5 }, ColorHex = "#FFE27A", Glow = true },
+					{ At = { 0, 1.15, 0 }, Size = { 0.78, 0.36, 0.78 }, ColorHex = "#C8323A" },
+					{ At = { 0, 1.38, 0 }, Size = { 0.16, 0.16, 0.16 }, ColorHex = "#2E3A5C" },
 				},
 			},
 			Night = {
@@ -265,8 +269,8 @@ return {
 				},
 			},
 			Night = {
-				-- #1F6E5A read olive on the sheet.
-				BodyHex = "#1F7F94",
+				-- #1F6E5A read olive and teal #1F7F94 did not read as night (loop pass 1 attempts 1 and 3): a deep forest blue.
+				BodyHex = "#1E3A66",
 				SpeckleHex = "#E8FFD8",
 				Light = { Range = 10, Brightness = 1.4, ColorHex = "#B8FFC8" },
 			},
@@ -289,7 +293,8 @@ return {
 				},
 			},
 			Night = {
-				BodyHex = "#4B1FA8",
+				-- #4B1FA8 sat too close to the violet Day shell (loop pass 1 attempt 3): a deep night violet.
+				BodyHex = "#26145E",
 				SpeckleHex = "#7DF9FF",
 				Light = { Range = 10, Brightness = 1.4, ColorHex = "#B07CFF" },
 			},
@@ -307,9 +312,13 @@ return {
 				Belts = {
 					{ Studs = 0.3, OverhangStuds = 0.03, ColorHex = "#FF7A1A", LiftStuds = 0.5, Fit = true },
 				},
+				-- A tail fin alone read as nothing (loop pass 1 attempt 3): a whole little airliner parked on top.
 				Crown = {
-					{ At = { 0, 0.3, 0.2 }, Size = { 0.14, 0.95, 0.75 }, Turn = { -22, 0, 0 }, ColorHex = "#FF7A1A" },
-					{ At = { 0, 0.02, 0.32 }, Size = { 0.7, 0.1, 0.34 }, ColorHex = "#3B4B63", Ring = 2, Yaw = 90 },
+					{ At = { 0, 0.4, 0 }, Size = { 0.48, 0.48, 2.0 }, ColorHex = "#F4F6F9" },
+					{ At = { 0, 0.38, -0.05 }, Size = { 2.3, 0.1, 0.5 }, ColorHex = "#FF7A1A", Block = true },
+					{ At = { 0, 0.72, 0.78 }, Size = { 0.08, 0.55, 0.42 }, Turn = { -20, 0, 0 }, ColorHex = "#FF7A1A", Block = true },
+					{ At = { 0, 0.45, 0.85 }, Size = { 0.95, 0.08, 0.3 }, ColorHex = "#FF7A1A", Block = true },
+					{ At = { 0, 0.5, -0.78 }, Size = { 0.3, 0.16, 0.12 }, ColorHex = "#3B4B63", Block = true },
 				},
 			},
 			Night = {
@@ -320,9 +329,9 @@ return {
 			},
 		},
 		ember = {
-			-- A cool slate shell with glowing ember dots and a flame on top. Warm basalt #5A4A55 read as chocolate.
+			-- A lava orange shell with glowing ember dots and a flame on top. Warm basalt #5A4A55 read as chocolate, and slate #3E4458 as a night or Meteor egg, not the common one (loop pass 1 attempt 3).
 			Day = {
-				BodyHex = "#3E4458",
+				BodyHex = "#E85A2C",
 				Skin = false,
 				Light = { Range = 7, Brightness = 1.3, ColorHex = "#FFB070", LiftStuds = 1.2 },
 				Bands = {
@@ -348,8 +357,8 @@ return {
 		cloud = {
 			-- A periwinkle shell resting in a ring of cloud puffs, a glowing gold star standing on top.
 			Day = {
-				-- #AFC6FF read as a pale fogged lavender (attempt 1).
-				BodyHex = "#86A6FF",
+				-- #AFC6FF and #86A6FF read as a pale fogged lavender (attempts 1 and 3).
+				BodyHex = "#5C8CF5",
 				Skin = false,
 				Light = { Range = 6, Brightness = 1.1, ColorHex = "#FFF4D0", LiftStuds = 1.6 },
 				-- Two rings of even puffs read as pearls: three overlapping rings low on the shell make one cloud collar.
