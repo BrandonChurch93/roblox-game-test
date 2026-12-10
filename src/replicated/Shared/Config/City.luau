@@ -1006,13 +1006,13 @@ return {
 				{ "ball", { -38, 7.7, 42.4 }, 1.6, "Blossom.2", { Name = "Helmet" } },
 				{ "ball", { -30, 7.7, 42.4 }, 1.6, "Blossom.2", { Name = "Helmet" } },
 				{ "box", { -40, 0, 38 }, { 14, 1.8, 2.2 }, "Wood", { Name = "Bench" } },
-				-- Wound hose between two flanges: one solid disc read as an orange oval on a post (W36 interior critic, pass 2).
+				-- A yellow hose coil round a red hub: one solid disc, and then flanges wider than the coil, read as an orange sign on a post (W36 interior critic, pass 2).
 				{ "rod", { -54.2, 5, -4 }, { -52.6, 5, -4 }, 3.2, "Blossom.2", { Name = "HoseReel" } },
 				{ "rod", { -54.2, 5, 10 }, { -52.6, 5, 10 }, 3.2, "Blossom.2", { Name = "HoseReel" } },
-				{ "rod", { -54.4, 5, -4 }, { -54.2, 5, -4 }, 4.2, "Awning.1", { Name = "ReelFlange" } },
-				{ "rod", { -52.6, 5, -4 }, { -52.4, 5, -4 }, 4.2, "Awning.1", { Name = "ReelFlange" } },
-				{ "rod", { -54.4, 5, 10 }, { -54.2, 5, 10 }, 4.2, "Awning.1", { Name = "ReelFlange" } },
-				{ "rod", { -52.6, 5, 10 }, { -52.4, 5, 10 }, 4.2, "Awning.1", { Name = "ReelFlange" } },
+				{ "rod", { -54.4, 5, -4 }, { -54.2, 5, -4 }, 2.2, "Awning.1", { Name = "ReelFlange" } },
+				{ "rod", { -52.6, 5, -4 }, { -52.4, 5, -4 }, 2.2, "Awning.1", { Name = "ReelFlange" } },
+				{ "rod", { -54.4, 5, 10 }, { -54.2, 5, 10 }, 2.2, "Awning.1", { Name = "ReelFlange" } },
+				{ "rod", { -52.6, 5, 10 }, { -52.4, 5, 10 }, 2.2, "Awning.1", { Name = "ReelFlange" } },
 				{ "cyl", { 6, 0, 36 }, 0.2, 4, "Awning.1", { Name = "PoleMat", Shadow = false } },
 				{ "rod", { 6, 0, 36 }, { 6, 17.3, 36 }, 0.6, "Blossom.2", { Name = "Pole", Material = "Metal" } },
 				{ "box", { -33, 0, 0 }, { 0.5, 0.04, 80 }, "Blossom.2", { Name = "BayLine", Decor = true, Shadow = false } },
