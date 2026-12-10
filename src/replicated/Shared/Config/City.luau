@@ -2013,15 +2013,17 @@ return {
 			Arches = { X = { -30, 30 }, Z = { -88, 88 }, HalfStuds = 9, PostStuds = 1, HeightStuds = 14, BeamStuds = { 1.2, 1.4 }, SignStuds = { 15, 2.8, 0.6 }, DropStuds = 0.6, Color = "Awning.2", Finial = "Blossom.2" },
 			-- x, z, yaw, umbrella color
 			PicnicTables = { { -12, -10, 0, "Awning.1" }, { 12, -10, 0, "Awning.3" }, { -12, 10, 0, "Awning.4" }, { 12, 10, 0, "Awning.2" }, { -64, -12, 90, "Blossom.1" }, { -64, 12, 90, "Awning.3" }, { 70, -14, 90, "Awning.1" }, { 70, 14, 90, "Awning.4" } },
-			FlowerBeds = { { 0, 0 } },
+			-- The lawn past the pad's +x edge (lot x 85 to 140) read as 40 percent empty grass in W16 (loop pass 2): beds, trees and benches on it.
+			FlowerBeds = { { 0, 0 }, { 108, -40 }, { 122, -88 }, { 104, -112 } },
 			Lanterns = { { -30, -20 }, { 30, -20 }, { -30, 20 }, { 30, 20 } },
-			Benches = { { -40, -22, 180 }, { 40, -22, 180 }, { -40, 22, 0 }, { 40, 22, 0 } },
+			Benches = { { -40, -22, 180 }, { 40, -22, 180 }, { -40, 22, 0 }, { 40, 22, 0 }, { 100, -64, 270 }, { 116, -20, 270 } },
 			Bins = { { -22, -22 }, { 22, 22 }, { 61, -4 } },
 			Trees = {
 				{ -70, -82 }, { -70, -58 }, { -70, -34 }, { -70, 34 }, { -70, 58 }, { -70, 82 },
 				{ 70, -82 }, { 70, -58 }, { 70, -34 }, { 70, 34 }, { 70, 58 }, { 70, 82 },
 				{ -64, -110 }, { -80, -112 }, { 64, -110 }, { 80, -112 }, { -64, 110 }, { -80, 112 }, { 64, 110 }, { 80, 112 },
 				{ 0, -100 },
+				{ 96, -26 }, { 130, -52 }, { 98, -88 }, { 134, -108 }, { 126, -8 },
 			},
 			Extras = {
 				-- A raised bed with a tree in the run from the gateway to the first arches: the view through the gate was bare paving (G7.4 round 4).

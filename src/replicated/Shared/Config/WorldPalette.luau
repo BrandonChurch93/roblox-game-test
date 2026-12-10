@@ -27,7 +27,8 @@ return {
 		Grass = "#5DBB63",
 		LeafyGrass = "#3F9E5A",
 		Sand = "#F3E2B3",
-		Rock = "#8F97A3",
+		-- Warm sandstone rock: at #8F97A3 the plateau's cliff read as a flat grey slab (W16, W17) and the tide pool spit as grey faceted rock (W11, loop pass 2).
+		Rock = "#B09276",
 		Pavement = "#C9CCD3",
 		Basalt = "#3B3F4A",
 		CrackedLava = "#FF6A2B",
